@@ -1,0 +1,44 @@
+title: Find and fix oversharing in SharePoint and OneDrive
+summary: Audits SharePoint and OneDrive sharing, revokes anonymous and organisation links, quarantines
+  reported files and checks new Microsoft 365 group sites.
+description: 'Microsoft SharePoint Online and OneDrive connector for FortiSOAR, built on Microsoft Graph
+  v1.0 with application permissions (client credentials). One operation set takes a target by drive id,
+  by user (personal OneDrive) or by site and library. It lists and creates folders, uploads and downloads
+  files (a download becomes a FortiSOAR attachment), moves, copies, deletes, lists version history and
+  restores a version, searches a library, reads and changes sharing (links, grants, revocation, sharing
+  audits, snapshots and drift), reads and writes list items, and runs any Graph v1.0 call. Its main use
+  is containment: audit a folder for anonymous and organisation-wide links, revoke them, quarantine a
+  reported file, and check new Microsoft 365 group sites against owner, visibility and naming policy.
+
+
+  Live-tested on FortiSOAR 8.0.1 against a Microsoft 365 lab tenant. All 33 operations passed a live sweep
+  on 4.0.3, and the 404 error text is captured live for 24 of them.
+
+
+  Not live-tested:
+
+  - Error texts for 401, 403 and 429 are labelled synthetic for every operation, because the lab tenant
+  did not produce those responses in the sweep. The 404 text is also synthetic for health_check, get_drive,
+  search_files, revoke_permission, diff_sharing_snapshot, list_recent_sites, restore_version, create_list_item
+  and execute_api_request.
+
+  - Governance paths of the site governance check: the owner-missing path (adds an owner), the Public
+  group path (sets the group Private) and the bad-name path (notifies the owner) have no live run. The
+  lab run covered only a compliant group, so those paths have no recorded result.
+
+
+  Authentication: create a Microsoft Entra ID app registration, grant it the application permissions Sites.ReadWrite.All
+  and Files.ReadWrite.All with admin consent, and enter the tenant, client ID and client secret in the
+  connector configuration. The group operations (recent sites, site governance, group owner, group visibility)
+  work through Microsoft 365 group endpoints; confirm the app registration also has the group read and
+  write permissions those operations need.'
+use_cases:
+- containment
+- enrichment
+tags: []
+author: ftnt-dspille
+version: 4.0.3
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074
