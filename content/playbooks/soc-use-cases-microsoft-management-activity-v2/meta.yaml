@@ -1,0 +1,36 @@
+title: SOC Use Cases - Microsoft Management Activity v2
+summary: Pulls SharePoint and Exchange audit records and raises one alert when they show suspicious sharing
+  or mailbox rule changes.
+description: 'One workflow, "Audit - Suspicious sharing and mailbox rule events". It pulls the Audit.SharePoint
+  and Audit.Exchange records since a time (each read in 24-hour windows). It keeps the records that create
+  or extend access (SharingSet, AnonymousLinkCreated, SecureLinkCreated, SharingInvitationCreated) or
+  change a mailbox rule (New-InboxRule, Set-InboxRule, UpdateInboxRules). When any remain, it logs one
+  alert with the operations and the actors. A clean window ends without an alert.
+
+
+  Needs the connector microsoft-management-activity-v2 (2.0.1), listed in this catalogue as "Microsoft
+  365 audit log: subscriptions, content and audit events". Get it from there. Install it and configure
+  it with an app registration that has the Office 365 Management APIs permission ActivityFeed.Read (admin
+  consent), with the audit subscriptions enabled for the tenant. No other connector is called. The alert
+  is created with the built-in alerts module.
+
+
+  Live-tested on FortiSOAR 8.0.1 against a Microsoft 365 lab tenant: both branches ran to the End step.'
+use_cases:
+- triage
+- ingestion
+tags: []
+author: ftnt-dspille
+version: 1.0.0
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074
+tested:
+- platform: 8.0.1
+  version: 2.0.1
+  result: ran
+  playbooks:
+  - Audit - Suspicious sharing and mailbox rule events
+  notes: 'Branches proven live: clean window (no alert) and suspicious events (alert), both reach End.
+    Not proven live: none.'
