@@ -108,7 +108,7 @@
                   "user_id": "{{ vars.input.params.mailbox }}",
                   "message_id": "{{ vars.input.params.message_id }}"
                 },
-                "version": "3.0.0",
+                "version": "3.0.1",
                 "name": "Microsoft Graph Mail v2",
                 "operationTitle": "Get Message",
                 "step_variables": [],
@@ -180,7 +180,7 @@
                   "folder_id": "Junk Email",
                   "message_id": "{{ vars.input.params.message_id }}"
                 },
-                "version": "3.0.0",
+                "version": "3.0.1",
                 "name": "Microsoft Graph Mail v2",
                 "operationTitle": "Move Email",
                 "step_variables": [],
@@ -206,7 +206,7 @@
                   "message_id": "{{ vars.steps.Quarantine_Message.data.id }}",
                   "category": "FS-Phish-Quarantined"
                 },
-                "version": "3.0.0",
+                "version": "3.0.1",
                 "name": "Microsoft Graph Mail v2",
                 "operationTitle": "Add Email Category",
                 "step_variables": [],
@@ -252,7 +252,7 @@
                   "subject": "Re: reported message quarantined",
                   "body": "<p>Thanks for reporting. The message was moved to Junk and tagged for review. Do not click links or open attachments from it.</p>"
                 },
-                "version": "3.0.0",
+                "version": "3.0.1",
                 "name": "Microsoft Graph Mail v2",
                 "operationTitle": "Send Email",
                 "step_variables": [],
@@ -278,7 +278,7 @@
                   "message_id": "{{ vars.input.params.message_id }}",
                   "category": "FS-Reviewed-Clean"
                 },
-                "version": "3.0.0",
+                "version": "3.0.1",
                 "name": "Microsoft Graph Mail v2",
                 "operationTitle": "Add Email Category",
                 "step_variables": [],
@@ -324,7 +324,7 @@
                   "subject": "Re: reported message reviewed",
                   "body": "<p>Thanks for reporting. We reviewed the message and found no phishing indicators. It stays in your mailbox.</p>"
                 },
-                "version": "3.0.0",
+                "version": "3.0.1",
                 "name": "Microsoft Graph Mail v2",
                 "operationTitle": "Send Email",
                 "step_variables": [],
@@ -584,7 +584,7 @@
                   "subject": "{{ vars.input.params.subject }}",
                   "body": "{{ vars.input.params.body }}"
                 },
-                "version": "3.0.0",
+                "version": "3.0.1",
                 "name": "Microsoft Graph Mail v2",
                 "operationTitle": "Send Email",
                 "step_variables": [],
@@ -730,7 +730,7 @@
                 "params": {
                   "user_id": "{{ vars.input.params.mailbox }}"
                 },
-                "version": "3.0.0",
+                "version": "3.0.1",
                 "name": "Microsoft Graph Mail v2",
                 "operationTitle": "List Inbox Rules",
                 "step_variables": [],
@@ -796,7 +796,7 @@
                   "user_id": "{{ vars.input.params.mailbox }}",
                   "rule_id": "{{ vars.item.id }}"
                 },
-                "version": "3.0.0",
+                "version": "3.0.1",
                 "name": "Microsoft Graph Mail v2",
                 "operationTitle": "Delete Inbox Rule",
                 "step_variables": [],
@@ -847,7 +847,7 @@
                   "subject": "Forwarding rules removed from {{ vars.input.params.mailbox }}",
                   "body": "<p>Inbox rules that forwarded mail were removed from {{ vars.input.params.mailbox }}. Review the account; sign-in sessions should be revoked and the password reset.</p>"
                 },
-                "version": "3.0.0",
+                "version": "3.0.1",
                 "name": "Microsoft Graph Mail v2",
                 "operationTitle": "Send Email",
                 "step_variables": [],
@@ -1128,7 +1128,7 @@
                   "subject": "Sender sweep finished: {{ vars.input.params.sender }}",
                   "body": "<p>Sender sweep for {{ vars.input.params.sender }} finished. Moved messages per mailbox: {{ vars.steps.Sweep_Each_Mailbox | map(attribute='moved_count') | list | tojson }}.</p>"
                 },
-                "version": "3.0.0",
+                "version": "3.0.1",
                 "name": "Microsoft Graph Mail v2",
                 "operationTitle": "Send Email",
                 "step_variables": [],
@@ -1300,7 +1300,7 @@
                   "mark_read": false,
                   "parse_inline": false
                 },
-                "version": "3.0.0",
+                "version": "3.0.1",
                 "name": "Microsoft Graph Mail v2",
                 "operationTitle": "Search Emails",
                 "step_variables": [],
@@ -1327,7 +1327,7 @@
                   "folder_id": "Junk Email",
                   "message_id": "{{ vars.item.id }}"
                 },
-                "version": "3.0.0",
+                "version": "3.0.1",
                 "name": "Microsoft Graph Mail v2",
                 "operationTitle": "Move Email",
                 "step_variables": [],
@@ -1485,9 +1485,9 @@
               "name": "Resolve Inputs",
               "description": null,
               "arguments": {
-                "approver": "{{ vars.input.params.approver | default('soc-oncall@contoso.example', true) }}",
+                "approver": "{{ vars.input.params.approver | default('soc-oncall@example.com', true) }}",
                 "phishing_subject": "{{ vars.input.params.phishing_subject | default('Action required: payroll update', true) }}",
-                "user_list": "{{ vars.input.params.user_list | default('user1@contoso.example, user2@contoso.example', true) }}",
+                "user_list": "{{ vars.input.params.user_list | default('user1@example.com, user2@example.com', true) }}",
                 "alert_id": "{{ vars.input.params.alert_id | default('00000000-0000-0000-0000-000000000b01', true) }}"
               },
               "status": null,
@@ -1641,7 +1641,7 @@
                   "user_list": "{{ vars.purge_targets }}"
                 },
                 "ignore_errors": true,
-                "version": "3.0.0",
+                "version": "3.0.1",
                 "name": "Microsoft Graph Mail v2",
                 "operationTitle": "Delete Messages (Bulk)",
                 "step_variables": [],
@@ -1693,7 +1693,7 @@
                   "alertID": "{{ vars.alert_id }}",
                   "comment": "Phishing mail purge (approved): deleted {{ (vars.steps.Purge_Mail.data.Message_Deleted_List | default([], true)) | length }} message(s) matching \"{{ vars.phishing_subject }}\"; 0 deletions failed."
                 },
-                "version": "4.0.0",
+                "version": "4.0.1",
                 "name": "Microsoft Graph API Security v2",
                 "operationTitle": "Add Alert Comment",
                 "step_variables": [],
@@ -1718,7 +1718,7 @@
                   "alertID": "{{ vars.alert_id }}",
                   "comment": "Phishing mail purge (approved, partial): deleted {{ (vars.steps.Purge_Mail.data.Message_Deleted_List | default([], true)) | length }} message(s) matching \"{{ vars.phishing_subject }}\"; {{ (vars.steps.Purge_Mail.data.Error_List | default([], true)) | length }} deletion(s) failed and need follow-up (typically already-purged copies answering 404)."
                 },
-                "version": "4.0.0",
+                "version": "4.0.1",
                 "name": "Microsoft Graph API Security v2",
                 "operationTitle": "Add Alert Comment",
                 "step_variables": [],
@@ -1743,7 +1743,7 @@
                   "alertID": "{{ vars.alert_id }}",
                   "comment": "Phishing mail purge REJECTED at approval: no mail matching \"{{ vars.phishing_subject }}\" was deleted. The report stays with the analyst for follow-up."
                 },
-                "version": "4.0.0",
+                "version": "4.0.1",
                 "name": "Microsoft Graph API Security v2",
                 "operationTitle": "Add Alert Comment",
                 "step_variables": [],
@@ -2203,7 +2203,7 @@
                   "mark_read": false,
                   "parse_inline": false
                 },
-                "version": "3.0.0",
+                "version": "3.0.1",
                 "name": "Microsoft Graph Mail v2",
                 "operationTitle": "Search Emails",
                 "step_variables": [],
