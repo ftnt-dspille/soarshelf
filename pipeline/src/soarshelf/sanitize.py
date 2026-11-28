@@ -20,6 +20,8 @@ _WORKFLOW_DROP = {
 }
 _COLLECTION_DROP = {"@context", "@id", "id", "createDate", "createUser",
                     "modifyDate", "modifyUser", "deletedAt"}
+# A "(lab)" tag in a collection name marks the author's test box, not the content.
+_LAB_TAG = re.compile(r"\s*\(lab\)", re.IGNORECASE)
 # Step arguments that hold authoring-time sample data or local record links.
 _ARG_DROP = {"mock_result"}
 
@@ -88,6 +90,9 @@ def sanitize_collections(doc: dict[str, Any]) -> tuple[dict[str, Any], list[Chec
             continue
         for k in _COLLECTION_DROP & coll.keys():
             del coll[k]
+        if isinstance(coll.get("name"), str) and _LAB_TAG.search(coll["name"]):
+            coll["name"] = " ".join(_LAB_TAG.sub("", coll["name"]).split())
+            rep.add("collection_name")
         if coll.get("image"):
             coll["image"] = None
             rep.add("image")
@@ -127,6 +132,7 @@ _MESSAGES = {
               "The variables are kept by name; set your own values after import."),
     "mock": ("Authoring sample data removed", ""),
     "image": ("Collection image removed", ""),
+    "collection_name": ("Test-box label removed from the collection name", ""),
 }
 
 
