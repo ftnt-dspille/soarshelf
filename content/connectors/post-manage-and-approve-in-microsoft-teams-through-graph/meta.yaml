@@ -1,0 +1,72 @@
+title: Post, manage and approve in Microsoft Teams through Graph
+summary: Posts and replies in chats and channels, manages teams, channels, members and meetings, and calls
+  any Graph path through Microsoft Teams.
+description: 'Microsoft Teams v2 connects FortiSOAR to a Microsoft 365 tenant through Microsoft Graph.
+  It posts messages, replies and mentions to channels and chats, creates and manages teams, channels and
+  members, and creates, updates and deletes meetings. Team, channel and user fields are dropdowns fed
+  from the tenant. Execute API Request calls any Graph path with the connector''s own credentials.
+
+
+  Operations take input that is checked before any request is sent. Errors from Microsoft Graph (401,
+  403, 404, 429) raise a clear error. A 429 is retried with the Retry-After wait.
+
+
+  The Teams bot (the listener that posts adaptive-card approvals and relays answers) is not in this package.
+  It needs a compiled module that soarshelf does not ship. The connector loads and every operation other
+  than the bot relay runs without it. The bot relay operation returns a clear error when the listener
+  is not installed.
+
+
+  ## Live-tested
+
+
+  On FortiSOAR 8.0.1 against a Microsoft 365 test tenant, 30 of 41 operations returned a live success
+  on version 4.0.2. The connector was installed and health-checked on 4.0.3, the version in this package.
+
+
+  ## Not live-tested
+
+
+  The tenant refused these operations, and the refusal is the recorded result. Each one is listed with
+  the reason:
+
+
+  - Send Message, Reply to Message, Mention in Message and Send Chat: the tenant allows application-only
+  message posting for import purposes only (401).
+
+  - Create Meeting, Get Meeting, Update Meeting and Delete Meeting: the app has no application access
+  policy for the user (403). Get, update and delete were not reached, so the not-found path is covered
+  offline only.
+
+  - Get Replies to Channel Message: the live call returned a bad request for an unknown message ID (400),
+  so a real reply list was not returned.
+
+  - Get Chat Messages: no chat was created, because sending a chat was refused.
+
+  - Send Message or Approval Form to Bot: the bot listener is not part of this package, so the relay was
+  not reached.
+
+
+  Error classes, for every operation unless noted: 401, 403, 404 and 429 are replayed offline from the
+  Graph error shape.
+
+
+  Playbooks: the Forms playbooks (SOC escalation, NOC change and outage, and the reusable question child)
+  ran their branches on 4.0.2. The NOC impact branch was re-run on 4.0.3. Branches that need the bot are
+  not covered.'
+use_cases:
+- notification
+- case-management
+tags: []
+author: ftnt-dspille
+version: 4.0.3
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074
+tested:
+- platform: '8.0.1'
+  version: 4.0.3
+  result: imported
+  notes: Installed and health-checked on 4.0.3, the version in this package. The operation sweep ran on 4.0.2.
+
