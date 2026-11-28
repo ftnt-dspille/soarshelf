@@ -1,0 +1,45 @@
+title: Manage Graph security incidents, alerts and advanced hunting
+summary: Reads and updates Microsoft Graph security incidents and alerts, runs advanced hunting, and calls
+  any Graph endpoint with the connector's own auth.
+description: 'This connector works with the Microsoft Graph security API from FortiSOAR. It lists, reads
+  and updates security incidents and alerts, adds comments to alerts, and runs advanced hunting (KQL)
+  queries through Graph v1.0. It also has list choices that fill the incident, alert and assignee dropdowns
+  from the tenant, and an Execute Graph API Request operation that calls any v1.0 or beta path with the
+  connector''s own authentication. Paging links are kept on the configured Graph host, and a 401 refreshes
+  the access token once.
+
+
+  Live-tested on FortiSOAR 8.0.1 against a Microsoft 365 lab tenant. Version 4.0.1 was run live on each
+  of its operations, with success and error cases.
+
+
+  Not live-tested:
+
+
+  - Error responses 401 (invalid or expired token) and 429 (throttled): the lab tenant does not return
+  these on demand. A bad token needs a broken credential and throttling needs Graph to rate-limit the
+  tenant. These are covered by synthetic mock files only.
+
+  - Error response 403 (forbidden): the 4.0.1 live run produced no 403, because the lab app holds the
+  permissions the operations use. The 403 mock is a sanitised capture from an earlier test tenant.
+
+
+  Every operation (get and update incidents, get, update and comment on alerts, advanced hunting, Execute
+  Graph API Request, and the three list choice operations) has a live success run on 4.0.1.
+
+
+  Authentication: the connector uses a Microsoft Entra app registration. Use either the application permission
+  flow (without a user) or the delegated flow (on behalf of a user), and grant the application permissions
+  named here, with admin consent: ThreatHunting.Read.All for advanced hunting, SecurityIncident.ReadWrite.All
+  for incidents, and SecurityAlert.ReadWrite.All for alerts. Store the client secret in the connector
+  configuration only; it is not needed in the playbooks.'
+use_cases:
+- triage
+- enrichment
+tags: []
+author: ftnt-dspille
+version: 4.0.1
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074
