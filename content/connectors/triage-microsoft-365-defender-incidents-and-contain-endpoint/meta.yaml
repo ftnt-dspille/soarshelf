@@ -1,0 +1,55 @@
+title: Triage Microsoft 365 Defender incidents and contain endpoints
+summary: Reads and updates Defender incidents, alerts, devices and indicators; isolates, scans or collects
+  evidence from endpoints.
+description: 'Connects FortiSOAR to Microsoft 365 Defender to triage incidents and contain endpoints.
+  It lists and reads Defender incidents, alerts, devices, files and threat indicators; updates an incident
+  or alert''s status, owner, classification, tags or comment; submits, lists and deletes custom file,
+  IP, domain and URL indicators; isolates and releases devices; runs antivirus scans; collects investigation
+  packages and gets their download link; restricts and unrestricts application execution; stops and quarantines
+  files; runs read-only advanced hunting queries; and sends a generic request to any other Defender API
+  path. Every operation validates its parameters before it calls Defender, and machine actions are followed
+  to completion.
+
+
+  Live-tested on FortiSOAR 8.0.1 against a Microsoft 365 lab tenant.
+
+
+  Authentication: the connector needs an app registration in Microsoft Entra ID with these application
+  permissions, granted with admin consent. Defender for Endpoint: Machine.Read.All, Machine.ReadWrite.All,
+  Machine.Isolate, Machine.Scan, Machine.RestrictExecution, Machine.CollectForensics, Alert.Read.All,
+  Alert.ReadWrite.All, Ip.Read.All, Url.Read.All, File.Read.All, Ti.Read.All, Ti.ReadWrite.All. Microsoft
+  Graph: ThreatHunting.Read.All (advanced hunting). Microsoft Threat Protection: Incident.Read.All, Incident.ReadWrite.All
+  (incidents). The tested mode is "Without a User - Application Permission". Delegated (on behalf of a
+  user) sign-in is refused for the machine, alert, indicator and file operations.
+
+
+  Not live-tested
+
+  - Run Antivirus Scan operation: the playbook branch completed, but Defender refused the scan on the
+  device (device-side action failure), so a finished scan was not seen.
+
+  - Restrict App Execution operation: Defender reported a device-side action failure on two attempts;
+  the cause was not determined in the lab.
+
+  - Stop And Quarantine File operation: the test file''s hash was not on the one lab device, so Defender
+  returned not found.
+
+  - Respond to Defender Endpoint Incident, "Close Not Onboarded" branch: the lab tenant has one onboarded
+  device, so no device that is not onboarded could be produced.
+
+  - Triage Defender Incident to Response, approve paths (user path and no-user path): the approval step
+  was never answered. The Teams approval listener was stopped in the lab, so no approval card could be
+  answered.
+
+  - Triage Defender Incident to Response, reject path: same reason as the approve paths; no card could
+  be answered.'
+use_cases:
+- containment
+- triage
+tags: []
+author: ftnt-dspille
+version: 3.0.2
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074

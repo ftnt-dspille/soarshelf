@@ -1,0 +1,50 @@
+# Release notes
+
+## 3.0.2
+
+- Fixed: Get Machine Action (and Get Investigation Package SAS URI) retries the 404 "Machine Action <id> was not found" that Defender returns for a few seconds after an action is created: up to 5 reads, 3 seconds apart. A release from isolation or an antivirus scan that was read straight after its POST failed with that 404 in live runs, although the POST itself had created the action. A 404 that lasts is still raised.
+- Fixed: Submit Indicator with action Audit and Generate Alert off is refused before the request (Defender refuses it with a 400). Generate Alert is on for Audit when left blank.
+
+## 3.0.1
+
+- Dropdowns for the id parameters: Get, Isolate, Release, Antivirus Scan, Investigation Package, App Execution, Stop and Quarantine (machines), Get and Update Alert, and Get and Update Incident now list the Defender objects ("name [id]") from hidden picker operations (Get Machine Options, Get Alert Options, Get Incident Options). Each lists at most 200 (default 100), one page. A bare id still works.
+- Defaults from the typed models now show in the form: Isolation Type Full, Scan Type Quick, Severity Medium, Generate Alert on, Method GET.
+- Every parameter has a tooltip; the enum and boolean fields are unchanged.
+
+## 3.0.0
+
+- Renamed the connector to `microsoft-365-defender-v2` (label "Microsoft 365 Defender v2"). It was `microsoft-365-defender`. Install `microsoft-365-defender-v2` alongside `microsoft-365-defender`: this is a separate connector, not an upgrade in place, and `microsoft-365-defender` and its configurations are left as they are.
+- Sample playbooks moved to the collection "rosoft 365 Defender v2 - 3.0.0", so they do not overwrite the `microsoft-365-defender` playbooks.
+
+## 2.0.2
+
+- Fixed: Submit Indicator with action Audit was refused ("GenerateAlert has to be turned on for Audit action"). The operation now sends Generate Alert, on by default.
+- Fixed: some Defender services return the upstream error base64-encoded at the end of the message; errors now show the decoded reason.
+- Indicator submit, list and delete and Update Alert are now backed by live captures.
+
+## 2.0.1
+
+- Fixed: numeric ids (FortiSOAR renders "1" as the integer 1) were rejected with "Input should be a valid string". Id inputs now accept numbers. Found in a live playbook run.
+
+## 2.0.0
+
+- Advanced hunting moved from the legacy `/api/advancedhunting/run` endpoint to Microsoft Graph v1.0 `runHuntingQuery` (ThreatHunting.Read.All, app-only). The legacy endpoint stops returning data on 2027-02-01.
+- New operations: List Alerts, Get Alert, Update Alert (alerts_v2 via the WindowsDefenderATP surface), Submit Indicator, List Indicators, Delete Indicator, Stop And Quarantine File, Get Investigation Package SAS URI, Cancel Machine Action, Get File Info, Get File Related Machines, Get File Related Alerts, and Execute Defender API Request (any /api/ path with the surface token for its area).
+- Every operation validates its parameters before any network call. Errors name the field, never the value.
+- Each surface uses its own token scope. Machine, alert, indicator and file operations use WindowsDefenderATP; incidents use Microsoft Threat Protection; hunting uses Graph. Those surfaces are app-only; delegated auth is refused for them.
+- Paging links must stay on the Defender or Graph host.
+- A 401 refreshes the token once; a 429 is retried up to five times, honouring Retry-After.
+- Operation parameters are generated from the typed input models (scripts/gen_info.py); the mocks are sanitised live captures, with the exceptions named in mocks/__init__.py.
+
+## 1.3.0
+
+- Machine (endpoint) operations on the Defender machines API: Get Machines List, Get Machine Details, Isolate Machine, Release Machine From Isolation, Run Antivirus Scan, Collect Investigation Package, Restrict App Execution, Remove App Execution Restriction, Get Machine Action (poll the asynchronous action to completion).
+- Machine operations mint their own application token for the WindowsDefenderATP resource (https://api.securitycenter.microsoft.com/.default); the incident operations keep the Microsoft Threat Protection scope. Delegated (on behalf of a user) auth is refused for machine operations.
+- Machine action operations return the machine action record (id, status, requestor).
+
+## 1.2.1
+
+#### What's Improved
+
+- Added new parameter `Filter Query` in the action `Get Incidents List`.
+- Fixed the error related to API rate limit. 
