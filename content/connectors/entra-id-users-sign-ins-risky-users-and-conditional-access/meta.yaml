@@ -1,0 +1,47 @@
+title: Entra ID users, sign-ins, risky users and conditional access
+summary: 'Microsoft Entra ID through Microsoft Graph: users, sign-in and audit logs, Identity Protection,
+  groups, named locations and conditional access.'
+description: 'Connector for Microsoft Entra ID (Azure AD) through Microsoft Graph v1.0. It gives a playbook
+  the identity operations a SOC needs: get, list, enable and disable users, reset a password, revoke sign-in
+  sessions, read sign-in and directory audit logs, work with Entra ID Protection (list risky users, read
+  a user''s risk, read risk detections, confirm compromised, confirm safe, dismiss risk), list groups
+  and their members, list and create named locations, block and unblock IP ranges in an IP named location,
+  list and get conditional access policies, and send any Graph v1.0 or beta request through execute_api_request.
+  Six hidden dropdown operations fill the connector''s pickers from the tenant.
+
+
+  Live-tested on FortiSOAR 8.0.1 against a Microsoft 365 lab tenant.
+
+
+  Authentication: an app registration with a client secret, using application permissions (the default)
+  or delegated permissions on behalf of a user. The connector needs these permission names on the app
+  registration: AuditLog.Read.All (sign-in and directory audit logs), IdentityRiskyUser.Read.All (risky
+  users; Entra ID P2 licence), IdentityRiskyUser.ReadWrite.All (confirm compromised, confirm safe, dismiss),
+  IdentityRiskEvent.Read.All (risk detections), Policy.Read.All (conditional access policies and named
+  locations), Policy.ReadWrite.ConditionalAccess (block and unblock IP ranges), and User.RevokeSessions.All
+  (revoke sign-in sessions). The user, group and password operations need the user and group read and
+  write permissions for those endpoints. Grant admin consent for each permission.
+
+
+  Not live-tested:
+
+  - Operations: none. All 29 operations ran live on 8.0.1 with a successful run or an expected error that
+  matched its class.
+
+  - Error classes: 400, 403 and 404 were seen live. 401 (token refresh) and 429 (throttling with Retry-After)
+  are covered by the offline tests and the sanitised error mocks only.
+
+  - Playbook branches: the approval branches (contained, not approved, contained without block) are not
+  proven live. The lab tenant''s Identity Protection risky-user state reverts during the run, so the playbook''s
+  risky-user sweep does not target the test user and the run never reaches the approval gate. The playbook
+  item lists these in detail.'
+use_cases:
+- identity
+- containment
+tags: []
+author: ftnt-dspille
+version: 1.0.1
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074
