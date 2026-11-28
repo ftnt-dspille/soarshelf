@@ -1,0 +1,51 @@
+title: 'Intune endpoint use cases: inventory, device sync, hardening and firewall block'
+summary: Inventory check, device lookup with sync, endpoint hardening through a SOC Scratch group, and
+  a firewall block of one IP, on the Intune connector.
+description: 'Four use-case playbooks for the Microsoft Intune (v2) connector: an inventory check, a device
+  lookup that requests a sync only when the device exists, endpoint hardening of an Entra device through
+  a SOC Scratch group and policy, and an endpoint firewall block of one remote IP through a SOC Scratch
+  policy.
+
+
+  Needs the connector "Manage Intune devices, endpoint security policies and scratch groups" (microsoft-intune-v2)
+  from this catalogue, configured with an Entra app registration (see that connector''s description for
+  the Microsoft Graph application permissions). No other connector is called.
+
+
+  Live-tested on FortiSOAR 8.0.1 against a Microsoft 365 lab tenant.
+
+
+  Playbooks:
+
+
+  - Intune - Inventory check. Lists the managed devices and reports when none are enrolled, or continues
+  when devices are present. Read-only. Not live-tested: Devices Present (needs at least one device in
+  the inventory; no enrolled device on the lab tenant).
+
+  - Intune - Device lookup and sync. Looks up one managed device by ID and requests a sync only if it
+  exists. Live-tested: Device Not Found. Not live-tested: Sync Requested (needs a found device to sync;
+  no enrolled device on the lab tenant).
+
+  - Harden endpoint on incident. Adds an Entra device to a SOC Scratch group that carries a stricter Defender
+  antivirus policy, then reads the policy status for the device. Writes are limited to SOC Scratch objects.
+  Live-tested: Device Not Found. Not live-tested: Policy Clean and Policy Reported Problem (need an Entra
+  device in the group and a policy status read; no enrolled device on the lab tenant).
+
+  - Block IP on endpoint firewall. Creates a SOC Scratch Windows Firewall Rules policy with one outbound
+  rule to a remote IP, assigns it to a SOC Scratch group and reads the policy status. The rule''s allow
+  or block action field is not yet confirmed on a device, so the rule is unverified until its action is
+  checked on a device. Live-tested: Rule Assigned. Not live-tested: Policy Reported Problem (needs a non-compliance
+  row for a device; no enrolled device on the lab tenant).
+
+
+  Device-level branches are covered offline only, with synthetic mocks.'
+use_cases:
+- containment
+- identity
+tags: []
+author: ftnt-dspille
+version: 1.0.0
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074
