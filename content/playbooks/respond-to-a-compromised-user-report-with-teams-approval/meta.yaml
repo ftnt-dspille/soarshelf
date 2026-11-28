@@ -39,9 +39,8 @@ description: 'One playbook for the "a user may be compromised" report. It checks
 
   Not live-tested:
 
-  - Branch contained (approved, IP blocked): the run never reached the approval gate. The lab tenant''s
-  Identity Protection risky-user state for the scratch account does not hold long enough for the risky-user
-  sweep to target it, so the flag reverts during the run.
+  - Branch contained (approved, IP blocked): the run never reached the approval gate. Reason: Entra ID P1 tenant, no
+  risk detections, so a scratch account is never flagged at risk and the risky-user sweep never targets it.
 
   - Branch not_approved (rejected at approval): same reason as contained.
 
@@ -67,4 +66,4 @@ tested:
   result: ran
   playbooks:
   - Respond to Compromised User Report
-  notes: 'Connector 1.0.1 on 8.0.1: no_action_taken branch finished. Not proven live: contained, not_approved and contained_no_block (the lab tenant''s risky-user flag reverts before the risky-user sweep targets it, so the approval gate is never reached); the Teams approval card and close-out comments are therefore not reached either.'
+  notes: 'Connector 1.0.1 on 8.0.1: no_action_taken branch finished. Not proven live: contained, not_approved and contained_no_block (reason: Entra ID P1 tenant, no risk detections, so the risky-user sweep never targets a scratch account and the approval gate is never reached); the Teams approval card and close-out comments are therefore not reached either.'
