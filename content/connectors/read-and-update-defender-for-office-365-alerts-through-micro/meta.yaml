@@ -1,0 +1,43 @@
+title: Read and update Defender for Office 365 alerts through Microsoft Graph
+summary: Lists, reads and updates Microsoft Defender for Office 365 alerts through Microsoft Graph, with
+  a Graph pass-through for other endpoints.
+description: 'Reads and updates Microsoft Defender for Office 365 alerts through the Microsoft Graph security
+  alerts_v2 endpoint. Operations: List Alerts (filter by service, status, severity, classification, determination,
+  creation time or OData, pages followed up to a limit), Get Alert (one alert by id), Update Alert (PATCH
+  status, classification, determination and owner; returns the alert after the update), Execute Graph
+  Request (any Graph v1.0 endpoint with GET, POST or PATCH; errors come back as data), Health Check (token
+  plus one alert read) and a hidden List Alert Choices that feeds the Alert dropdown. Application-only
+  client credentials; only the Graph host is called, the token is refreshed once on 401, and 429 and 503
+  responses honour Retry-After.
+
+
+  Live-tested on FortiSOAR 8.0.1 against a Microsoft 365 lab tenant.
+
+
+  Not live-tested
+
+
+  - Every operation passed live. Error responses other than the ones the lab tenant produced (401, the
+  404 of Update Alert and the pass-through, and the pass-through 403) are checked against labelled synthetic
+  error mocks in the offline suite, not against live responses.
+
+
+  Setup
+
+
+  The Microsoft 365 / Graph authentication needs an Entra ID app registration with admin consent for the
+  application permission SecurityAlert.Read.All (read alerts) and, to update alerts, SecurityAlert.ReadWrite.All.
+  Execute Graph Request needs whatever permission the called endpoint requires; Graph names the missing
+  permission in a 403 response.'
+use_cases:
+- phishing
+- triage
+tags:
+- microsoft
+- defender
+author: ftnt-dspille
+version: 2.0.0
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074
