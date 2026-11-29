@@ -1,0 +1,68 @@
+## 3.0.1
+
+- Dropdowns from the tenant: every mailbox field (User ID) lists the tenant's users; Folder Path fields list the mailbox folders, nested as Parent/Child; Delete Inbox Rule lists the mailbox's rules as Name [rule id]. The dropdowns are fed by the hidden operations List Mailbox Users, List Mail Folder Paths and List Inbox Rule Choices. A bare rule ID still works.
+- Search Emails has an All Folders source: it reads the whole mailbox in one call (the mailbox-wide message list, what graph_dev searched) and hides the folder field.
+- Delete Inbox Rule accepts the dropdown value (Name [rule id]) as well as the bare ID.
+
+## 3.0.0
+
+- New operation: Delete Messages (Bulk) (`delete_messages_bulk`). Ported from microsoft-graph_dev `del_message_bulk`. Takes up to 200 `{user_id, message_id}` pairs across any mailboxes and deletes each one. A message that fails (already gone, forbidden, throttled) is listed in `Error_List` and the rest still run; only a malformed list is refused before any request.
+- Parity check against microsoft-graph_dev mail ops: single delete (`del_message`) is covered by `delete_email`; search (`search_message`) is covered by `search_emails`, which reads one folder per call (the Inbox by default), and by its All Folders source from 3.0.1.
+- New playbook: Purge Reported Phishing Mail (moved from microsoft-graph_dev and rewired to this connector). It searches the reported subject per mailbox, asks for approval, bulk-deletes the matches and comments on the alert through microsoft-graph-api-security-v2 `add_alert_comment`.
+
+# Release notes
+
+## 2.0.0
+
+- Renamed the connector to `microsoft-graph-mail-v2` (label "Microsoft Graph Mail v2"). It was `microsoft-graph-mail`. Install `microsoft-graph-mail-v2` alongside `microsoft-graph-mail`: this is a separate connector, not an upgrade in place, and `microsoft-graph-mail` and its configurations are left as they are.
+- Sample playbooks moved to the collection "s - Microsoft Graph Mail v2 (lab)", so they do not overwrite the `microsoft-graph-mail` playbooks.
+
+## 1.6.1
+
+- Numeric ids are accepted. FortiSOAR's Jinja renders "1" as the integer 1; the input models now coerce it to a string instead of failing validation.
+- Live fixtures re-sanitised: tenant, user and message GUIDs, a real sender address inside a base64 `fileContent`, capture timestamps and a routable IP are replaced with placeholders. The offline sanitize check now decodes base64 tokens as well.
+
+## 1.6.0
+
+#### What's New
+- `Get Message` returns one message with its internet message headers (`internetMessageHeaders`, for phishing triage), body, and attachment metadata.
+- `List Attachments` lists a message's attachments as metadata (name, type, size, inline flag). Attachment bytes are not returned.
+- `Get Attachment` fetches one attachment. File attachments and item attachments (saved as `.eml`) are stored in the FortiSOAR file store and returned with `cyops_file_path` and a SHA-256. Reference attachments (links to cloud files) are not downloaded; `sourceUrl` is returned.
+- `List Inbox Rules` and `Delete Inbox Rule` for business email compromise (BEC) cleanup. Each rule carries `forwardsOrRedirects` and `deletesMail` flags.
+- Every operation has a pydantic input model and output model. Parameters are checked before any request, so a missing `message_id` fails with a clear message and no call to Graph.
+- Each operation has a live success capture and a live error mock. The offline suite checks that every operation has both, and that an error mock replays through the connector.
+
+#### What's Changed
+- Phishing report triage fetches the reported message with `Get Message` instead of a raw `Execute an API Request`.
+- Mailbox rule forensics lists and removes forwarding rules with `List Inbox Rules` and `Delete Inbox Rule`.
+
+## 1.5.1
+
+#### What's Fixed
+- Folder paths accept Graph's well-known folder names (`wellKnownName`) as well as the Outlook display names. `junkemail`, `deleteditems` and `sentitems` used to fail with "No such folder exist" (only the display names `Junk Email`, `Deleted Items`, `Sent Items` worked). Also accepted: `drafts`, `inbox`, `archive`, `outbox`, `clutter`, `conflicts`, `conversationhistory`, `localfailures`, `msgfolderroot`, `recoverableitemsdeletions`, `scheduled`, `searchfolders`, `serverfailures`, `syncissues`. Matching is case-insensitive.
+- Behaviour change: a root-level user folder whose name matches a well-known name (for example a folder called `Scheduled`) is now matched to the well-known folder. Reach the user folder by its folder id with the `Folder ID` source.
+
+## 1.5.0 (lab revamp, not released)
+
+#### What's Fixed
+- `Source Folder` was never read by the code: `Folder ID` and `Folder Path` were both resolved as paths, so a nested folder id failed. Folder ID now takes the value as an id (or well-known name).
+- With no folder selected the URL was built with the bare word `Inbox` (`/users/<upn>Inbox/messages`), so unread and search without a folder failed. The default is now the Inbox endpoint.
+- `Get Child Folders` with no folder id crashed; it now lists the mailbox root.
+- Failed Graph calls always raise. A non-JSON error body or a JSON body without an `error` object used to return None or a JSON decode error.
+- `Send Email` without a subject sent the text `None`; without a body it crashed on the preview. Both default to empty.
+- `Execute an API Request` sent the literal body `null` on GET and DELETE.
+- `Get Email Categories` returns `email_address` as well as the historical `emai_address` key.
+
+#### What's New
+- Typed output models for all 16 operations, validated against sanitised live captures on FortiSOAR 8.0.1.
+- Offline suite over a stateful loopback Graph fake.
+
+#### What's Improved
+#### Following enhancements have been made to the Microsoft Graph Mail connector in version 1.4.0: 
+- Added support for `Email Templates` in the action `Send Email` (only available in FortiSOAR™ v7.6.5 and later).
+- Added a new parameter `Body Type` for the action `Send Email` with the following options:
+    - `Rich Text`
+    - `Email Template`
+- Resolved an issue where email attachments were being ingested during the data ingestion wizard setup.
+#### What's Fixed
+- Fixed an issue where inline images were not being extracted as attachments.
