@@ -19,6 +19,16 @@ description: 'Reads Microsoft Intune managed devices and Entra device records, r
   is required.
 
 
+  Prerequisites: an Intune licence on the tenant, and at least one device that Intune manages. Windows
+  10/11, iOS, Android and macOS devices enrol in Intune directly. Windows Server cannot enrol; it receives
+  endpoint security policies only through Defender for Endpoint security settings management. That needs
+  the device onboarded to Defender, "Use MDE to enforce security configuration settings from Intune" on
+  with the platform ticked in the Defender portal, "Allow Microsoft Defender for Endpoint to enforce
+  Endpoint Security Configurations" on in Intune, and the dmwappushservice service running on the device
+  (hardened images often disable it, and enrolment then never completes). Policies must be assigned to a
+  group containing the device''s Entra ID object. The connector README lists each step.
+
+
   Live coverage: 19 of 40 operations and 4 of 9 playbook branches were run live. The lab tenant has no
   enrolled device, so every device-level operation and branch is offline-tested only (sanitised mocks
   and a loopback Graph), not run live.
