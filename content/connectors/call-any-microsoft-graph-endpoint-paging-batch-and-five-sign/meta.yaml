@@ -1,0 +1,48 @@
+title: 'Call any Microsoft Graph endpoint: paging, batch and five sign-in methods'
+summary: Calls any Microsoft Graph endpoint with paging, $batch and binary download; signs in by secret,
+  certificate, device code, auth code or managed identity.
+description: 'A generic Microsoft Graph REST API connector. The Execute Graph Request operation (and its
+  newer name, Execute API Request) calls any Graph endpoint with any HTTP method, a JSON body, query parameters
+  and extra headers, so every Graph surface your app registration can reach is available without connector
+  updates. Paginate follows @odata.nextLink and merges the pages into one list, bounded by Max Pages.
+  Graph Batch sends up to 20 requests in one $batch call and returns each response plus the failed ids.
+  Execute Graph Request can also download a binary GET response as base64. Sign-in uses MSAL with five
+  methods: client secret, client certificate, device code, authorization code with PKCE, and managed identity.
+  Delegated tokens persist in the connector configuration between playbook runs. Full URLs are refused,
+  and nextLinks are followed only when they point at the configured Graph host.
+
+
+  Live-tested on FortiSOAR 8.0.1 against a Microsoft 365 lab tenant.
+
+
+  Authentication needs a Microsoft Entra ID app registration with the Graph permissions your playbooks
+  use, admin consented. Client secret, client certificate and managed identity use application permissions.
+  Device code and authorization code act for the signed-in user and use delegated permissions. The sample
+  playbooks need the application permission User.Read.All.
+
+
+  Not live-tested:
+
+
+  - complete_device_login: needs a person to sign in at the device login page. The lab run without that
+  sign-in returned "No pending device login". The success shape is covered offline by a synthetic mock.
+
+  - complete_auth_login: needs a person to sign in through the browser and paste the redirected URL. The
+  lab run without it returned "No pending auth-code login". The success shape is covered offline by a
+  synthetic mock.
+
+  - Client Certificate and Managed Identity sign-in: not exercised on the lab tenant (the lab record used
+  client secret, device code and authorization code). Covered by the offline suite only.
+
+  - HTTP 429 (throttling): the error mock is synthetic, because throttling cannot be provoked on demand.
+  HTTP 400, 401, 403 and 404 error mocks were captured live.'
+use_cases:
+- enrichment
+- identity
+tags: []
+author: ftnt-dspille
+version: 3.0.1
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074
