@@ -1,6 +1,6 @@
 title: Manage Azure DevOps repositories, pipelines and work items
 summary: Manages Git repositories, branches, files and pull requests, pipelines, work items, wiki pages and service connection access in an Azure DevOps organization, and calls any Azure DevOps endpoint.
-description: 'Connector for Azure DevOps (version 3.0.0, named azure-devops-v2, installs next to the stock connector). It works with repositories, branches, commits, files and pull requests (create, update, review comments, reviewers, merge commits), pipelines and runs, work items (create, read, update, query, comments), wiki pages, service connections (revoke pipeline access without deleting the connection), the organization audit log and user access levels. The execute API request operation calls any Azure DevOps endpoint of the organization with the connector''s own credentials.
+description: 'Connector for Azure DevOps (version 3.1.0, named azure-devops-v2, installs next to the stock connector). Every parameter that names an existing object (project, repository, branch, pipeline, pipeline run, pull request, work item, work item type, service connection, wiki, user, reviewers) is a dropdown, so users pick it instead of typing an ID; typed values and Jinja still work. It works with repositories, branches, commits, files and pull requests (create, update, review comments, reviewers, merge commits), pipelines and runs, work items (create, read, update, query, comments), wiki pages, service connections (revoke pipeline access without deleting the connection), the organization audit log and user access levels. The execute API request operation calls any Azure DevOps endpoint of the organization with the connector''s own credentials.
 
 
   Authentication is a Microsoft Entra ID service principal (client credentials, recommended). The service principal is added to the organization with Basic access and to the project with the permissions the operations need. A personal access token is supported as a customer option.
@@ -9,13 +9,13 @@ description: 'Connector for Azure DevOps (version 3.0.0, named azure-devops-v2, 
   ## Live-tested
 
 
-  Live-tested on FortiSOAR 8.0.1 against an Azure DevOps organization: 41 operations succeed and 7 expected refusals (404 on missing objects, and the 403 of the two operations the lab identity has no organization permission for) are checked live. The playbook branches run live.
+  Live-tested on FortiSOAR 8.0.1 against an Azure DevOps organization (3.1.0): 51 operations succeed, including the 11 dropdown option operations, and 6 expected refusals (404 on missing objects, and the 403 of the audit log) are checked live. The playbook branches run live, and the PR review gate runs with Jinja expressions in its dropdown parameters.
 
 
   ## Not live-tested
 
 
-  - List Audit Log and Update User Access: the lab identity has no organization-level permission (View audit log, Users), so the success paths are synthetic; the 403 is live.
+  - List Audit Log and Update User Access: the lab identity has no organization-level permission (View audit log, Users), so the success paths are synthetic; the 403 is live. Add Pull Request Reviewer and Update User Access need an owner user configured and are not in the 3.1.0 run.
 
   - Disabling a repository: Azure DevOps refuses it through the API for this repository type. Enabling is live.
 
@@ -33,7 +33,7 @@ tags:
 - work-items
 - pull-requests
 author: ftnt-dspille
-version: 3.0.0
+version: 3.1.0
 min_version: 8.0.1
 license: MIT
 published: '2026-11-29'
