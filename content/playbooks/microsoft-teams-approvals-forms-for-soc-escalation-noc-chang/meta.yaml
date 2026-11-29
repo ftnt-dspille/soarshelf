@@ -1,0 +1,36 @@
+title: 'Microsoft Teams approvals: Forms for SOC escalation, NOC change and outage'
+summary: Teams approval and question flows for SOC containment and NOC change, with the team picked by
+  name and the answers collected in Teams cards.
+description: |
+  Three Forms-style flows for Microsoft Teams, run from manual-trigger buttons on the record:
+
+  - SOC Containment and Handoff: a containment approval with a reason, a phishing verdict and action, severity and assignee, and for High or Critical severity an escalation team picked by its display name. A name with no match goes to the handoff note.
+  - NOC Change and Outage: a maintenance-window approval, an outage acknowledgement with an ETA, a customer-impact question, and an on-call escalation that is accepted or declined. When customers are affected, the team to notify is picked by its display name.
+  - Teams Ask One Question: a reusable child that asks one question in a Teams card (text, long text, whole number, email, URL, yes or no, date and time).
+
+  The Teams cards are posted by the bot listener of the Microsoft Teams v2 connector. The listener is not in the connector package in this shelf, so the cards and answers do not work from this download alone. Set your own channel and team names after import.
+
+  ## Live-tested
+
+  On FortiSOAR 8.0.1, the NOC impact branch (approval, customer impact, team found by name, escalation accepted) ran to completion on connector 4.0.3. The SOC High branch ran to handoff on connector 4.0.2.
+
+  ## Not live-tested
+
+  The other branches of these three flows were run on connector 4.0.2 with the outcomes recorded in the connector's live record. The NOC reject, the NOC decline and the SOC branches that ended in a team that was not found are covered by that record, not by the 4.0.3 run.
+use_cases:
+- case-management
+- notification
+tags: []
+author: ftnt-dspille
+version: 1.0.0
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074
+tested:
+- platform: '8.0.1'
+  version: 1.0.0
+  result: ran
+  playbooks:
+  - NOC Change and Outage
+  notes: NOC impact branch, run on connector 4.0.3.
