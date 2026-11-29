@@ -32,7 +32,7 @@ def encode_path(value: str) -> str:
 
 
 def encode_item_path(path: str) -> str:
-    """Encode a drive-relative path such as 'SOC Seed/report.txt' segment by segment."""
+    """Encode a drive-relative path such as 'SOC Lab Seed/report.txt' segment by segment."""
     parts = [p for p in str(path or '').replace('\\', '/').split('/') if p not in ('', '.')]
     if any(p == '..' for p in parts):
         raise ConnectorError('Path must not contain ".." segments: {0}'.format(path))
