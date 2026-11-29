@@ -2,7 +2,7 @@
 # For reading: install the playbook from the JSON, which is the source of truth.
 # Long dashes are written as hyphens here.
 collection: SOC Use Cases - Microsoft Graph Mail v2
-uuid: af231652-10ad-5d56-b76e-561208796300
+uuid: 58112e80-6eb1-5df6-8009-a94087f5b9fb
 description: 'Use-case playbooks for the Microsoft Graph Mail connector on a Microsoft
   365 tenant: triage of a user-reported phishing message (quarantine and tag, or clear
   and reply), and a reusable notify-owner helper that sends through Graph.'
@@ -17,7 +17,7 @@ exported_tags:
 - use-case
 playbooks:
 - name: Graph Mail - Phishing report triage
-  uuid: 6cbee473-1756-55e7-87e7-76a79fc2a1e6
+  uuid: ba5d0f9e-2b8f-5552-bfb9-ecb0ea7b2d76
   description: 'Pulls a user-reported message with its headers, reads the Authentication-Results
     header and the subject and preview for phishing keywords, and derives a verdict.
     Suspicious: moves the message to Junk, tags it, logs an alert and replies to the
@@ -180,7 +180,7 @@ playbooks:
     operation: no_op
     params: {}
 - name: Graph Mail - Notify owner (helper)
-  uuid: 4ad02c17-aeb6-5dfa-a924-f448ad586355
+  uuid: 66b35ae2-2781-55cc-817b-4eeafd955c8e
   description: Sends one plain notification through Microsoft Graph from a mailbox
     to an owner. Callable on its own (manual inputs) and suitable for other playbooks,
     for example the SharePoint oversharing response. Does not reply to anything; it
@@ -234,7 +234,7 @@ playbooks:
     operation: no_op
     params: {}
 - name: Graph Mail - Mailbox rule forensics
-  uuid: 85a25745-6f1b-577a-bf39-1e2de392d7e4
+  uuid: 9e5a33e3-ef1f-52d3-bfb1-6ab3878190d4
   description: After an account compromise, lists the Inbox rules of a mailbox and
     removes every rule that forwards mail to another address (the usual exfiltration
     pattern). Logs an alert with the removed rule names and notifies the owner. A
@@ -341,7 +341,7 @@ playbooks:
     operation: no_op
     params: {}
 - name: Graph Mail - Suspicious sender sweep
-  uuid: 9368d858-2382-59a1-bb88-bd366f679a33
+  uuid: 986d6de9-4df9-5c56-a374-38dc5a9f30bb
   description: Sweeps the Inbox of several mailboxes for every message from one sender
     and moves the matches to Junk. One child playbook run per mailbox; the parent
     sums the moved counts and notifies the caller.
@@ -381,7 +381,7 @@ playbooks:
     child_args:
       mailbox: '{{ vars.item }}'
       sender: '{{ vars.input.params.sender }}'
-    workflowReference: /api/3/workflows/f3d139bd-6fad-5a6c-8c3d-39995fd8fff3
+    workflowReference: /api/3/workflows/2a41b108-f7cc-51ba-8a10-7b402fef66a5
     for_each:
       item: '{{ vars.mailbox_list }}'
       parallel: false
@@ -410,7 +410,7 @@ playbooks:
     operation: no_op
     params: {}
 - name: Graph Mail - Sender sweep (one mailbox)
-  uuid: f3d139bd-6fad-5a6c-8c3d-39995fd8fff3
+  uuid: 2a41b108-f7cc-51ba-8a10-7b402fef66a5
   description: Finds every Inbox message from one sender in one mailbox and moves
     each to Junk Email. Exports moved_count to the parent playbook.
   is_active: false
@@ -474,7 +474,7 @@ playbooks:
       moved_count: '{{ vars.steps.Find_Sender_Mail.data | length }}'
       mailbox: '{{ vars.input.params.mailbox }}'
 - name: Purge Reported Phishing Mail
-  uuid: 6ced0e67-c304-50a4-9ee9-554d82add03d
+  uuid: 87fe5495-adbc-5352-bfdc-a85aad80cfb1
   description: 'Removes a reported phishing message from every mailbox the reporter
     listed. One child run per mailbox searches the Inbox for the exact subject (search_emails).
     The matches are gathered into one target list, the run pauses for an approval
@@ -545,7 +545,7 @@ playbooks:
     child_args:
       mailbox: '{{ vars.item }}'
       phishing_subject: '{{ vars.phishing_subject }}'
-    workflowReference: /api/3/workflows/061166d7-4e66-594e-b41c-f994bdf3e375
+    workflowReference: /api/3/workflows/1fa54b48-e4e2-5cc4-84e5-25b0b0dee067
     for_each:
       item: '{{ vars.mailbox_list }}'
       parallel: false
@@ -711,7 +711,7 @@ playbooks:
     operation: no_op
     params: {}
 - name: Purge Reported Phishing Mail - Search (one mailbox)
-  uuid: 061166d7-4e66-594e-b41c-f994bdf3e375
+  uuid: 1fa54b48-e4e2-5cc4-84e5-25b0b0dee067
   description: Finds every Inbox message in one mailbox whose subject matches exactly
     and exports the {user_id, message_id} pairs to the parent purge run. A search
     error exports no targets so one broken mailbox does not stop the sweep of the
