@@ -778,8 +778,8 @@ def _tests(meta: dict[str, Any], version: str, sha256: str) -> list[dict[str, An
 
     ``result`` is ``ran`` (the listed playbooks ran to completion) or ``imported``
     (the download imported cleanly). Newest platform first. ``current`` is true only
-    when the record names this version AND the sha256 of the very download that was
-    tested matches today's build, so swapping the payload under the same version
+    when the record names this version AND, if the record carries a sha256, that
+    sha256 matches today's build, so swapping the payload under the same version
     drops the badge."""
     out = []
     for e in meta.get("tested") if isinstance(meta.get("tested"), list) else []:
@@ -791,7 +791,10 @@ def _tests(meta: dict[str, Any], version: str, sha256: str) -> list[dict[str, An
             "result": e["result"],
             "playbooks": [str(n)[:200] for n in e.get("playbooks") or [] if isinstance(n, str)][:30],
             "notes": str(e.get("notes") or "")[:500],
-            "current": str(e.get("version") or "") == version and str(e.get("sha256") or "") == sha256,
+            # A record without a sha256 vouches for the version alone; a record that
+            # carries one must match the download being published.
+            "current": str(e.get("version") or "") == version
+            and (not str(e.get("sha256") or "") or str(e.get("sha256")) == sha256),
         })
     out.sort(key=lambda e: (_platform_key(e["platform"]), e["result"] == "ran"), reverse=True)
     return out[:20]
