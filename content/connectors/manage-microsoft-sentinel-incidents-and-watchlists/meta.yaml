@@ -1,0 +1,31 @@
+title: Manage Microsoft Sentinel incidents, comments, relations, watchlists and indicators
+summary: Reads and updates Microsoft Sentinel incidents, alerts, entities and bookmarks, manages incident comments and relations, threat intelligence indicators and watchlists, and sends any Azure Resource Manager request with the connector's own token.
+description: 'Connector for Microsoft Sentinel (v2, the next major version of the 1.1.0 connector). Pydantic input and output models cover all 32 operations. Incidents: list, get and update, with labels, severity, status and title. Alerts and entities: list by incident. Bookmarks: list. Incident comments and relations: create, list, get, update and delete. Threat intelligence indicators: create, list, get, update and delete. Watchlists and watchlist items: create, list, get, update and delete. Execute API Request calls any Azure Resource Manager endpoint with the connector''s token; a full URL is refused, so the token only goes to the configured ARM endpoint.
+
+
+  Authentication is a Microsoft Entra ID app registration (client credentials, service principal) with the Microsoft Sentinel Contributor role on the workspace, plus Log Analytics Reader on the workspace resource group for the watchlist and indicator operations.
+
+
+  Live-tested on FortiSOAR 8.0.1 against a Log Analytics workspace with Sentinel enabled: every operation ran, and the success and error mocks are captured from that run.
+
+
+  ## Not live-tested
+
+
+  - The 429 status is synthetic: Azure throttling cannot be provoked on demand.
+
+  - Delete Incident Comment, Delete Incident Relation and Delete Threat Intelligence Indicator report success for an id that does not exist: Azure treats DELETE as idempotent, so their error mocks are synthetic.'
+use_cases:
+- triage
+- enrichment
+tags:
+- azure
+- microsoft sentinel
+- siem
+- watchlist
+author: ftnt-dspille
+version: 2.0.0
+min_version: 8.0.1
+license: MIT
+published: '2026-11-29'
+author_id: 99558074
