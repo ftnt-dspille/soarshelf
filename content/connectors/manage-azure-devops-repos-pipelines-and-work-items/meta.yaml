@@ -1,0 +1,40 @@
+title: Manage Azure DevOps repositories, pipelines and work items
+summary: Manages Git repositories, branches, files and pull requests, pipelines, work items, wiki pages and service connection access in an Azure DevOps organization, and calls any Azure DevOps endpoint.
+description: 'Connector for Azure DevOps (version 3.0.0, named azure-devops-v2, installs next to the stock connector). It works with repositories, branches, commits, files and pull requests (create, update, review comments, reviewers, merge commits), pipelines and runs, work items (create, read, update, query, comments), wiki pages, service connections (revoke pipeline access without deleting the connection), the organization audit log and user access levels. The execute API request operation calls any Azure DevOps endpoint of the organization with the connector''s own credentials.
+
+
+  Authentication is a Microsoft Entra ID service principal (client credentials, recommended). The service principal is added to the organization with Basic access and to the project with the permissions the operations need. A personal access token is supported as a customer option.
+
+
+  ## Live-tested
+
+
+  Live-tested on FortiSOAR 8.0.1 against an Azure DevOps organization: 41 operations succeed and 7 expected refusals (404 on missing objects, and the 403 of the two operations the lab identity has no organization permission for) are checked live. The playbook branches run live.
+
+
+  ## Not live-tested
+
+
+  - List Audit Log and Update User Access: the lab identity has no organization-level permission (View audit log, Users), so the success paths are synthetic; the 403 is live.
+
+  - Disabling a repository: Azure DevOps refuses it through the API for this repository type. Enabling is live.
+
+  - The approved branch of the PR review playbook: a human reviewer must cast the approving vote.
+
+  - The 429 status is synthetic: throttling cannot be provoked on demand.'
+use_cases:
+- case-management
+- containment
+- utility
+tags:
+- azure-devops
+- git
+- pipelines
+- work-items
+- pull-requests
+author: ftnt-dspille
+version: 3.0.0
+min_version: 8.0.1
+license: MIT
+published: '2026-11-29'
+author_id: 99558074
