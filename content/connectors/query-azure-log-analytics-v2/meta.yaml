@@ -1,0 +1,42 @@
+title: Query Azure Log Analytics and manage saved searches
+summary: Runs KQL queries against a Log Analytics workspace, manages its saved searches through Azure Resource
+  Manager, and sends any Azure Resource Manager or Log Analytics request with the connector's own token.
+description: 'Connector for Azure Log Analytics (v2, the next major version of the stock 2.0.1 connector). Execute
+  Query returns every result table, the primary table''s records and the row count, and can query several
+  workspaces at once. List, Get, Create, Update and Delete Saved Search manage saved searches. Execute API Request
+  calls any management or Log Analytics endpoint. Authentication is a Microsoft Entra ID app registration (client
+  credentials); the app needs Log Analytics Reader on the workspace to query and Log Analytics Contributor to write
+  saved searches.
+
+
+  Live-tested on FortiSOAR 8.0.1 against a Log Analytics workspace: all seven operations ran, and the success and
+  error mocks are captured from that run.
+
+
+  ## Not live-tested
+
+
+  - The 429 status is synthetic: Azure throttling cannot be provoked on demand.
+
+  - Delete Saved Search reports success for a saved search that does not exist: Azure Resource Manager treats
+  DELETE as idempotent. The refusal captured for that action is a missing workspace.
+
+
+  ## Permissions
+
+
+  Microsoft Entra ID app registration (client credentials) with Log Analytics Reader on the workspace (queries) and
+  Log Analytics Contributor (saved searches).'
+use_cases:
+- investigation
+- triage
+tags:
+- azure
+- log analytics
+- kql
+author: ftnt-dspille
+version: 3.0.0
+min_version: 8.0.1
+license: MIT
+published: '2026-11-29'
+author_id: 99558074
