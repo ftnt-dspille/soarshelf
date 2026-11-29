@@ -1,0 +1,38 @@
+title: Manage Azure Firewall policies and IP groups
+summary: Blocks and unblocks IP addresses on Azure Firewall through its IP groups, manages firewalls and
+  policies, and sends any Azure Resource Manager request.
+description: 'Connector for Azure Firewall v2 (version 3.0.1). It manages Azure Firewalls, firewall policies, rule
+  collection groups and IP groups through Azure Resource Manager. Block IP and Unblock IP add or remove addresses
+  and CIDR ranges in a firewall IP group that a policy rule references, and return what changed. Get Service Tag
+  lists service tag address prefixes for a region. Execute API Request sends any ARM path under /subscriptions/ or
+  /providers/ with the connector''s own token, for operations this connector does not wrap.
+
+  Authentication is a Microsoft Entra ID app registration with application permissions (client credentials). The
+  app needs Network Contributor on the resource group that holds the firewalls, policies and IP groups.
+
+  Live-tested on FortiSOAR 8.0.1 against a Basic-tier Azure Firewall in a lab resource group: every operation ran,
+  and the success and error mocks are captured from that run. The firewall, its public IPs, its policy and its IP
+  group were created for the run and deleted by the connector''s delete operations.
+
+
+  ## Not live-tested
+
+
+  - The 429 status is synthetic: Azure Resource Manager throttling cannot be provoked on demand.
+
+  - Changes from version 2 are breaking: the on-behalf-of user authentication mode is removed, and Block IP and
+  Unblock IP return a structured result instead of the raw IP group.'
+use_cases:
+- containment
+- utility
+tags:
+- azure
+- firewall
+- ip-group
+- arm
+author: ftnt-dspille
+version: 3.0.1
+min_version: 8.0.1
+license: MIT
+published: '2026-11-29'
+author_id: 99558074
