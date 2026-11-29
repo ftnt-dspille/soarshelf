@@ -1,15 +1,23 @@
 title: SOC Use Cases - Azure Data Explorer v2
-summary: Check a table's schema and run KQL triage queries against an Azure Data Explorer cluster, using
-  the Azure Data Explorer v2 connector.
-description: "Two use cases for the Microsoft Azure Data Explorer v2 connector (microsoft-adx-v2, 3.1.3).\n\
-  \nNeeds the connector microsoft-adx-v2, which is not on the Content Hub yet. Install it and configure\
-  \ it with\nan Entra ID app registration that has Database Viewer on the database (Database Ingestor\
-  \ if a playbook streams\ndata in). Streaming ingestion must be enabled on the cluster and on the database\
-  \ and table.\n\n- ADX Table Health Check: lists the tables of a database, then reads one table's schema\
-  \ and checks that the\n  expected timestamp column is present. Outcomes: ok, table_missing, schema_missing_column.\n\
-  - ADX Query Triage: runs a KQL query and branches on whether it returned rows. Outcomes: hits, no_hits.\n\
-  \nLive-tested on FortiSOAR 8.0.1 against an Azure Data Explorer Dev cluster with seeded placeholder\
-  \ tables. All\nfive branches ran to completion. Not live-tested: none."
+summary: Check a table's schema and run KQL triage queries against an Azure Data Explorer cluster, using the
+  Azure Data Explorer v2 connector.
+description: 'Two use cases for the Microsoft Azure Data Explorer v2 connector (microsoft-adx-v2, 3.1.3): a table
+  health check and KQL query triage.
+
+
+  Needs the connector "Query Azure Data Explorer and stream data into it" (microsoft-adx-v2, 3.1.3), which is in
+  this catalogue. Install it and configure it with an Entra ID app registration that has Database Viewer on the
+  database. Streaming ingestion is not used by these playbooks.
+
+
+  - ADX Table Health Check: lists the tables of a database, then reads one table''s schema and checks that the
+  expected timestamp column is present. Outcomes: ok, table_missing, schema_missing_column.
+
+  - ADX Query Triage: runs a KQL query and branches on whether it returned rows. Outcomes: hits, no_hits.
+
+
+  Live-tested on FortiSOAR 8.0.1 against an Azure Data Explorer Dev cluster with seeded placeholder tables. All
+  five branches ran to completion. Not live-tested: none.'
 use_cases:
 - triage
 - enrichment
