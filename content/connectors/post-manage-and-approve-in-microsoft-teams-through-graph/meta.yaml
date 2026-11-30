@@ -21,7 +21,15 @@ description: 'Microsoft Teams v2 connects FortiSOAR to a Microsoft 365 tenant th
 
 
   On FortiSOAR 8.0.1 against a Microsoft 365 test tenant, 30 of 41 operations returned a live success
-  on version 4.0.2. The connector was installed and health-checked on 4.0.3, the version in this package.
+  on version 4.0.2. Version 4.0.4, the version in this package, passed the live operation suite (26 operations
+  ok, 13 expected refusals) and all seven SOC and NOC playbook branches on FortiSOAR 8.0.1.
+
+
+  4.0.4 fixes bot and listener defects found by new offline tests: bot playbook parameters now receive their
+  values (not their key names), the listener no longer blocks its event loop or loops forever on a 502,
+  listener endpoints return 4xx for bad requests and an error for failed card delivery, and Adaptive Cards keep
+  URL, dropdown and checkbox defaults. The bot-command and card-default fixes are covered offline; they were
+  not exercised through a live Teams bot.
 
 
   ## Not live-tested
@@ -59,14 +67,14 @@ use_cases:
 - case-management
 tags: []
 author: ftnt-dspille
-version: 4.0.3
+version: 4.0.4
 min_version: null
 license: MIT
 published: '2026-11-28'
 author_id: 99558074
 tested:
 - platform: '8.0.1'
-  version: 4.0.3
-  result: imported
-  notes: Installed and health-checked on 4.0.3, the version in this package. The operation sweep ran on 4.0.2.
+  version: 4.0.4
+  result: passed
+  notes: Live operation suite and all seven SOC and NOC branches passed on 4.0.4. Bot-command and card-default fixes are covered offline only.
 
