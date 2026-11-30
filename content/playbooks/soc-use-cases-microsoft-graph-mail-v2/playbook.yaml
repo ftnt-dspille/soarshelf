@@ -49,6 +49,23 @@ playbooks:
   - type: connector
     name: Fetch Reported Message
     pickFromTenant: false
+    mock_result:
+      data:
+        id: AAMkFAKE-reported-1
+        subject: Project Falcon wire transfer
+        bodyPreview: Wire the funds today.
+        from:
+          emailAddress:
+            address: admin@example.com.test
+        replyTo: []
+        receivedDateTime: '2026-11-26T19:00:00Z'
+        hasAttachments: false
+        internetMessageHeaders:
+        - name: Authentication-Results
+          value: spf=pass; dkim=pass; dmarc=fail action=none
+        attachments: []
+        categories: []
+        parentFolderId: AAMkFAKE-inbox
     connector: microsoft-graph-mail-v2
     operation: get_message
     params:
@@ -89,6 +106,13 @@ playbooks:
   - type: connector
     name: Quarantine Message
     pickFromTenant: false
+    mock_result:
+      data:
+        id: AAMkFAKE-reported-quarantined
+        subject: Project Falcon wire transfer
+        parentFolderId: AAMkFAKE-junk
+        categories: []
+        isRead: false
     connector: microsoft-graph-mail-v2
     operation: move_email
     params:
@@ -102,6 +126,14 @@ playbooks:
   - type: connector
     name: Tag Quarantined
     pickFromTenant: false
+    mock_result:
+      data:
+        id: AAMkFAKE-reported-quarantined
+        subject: Project Falcon wire transfer
+        parentFolderId: AAMkFAKE-junk
+        categories:
+        - FS-Phish-Quarantined
+        isRead: false
     connector: microsoft-graph-mail-v2
     operation: add_email_category
     params:
@@ -124,6 +156,10 @@ playbooks:
   - type: connector
     name: Reply To Reporter Quarantined
     pickFromTenant: false
+    mock_result:
+      data:
+        status: success
+        message: Email successfully sent
     connector: microsoft-graph-mail-v2
     operation: send_email
     params:
@@ -139,6 +175,14 @@ playbooks:
   - type: connector
     name: Clear Message
     pickFromTenant: false
+    mock_result:
+      data:
+        id: AAMkFAKE-reported-1
+        subject: Project Falcon wire transfer
+        parentFolderId: AAMkFAKE-inbox
+        categories:
+        - FS-Reviewed-Clean
+        isRead: false
     connector: microsoft-graph-mail-v2
     operation: add_email_category
     params:
@@ -161,6 +205,10 @@ playbooks:
   - type: connector
     name: Reply To Reporter Clean
     pickFromTenant: false
+    mock_result:
+      data:
+        status: success
+        message: Email successfully sent
     connector: microsoft-graph-mail-v2
     operation: send_email
     params:
@@ -216,6 +264,10 @@ playbooks:
   - type: connector
     name: Send Notification
     pickFromTenant: false
+    mock_result:
+      data:
+        status: success
+        message: Email successfully sent
     connector: microsoft-graph-mail-v2
     operation: send_email
     params:
@@ -263,6 +315,22 @@ playbooks:
   - type: connector
     name: List Inbox Rules
     pickFromTenant: false
+    mock_result:
+      data:
+      - id: AQAAAFAKE-rule-1
+        displayName: FS-GM-SEED forward invoices
+        sequence: 2
+        isEnabled: true
+        conditions:
+          subjectContains:
+          - invoice
+        actions:
+          forwardTo:
+          - emailAddress:
+              address: user@example.test
+          stopProcessingRules: true
+        forwardsOrRedirects: true
+        deletesMail: false
     connector: microsoft-graph-mail-v2
     operation: list_inbox_rules
     params:
@@ -288,6 +356,11 @@ playbooks:
   - type: connector
     name: Remove Forwarding Rules
     pickFromTenant: false
+    mock_result:
+      data:
+        status: success
+        message: Inbox rule deleted
+        rule_id: AQAAAFAKE-rule-1
     connector: microsoft-graph-mail-v2
     operation: delete_inbox_rule
     params:
@@ -314,6 +387,10 @@ playbooks:
   - type: connector
     name: Notify Mailbox Owner
     pickFromTenant: false
+    mock_result:
+      data:
+        status: success
+        message: Email successfully sent
     connector: microsoft-graph-mail-v2
     operation: send_email
     params:
@@ -390,6 +467,10 @@ playbooks:
   - type: connector
     name: Notify Caller
     pickFromTenant: false
+    mock_result:
+      data:
+        status: success
+        message: Email successfully sent
     connector: microsoft-graph-mail-v2
     operation: send_email
     params:
@@ -413,7 +494,7 @@ playbooks:
   uuid: 2a41b108-f7cc-51ba-8a10-7b402fef66a5
   description: Finds every Inbox message from one sender in one mailbox and moves
     each to Junk Email. Exports moved_count to the parent playbook.
-  is_active: false
+  is_active: true
   trigger_step_id: start
   parameters:
   - mailbox
@@ -437,6 +518,13 @@ playbooks:
   - type: connector
     name: Find Sender Mail
     pickFromTenant: false
+    mock_result:
+      data:
+      - id: AAMkFAKE-sweep-1
+        subject: Invoice overdue
+        isRead: false
+        categories: []
+        attachments: []
     connector: microsoft-graph-mail-v2
     operation: search_emails
     params:
@@ -454,6 +542,13 @@ playbooks:
   - type: connector
     name: Move Sender Mail
     pickFromTenant: false
+    mock_result:
+      data:
+        id: AAMkFAKE-sweep-1-moved
+        subject: Invoice overdue
+        parentFolderId: AAMkFAKE-junk
+        categories: []
+        isRead: false
     connector: microsoft-graph-mail-v2
     operation: move_email
     params:
@@ -494,7 +589,7 @@ playbooks:
     Live prerequisites: Mail.Read and Mail.ReadWrite on the mailboxes in user_list
     (application permissions with an application access policy), and SecurityAlert.ReadWrite.All
     on the Graph Security connector configuration.'
-  is_active: false
+  is_active: true
   trigger_step_id: start
   parameters:
   - approver
@@ -603,6 +698,18 @@ playbooks:
     name: Purge Mail
     ignore_errors: true
     pickFromTenant: false
+    mock_result:
+      data:
+        Message_Deleted_List:
+        - user_id: user1@example.com
+          message_id: AAMkSYNTH0001AAA=
+          msg_deleted: 'Yes'
+        Error_List: []
+        Total_Requested: 1
+        Total_Users_Processed: 1
+      status: success
+      message: ''
+      operation: delete_messages_bulk
     connector: microsoft-graph-mail-v2
     operation: delete_messages_bulk
     params:
@@ -627,6 +734,17 @@ playbooks:
   - type: connector
     name: Close Out Purged
     pickFromTenant: false
+    mock_result:
+      data:
+        '@odata.context': https://graph.microsoft.com/v1.0/$metadata#security/alerts_v2('00000000-0000-0000-0000-000000000b01')/comments
+        value:
+        - comment: 'Phishing mail purge (approved): deleted 1 message(s) matching
+            "Action required: payroll update"; 0 deletions failed.'
+          createdByDisplayName: Analyst One
+          createdDateTime: '2026-01-15T09:50:00Z'
+      status: success
+      message: ''
+      operation: add_alert_comment
     connector: microsoft-graph-api-security-v2
     operation: add_alert_comment
     params:
@@ -640,6 +758,18 @@ playbooks:
   - type: connector
     name: Close Out Partial
     pickFromTenant: false
+    mock_result:
+      data:
+        '@odata.context': https://graph.microsoft.com/v1.0/$metadata#security/alerts_v2('00000000-0000-0000-0000-000000000b01')/comments
+        value:
+        - comment: 'Phishing mail purge (approved, partial): deleted 1 message(s)
+            matching "Action required: payroll update"; 1 deletion(s) failed and need
+            follow-up.'
+          createdByDisplayName: Analyst One
+          createdDateTime: '2026-01-15T09:51:00Z'
+      status: success
+      message: ''
+      operation: add_alert_comment
     connector: microsoft-graph-api-security-v2
     operation: add_alert_comment
     params:
@@ -658,6 +788,17 @@ playbooks:
   - type: connector
     name: Reject Comment
     pickFromTenant: false
+    mock_result:
+      data:
+        '@odata.context': https://graph.microsoft.com/v1.0/$metadata#security/alerts_v2('00000000-0000-0000-0000-000000000b01')/comments
+        value:
+        - comment: 'Phishing mail purge REJECTED at approval: no mail matching "Action
+            required: payroll update" was deleted.'
+          createdByDisplayName: Analyst One
+          createdDateTime: '2026-01-15T09:52:00Z'
+      status: success
+      message: ''
+      operation: add_alert_comment
     connector: microsoft-graph-api-security-v2
     operation: add_alert_comment
     params:
@@ -716,7 +857,7 @@ playbooks:
     and exports the {user_id, message_id} pairs to the parent purge run. A search
     error exports no targets so one broken mailbox does not stop the sweep of the
     others.
-  is_active: false
+  is_active: true
   trigger_step_id: start
   parameters:
   - mailbox
@@ -741,6 +882,13 @@ playbooks:
     name: Find Subject Mail
     ignore_errors: true
     pickFromTenant: false
+    mock_result:
+      data:
+      - id: AAMkSYNTH0001AAA=
+        subject: 'Action required: payroll update'
+        isRead: false
+        categories: []
+        attachments: []
     connector: microsoft-graph-mail-v2
     operation: search_emails
     params:
@@ -757,6 +905,16 @@ playbooks:
     next: build_targets
   - type: code_snippet
     name: Build Targets
+    mock_result:
+      data:
+        code_output:
+          found: 1
+          targets:
+          - user_id: user1@example.com
+            message_id: AAMkSYNTH0001AAA=
+      status: success
+      message: ''
+      operation: python_inline_code_editor
     code: 'targets = []
 
       {% for message in vars.steps.Find_Subject_Mail.data | default([], true) %}
