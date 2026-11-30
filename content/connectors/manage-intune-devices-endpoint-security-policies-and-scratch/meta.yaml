@@ -29,9 +29,15 @@ description: 'Reads Microsoft Intune managed devices and Entra device records, r
   sync) are not available on a Defender-managed server. The connector README lists each step.
 
 
-  Live coverage: 19 of 40 operations and 4 of 9 playbook branches were run live. The lab tenant has no
-  enrolled device, so every device-level operation and branch is offline-tested only (sanitised mocks
-  and a loopback Graph), not run live.
+  Live coverage on 2.1.3: 16 operations and 5 playbook branches run live, including the device-present
+  branches against a Windows Server managed by Defender for Endpoint. Intune remote actions (sync, reboot,
+  wipe and the others) need an MDM-enrolled device, so they stay offline-tested only (sanitised mocks and a
+  loopback Graph).
+
+
+  2.1.2 and 2.1.3 fixes: the Block IP firewall rule now sets its action to Block (before, Windows created
+  it as Allow, seen on a device), and adding a device that is already a group member succeeds instead of
+  failing a second run.
 
 
   Not live-tested (offline only), with the reason:
@@ -108,7 +114,7 @@ use_cases:
 - identity
 tags: []
 author: ftnt-dspille
-version: 2.1.1
+version: 2.1.3
 min_version: null
 license: MIT
 published: '2026-11-28'
