@@ -19,26 +19,27 @@ description: 'Four use-case playbooks for the Microsoft Intune (v2) connector: a
 
 
   - Intune - Inventory check. Lists the managed devices and reports when none are enrolled, or continues
-  when devices are present. Read-only. Not live-tested: Devices Present (needs at least one device in
-  the inventory; no enrolled device on the lab tenant).
+  when devices are present. Read-only. Live-tested: Devices Present (and No Enrolled Devices, before the
+  lab device enrolled).
 
   - Intune - Device lookup and sync. Looks up one managed device by ID and requests a sync only if it
-  exists. Live-tested: Device Not Found. Not live-tested: Sync Requested (needs a found device to sync;
-  no enrolled device on the lab tenant).
+  exists. Live-tested: Device Not Found. Not live-tested: Sync Requested (Intune sync needs an MDM-enrolled
+  device; the lab device is a Windows Server managed by Defender for Endpoint).
 
   - Harden endpoint on incident. Adds an Entra device to a SOC Scratch group that carries a stricter Defender
   antivirus policy, then reads the policy status for the device. Writes are limited to SOC Scratch objects.
-  Live-tested: Device Not Found. Not live-tested: Policy Clean and Policy Reported Problem (need an Entra
-  device in the group and a policy status read; no enrolled device on the lab tenant).
+  Live-tested: Device Not Found, and Policy Clean on a Defender-managed Windows Server. Not live-tested:
+  Policy Reported Problem (needs a non-succeeded policy state for the device).
 
   - Block IP on endpoint firewall. Creates a SOC Scratch Windows Firewall Rules policy with one outbound
-  rule to a remote IP, assigns it to a SOC Scratch group and reads the policy status. The rule''s allow
-  or block action field is not yet confirmed on a device, so the rule is unverified until its action is
-  checked on a device. Live-tested: Rule Assigned. Not live-tested: Policy Reported Problem (needs a non-compliance
-  row for a device; no enrolled device on the lab tenant).
+  rule to a remote IP, sets the rule''s action to Block, assigns it to a SOC Scratch group and reads the
+  policy status. Live-tested: Rule Assigned. On a device, a rule from the earlier version (no action set)
+  arrived as Allow; the Block rule from this version was still Pending delivery to the lab device when
+  this was published, so Block enforcement on a device is not yet observed. Not live-tested: Policy Reported
+  Problem (needs a non-compliance row for a device).
 
 
-  Device-level branches are covered offline only, with synthetic mocks.'
+  Branches not run live are covered offline, with synthetic mocks.'
 use_cases:
 - containment
 - identity
