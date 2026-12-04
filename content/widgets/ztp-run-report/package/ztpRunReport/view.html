@@ -8,7 +8,7 @@
 <!-- Pure aggregation/CSV/chart-geometry module (namespace global, no define()).
      Path prefix is <name>-<version>/widgetAssets/...; `widget bump` rewrites the
      version segment (lint `stale-version-ref` flags a mismatch). -->
-<script src="ztpRunReport-1.0.55/widgetAssets/js/ztpReport.js"></script>
+<script src="widgetAssets/js/ztpReport.js"></script>
 <style>
 /* Inlined, not <link>: Angular $compile does not load <link> tags in templates,
    and the harness auto-injects only widgetAssets .js.
@@ -1584,9 +1584,13 @@
             are hidden by the current filters.
           </div>
 
-          <div class="ph-state" data-ng-if="stepStatusOf(g) === 'ok' && !stepsFor(g).length"
+          <div class="ph-state" data-ng-if="stepStatusOf(g) === 'ok' && !stepsFor(g).length && g.stepsOnBox > 0"
                data-testid="rr-steps-empty">
             No step in this run matches the current filters.
+          </div>
+          <div class="ph-state" data-ng-if="stepStatusOf(g) === 'ok' && g.stepsOnBox === 0"
+               data-testid="rr-steps-none">
+            This box holds no step records for this run.
           </div>
         </div>
       </div>

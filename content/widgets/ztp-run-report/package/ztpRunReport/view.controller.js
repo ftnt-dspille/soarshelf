@@ -4,7 +4,7 @@
    Copyright end */
 "use strict";
 // VIEW controller. The harness/SOAR resolves the controller name as
-// `<name><numericVersion>DevCtrl` -- ztpRunReport1057DevCtrl for v1.0.0.
+// `<name><numericVersion>DevCtrl` -- ztpRunReport1058DevCtrl for v1.0.0.
 // `widget bump` rewrites this suffix on a version change; never hand-edit it.
 //
 // A fleet-level report over the ZTPf2 modules: every device, what its latest
@@ -17,11 +17,11 @@
 (function () {
   angular
     .module("cybersponse")
-    .controller("ztpRunReport1057DevCtrl", ztpRunReport1057DevCtrl);
+    .controller("ztpRunReport1058DevCtrl", ztpRunReport1058DevCtrl);
 
-  ztpRunReport1057DevCtrl.$inject = ["$scope", "config", "$http", "$window", "$timeout", "$q", "$sce", "$location"];
+  ztpRunReport1058DevCtrl.$inject = ["$scope", "config", "$http", "$window", "$timeout", "$q", "$sce", "$location"];
 
-  function ztpRunReport1057DevCtrl($scope, config, $http, $window, $timeout, $q, $sce, $location) {
+  function ztpRunReport1058DevCtrl($scope, config, $http, $window, $timeout, $q, $sce, $location) {
     var R = $window.ztpReport;
     var DEVICE_MODULE = "ztpf_devices";
     var STEP_MODULE = "ztpf_device_automation_steps";
@@ -1471,6 +1471,10 @@
         if (!all) return;
         g.stepRows = R.filterStepRows(all, $scope.facet, $scope.filter.q);
         g.stepsHidden = all.length - g.stepRows.length;
+        // Zero rows with NO filter active means the box holds no step records for this run
+        // (a run group can declare its steps and still have none on the box). Say that, rather
+        // than blaming filters the reader never set.
+        g.stepsOnBox = all.length;
       });
       // THE DEVICE VIEW IS A PIVOT OF THE SAME ROWS. Built from runsView, so
       // one filter panel serves both layouts and the two can never disagree
