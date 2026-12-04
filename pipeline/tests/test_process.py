@@ -170,3 +170,29 @@ def test_installer_in_docs_folder_still_blocks(doc, hub, meta, tmp_path):
     res = process(meta, _zip_pack(tmp_path / "p.zip", doc, ["docs/shot.png", "docs/tool.zip"]), "maintainer", hub)
     blocked = [r for r in res.checks if r.id == "pack.installers"]
     assert blocked and "tool.zip" in blocked[0].detail and "shot.png" not in blocked[0].detail
+
+
+def test_package_changelog_splits_release_notes_by_version():
+    from soarshelf.process import package_changelog
+    md = b"## 1.1.0\n\n#### What's Improved\n- Added **Execute API Request**.\n\n## 1.0.0\n\nFirst release of `fortigatev2`.\n"
+    log = package_changelog({"fortigatev2/release_notes.md": md, "fortigatev2/info.json": b'{"version": "1.1.0"}'}, "1.1.0")
+    assert [e["version"] for e in log] == ["1.1.0", "1.0.0"]
+    assert log[0]["notes"] == "What's Improved:\n- Added Execute API Request."
+    assert log[1]["notes"] == "First release of fortigatev2."
+
+
+def test_package_changelog_unversioned_notes_and_info_json_fallback():
+    from soarshelf.process import package_changelog
+    one = package_changelog({"x/release_notes.md": b"#### What's New\n- Initial release."}, "2.0.0")
+    assert one == [{"version": "2.0.0", "date": "", "notes": "What's New:\n- Initial release."}]
+    info = package_changelog({"w/info.json": b'{"version": "1.0.12", "releaseNotes": "Raw JSON readable."}'}, "1.0.12")
+    assert info == [{"version": "1.0.12", "date": "", "notes": "Raw JSON readable."}]
+    assert package_changelog({"w/info.json": b'{"version": "1.0.0"}'}, "1.0.0") == []
+
+
+def test_merged_changelog_fills_placeholder_notes_from_the_package():
+    from soarshelf.process import merged_changelog
+    meta = [{"version": "1.1.0", "date": "2026-10-13", "notes": "Updated."}, {"version": "1.0.0", "date": "2026-10-01", "notes": "Kept as written."}]
+    pkg = [{"version": "1.1.0", "date": "", "notes": "Added Execute API Request."}, {"version": "1.0.0", "date": "", "notes": "First release."}]
+    assert merged_changelog(meta, pkg) == [{"version": "1.1.0", "date": "2026-10-13", "notes": "Added Execute API Request."}, meta[1]]
+    assert merged_changelog([], pkg) == pkg

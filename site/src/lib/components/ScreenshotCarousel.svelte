@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
+  import X from '@lucide/svelte/icons/x';
 
   type Shot = { path: string; name: string; width: number; height: number };
   let { shots, interval = 5000 }: { shots: Shot[]; interval?: number } = $props();
@@ -9,6 +10,19 @@
   let index = $state(0);
   let paused = $state(false);
   let reduceMotion = $state(false);
+  let spotlight: HTMLDialogElement | undefined = $state();
+  let spotlightOpen = $state(false);
+
+  /** Show the picture large over the page (a modal dialog), instead of following the link to the file. */
+  function openSpotlight(i: number, e?: Event) {
+    e?.preventDefault();
+    index = i;
+    spotlight?.showModal();
+    spotlightOpen = true;
+  }
+  function closeSpotlight() {
+    spotlight?.close();
+  }
 
   /** "images/02-run-expanded.png" -> "Run expanded": the file name is the feature's name. */
   function caption(name: string): string {
@@ -31,7 +45,7 @@
 
   // Advance on a timer unless the reader is looking (hover/focus), asked for less motion, or there is one picture.
   $effect(() => {
-    if (paused || reduceMotion || shots.length < 2) return;
+    if (paused || spotlightOpen || reduceMotion || shots.length < 2) return;
     const t = setTimeout(() => go(index + 1), interval);
     return () => clearTimeout(t);
   });
@@ -63,7 +77,8 @@
         class="absolute inset-0 flex items-center justify-center p-2 transition-opacity duration-500 {i === index ? 'opacity-100' : 'pointer-events-none opacity-0'}"
         aria-hidden={i !== index}
         tabindex={i === index ? 0 : -1}
-        title="Open full size"
+        title="View larger"
+        onclick={(e) => openSpotlight(i, e)}
       >
         <img
           src={shot.path}
@@ -104,3 +119,42 @@
     {/if}
   </div>
 </section>
+
+<!-- Spotlight: the picture at full size over a dimmed page. Esc, the close button or a click outside closes it. -->
+<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+<dialog
+  bind:this={spotlight}
+  class="spotlight m-auto max-h-none max-w-none bg-transparent p-0 backdrop:bg-black/90 backdrop:backdrop-blur-sm"
+  aria-label="Screenshot: {caption(shots[index].name)}"
+  onclose={() => (spotlightOpen = false)}
+  onclick={(e) => { if (e.target === e.currentTarget) closeSpotlight(); }}
+  onkeydown={(e) => { if (e.key === 'ArrowRight') go(index + 1); else if (e.key === 'ArrowLeft') go(index - 1); }}
+>
+  {#if spotlightOpen}
+    <figure class="flex flex-col items-center gap-3">
+      <img
+        src={shots[index].path}
+        alt="Screenshot: {caption(shots[index].name)}"
+        width={shots[index].width}
+        height={shots[index].height}
+        class="max-h-[85vh] max-w-[94vw] rounded-lg object-contain shadow-2xl"
+      />
+      <figcaption class="flex items-center gap-3 text-sm text-white">
+        <span class="text-white/60">{index + 1}/{shots.length}</span>
+        <span class="font-medium">{caption(shots[index].name)}</span>
+        <a href={shots[index].path} target="_blank" rel="noopener" class="text-xs text-white/70 underline hover:text-white">Open image</a>
+      </figcaption>
+    </figure>
+    {#if shots.length > 1}
+      <button type="button" class="fixed left-4 top-1/2 -translate-y-1/2 rounded-full bg-white/15 p-2 text-white hover:bg-white/30" aria-label="Previous screenshot" onclick={() => go(index - 1)}>
+        <ChevronLeft size={24} />
+      </button>
+      <button type="button" class="fixed right-4 top-1/2 -translate-y-1/2 rounded-full bg-white/15 p-2 text-white hover:bg-white/30" aria-label="Next screenshot" onclick={() => go(index + 1)}>
+        <ChevronRight size={24} />
+      </button>
+    {/if}
+    <button type="button" class="fixed right-4 top-4 rounded-full bg-white/15 p-2 text-white hover:bg-white/30" aria-label="Close" onclick={closeSpotlight}>
+      <X size={22} />
+    </button>
+  {/if}
+</dialog>

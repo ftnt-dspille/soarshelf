@@ -590,7 +590,7 @@
             {#snippet entry(e: ChangelogEntry)}
               <li>
                 <p class="flex items-baseline justify-between gap-2"><span class="font-mono text-xs font-semibold">v{e.version}</span>{#if e.date}<span class="text-xs text-faint">{formatDate(e.date)}</span>{/if}</p>
-                <p class="mt-0.5 text-muted">{e.notes}</p>
+                <p class="mt-0.5 whitespace-pre-line text-muted">{e.notes}</p>
               </li>
             {/snippet}
             <ol class="mt-2.5 space-y-2.5 text-sm">
