@@ -714,7 +714,7 @@ def process(meta: dict[str, Any], payload: Path, trust: str, hub: HubIndex,
         "published": str(meta.get("published") or ""),
         "updated": str(meta.get("updated") or meta.get("published") or ""),
         "source": meta.get("source"),
-        "changelog": _changelog(meta.get("changelog")),
+        "changelog": merged_changelog(_changelog(meta.get("changelog")), package_changelog(up.members or {}, str(meta.get("version") or ""))),
         "lastChange": _last_change(meta),
         "tests": (tests := _tests(meta, str(meta.get("version") or "1.0.0"), sha := hashlib.sha256(body).hexdigest())),
         "tested": _tested(tests),
@@ -753,6 +753,76 @@ def _changelog(raw: Any) -> list[dict[str, str]]:
             out.append({"version": str(e["version"])[:20], "date": str(e.get("date") or "")[:10],
                         "notes": str(e.get("notes") or "")[:500]})
     return out[:50]
+
+
+_VERSION_HEAD = re.compile(r"^#{1,3}\s*v?(\d+(?:\.\d+){1,3}[\w.-]*)\s*$", re.M)
+
+
+def _plain_notes(md: str, limit: int = 800) -> str:
+    """Release-note markdown as plain text: headings become label lines, emphasis and code marks go, bullets stay."""
+    lines = []
+    for ln in md.replace("\r", "").split("\n"):
+        t = ln.strip()
+        if not t:
+            continue
+        if t.startswith("#"):
+            t = t.lstrip("#").strip().rstrip(":") + ":"
+        t = re.sub(r"\*\*|__|`", "", t)
+        t = re.sub(r"^[-*+]\s+", "- ", t)
+        lines.append(t)
+    out = "\n".join(lines)
+    return out if len(out) <= limit else out[: limit - 1].rstrip() + "\u2026"
+
+
+def package_changelog(members: dict[str, bytes], version: str) -> list[dict[str, str]]:
+    """The package's own release notes, for an item whose meta.yaml has no changelog.
+
+    ``release_notes.md`` (or CHANGELOG.md) split at its ``## <version>`` headings; a file without
+    version headings is one entry for the item's version. Otherwise the info.json ``releaseNotes``.
+    """
+    def text(name: str) -> str:
+        raw = members.get(name) or b""
+        return raw.decode("utf-8", "replace") if isinstance(raw, bytes) else str(raw)
+
+    for name in sorted(members, key=lambda m: (m.count("/"), m)):
+        if posixpath.basename(name).lower() in ("release_notes.md", "releasenotes.md", "changelog.md"):
+            md = text(name).strip()
+            if not md:
+                continue
+            heads = list(_VERSION_HEAD.finditer(md))
+            if not heads:
+                return [{"version": version[:20] or "1.0.0", "date": "", "notes": _plain_notes(md)}] if version or md else []
+            out = []
+            for i, h in enumerate(heads):
+                body = md[h.end(): heads[i + 1].start() if i + 1 < len(heads) else len(md)]
+                notes = _plain_notes(body)
+                if notes:
+                    out.append({"version": h.group(1)[:20], "date": "", "notes": notes})
+            return out[:50]
+    for name in sorted(members, key=lambda m: (m.count("/"), m)):
+        if posixpath.basename(name) == "info.json":
+            try:
+                doc = json.loads(text(name))
+            except ValueError:
+                return []
+            notes = str(doc.get("releaseNotes") or doc.get("release_notes") or "").strip()
+            if notes:
+                return [{"version": str(doc.get("version") or version)[:20], "date": "", "notes": _plain_notes(notes)}]
+            return []
+    return []
+
+
+_PLACEHOLDER_NOTES = {"", "updated", "updated.", "first published", "first published.", "initial release", "initial release."}
+
+
+def merged_changelog(meta_log: list[dict[str, str]], pkg_log: list[dict[str, str]]) -> list[dict[str, str]]:
+    """meta.yaml's changelog (it carries the dates), with a placeholder note ("Updated.") replaced by the package's
+    own release notes for that version; the package's notes alone when meta.yaml has no changelog."""
+    if not meta_log:
+        return pkg_log
+    by_version = {e["version"]: e["notes"] for e in pkg_log}
+    return [dict(e, notes=by_version[e["version"]]) if e["notes"].strip().lower() in _PLACEHOLDER_NOTES and by_version.get(e["version"]) else e
+            for e in meta_log]
 
 
 def _last_change(meta: dict[str, Any]) -> dict[str, str]:
