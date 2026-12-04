@@ -3,9 +3,9 @@
    Copyright (c) 2026 Dylan Spille
    Copyright end */
 // @ts-check
-// VIEW controller. Harness/SOAR resolves the name as `<name><ver>DevCtrl`
-// (ztpAutomationGraph1046Ctrl); `widget bump` rewrites that suffix -- never
-// hand-edit it. See KNOWLEDGEBASE.md + plans/sorted-foraging-clarke.md.
+// VIEW controller, published form: the name is `<name><ver>Ctrl` (ztpAutomationGraph1047Ctrl) with
+// development false, as 1.0.46 shipped. A DevCtrl name on a development:false package is never instantiated
+// (the view stays uncompiled), so keep the two in step. See KNOWLEDGEBASE.md + plans/sorted-foraging-clarke.md.
 //
 // Mapping rules + the data model live in the typed module widgetAssets/js/
 // ztpGraph.ts (compiled to ztpGraph.js, loaded via <script> as window.ztpGraph).
@@ -23,9 +23,9 @@
   "use strict";
   angular
     .module("cybersponse")
-    .controller("ztpAutomationGraph1046Ctrl", ztpAutomationGraph1046Ctrl);
+    .controller("ztpAutomationGraph1047Ctrl", ztpAutomationGraph1047Ctrl);
 
-  ztpAutomationGraph1046Ctrl.$inject = [
+  ztpAutomationGraph1047Ctrl.$inject = [
     "$scope", "config", "$state", "FormEntityService",
     "$http", "$window", "$timeout", "$q",
   ];
@@ -33,7 +33,7 @@
   /** @param {object} $scope @param {object} config @param {object} $state
    *  @param {object} FormEntityService @param {object} $http
    *  @param {object} $window @param {object} $timeout @param {object} $q */
-  function ztpAutomationGraph1046Ctrl($scope, config, $state, FormEntityService,
+  function ztpAutomationGraph1047Ctrl($scope, config, $state, FormEntityService,
                                         $http, $window, $timeout, $q) {
     var zg = $window.ztpGraph;
     var STEP_MODULE = "ztpf_device_automation_steps";
