@@ -17,7 +17,7 @@ import { chapter, type ContentPolicy, type StepCtx } from 'docubot';
 import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
 import * as w from './driver';
 
-const WIDGET_TYPE = 'socreport-1.0.1';                         // the package this spec was written for (name-version)
+const WIDGET_TYPE = 'socreport-1.0.2';                         // the package this spec was written for (name-version)
 const DASHBOARD = 'docubot widget capture soc-report';
 const CHANGE_FILTER = 'CHG1048213';                            // the sample incident's change number (a box record)
 
@@ -93,7 +93,7 @@ export default chapter('widget-soc-report', {  // pictures stage under .docubot/
     'soc01-02-header-stats': async (ctx) => {
       const soar = await open(ctx);
       await openWidget(ctx, soar);
-      await soar.shot('02-header-stats', { crop: w.topBand(soar.page), cropPadding: 40 });
+      await soar.shot('02-header-stats', { crop: w.topBand(soar.page), cropPadding: 12 });
     },
 
     'soc01-03-device-summary': async (ctx) => {

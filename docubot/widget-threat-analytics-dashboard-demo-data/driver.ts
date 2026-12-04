@@ -38,6 +38,11 @@ export function mapPanel(page: Page): Locator {
   return widget(page).locator('.tad-map-panel').first();
 }
 
+/** The drawn map alone (the panel stretches to the card column's height, so it is mostly empty space). */
+export function mapDrawing(page: Page): Locator {
+  return widget(page).locator('.tad-map-host svg > g').first();
+}
+
 export function sections(page: Page): Locator {
   return widget(page).locator('.tad-sections').first();
 }

@@ -92,14 +92,14 @@ export default chapter('widget-threat-analytics-dashboard-demo-data', {  // pict
     'tad01-03-attack-map': async (ctx) => {
       const soar = await open(ctx);
       await openWidget(ctx, soar);
-      await soar.shot('03-attack-map', { target: w.mapPanel(soar.page) });
+      await soar.shot('03-attack-map', { crop: [w.mapDrawing(soar.page)], cropPadding: 24 });
     },
 
     'tad01-04-exploit-view': async (ctx) => {
       const soar = await open(ctx);
       await openWidget(ctx, soar);
       await w.setMapView(soar.page, 'Exploits');
-      await soar.shot('04-exploit-view', { target: w.mapPanel(soar.page) });
+      await soar.shot('04-exploit-view', { crop: [w.mapDrawing(soar.page)], cropPadding: 24 });
     },
 
     'tad01-05-country-cards': async (ctx) => {
