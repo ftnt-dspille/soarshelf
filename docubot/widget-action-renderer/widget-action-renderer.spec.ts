@@ -29,7 +29,7 @@ import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
 import * as w from './driver';
 
 const DASHBOARD = 'docubot widget capture action-renderer';
-const WIDGET_TYPE = 'actionRendererWidget-1.0.11';
+const WIDGET_TYPE = 'actionRendererWidget-1.0.12';
 /** The Utilities connector's Default configuration on the reference box (the connector config the tiles run with). */
 const UTIL_CONFIG = 'e25ce199-ab4b-4f99-a6a4-6c3c19345564';
 const UTIL = { kind: 'connector', name: 'cyops_utilities', version: '3.7.3', label: 'Utilities', config: UTIL_CONFIG, configRequired: true };
@@ -43,7 +43,7 @@ const COLUMNS = [
   { path: 'synchronous', header: 'Synchronous' },
   { path: 'singleRecordExecution', header: 'Single record' },
 ];
-const JINJA_TEMPLATE = "<ul>{% for p in vars.input.result['hydra:member'] %}<li><b>{{ p.name }}</b> ({{ 'active' if p.isActive else 'inactive' }})</li>{% endfor %}</ul>";
+const JINJA_TEMPLATE = "<h4>Latest playbooks</h4><table><tr><th>Playbook</th><th>Status</th><th>Description</th></tr>{% for p in vars.input.result['hydra:member'] %}<tr><td><b>{{ p.name }}</b></td><td>{{ 'active' if p.isActive else 'inactive' }}</td><td>{{ p.description or '' }}</td></tr>{% endfor %}</table><p>{{ vars.input.result['hydra:member'] | length }} playbooks shown.</p>";
 
 /** The scratch dashboard's tiles: one per output feature, each a saved wizard configuration (no typing needed to show it). */
 const TILES: Array<{ title: string; config: Record<string, unknown> }> = [
@@ -55,13 +55,14 @@ const TILES: Array<{ title: string; config: Record<string, unknown> }> = [
     output: { mode: 'table', table: { rootPath: 'hydra:member', mode: 'columns', style: 'compact', stickyHeader: true, emptyMessage: 'No playbooks', columns: COLUMNS } } } },
   { title: w.TILE_RAW, config: { source: { ...UTIL, operation: 'ip_cidr_check', operationTitle: 'Utils: Is IP in CIDR' },
     params: { ip_address: '198.51.100.7', cidr: '198.51.100.0/24' }, output: { mode: 'raw', table: { rootPath: '', mode: 'auto', columns: [] } } } },
-  { title: w.TILE_JINJA, config: { source: { ...UTIL, ...MAKE_CALL }, params: { iri: '/api/3/workflows?$limit=3&$orderby=-createDate', method: 'GET', body: '' },
+  { title: w.TILE_JINJA, config: { source: { ...UTIL, ...MAKE_CALL }, params: { iri: '/api/3/workflows?$limit=6&$orderby=-createDate', method: 'GET', body: '' },
     output: { mode: 'jinja', jinjaTemplate: JINJA_TEMPLATE } } },
 ];
 
 // Content policy for a PUBLIC repo: redaction is on; every IPv4 address and e-mail is masked; dates stay (UI content).
 // The tiles' example data uses documentation-range addresses only; the policy masks any address that would show.
-const IPV4 = /\b\d{1,3}(?:\.\d{1,3}){3}\b/;
+// Every IPv4 is masked except the documentation ranges (RFC 5737), which the CIDR sample uses on purpose.
+const IPV4 = /\b(?!(?:192\.0\.2|198\.51\.100|203\.0\.113)\.)\d{1,3}(?:\.\d{1,3}){3}\b/;
 const policy: ContentPolicy = {
   name: 'soarshelf-widget',
   redact: true,

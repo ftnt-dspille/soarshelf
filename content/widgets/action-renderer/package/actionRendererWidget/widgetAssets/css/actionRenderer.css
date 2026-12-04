@@ -144,7 +144,10 @@
 }
 
 /* ---- View panel ---------------------------------------------------- */
+.action-renderer-widget pre.action-renderer-result-raw,
 .action-renderer-result-raw {
+  /* SOAR's dark theme gives <pre> dark text on a dark box: the JSON was there but unreadable. Use the widget's text colour. */
+  color: inherit;
   background: rgba(127, 127, 127, 0.06);
   border: 1px solid rgba(127, 127, 127, 0.18);
   padding: 10px;
@@ -278,7 +281,11 @@ body.theme-light .action-renderer-table-wrap.action-renderer-table-sticky thead 
 }
 
 .action-renderer-jinja-rendered .action-renderer-html-frame {
-  height: 600px;
+  /* Sized to its content by the preview directive (60-600 px); this is the fallback before the frame loads. */
+  height: 120px;
+  width: 100%;
+  border: 0;
+  background: transparent;
 }
 
 /* ----- ui-select dropdown — playbook picker -------------------------------
@@ -422,3 +429,10 @@ body.theme-light .ui-select-bootstrap .ui-select-choices-row:hover > .ui-select-
  * open dropdown's z-index is resolved among THESE siblings and cannot rise over
  * the modal header (which holds the × exit button). */
 .action-renderer-edit .form-group .ui-select-container { position: relative; z-index: 1; }
+
+/* An open picker must sit above the pickers after it: each .ui-select-container is its own stacking context, so the
+   next one (Operation under Connector) painted over the open list. Still inside the modal body's stacking context. */
+.action-renderer-edit .ui-select-container.open {
+  position: relative;
+  z-index: 6;
+}

@@ -14,7 +14,7 @@
       restrict: "A",
       scope: { html: "=actionRendererHtmlPreview" },
       template:
-        '<iframe class="action-renderer-html-frame" sandbox="" referrerpolicy="no-referrer"></iframe>',
+        '<iframe class="action-renderer-html-frame" sandbox="allow-same-origin" referrerpolicy="no-referrer"></iframe>',
       link: function (scope, element) {
         var iframe = element[0].querySelector("iframe");
         function collectStylesheetLinks() {
@@ -28,6 +28,20 @@
           }
           return html;
         }
+        // The page's text colour, so the rendered HTML reads on SOAR's dark and light themes alike.
+        function themeColor() {
+          return getComputedStyle(element[0]).color || "#222";
+        }
+        // Fit the frame to its content (no script runs inside it; same-origin lets the widget measure it).
+        function fit() {
+          try {
+            var doc = iframe.contentDocument;
+            if (!doc || !doc.documentElement) return;
+            var h = Math.max(doc.documentElement.scrollHeight, doc.body ? doc.body.scrollHeight : 0);
+            iframe.style.height = Math.min(600, Math.max(60, h + 16)) + "px";
+          } catch (e) { /* cross-origin: keep the CSS height */ }
+        }
+        iframe.addEventListener("load", fit);
         function render(html) {
           var trimmed = (html || "").trim();
           var needsWrap = /^<\s*(tr|td|th)\b/i.test(trimmed);
@@ -37,12 +51,12 @@
             document.baseURI +
             '">' +
             collectStylesheetLinks() +
-            "<style>body{font-family:system-ui,sans-serif;font-size:13px;margin:8px;background:#fff;color:#222}" +
+            "<style>body{font-family:system-ui,sans-serif;font-size:13px;margin:8px;background:transparent;color:" + themeColor() + "}" +
             "table:not([class]){border-collapse:collapse}" +
-            "table:not([class]) th,table:not([class]) td{border:1px solid #ccc;padding:4px 8px;text-align:left;vertical-align:top}" +
-            "table:not([class]) th{background:#f3f3f3}" +
-            "table td{background:#fff;color:#222}" +
-            "table tr:nth-child(even) td{background:#f7f7f9}" +
+            "table:not([class]) th,table:not([class]) td{border:1px solid rgba(127,127,127,.35);padding:4px 8px;text-align:left;vertical-align:top}" +
+            "table:not([class]) th{background:rgba(127,127,127,.14)}" +
+            "table td{background:transparent;color:inherit}" +
+            "table tr:nth-child(even) td{background:rgba(127,127,127,.06)}" +
             "</style></head><body>" +
             body +
             "</body></html>";
