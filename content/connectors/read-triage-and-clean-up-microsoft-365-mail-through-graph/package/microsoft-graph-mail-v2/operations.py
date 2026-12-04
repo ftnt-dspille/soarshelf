@@ -17,6 +17,27 @@ from connectors.environment import expand
 
 logger = get_logger('microsoft-graph-mail-v2')
 
+# Marker strings a 403 body carries when the cached token predates a consent change: the app
+# holds the permission but the token was minted without it. Exchange names the role directly;
+# Exchange-style denials hide it in innererror.internalexception ("Access to this API requires
+# the following permissions: 'MailboxSettings.Read,...'"). A 403 without any marker is a real
+# authorization denial and is not retried.
+_MISSING_SCOPE_MARKERS = (
+    'required scopes are missing',
+    'does not contain valid permissions',
+    'required roles are missing',
+    'missing application roles',
+    'requires the following permissions',
+)
+
+
+def _names_missing_scopes(response):
+    """True for a 403 whose body says the token lacks a permission the call needs."""
+    if response.status_code != 403:
+        return False
+    text = (response.text or '').lower()
+    return any(marker in text for marker in _MISSING_SCOPE_MARKERS)
+
 
 class MicrosoftGraphMail(object):
     def __init__(self, config):
@@ -26,56 +47,69 @@ class MicrosoftGraphMail(object):
         self.verify_ssl = config.get('verify_ssl')
         self.ms_auth = MicrosoftAuth(config)
         self.connector_info = config.pop('connector_info', '')
+        self.config = config
         self.token = self.ms_auth.validate_token(config, self.connector_info)
 
-    def make_rest_call(self, endpoint, params=None, json=None, payload=None, method='POST'):
-        headers = {'Authorization': self.token, 'Content-Type': 'application/json'}
-        service_url = f'{self.server_url}{endpoint}'
-        logger.debug('Request URL {}'.format(service_url))
-        try:
-            from connectors.debug_utils.curl_script import make_curl
-            make_curl(method, endpoint, headers=headers, params=params, data=payload, verify_ssl=self.verify_ssl)
-        except Exception as err:
-            logger.error(f"Error in curl utils: {str(err)}")
+    def _refresh_token(self):
+        """Mint a fresh access token and persist it on the configuration."""
+        self.config['expires_in'] = 0
+        self.token = self.ms_auth.validate_token(self.config, self.connector_info)
 
-        try:
-            response = requests.request(method, service_url, data=payload, headers=headers, json=json, params=params,
-                                        verify=self.verify_ssl)
+    def make_rest_call(self, endpoint, params=None, json=None, payload=None, method='POST'):
+        for attempt in (1, 2):
+            headers = {'Authorization': self.token, 'Content-Type': 'application/json'}
+            service_url = f'{self.server_url}{endpoint}'
+            logger.debug('Request URL {}'.format(service_url))
+            try:
+                from connectors.debug_utils.curl_script import make_curl
+                make_curl(method, endpoint, headers=headers, params=params, data=payload, verify_ssl=self.verify_ssl)
+            except Exception as err:
+                logger.error(f"Error in curl utils: {str(err)}")
+
+            try:
+                response = requests.request(method, service_url, data=payload, headers=headers, json=json, params=params,
+                                            verify=self.verify_ssl)
+            except requests.exceptions.SSLError:
+                logger.error('An SSL error occurred')
+                raise ConnectorError('An SSL error occurred')
+            except requests.exceptions.ConnectionError:
+                logger.error('A connection error occurred')
+                raise ConnectorError('A connection error occurred')
+            except requests.exceptions.Timeout:
+                logger.error('The request timed out')
+                raise ConnectorError('The request timed out')
+            except requests.exceptions.RequestException:
+                logger.error('There was an error while handling the request')
+                raise ConnectorError('There was an error while handling the request')
+
             if response.ok:
                 content_type = response.headers.get('Content-Type') or ''
                 if response.text != "" and 'application/json' in content_type:
-                    return response.json()
+                    try:
+                        return response.json()
+                    except ValueError as err:
+                        logger.error('{0}'.format(err))
+                        raise ConnectorError('{0}'.format(err))
                 else:
                     return response.content
+            if attempt == 1 and (response.status_code == 401 or _names_missing_scopes(response)):
+                logger.info('Graph answered %s; refreshing the access token once', response.status_code)
+                self._refresh_token()
+                continue
+            # Every failure raises. A non-JSON body (a gateway page, a bare 401) or a
+            # JSON body without an 'error' object used to fall through and return None
+            # or raise a JSON decode error, which hid the Graph status from the playbook.
+            try:
+                err_resp = response.json() if response.text else {}
+            except ValueError:
+                err_resp = {}
+            error = err_resp.get('error') if isinstance(err_resp, dict) else None
+            if isinstance(error, dict):
+                error_msg = "{}: {}".format(error.get('code'), error.get('message'))
             else:
-                # Every failure raises. A non-JSON body (a gateway page, a bare 401) or a
-                # JSON body without an 'error' object used to fall through and return None
-                # or raise a JSON decode error, which hid the Graph status from the playbook.
-                try:
-                    err_resp = response.json() if response.text else {}
-                except ValueError:
-                    err_resp = {}
-                error = err_resp.get('error') if isinstance(err_resp, dict) else None
-                if isinstance(error, dict):
-                    error_msg = "{}: {}".format(error.get('code'), error.get('message'))
-                else:
-                    error_msg = '{0}: {1}'.format(response.status_code, response.reason or response.text[:300])
-                raise ConnectorError(error_msg)
-        except requests.exceptions.SSLError:
-            logger.error('An SSL error occurred')
-            raise ConnectorError('An SSL error occurred')
-        except requests.exceptions.ConnectionError:
-            logger.error('A connection error occurred')
-            raise ConnectorError('A connection error occurred')
-        except requests.exceptions.Timeout:
-            logger.error('The request timed out')
-            raise ConnectorError('The request timed out')
-        except requests.exceptions.RequestException:
-            logger.error('There was an error while handling the request')
-            raise ConnectorError('There was an error while handling the request')
-        except Exception as e:
-            logger.error('{0}'.format(e))
-            raise ConnectorError('{0}'.format(e))
+                error_msg = '{0}: {1}'.format(response.status_code, response.reason or response.text[:300])
+            raise ConnectorError(error_msg)
+        raise ConnectorError('There was an error while handling the request')
 
     def get_folder_details(self, user_id, folder_id):
         try:
@@ -258,7 +292,21 @@ def handle_attachment(attachment, attachment_name, attachment_content, email_att
         logger.error("{0}".format(err))
 
 
-def extract_attachments(ms, endpoint, body_content, parse_inline, is_eml=False, **kwargs):
+def _download_flag(value, default):
+    """A checkbox value as a bool. An absent or empty value takes the default."""
+    if value is None:
+        return default
+    if isinstance(value, str):
+        text = value.strip().lower()
+        return default if not text else text in ('true', '1', 'yes', 'on')
+    return bool(value)
+
+
+def extract_attachments(ms, endpoint, body_content, parse_inline, is_eml=False, download_attachments=True,
+                        **kwargs):
+    """Attachments of one message. With download_attachments off, nothing is written to the temp
+    folder: every attachment comes back as its metadata (bytes removed by the pop above). Inline
+    images still go into the body when parse_inline is on, because the body needs their bytes."""
     try:
         resp = ms.make_rest_call(endpoint, method='GET')
         email_attachments = []
@@ -276,7 +324,14 @@ def extract_attachments(ms, endpoint, body_content, parse_inline, is_eml=False, 
                     content_type = attachment.get('contentType', '')
                     img_content = f"data:{content_type};base64,{attachment_content}"
                     body_content = body_content.replace('\"{}\"'.format('cid:' + contentId), img_content)
-                    handle_attachment(attachment, attachment_name, attachment_content, email_attachments, **kwargs)
+                    if download_attachments:
+                        handle_attachment(attachment, attachment_name, attachment_content, email_attachments,
+                                          **kwargs)
+                    else:
+                        email_attachments.append(attachment)
+
+                elif not download_attachments:
+                    email_attachments.append(attachment)
 
                 elif attachment_type == FILE_ATTACHMENT and not is_inline:
                     handle_attachment(attachment, attachment_name, attachment_content, email_attachments, **kwargs)
@@ -295,7 +350,7 @@ def extract_attachments(ms, endpoint, body_content, parse_inline, is_eml=False, 
     return [], body_content
 
 
-def get_email_attachments(ms, endpoint, email, parse_inline=False, **kwargs):
+def get_email_attachments(ms, endpoint, email, parse_inline=False, download_attachments=True, **kwargs):
     try:
         message_id = email.get('id')
         body_content = email.get('body', {}).get('content')
@@ -303,7 +358,7 @@ def get_email_attachments(ms, endpoint, email, parse_inline=False, **kwargs):
         if is_attachments or parse_inline:
             attachments_endpoint = f'{endpoint}/{message_id}/attachments'
             list_attachments, body_content = extract_attachments(ms, attachments_endpoint, body_content, parse_inline,
-                                                                 **kwargs)
+                                                                 download_attachments=download_attachments, **kwargs)
             if email.get('body'):
                 email['body']['content'] = body_content
             return list_attachments
@@ -454,6 +509,7 @@ def search_emails(config, params, **kwargs):
         parse_inline = params.get('parse_inline')
         search = params.get('search')
         mark_as_read = params.get('mark_read')
+        download = _download_flag(params.get('download_attachments'), True)
         if params.get('source') == ALL_FOLDERS:
             # The mailbox-wide collection spans every folder (graph_dev searched this way).
             message_endpoint = f'/v1.0/users/{user_id}/messages'
@@ -471,7 +527,8 @@ def search_emails(config, params, **kwargs):
             list_attachments = []
             if mark_as_read and update_message(ms, message_endpoint, email.get('id')):
                 email['isRead'] = True
-            attachments = get_email_attachments(ms, message_endpoint, email, parse_inline, **kwargs)
+            attachments = get_email_attachments(ms, message_endpoint, email, parse_inline,
+                                                download_attachments=download, **kwargs)
             if attachments:
                 list_attachments.extend(attachments)
             email['attachments'] = list_attachments
@@ -1038,6 +1095,44 @@ def get_attachment(config, params, **kwargs):
         raise ConnectorError(err)
 
 
+def _eml_file_name(subject, message_id):
+    """<subject>.eml, with path and control characters removed; a message id stands in for an empty subject."""
+    base = re.sub(r'[\\/:*?"<>|\r\n\t]+', ' ', subject or '').strip()[:100]
+    if not base:
+        base = 'message-' + re.sub(r'[^A-Za-z0-9_-]', '', message_id)[:16]
+    return base + '.eml'
+
+
+def get_message_eml(config, params, **kwargs):
+    """One message as an .eml (GET .../messages/{id}/$value), uploaded to the FortiSOAR file store as an
+    attachment. The returned @id is the attachment IRI that an update_record step links to an alert."""
+    try:
+        ms = MicrosoftGraphMail(config)
+        user_id = params.get('user_id')
+        message_id = params.get('message_id')
+        base = f'/v1.0/users/{user_id}/messages/{message_id}'
+        meta = ms.make_rest_call(base, method='GET', params={'$select': 'subject'})
+        subject = (meta.get('subject') or '') if isinstance(meta, dict) else ''
+        content = ms.make_rest_call(base + '/$value', method='GET')
+        if not isinstance(content, (bytes, bytearray)) or not content:
+            raise ConnectorError('No MIME content returned for message {0}'.format(message_id))
+        file_name = _eml_file_name(subject, message_id)
+        stored = _write_tmp_file(bytes(content), file_name)
+        attached = upload_file_to_cyops(file_path=stored, filename=file_name, name=file_name,
+                                        create_attachment=True, description=subject or file_name)
+        if not isinstance(attached, dict) or not attached.get('@id'):
+            raise ConnectorError('FortiSOAR did not return an attachment record for {0}'.format(file_name))
+        out = dict(attached)
+        out.update({'name': file_name, 'size': len(content), 'message_id': message_id,
+                    'cyops_file_path': stored, 'sha256': hashlib.sha256(content).hexdigest()})
+        return out
+    except ConnectorError:
+        raise
+    except Exception as err:
+        logger.error("{0}".format(err))
+        raise ConnectorError(err)
+
+
 def list_inbox_rules(config, params, **kwargs):
     """Inbox rules with two triage flags. Forwarding and redirect rules are the usual BEC
     persistence; a rule that deletes mail hides replies."""
@@ -1089,6 +1184,7 @@ operations = {
     'get_message': get_message,
     'list_attachments': list_attachments,
     'get_attachment': get_attachment,
+    'get_message_eml': get_message_eml,
     'list_inbox_rules': list_inbox_rules,
     'delete_inbox_rule': delete_inbox_rule,
     'list_mailbox_users': list_mailbox_users,
