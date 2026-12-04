@@ -11,6 +11,7 @@ from __future__ import annotations
 import gzip
 import io
 import posixpath
+import json
 import re
 import tarfile
 import zlib
@@ -146,6 +147,54 @@ def normalise(files: dict[str, bytes]) -> tuple[str, dict[str, bytes], list[str]
     if disguised:
         raise _reject("binary", "Package contains binary data in a text file", ", ".join(disguised[:5]))
     return top, kept, dropped
+
+
+_DEV_CTRL = re.compile(rb"\b(\w+\d)DevCtrl\b")
+
+
+def release_form(kind: str, top: str, files: dict[str, bytes]) -> tuple[dict[str, bytes], list[str]]:
+    """Put a connector or widget into its published form, the one FortiSOAR installs rather than drafts.
+
+    A package exported while in development keeps ``"development": true`` in info.json, and a widget keeps
+    ``<name><version>DevCtrl`` controller names. FortiSOAR imports such a package as a draft, and a draft left
+    behind blocks the next import of the same name and version. Both are rewritten here: the flag is set false
+    and each ``<name><digits>DevCtrl`` becomes ``<name><digits>Ctrl``. A name whose digits don't end in the
+    manifest's version is reported, not guessed at: the platform resolves the controller from the version.
+    Returns the files and one line per change made.
+    """
+    manifest_name = f"{top}/info.json"
+    try:
+        manifest = json.loads(files[manifest_name])
+    except (KeyError, ValueError):
+        return files, []
+    if not isinstance(manifest, dict):
+        return files, []
+    out, changes = dict(files), []
+    if manifest.get("development") not in (None, False):
+        manifest["development"] = False
+        out[manifest_name] = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode()
+        changes.append('info.json: "development" set to false')
+    if kind == "widget":
+        digits = str(manifest.get("version") or "").replace(".", "").encode()
+        renamed: set[str] = set()
+        for name, raw in files.items():
+            if not name.endswith((".js", ".html")):
+                continue
+
+            def fix(m: re.Match[bytes]) -> bytes:
+                renamed.add(m.group(0).decode())
+                return m.group(1) + b"Ctrl"
+
+            new = _DEV_CTRL.sub(fix, raw)
+            if new != raw:
+                out[name] = new
+        if renamed:
+            changes.append("controllers renamed to the published form: " + ", ".join(sorted(renamed)[:4])
+                           + (f" and {len(renamed) - 4} more" if len(renamed) > 4 else ""))
+        off = sorted(n for n in renamed if digits and not n[: -len("DevCtrl")].endswith(digits.decode()))
+        if off:
+            changes.append(f"check: {', '.join(off[:4])} does not carry version {manifest.get('version')}")
+    return out, changes
 
 
 def clean_images(files: dict[str, bytes]) -> dict[str, bytes]:

@@ -274,3 +274,51 @@ def test_screenshot_cap_is_twelve():
     shots = package.screenshots(files, "top")
     assert len(shots) == package.MAX_SCREENSHOTS == 12
     assert shots[0][0] == "images/00.png"
+
+
+def _dev_widget_files():
+    widget = {"name": "w", "title": "My Widget", "subTitle": "Shows things", "version": "1.0.2",
+              "metadata": {"description": "d", "pages": ["Dashboard"]}, "development": True}
+    ctrl = (b'angular.module("cybersponse").controller("w102DevCtrl", w102DevCtrl);\n'
+            b'w102DevCtrl.$inject = ["$scope"];\nfunction w102DevCtrl($scope) {}\n'
+            b'// the platform resolves `<name><version>DevCtrl`\n')
+    return {"w-1.0.2/info.json": json.dumps(widget).encode(), "w-1.0.2/view.controller.js": ctrl,
+            "w-1.0.2/edit.controller.js": b'.controller("editW102DevCtrl", editW102DevCtrl);\n',
+            "w-1.0.2/view.html": b'<div data-ng-controller="w102DevCtrl"></div>'}
+
+
+def test_development_widget_is_put_into_published_form(tmp_path):
+    res = process(dict(META, slug="w"), _write(tmp_path, _dev_widget_files(), "w-1.0.2.tgz"), "maintainer", HUB)
+    assert res.decision != "reject"
+    check = next(c for c in res.detail["checks"] if c["id"] == "package.release-form")
+    assert check["severity"] == "info" and "development" in check["detail"] and "w102DevCtrl" in check["detail"]
+    assert json.loads(res.files["w-1.0.2/info.json"])["development"] is False
+    js = res.files["w-1.0.2/view.controller.js"]
+    assert b"DevCtrl(" not in js and b'"w102Ctrl"' in js and b"function w102Ctrl(" in js
+    assert b"<version>DevCtrl" in js                      # prose about the convention is left alone
+    assert b'"editW102Ctrl"' in res.files["w-1.0.2/edit.controller.js"]
+    assert b'"w102Ctrl"' in res.files["w-1.0.2/view.html"]
+    with tarfile.open(fileobj=io.BytesIO(res.download)) as tf:
+        assert b"DevCtrl\"" not in tf.extractfile("w-1.0.2/view.controller.js").read()
+
+
+def test_names_with_digits_keep_them_and_a_version_mismatch_is_reported():
+    files = _dev_widget_files()
+    files["w-1.0.2/view.controller.js"] = b'.controller("c3ChartsV2102DevCtrl", x); .controller("w100DevCtrl", y);\n'
+    out, changes = package.release_form("widget", "w-1.0.2", files)
+    assert out["w-1.0.2/view.controller.js"] == b'.controller("c3ChartsV2102Ctrl", x); .controller("w100Ctrl", y);\n'
+    assert any(c.startswith("check: w100DevCtrl") for c in changes) and not any("c3Charts" in c and "check" in c for c in changes)
+
+
+def test_development_connector_is_put_into_published_form(tmp_path):
+    files = _conn_files()
+    files["my-conn/info.json"] = json.dumps({**CONNECTOR, "development": True}).encode()
+    res = process(dict(META), _write(tmp_path, files), "maintainer", HUB)
+    assert any(c["id"] == "package.release-form" for c in res.detail["checks"])
+    assert json.loads(res.files["my-conn/info.json"])["development"] is False
+
+
+def test_published_packages_are_left_untouched(tmp_path):
+    files = _conn_files()
+    out, changes = package.release_form("connector", "my-conn", files)
+    assert out == files and changes == []

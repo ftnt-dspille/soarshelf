@@ -28,6 +28,7 @@ class Upload:
     members: dict[str, bytes] | None = None   # pack / package: path -> bytes, all safe
     package_top: str | None = None   # connector/widget package: its one top folder
     dropped: list[str] | None = None  # package: build leftovers left out
+    reformatted: list[str] | None = None  # package: development-form details put into published form
 
 
 def _reject(id_: str, title: str, detail: str = "") -> RejectedUpload:
@@ -121,7 +122,11 @@ def _package_upload(name: str, files: dict[str, bytes]) -> Upload:
     else:
         raise _reject("type", "Package is neither a connector nor a widget",
                       "Its info.json has no connector operations and no widget metadata.")
-    return Upload(kind, name, b"", data=manifest, members=kept, package_top=top, dropped=dropped)
+    kept, reformatted = package.release_form(kind, top, kept)
+    if reformatted:
+        manifest = load_json(kept[f"{top}/info.json"], "info.json")
+    return Upload(kind, name, b"", data=manifest, members=kept, package_top=top, dropped=dropped,
+                  reformatted=reformatted)
 
 
 def read_upload(path: Path) -> Upload:
