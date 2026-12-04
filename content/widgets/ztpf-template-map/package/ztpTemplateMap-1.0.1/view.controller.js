@@ -4,7 +4,7 @@
    Copyright end */
 "use strict";
 // VIEW controller. The harness/SOAR resolves the name as `<name><numericVersion>DevCtrl`
-// -- ztpTemplateMap100Ctrl for v1.0.0. `widget bump` rewrites the suffix; never hand-edit it.
+// -- ztpTemplateMap101Ctrl for v1.0.1. `widget bump` rewrites the suffix; never hand-edit it.
 //
 // All the rules (nodes, edges, usage, focus, what a drop means) live in the pure
 // module widgetAssets/js/tplMap.js (window.tplMap). This controller loads the
@@ -14,7 +14,7 @@
 (function () {
   angular
     .module("cybersponse")
-    .controller("ztpTemplateMap100Ctrl", ztpTemplateMap100Ctrl)
+    .controller("ztpTemplateMap101Ctrl", ztpTemplateMap101Ctrl)
     // One directive carries the drag and drop plumbing for a box, because
     // AngularJS has no ng-dragstart/ng-drop. It only forwards to the controller.
     .directive("ztpTmDnd", function () {
@@ -55,11 +55,39 @@
           });
         },
       };
+    })
+    // A column header can be dragged onto another column to move it there. Its own MIME type keeps a column
+    // drag apart from a card drag (cards carry text/plain), so a card never lands on a header or vice versa.
+    .directive("ztpTmColDnd", function () {
+      var TYPE = "application/x-ztp-tm-col";
+      return {
+        restrict: "A",
+        link: function (scope, el, attrs) {
+          var node = el[0];
+          var kind = function () { return scope.$eval(attrs.ztpTmColDnd); };
+          var isCol = function (e) { return !!(e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], TYPE) !== -1); };
+          node.setAttribute("draggable", "true");
+          node.addEventListener("dragstart", function (e) {
+            if (e.dataTransfer) { e.dataTransfer.setData(TYPE, kind()); e.dataTransfer.effectAllowed = "move"; }
+            node.classList.add("dragging");
+          });
+          node.addEventListener("dragend", function () { node.classList.remove("dragging"); });
+          node.addEventListener("dragover", function (e) { if (isCol(e)) { e.preventDefault(); node.classList.add("over"); } });
+          node.addEventListener("dragleave", function () { node.classList.remove("over"); });
+          node.addEventListener("drop", function (e) {
+            node.classList.remove("over");
+            if (!isCol(e)) return;
+            e.preventDefault();
+            var from = e.dataTransfer.getData(TYPE);
+            scope.$apply(function () { scope.$eval(attrs.ztpTmOnColDrop, { $from: from, $to: kind() }); });
+          });
+        },
+      };
     });
 
-  ztpTemplateMap100Ctrl.$inject = ["$scope", "config", "$http", "$window", "$timeout", "$q", "$state"];
+  ztpTemplateMap101Ctrl.$inject = ["$scope", "config", "$http", "$window", "$timeout", "$q", "$state"];
 
-  function ztpTemplateMap100Ctrl($scope, config, $http, $window, $timeout, $q, $state) {
+  function ztpTemplateMap101Ctrl($scope, config, $http, $window, $timeout, $q, $state) {
     var tm = $window.tplMap;
     var PAGE = 500;
     var ADD_STEP_PLAYBOOK = "Add Step from Action to Device or Automation Profile";
@@ -71,7 +99,7 @@
       error: "",
       text: "",
       kinds: { source: true, template: true, action: true, profile: true },
-      kindList: tm.KINDS.map(function (k) { return { kind: k, label: tm.KIND_LABEL[k] }; }),
+      kindList: [],              // the kind pills, in column order (set below once the order is known)
       model: null,
       focus: null,               // record id the board is narrowed to
       selected: null,            // record id shown in the detail panel
@@ -209,11 +237,51 @@
     vm.loadingAny = function () { return vm.progress.done < vm.progress.total; };
     vm.skeleton = [1, 2, 3, 4, 5];
 
+    // ---- column order -----------------------------------------------------------
+    // Left to right: Profile, Action, Template, Data Source by default. The analyst can move a column (drag its
+    // header, or its arrows); the order is a per-browser preference, like the card layout.
+    var COLS_KEY = "ztpTemplateMap.columns";
+    var DEFAULT_COLS = ["profile", "action", "template", "source"];
+    function validOrder(list) {
+      return Array.isArray(list) && list.length === tm.KINDS.length &&
+        tm.KINDS.every(function (k) { return list.indexOf(k) !== -1; });
+    }
+    vm.colOrder = (function () {
+      try {
+        var saved = JSON.parse(window.localStorage.getItem(COLS_KEY) || "null");
+        if (validOrder(saved)) return saved;
+      } catch (e) { /* storage blocked or garbage: use the default */ }
+      return DEFAULT_COLS.slice();
+    })();
+    function setOrder(list) {
+      vm.colOrder = list;
+      try { window.localStorage.setItem(COLS_KEY, JSON.stringify(list)); } catch (e) { /* not persisted; still applied */ }
+      vm.kindList = list.map(function (k) { return { kind: k, label: tm.KIND_LABEL[k] }; });
+      refresh();
+    }
+    /** Move a column one place left (-1) or right (+1). */
+    vm.moveCol = function (kind, delta) {
+      var list = vm.colOrder.slice(), i = list.indexOf(kind), j = i + delta;
+      if (i < 0 || j < 0 || j >= list.length) return;
+      list.splice(i, 1); list.splice(j, 0, kind);
+      setOrder(list);
+    };
+    /** A header dropped on another column's header: the dragged column takes that place. */
+    vm.dropCol = function (from, to) {
+      var list = vm.colOrder.slice(), i = list.indexOf(from), j = list.indexOf(to);
+      if (i < 0 || j < 0 || i === j) return;
+      list.splice(i, 1); list.splice(j, 0, from);
+      setOrder(list);
+    };
+    vm.kindList = vm.colOrder.map(function (k) { return { kind: k, label: tm.KIND_LABEL[k] }; });
+    vm.resetCols = function () { setOrder(DEFAULT_COLS.slice()); };
+    vm.colsMoved = function () { return vm.colOrder.join() !== DEFAULT_COLS.join(); };
+
     // ---- view state -----------------------------------------------------------
     function refresh() {
       if (!vm.model) return;
       vm.visible = tm.visibleIds(vm.model, { focus: vm.focus, text: vm.text, kinds: vm.kinds });
-      vm.columns = tm.KINDS.map(function (k) {
+      vm.columns = vm.colOrder.map(function (k) {
         return {
           kind: k, label: tm.KIND_LABEL[k],
           items: vm.model.order[k].filter(function (id) { return vm.visible[id]; })
@@ -457,7 +525,10 @@
     vm.isLong = function (v) { return typeof v === "string" && (v.split("\n").length > 8 || v.length > 600); };
     vm.toggle = function (id, key) { vm.expanded[id + "|" + key] = !vm.expanded[id + "|" + key]; };
     vm.isExpanded = function (id, key) { return !!vm.expanded[id + "|" + key]; };
-    vm.focusOn = function (id) { vm.focus = id; vm.selected = id; vm.historyOpen = false; loadDetail(id); refresh(); };
+    // Focus narrows the board to a record's chain. Clicking a card focuses it; clicking the focused card again
+    // shows everything. It does not open the detail card: that is the card's Details button (vm.select).
+    vm.focusOn = function (id) { vm.focus = id; refresh(); };
+    vm.cardClick = function (id) { if (vm.focus === id) vm.clearFocus(); else vm.focusOn(id); };
     vm.clearFocus = function () { vm.focus = null; refresh(); };
     vm.reload = function () { vm.notice = null; load(); };
     vm.focusNode = function () { return vm.focus && vm.model ? vm.model.nodes[vm.focus] : null; };
