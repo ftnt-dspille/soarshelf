@@ -1,56 +1,78 @@
-title: Triage Microsoft 365 Defender incidents and contain endpoints
-summary: Reads and updates Defender incidents, alerts, devices and indicators; isolates, scans or collects
-  evidence from endpoints.
-description: 'Connects FortiSOAR to Microsoft 365 Defender to triage incidents and contain endpoints.
-  It lists and reads Defender incidents, alerts, devices, files and threat indicators; updates an incident
-  or alert''s status, owner, classification, tags or comment; submits, lists and deletes custom file,
-  IP, domain and URL indicators; isolates and releases devices; runs antivirus scans; collects investigation
-  packages and gets their download link; restricts and unrestricts application execution; stops and quarantines
-  files; runs read-only advanced hunting queries; and sends a generic request to any other Defender API
-  path. Every operation validates its parameters before it calls Defender, and machine actions are followed
-  to completion.
+title: Ingest and respond to Microsoft 365 Defender incidents and alerts
+summary: 'Typed Microsoft 365 Defender integration: Wizard-ready ingestion with device enrichment, machine
+  actions, indicator writes and a live-proven triage collection.'
+description: 'A typed rewrite of the Microsoft 365 Defender integration: ingest, triage and contain endpoints,
+  live-proven against a real tenant before every release.
 
 
-  Live-tested on FortiSOAR 8.0.1 against a Microsoft 365 lab tenant.
+  **Ingest.** The package ships a four-playbook chain (Init Macros, Fetch, Enrich, Ingest) wired for FortiSOAR''s
+  Data Ingestion Wizard. Incidents arrive over a look-back window and become FortiSOAR alerts with mapped
+  type, severity and status (a `m365d-` sourceId prefix); the Enrich pass joins each incident''s devices
+  onto the machines list by mdatpDeviceId and carries risk score, health, exposure level and machine tags
+  through to the alert. `docs/field-mapping.md` in the package records every mapping decision.
 
 
-  Authentication: the connector needs an app registration in Microsoft Entra ID with these application
-  permissions, granted with admin consent. Defender for Endpoint: Machine.Read.All, Machine.ReadWrite.All,
-  Machine.Isolate, Machine.Scan, Machine.RestrictExecution, Machine.CollectForensics, Alert.Read.All,
-  Alert.ReadWrite.All, Ip.Read.All, Url.Read.All, File.Read.All, Ti.Read.All, Ti.ReadWrite.All. Microsoft
-  Graph: ThreatHunting.Read.All (advanced hunting). Microsoft Threat Protection: Incident.Read.All, Incident.ReadWrite.All
-  (incidents). The tested mode is "Without a User - Application Permission". Delegated (on behalf of a
-  user) sign-in is refused for the machine, alert, indicator and file operations.
+  **Triage and contain.** The bundled sample collection walks an ingested incident through *Triage Defender
+  Incident to Response* and *Respond to Defender Endpoint Incident*. Release gates run the reachable triage
+  branches live: nothing to triage, close without device, record only, antivirus scan and investigation
+  package.
 
 
-  Known issues
+  **Operations.** 29 operations: list and read incidents, alerts, machines, files and threat indicators;
+  update an incident''s or alert''s status, owner, classification, tags and comment; submit, list and
+  delete file, IP, domain and URL indicators; isolate and release machines; run antivirus scans; collect
+  investigation packages and fetch their download link; restrict and unrestrict application execution;
+  stop and quarantine files; run read-only advanced hunting queries; and send a generic request to any
+  other Defender API path. Every operation validates its parameters before calling Defender, and machine
+  actions are followed to completion.
 
-  - Restrict App Execution can apply on the device while the Defender action status reports Failed (0x802A0001). After a restrict, run Unrestrict App Execution to verify and clear it, even when the API reports Failed.
 
-  Not live-tested
+  **Quality.** Pydantic models for every response, an offline e2e suite over per-operation mocks (including
+  11 error envelopes: AADSTS-7000215, 400s, 401/403/404/429), and a per-release live-record JSON in the
+  package. Live-tested on FortiSOAR 8.0 against a Microsoft 365 lab tenant.
 
-  - Run Antivirus Scan operation: the playbook branch completed, but Defender refused the scan on the
-  device (device-side action failure), so a finished scan was not seen.
 
-  - Stop And Quarantine File operation: the test file''s hash was not on the one lab device, so Defender
-  returned not found.
+  **Authentication.** An app registration in Microsoft Entra ID with application permissions, granted
+  with admin consent. Defender for Endpoint: Machine.Read.All, Machine.ReadWrite.All, Machine.Isolate,
+  Machine.Scan, Machine.RestrictExecution, Machine.CollectForensics, Alert.Read.All, Alert.ReadWrite.All,
+  Ip.Read.All, Url.Read.All, File.Read.All, Ti.Read.All, Ti.ReadWrite.All. Microsoft Graph: ThreatHunting.Read.All
+  (advanced hunting). Microsoft Threat Protection: Incident.Read.All, Incident.ReadWrite.All. The tested
+  mode is Without a User - Application Permission; delegated sign-in is refused for the machine, alert,
+  indicator and file operations.
 
-  - Respond to Defender Endpoint Incident, "Close Not Onboarded" branch: the lab tenant has one onboarded
-  device, so no device that is not onboarded could be produced.
 
-  - Triage Defender Incident to Response, approve paths (user path and no-user path): the approval step
-  was never answered. The Teams approval listener was stopped in the lab, so no approval card could be
-  answered.
+  **Known issues and limits.** Restrict App Execution can apply on the device while the action status
+  reports Failed (0x802A0001) - run Unrestrict App Execution to verify and clear it, even when the API
+  reports Failed. Not exercised on the lab tenant: Stop And Quarantine File (no matching file hash on
+  the single lab device), the close-not-onboarded branch (one onboarded device only), and the approval
+  card paths (the approval listener is not deployed in the lab).
 
-  - Triage Defender Incident to Response, reject path: same reason as the approve paths; no card could
-  be answered.'
+
+  Source, tests and the live-verification harness:
+
+  https://github.com/ftnt-dspille/microsoft-365-defender
+
+  '
 use_cases:
-- containment
+- ingestion
 - triage
-tags: []
+- containment
+tags:
+- microsoft
+- defender
+- xdr
 author: ftnt-dspille
-version: 3.0.2
+version: 3.0.7
 min_version: null
 license: MIT
 published: '2026-11-28'
 author_id: 99558074
+source: https://github.com/ftnt-dspille/microsoft-365-defender
+updated: '2026-12-04'
+changelog:
+- version: 3.0.7
+  date: '2026-12-04'
+  notes: Updated.
+- version: 3.0.2
+  date: '2026-11-28'
+  notes: First published.

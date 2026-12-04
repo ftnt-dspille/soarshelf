@@ -1,45 +1,64 @@
 title: Manage Graph security incidents, alerts and advanced hunting
-summary: Reads and updates Microsoft Graph security incidents and alerts, runs advanced hunting, and calls
-  any Graph endpoint with the connector's own auth.
+summary: 'Typed Microsoft Graph security integration: incident and alert read/update with the connector''s
+  own auth, advanced hunting, and a Wizard-ready ingestion chain.'
 description: 'This connector works with the Microsoft Graph security API from FortiSOAR. It lists, reads
   and updates security incidents and alerts, adds comments to alerts, and runs advanced hunting (KQL)
-  queries through Graph v1.0. It also has list choices that fill the incident, alert and assignee dropdowns
-  from the tenant, and an Execute Graph API Request operation that calls any v1.0 or beta path with the
-  connector''s own authentication. Paging links are kept on the configured Graph host, and a 401 refreshes
-  the access token once.
+  queries through Graph v1.0. It fills the incident, alert and assignee pick lists from the tenant, and
+  an Execute Graph API Request operation calls any other v1.0 or beta path with the connector''s own authentication.
+  Paging links are kept on the configured Graph host, and a 401 refreshes the access token once.
 
 
-  Live-tested on FortiSOAR 8.0.1 against a Microsoft 365 lab tenant. Version 4.0.1 was run live on each
-  of its operations, with success and error cases.
+  **Ingest.** The package ships a Wizard-ready ingestion chain (Init Macros, Fetch, Ingest): security
+  incidents and their alerts land as FortiSOAR alerts - one alert per alerts_v2 item - with mapped type,
+  severity and status and a `graphsec-` sourceId prefix. `docs/field-mapping.md` in the package records
+  every mapping decision.
 
 
-  Not live-tested:
+  **Use cases.** The bundled sample collection holds *Triage Graph Security Incident* and *Acknowledge
+  and Investigate Graph Security Alert*: given an ingested alert, the latter reads it, acknowledges an
+  open alert to In Progress with the analyst as owner, leaves an audit comment, and runs an advanced hunting
+  query for corroborating evidence - with reachable branches for not-found, already-resolved, evidence-found,
+  no-hits and hunt-failed.
 
 
-  - Error responses 401 (invalid or expired token) and 429 (throttled): the lab tenant does not return
-  these on demand. A bad token needs a broken credential and throttling needs Graph to rate-limit the
-  tenant. These are covered by synthetic mock files only.
-
-  - Error response 403 (forbidden): the 4.0.1 live run produced no 403, because the lab app holds the
-  permissions the operations use. The 403 mock is a sanitised capture from an earlier test tenant.
-
-
-  Every operation (get and update incidents, get, update and comment on alerts, advanced hunting, Execute
-  Graph API Request, and the three list choice operations) has a live success run on 4.0.1.
+  **Quality.** Pydantic models for every response, an offline e2e suite over per-operation mocks (including
+  401/403/429 error envelopes; the 403 mock is a sanitised capture from a real tenant). Live-tested on
+  FortiSOAR 8.0.1 against a Microsoft 365 lab tenant: every operation has a live success run, and each
+  release''s gate exercises the reachable playbook branches. Error paths the tenant cannot produce on
+  demand (expired-token 401, throttling 429) are covered by synthetic mock files only.
 
 
-  Authentication: the connector uses a Microsoft Entra app registration. Use either the application permission
-  flow (without a user) or the delegated flow (on behalf of a user), and grant the application permissions
-  named here, with admin consent: ThreatHunting.Read.All for advanced hunting, SecurityIncident.ReadWrite.All
-  for incidents, and SecurityAlert.ReadWrite.All for alerts. Store the client secret in the connector
-  configuration only; it is not needed in the playbooks.'
+  **Authentication.** A Microsoft Entra app registration, either the application permission flow (without
+  a user) or the delegated flow (on behalf of a user). Grant the application permissions with admin consent:
+  ThreatHunting.Read.All for advanced hunting, SecurityIncident.ReadWrite.All for incidents, SecurityAlert.ReadWrite.All
+  for alerts. Store the client secret in the connector configuration only; it is not needed in the playbooks.
+
+
+  Source, tests and the live-verification harness:
+
+  https://github.com/ftnt-dspille/microsoft-graph-api-security
+
+  '
 use_cases:
+- ingestion
 - triage
 - enrichment
-tags: []
+tags:
+- microsoft
+- graph
+- xdr
 author: ftnt-dspille
-version: 4.0.1
+version: 4.0.5
 min_version: null
 license: MIT
 published: '2026-11-28'
 author_id: 99558074
+source: https://github.com/ftnt-dspille/microsoft-graph-api-security
+updated: '2026-12-04'
+changelog:
+- version: 4.0.5
+  date: '2026-12-04'
+  notes: Updated.
+- version: 4.0.1
+  date: '2026-11-28'
+  notes: First published.
