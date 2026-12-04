@@ -140,6 +140,10 @@ def _package_checks(up: Upload) -> list[CheckResult]:
     results += package.review_hints(files)
     if up.kind == "widget":
         results += package.widget_lint(files, up.package_top or "")
+    if up.reformatted:
+        results.append(CheckResult("package.release-form", Severity.INFO,
+                                   "Put into published form (it was exported in development mode)",
+                                   "; ".join(up.reformatted)))
     if up.dropped:
         results.append(CheckResult("package.dropped", Severity.INFO, "Build leftovers were left out",
                                    ", ".join(up.dropped[:5]) + (f" and {len(up.dropped) - 5} more" if len(up.dropped) > 5 else "")))
