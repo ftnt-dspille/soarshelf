@@ -25,8 +25,8 @@
   angular
     .module("cybersponse")
     .controller(
-      "actionRendererWidget109DevCtrl",
-      actionRendererWidget109DevCtrl
+      "actionRendererWidget1011DevCtrl",
+      actionRendererWidget1011DevCtrl
     );
 
   // playbookService transitively depends on websocketService -> $stomp ->
@@ -34,7 +34,7 @@
   // these services through $injector lets the controller instantiate even
   // when those provider chains are unavailable, so connector-source widgets
   // still render in the harness.
-  actionRendererWidget109DevCtrl.$inject = [
+  actionRendererWidget1011DevCtrl.$inject = [
     "$scope",
     "$state",
     "config",
@@ -48,7 +48,7 @@
     "$injector",
   ];
 
-  function actionRendererWidget109DevCtrl(
+  function actionRendererWidget1011DevCtrl(
     $scope,
     $state,
     config,

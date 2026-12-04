@@ -7,8 +7,8 @@
   angular
     .module("cybersponse")
     .controller(
-      "editActionRendererWidget109DevCtrl",
-      editActionRendererWidget109DevCtrl
+      "editActionRendererWidget1011DevCtrl",
+      editActionRendererWidget1011DevCtrl
     );
 
   // playbookService transitively depends on websocketService -> $stomp ->
@@ -17,7 +17,7 @@
   // instantiating in the harness. We grab it lazily via $injector.get so
   // the connector path still works in the harness even when playbook
   // services are unavailable.
-  editActionRendererWidget109DevCtrl.$inject = [
+  editActionRendererWidget1011DevCtrl.$inject = [
     "$scope",
     "$state",
     "$uibModalInstance",
@@ -33,7 +33,7 @@
     "$timeout",
   ];
 
-  function editActionRendererWidget109DevCtrl(
+  function editActionRendererWidget1011DevCtrl(
     $scope,
     $state,
     $uibModalInstance,

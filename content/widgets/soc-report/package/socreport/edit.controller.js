@@ -6,11 +6,11 @@
 (function () {
     angular
         .module('cybersponse')
-        .controller('editSocreport100Ctrl', editSocreport100Ctrl);
+        .controller('editSocreport101Ctrl', editSocreport101Ctrl);
 
-    editSocreport100Ctrl.$inject = ['$scope', '$uibModalInstance', 'config', 'Field', 'Entity', '$state', 'toaster', '$timeout', 'appModulesService'];
+    editSocreport101Ctrl.$inject = ['$scope', '$uibModalInstance', 'config', 'Field', 'Entity', '$state', 'toaster', '$timeout', 'appModulesService'];
 
-    function editSocreport100Ctrl($scope, $uibModalInstance, config, Field, Entity, $state, toaster, $timeout, appModulesService) {
+    function editSocreport101Ctrl($scope, $uibModalInstance, config, Field, Entity, $state, toaster, $timeout, appModulesService) {
         $scope.cancel = cancel;
         $scope.save = save;
         $scope.config = config;
