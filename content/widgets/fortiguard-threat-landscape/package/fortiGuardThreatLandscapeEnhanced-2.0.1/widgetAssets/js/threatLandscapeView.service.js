@@ -8,11 +8,11 @@
 (function() {
   angular
     .module('cybersponse')
-    .factory('threatLandscapeViewService', threatLandscapeViewService);
+    .factory('fortiGuardThreatLandscapeEnhancedService', fortiGuardThreatLandscapeEnhancedService);
 
-  threatLandscapeViewService.$inject = ['API', 'toaster', '$resource', 'connectorService', '$q'];
+  fortiGuardThreatLandscapeEnhancedService.$inject = ['API', 'toaster', '$resource', 'connectorService', '$q'];
 
-  function threatLandscapeViewService(API, toaster, $resource, connectorService, $q) {
+  function fortiGuardThreatLandscapeEnhancedService(API, toaster, $resource, connectorService, $q) {
     var CONNECTOR = 'fortinet-fortiguard-threat-intelligence';
     var metaPromise = null;
 
