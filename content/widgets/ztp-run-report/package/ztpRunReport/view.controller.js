@@ -507,6 +507,18 @@
       function pad(n) { return n < 10 ? "0" + n : "" + n; }
       return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
     }
+    /** Same trap for `input[type=time]`: Angular binds a Date (1970-01-01 at
+     *  the picked LOCAL time), not an "HH:MM" string, so concatenating it into
+     *  the ISO string made the parse fail and Apply silently do nothing as
+     *  soon as a time was edited. Accept either shape. */
+    function toTimeStr(v, fallback) {
+      if (!v) return fallback;
+      if (typeof v === "string") return v.slice(0, 5);
+      var d = new Date(v);
+      if (isNaN(d.getTime())) return fallback;
+      function pad(n) { return n < 10 ? "0" + n : "" + n; }
+      return pad(d.getHours()) + ":" + pad(d.getMinutes());
+    }
     /** The picked window as epoch seconds, or null while incomplete. Reused by
      *  rangeFilters (the server-side fetch bound), isHourlyRange's custom
      *  counterpart, and the chart's own bucket span -- one function, so the
@@ -516,8 +528,8 @@
       var fromDate = c && toDateStr(c.fromDate);
       if (!fromDate) return null;
       var toDate = toDateStr(c.toDate) || fromDate;
-      var start = new Date(fromDate + "T" + (c.fromTime || "00:00") + ":00");
-      var end = new Date(toDate + "T" + (c.toTime || "23:59") + ":59");
+      var start = new Date(fromDate + "T" + toTimeStr(c.fromTime, "00:00") + ":00");
+      var end = new Date(toDate + "T" + toTimeStr(c.toTime, "23:59") + ":59");
       if (isNaN(start.getTime()) || isNaN(end.getTime()) || end < start) return null;
       return { startSec: Math.floor(start.getTime() / 1000), endSec: Math.floor(end.getTime() / 1000) };
     }
