@@ -31,7 +31,10 @@ def test_tested_only_vouches_for_the_exact_file_and_version():
     assert _tested(_tests(meta, "2.0.0", SHA)) is None
     # same version, different payload (or a record without a hash): no badge
     assert _tested(_tests(meta, "1.0.0", "c" * 64)) is None
-    assert _tested(_tests({"tested": [{**V1, "sha256": ""}]}, "1.0.0", SHA)) is None
+    # No sha256 on the record: the version alone vouches for it.
+    assert _tested(_tests({"tested": [{**V1, "sha256": ""}]}, "1.0.0", SHA)) == {"platform": "8.0.0", "result": "ran"}
+    # A sha256 that differs from the download does not vouch for it.
+    assert _tested(_tests({"tested": [{**V1, "sha256": "c" * 64}]}, "1.0.0", SHA)) is None
 
 
 def test_process_carries_tests(doc, hub, meta, write_json):

@@ -1,0 +1,700 @@
+{
+  "name": "microsoft-graph-api-security-v2",
+  "version": "4.0.5",
+  "label": "Microsoft Graph API Security v2",
+  "description": "Microsoft Graph API security connector for managing MS XDR security incidents and alerts via MS Graph API.",
+  "publisher": "Nikitha Nagwan",
+  "icon_small_name": "small.png",
+  "icon_large_name": "large.png",
+  "category": [
+    "Endpoint Protection"
+  ],
+  "configuration": {
+    "fields": [
+      {
+        "title": "Get Access Token",
+        "type": "select",
+        "name": "auth_type",
+        "required": true,
+        "visible": true,
+        "editable": true,
+        "value": "Without a User - Application Permission",
+        "options": [
+          "On behalf of User - Delegated Permission",
+          "Without a User - Application Permission"
+        ],
+        "onchange": {
+          "Without a User - Application Permission": [
+            {
+              "title": "Server URL",
+              "name": "resource",
+              "type": "text",
+              "description": "The service-based URL to which you will connect and perform the automated operations.",
+              "tooltip": "The service-based URL to which you will connect and perform the automated operations.",
+              "placeholder": "https://graph.microsoft.com",
+              "required": true,
+              "editable": true,
+              "visible": true,
+              "value": "https://graph.microsoft.com"
+            },
+            {
+              "title": "Directory (tenant) ID",
+              "name": "tenant_id",
+              "type": "text",
+              "description": "The ID of the tenant that you have been provided for your Azure Network Security Group instance.",
+              "tooltip": "The ID of the tenant that you have been provided for your Azure Network Security Group instance.",
+              "required": true,
+              "editable": true,
+              "visible": true
+            },
+            {
+              "title": "Application (client) ID",
+              "name": "client_id",
+              "type": "text",
+              "description": "Unique ID of the Azure Network Security Group application that is used to create an authentication token required to access the API.",
+              "tooltip": "Unique ID of the Azure Network Security Group application that is used to create an authentication token required to access the API.",
+              "required": true,
+              "editable": true,
+              "visible": true
+            },
+            {
+              "title": "Application (Client) Secret",
+              "name": "client_secret",
+              "type": "password",
+              "description": "Unique Client Secret of the Azure Network Security Group application that is used to create an authentication token required to access the API. For information on how to get the secret key, see https://docs.microsoft.com/en-us/windows/security/threat-protection/microsoft-defender-atp/exposed-apis-create-app-webapp.",
+              "tooltip": "Unique Client Secret of the Azure Network Security Group application that is used to create an authentication token required to access the API. For information on how to get the secret key, see https://docs.microsoft.com/en-us/windows/security/threat-protection/microsoft-defender-atp/exposed-apis-create-app-webapp.",
+              "required": true,
+              "editable": true,
+              "visible": true
+            }
+          ],
+          "On behalf of User - Delegated Permission": [
+            {
+              "title": "Server URL",
+              "name": "resource",
+              "type": "text",
+              "description": "The service-based URL to which you will connect and perform the automated operations.",
+              "tooltip": "The service-based URL to which you will connect and perform the automated operations.",
+              "placeholder": "https://graph.microsoft.com",
+              "value": "https://graph.microsoft.com",
+              "required": true,
+              "editable": true,
+              "visible": true
+            },
+            {
+              "title": "Directory (tenant) ID",
+              "name": "tenant_id",
+              "type": "text",
+              "description": "The ID of the tenant that you have been provided for your Azure Network Security Group instance.",
+              "tooltip": "The ID of the tenant that you have been provided for your Azure Network Security Group instance.",
+              "required": true,
+              "editable": true,
+              "visible": true
+            },
+            {
+              "title": "Application (client) ID",
+              "name": "client_id",
+              "type": "text",
+              "description": "Unique ID of the Azure Network Security Group application that is used to create an authentication token required to access the API.",
+              "tooltip": "Unique ID of the Azure Network Security Group application that is used to create an authentication token required to access the API.",
+              "required": true,
+              "editable": true,
+              "visible": true
+            },
+            {
+              "title": "Application (Client) Secret",
+              "name": "client_secret",
+              "type": "password",
+              "description": "Unique Client Secret of the Azure Network Security Group application that is used to create an authentication token required to access the API. For information on how to get the secret key, see https://docs.microsoft.com/en-us/windows/security/threat-protection/microsoft-defender-atp/exposed-apis-create-app-webapp.",
+              "tooltip": "Unique Client Secret of the Azure Network Security Group application that is used to create an authentication token required to access the API. For information on how to get the secret key, see https://docs.microsoft.com/en-us/windows/security/threat-protection/microsoft-defender-atp/exposed-apis-create-app-webapp.",
+              "required": true,
+              "editable": true,
+              "visible": true
+            },
+            {
+              "title": "Authorization Code",
+              "name": "code",
+              "type": "password",
+              "tooltip": "The authorization code that you acquired in the authorization step.",
+              "description": "(Only Applicable to On behalf of User - Delegate Permission) The authorization code that you acquired during the authorization step. For more information, see the Getting Access Tokens using the On behalf of the user - Delegate Permission method section. ",
+              "required": true,
+              "editable": true,
+              "visible": true
+            },
+            {
+              "title": "Redirect URI",
+              "name": "redirect_url",
+              "type": "text",
+              "tooltip": "The redirect_uri of your app, where authentication responses can be sent and received by your app. It must exactly match one of the redirect_uri's you registered in the app registration portal.",
+              "description": "(Only Applicable to On behalf of User - Delegate Permission) The redirect_uri of your app, where authentication responses can be sent and received by your app. The redirect URL that you specify here must exactly match one of the redirect_uri's you have registered in your app registration portal.",
+              "placeholder": "E.g. https://localhost/myapp",
+              "required": false,
+              "editable": true,
+              "visible": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Verify SSL",
+        "type": "checkbox",
+        "name": "verify_ssl",
+        "required": false,
+        "visible": true,
+        "editable": true,
+        "value": false
+      }
+    ]
+  },
+  "operations": [
+    {
+      "title": "Get Security Incidents",
+      "description": "Lists security incidents from Microsoft Graph, with optional OData filter, paging and alerts.",
+      "operation": "get_security_incidents",
+      "category": "investigation",
+      "annotation": "get_security_incidents",
+      "parameters": [
+        {
+          "title": "Skip",
+          "name": "skip",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "skip",
+          "type": "number"
+        },
+        {
+          "title": "Filter",
+          "name": "filter",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "filter",
+          "type": "text"
+        },
+        {
+          "title": "Order By",
+          "name": "orderBy",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "orderBy",
+          "type": "text"
+        },
+        {
+          "title": "Expand Alerts",
+          "name": "expandAlerts",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "expandAlerts",
+          "type": "checkbox"
+        },
+        {
+          "title": "Include Count",
+          "name": "includeCount",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "includeCount",
+          "type": "checkbox"
+        },
+        {
+          "title": "Get All Records",
+          "name": "getAllRecords",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "getAllRecords",
+          "type": "checkbox",
+          "onchange": {
+            "false": [
+              {
+                "title": "Top",
+                "name": "top",
+                "required": false,
+                "visible": true,
+                "editable": true,
+                "value": null,
+                "tooltip": "top",
+                "type": "number"
+              }
+            ]
+          }
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Get Security Incident",
+      "description": "Fetches one security incident by ID, with its alerts expanded.",
+      "operation": "get_security_incident",
+      "category": "investigation",
+      "annotation": "get_security_incident",
+      "parameters": [
+        {
+          "title": "Incident ID",
+          "name": "incidentID",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": "",
+          "tooltip": "incidentID",
+          "type": "select",
+          "apiOperation": "list_incident_choices"
+        },
+        {
+          "title": "Expand Alerts",
+          "name": "expandAlerts",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "expandAlerts",
+          "type": "checkbox"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Update Security Incident",
+      "description": "Updates the owner, status, classification, determination, tags or resolving comment of an incident.",
+      "operation": "update_security_incident",
+      "category": "investigation",
+      "annotation": "update_security_incident",
+      "parameters": [
+        {
+          "title": "Incident ID",
+          "name": "incidentID",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": "",
+          "tooltip": "incidentID",
+          "type": "select",
+          "apiOperation": "list_incident_choices"
+        },
+        {
+          "title": "Status",
+          "name": "status",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "status",
+          "type": "select",
+          "options": [
+            "Active",
+            "InProgress",
+            "Resolved"
+          ],
+          "onchange": {
+            "Resolved": [
+              {
+                "title": "Resolving Comment",
+                "name": "resolvingComment",
+                "required": false,
+                "visible": true,
+                "editable": true,
+                "value": null,
+                "tooltip": "resolvingComment",
+                "type": "text"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Assigned To",
+          "name": "assignedTo",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": "",
+          "tooltip": "assignedTo",
+          "type": "select",
+          "apiOperation": "list_assignable_users"
+        },
+        {
+          "title": "Classification",
+          "name": "classification",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "classification",
+          "type": "select",
+          "options": [
+            "Unknown",
+            "True Positive",
+            "Informational Expected Activity",
+            "False Positive",
+            "Unknown Future Value"
+          ]
+        },
+        {
+          "title": "Determination",
+          "name": "determination",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "determination",
+          "type": "select",
+          "options": [
+            "Multistage attack",
+            "Malicious user activity",
+            "Compromised account",
+            "Malware",
+            "Phishing",
+            "Unwanted software",
+            "Other",
+            "Security test",
+            "Line-of-business application",
+            "Confirmed user activity",
+            "Not malicious",
+            "Not enough data to validate",
+            "Unknown future value",
+            "Apt",
+            "Unknown",
+            "Security personnel"
+          ]
+        },
+        {
+          "title": "Custom Tags",
+          "name": "customTags",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "customTags",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Get Security Alerts",
+      "description": "Lists alerts (alerts_v2) from Microsoft Graph, with optional OData filter and paging.",
+      "operation": "get_security_alerts",
+      "category": "investigation",
+      "annotation": "get_security_alerts",
+      "parameters": [
+        {
+          "title": "Skip",
+          "name": "skip",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "skip",
+          "type": "number"
+        },
+        {
+          "title": "Filter",
+          "name": "filter",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "filter",
+          "type": "text"
+        },
+        {
+          "title": "Include Count",
+          "name": "includeCount",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "includeCount",
+          "type": "checkbox"
+        },
+        {
+          "title": "Get All Records",
+          "name": "getAllRecords",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "getAllRecords",
+          "type": "checkbox",
+          "onchange": {
+            "false": [
+              {
+                "title": "Top",
+                "name": "top",
+                "required": false,
+                "visible": true,
+                "editable": true,
+                "value": null,
+                "tooltip": "top",
+                "type": "number"
+              }
+            ]
+          }
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Get Security Alert",
+      "description": "Fetches one alert (alerts_v2) by ID.",
+      "operation": "get_security_alert",
+      "category": "investigation",
+      "annotation": "get_security_alert",
+      "parameters": [
+        {
+          "title": "Alert ID",
+          "name": "alertID",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": "",
+          "tooltip": "alertID",
+          "type": "select",
+          "apiOperation": "list_alert_choices"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Update Security Alert",
+      "description": "Updates the status, owner, classification or determination of an alert (alerts_v2).",
+      "operation": "update_security_alert",
+      "category": "investigation",
+      "annotation": "update_security_alert",
+      "parameters": [
+        {
+          "title": "Alert ID",
+          "name": "alertID",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": "",
+          "tooltip": "alertID",
+          "type": "select",
+          "apiOperation": "list_alert_choices"
+        },
+        {
+          "title": "Status",
+          "name": "status",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "status",
+          "type": "select",
+          "options": [
+            "New",
+            "In Progress",
+            "Resolved"
+          ]
+        },
+        {
+          "title": "Assigned To",
+          "name": "assignedTo",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": "",
+          "tooltip": "assignedTo",
+          "type": "select",
+          "apiOperation": "list_assignable_users"
+        },
+        {
+          "title": "Classification",
+          "name": "classification",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "classification",
+          "type": "select",
+          "options": [
+            "Unknown",
+            "True Positive",
+            "Informational Expected Activity",
+            "False Positive"
+          ]
+        },
+        {
+          "title": "Determination",
+          "name": "determination",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "determination",
+          "type": "select",
+          "options": [
+            "Multistage attack",
+            "Malicious user activity",
+            "Compromised account",
+            "Malware",
+            "Phishing",
+            "Unwanted software",
+            "Other",
+            "Security test",
+            "Line-of-business application",
+            "Confirmed user activity",
+            "Not malicious",
+            "Not enough data to validate",
+            "Unknown future value",
+            "Apt",
+            "Unknown",
+            "Security personnel"
+          ]
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Add Alert Comment",
+      "description": "Adds a comment to an alert (alerts_v2) in Microsoft Defender XDR. Ported from microsoft-graph_dev add_comment_on_security_alert.",
+      "operation": "add_alert_comment",
+      "category": "investigation",
+      "annotation": "add_alert_comment",
+      "parameters": [
+        {
+          "title": "Alert ID",
+          "name": "alertID",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": "",
+          "tooltip": "alertID",
+          "type": "select",
+          "apiOperation": "list_alert_choices"
+        },
+        {
+          "title": "Comment",
+          "name": "comment",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "comment",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Run Advanced Hunting Query",
+      "description": "Runs a KQL advanced hunting query through Microsoft Graph (v1.0 runHuntingQuery). Requires the ThreatHunting.Read.All application permission.",
+      "operation": "run_advanced_hunting",
+      "category": "investigation",
+      "annotation": "run_advanced_hunting",
+      "parameters": [
+        {
+          "title": "Query",
+          "name": "query",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "query",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Execute Graph API Request",
+      "description": "Calls any Microsoft Graph v1.0 or beta path with the connector's own authentication. Use for endpoints that have no dedicated operation.",
+      "operation": "execute_api_request",
+      "category": "investigation",
+      "annotation": "execute_api_request",
+      "parameters": [
+        {
+          "title": "Method",
+          "name": "method",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "method",
+          "type": "select",
+          "options": [
+            "GET",
+            "POST",
+            "PATCH",
+            "PUT",
+            "DELETE"
+          ]
+        },
+        {
+          "title": "Endpoint",
+          "name": "endpoint",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "endpoint",
+          "type": "text"
+        },
+        {
+          "title": "Query Parameters",
+          "name": "params",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "params",
+          "type": "textarea"
+        },
+        {
+          "title": "Body",
+          "name": "body",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "body",
+          "type": "textarea"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "List Incident Choices",
+      "description": "Lists the most recently updated incidents as 'Name [id]' for the incident dropdowns.",
+      "operation": "list_incident_choices",
+      "category": "investigation",
+      "annotation": "list_incident_choices",
+      "parameters": [],
+      "open": false,
+      "visible": false
+    },
+    {
+      "title": "List Alert Choices",
+      "description": "Lists the first page of alerts as 'Title [id]' for the alert dropdowns.",
+      "operation": "list_alert_choices",
+      "category": "investigation",
+      "annotation": "list_alert_choices",
+      "parameters": [],
+      "open": false,
+      "visible": false
+    },
+    {
+      "title": "List Assignable Users",
+      "description": "Lists the tenant's user principal names for the Assigned To dropdowns.",
+      "operation": "list_assignable_users",
+      "category": "investigation",
+      "annotation": "list_assignable_users",
+      "parameters": [],
+      "open": false,
+      "visible": false
+    }
+  ],
+  "ingestion_supported": true,
+  "ingestion_modes": [
+    "scheduled"
+  ]
+}

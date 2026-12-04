@@ -1,0 +1,78 @@
+title: Ingest and respond to Microsoft 365 Defender incidents and alerts
+summary: 'Typed Microsoft 365 Defender integration: Wizard-ready ingestion with device enrichment, machine
+  actions, indicator writes and a live-proven triage collection.'
+description: 'A typed rewrite of the Microsoft 365 Defender integration: ingest, triage and contain endpoints,
+  live-proven against a real tenant before every release.
+
+
+  **Ingest.** The package ships a four-playbook chain (Init Macros, Fetch, Enrich, Ingest) wired for FortiSOAR''s
+  Data Ingestion Wizard. Incidents arrive over a look-back window and become FortiSOAR alerts with mapped
+  type, severity and status (a `m365d-` sourceId prefix); the Enrich pass joins each incident''s devices
+  onto the machines list by mdatpDeviceId and carries risk score, health, exposure level and machine tags
+  through to the alert. `docs/field-mapping.md` in the package records every mapping decision.
+
+
+  **Triage and contain.** The bundled sample collection walks an ingested incident through *Triage Defender
+  Incident to Response* and *Respond to Defender Endpoint Incident*. Release gates run the reachable triage
+  branches live: nothing to triage, close without device, record only, antivirus scan and investigation
+  package.
+
+
+  **Operations.** 29 operations: list and read incidents, alerts, machines, files and threat indicators;
+  update an incident''s or alert''s status, owner, classification, tags and comment; submit, list and
+  delete file, IP, domain and URL indicators; isolate and release machines; run antivirus scans; collect
+  investigation packages and fetch their download link; restrict and unrestrict application execution;
+  stop and quarantine files; run read-only advanced hunting queries; and send a generic request to any
+  other Defender API path. Every operation validates its parameters before calling Defender, and machine
+  actions are followed to completion.
+
+
+  **Quality.** Pydantic models for every response, an offline e2e suite over per-operation mocks (including
+  11 error envelopes: AADSTS-7000215, 400s, 401/403/404/429), and a per-release live-record JSON in the
+  package. Live-tested on FortiSOAR 8.0 against a Microsoft 365 lab tenant.
+
+
+  **Authentication.** An app registration in Microsoft Entra ID with application permissions, granted
+  with admin consent. Defender for Endpoint: Machine.Read.All, Machine.ReadWrite.All, Machine.Isolate,
+  Machine.Scan, Machine.RestrictExecution, Machine.CollectForensics, Alert.Read.All, Alert.ReadWrite.All,
+  Ip.Read.All, Url.Read.All, File.Read.All, Ti.Read.All, Ti.ReadWrite.All. Microsoft Graph: ThreatHunting.Read.All
+  (advanced hunting). Microsoft Threat Protection: Incident.Read.All, Incident.ReadWrite.All. The tested
+  mode is Without a User - Application Permission; delegated sign-in is refused for the machine, alert,
+  indicator and file operations.
+
+
+  **Known issues and limits.** Restrict App Execution can apply on the device while the action status
+  reports Failed (0x802A0001) - run Unrestrict App Execution to verify and clear it, even when the API
+  reports Failed. Not exercised on the lab tenant: Stop And Quarantine File (no matching file hash on
+  the single lab device), the close-not-onboarded branch (one onboarded device only), and the approval
+  card paths (the approval listener is not deployed in the lab).
+
+
+  Source, tests and the live-verification harness:
+
+  https://github.com/ftnt-dspille/microsoft-365-defender
+
+  '
+use_cases:
+- ingestion
+- triage
+- containment
+tags:
+- microsoft
+- defender
+- xdr
+author: ftnt-dspille
+version: 3.0.7
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074
+source: https://github.com/ftnt-dspille/microsoft-365-defender
+updated: '2026-12-04'
+changelog:
+- version: 3.0.7
+  date: '2026-12-04'
+  notes: Updated.
+- version: 3.0.2
+  date: '2026-11-28'
+  notes: First published.

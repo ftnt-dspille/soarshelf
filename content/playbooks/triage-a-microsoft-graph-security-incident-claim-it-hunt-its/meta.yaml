@@ -1,0 +1,21 @@
+title: 'Triage a Microsoft Graph security incident: claim it, hunt its alert table, esca'
+summary: Takes one incident, claims it, runs an advanced hunting query over the alert table and escalates
+  the first alert when the hunt returns rows.
+description: ''
+use_cases:
+- triage
+- case-management
+tags: []
+author: ftnt-dspille
+version: 1.0.0
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074
+tested:
+- platform: '8.0.1'
+  version: 1.0.0
+  result: ran
+  playbooks:
+  - Triage Graph Security Incident
+  notes: 'All five branches ran live on connector 4.0.1. Escalated, no hunt hits and already resolved finished; incident not found and hunt failed finished with error. Those two error statuses come from a step marked ignore_errors that Graph refused by design (an unknown incident id returns 400, an unknown table returns 400), so the branch took its intended path.'

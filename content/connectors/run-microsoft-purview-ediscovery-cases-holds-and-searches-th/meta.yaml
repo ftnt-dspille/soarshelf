@@ -1,0 +1,51 @@
+title: Run Microsoft Purview eDiscovery cases, holds and searches through Graph
+summary: Creates and closes eDiscovery cases, manages custodians and holds, runs searches with estimates,
+  review sets and purges through Microsoft Graph.
+description: 'Microsoft Purview eDiscovery v2 runs eDiscovery cases through Microsoft Graph: cases, custodians
+  and their holds, data sources, searches with estimate statistics, review sets, exports, and Graph calls
+  for anything else. Custodian, site and mailbox fields are checked before any request is sent. Errors
+  from Graph are raised with the status and the Graph message.
+
+
+  ## Live-tested
+
+
+  On FortiSOAR 8.0.1 against a Microsoft 365 test tenant, all 38 operations returned a live success on
+  version 2.0.1. Three results were live errors, and the error is the recorded result:
+
+
+  - Wait for Search Statistics and Wait for Operation: an estimate operation finished with status failed
+  ("an eDiscovery action did not complete"). The failure is raised as the error; the operation is not
+  hidden.
+
+  - List Case Operations with a search filter: Graph v1.0 case operations do not expose their search,
+  so the filter is refused. List without the filter works.
+
+
+  The purge playbook branches ran on 2.0.1, including the permanent immediate purge.
+
+
+  ## Not live-tested
+
+
+  - Purge with the recoverable (soft) option, purged_recoverable: it ran live, but every soft purge left a
+  residual copy of the data in the tenant, the documented purge-index behaviour. The outcome is not proven,
+  so do not rely on a soft purge to remove the data. The permanent immediate purge is live.
+
+
+  Error classes 401, 403, 404 and 429 are replayed offline from the Graph error shape for every operation.'
+use_cases:
+- case-management
+- containment
+tags: []
+author: ftnt-dspille
+version: 2.0.1
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074
+tested:
+- platform: '8.0.1'
+  version: 2.0.1
+  result: imported
+  notes: Live-tested on 2.0.1 (every operation returned a live success at least once). Error classes 401, 403, 404 and 429 are replayed offline.

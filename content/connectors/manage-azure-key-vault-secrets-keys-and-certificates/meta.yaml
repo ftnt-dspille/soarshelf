@@ -1,0 +1,55 @@
+title: Manage Azure Key Vault secrets, keys and certificates
+summary: Reads, writes, rotates and deletes secrets, keys and certificates in an Azure Key Vault, and
+  calls any Key Vault or Resource Manager endpoint.
+description: 'Connector for Azure Key Vault (version 3.0.0, named azure-key-vault-v2, installs next to
+  the stock connector). It gets, lists, sets and deletes secrets, keys and certificates through the Key
+  Vault data plane, enables or disables a secret version (for example after a leak), reads the issuance
+  policy of a certificate, and manages vault resources through Azure Resource Manager. It is also the
+  FortiSOAR password vault. The execute API request operation calls any Key Vault or Resource Manager
+  endpoint with the connector''s own credentials.
+
+
+  Authentication is a Microsoft Entra ID app registration (client credentials). The app needs Key Vault
+  Secrets Officer, Crypto Officer and Certificates Officer on the vault, and Key Vault Contributor on
+  the resource group for the vault-management operations. Use a vault in RBAC mode.
+
+
+  ## Live-tested
+
+
+  Live-tested on FortiSOAR 8.0.1 against an Azure Key Vault in RBAC mode: all 21 operations ran, and the
+  success and error mocks are captured from that run. The 400, 401, 403 and 404 status classes are live.
+
+
+  ## Not live-tested
+
+
+  - Update Vault Access Policies: Azure refuses access-policy writes on RBAC vaults, so the success path
+  is synthetic. The error path is live.
+
+  - Get Credentials Details has no remote call and no error path; its error mock is synthetic.
+
+  - The 429 status is synthetic: Key Vault throttling cannot be provoked on demand.'
+use_cases:
+- identity
+- containment
+- utility
+tags:
+- azure
+- key-vault
+- secrets
+- certificates
+author: ftnt-dspille
+version: 3.0.2
+min_version: 8.0.1
+license: MIT
+published: '2026-11-29'
+author_id: 99558074
+updated: '2026-12-04'
+changelog:
+- version: 3.0.2
+  date: '2026-12-04'
+  notes: Updated.
+- version: 3.0.0
+  date: '2026-11-29'
+  notes: First published.

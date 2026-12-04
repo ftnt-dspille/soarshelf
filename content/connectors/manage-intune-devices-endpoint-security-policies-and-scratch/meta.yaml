@@ -1,0 +1,121 @@
+title: Manage Intune devices, endpoint security policies and scratch groups
+summary: Reads Intune devices and Entra device records, runs device actions, and manages endpoint security
+  policies and SOC Scratch groups over Microsoft Graph.
+description: 'Reads Microsoft Intune managed devices and Entra device records, runs Intune device actions
+  (sync, scan, reboot, retire, wipe, passcode, lost mode, remote lock and account operations), and manages
+  endpoint security policies, SOC Scratch groups and group membership, all through Microsoft Graph with
+  application permissions. Writes to policies and groups are limited to objects whose names start with
+  "SOC Scratch"; anything else is refused before a Graph call. A read-only execute_api_request operation
+  covers other GET paths under /deviceManagement.
+
+
+  Live-tested on FortiSOAR 8.0.1 against a Microsoft 365 lab tenant.
+
+
+  Authentication: a Microsoft Entra app registration with client credentials (tenant ID, client ID and
+  client secret). The app registration needs these Microsoft Graph application permissions: DeviceManagementManagedDevices.Read.All,
+  DeviceManagementManagedDevices.ReadWrite.All, DeviceManagementManagedDevices.PrivilegedOperations.All,
+  DeviceManagementConfiguration.ReadWrite.All, Group.ReadWrite.All and Directory.Read.All (for the Entra device lookup). Admin consent
+  is required.
+
+
+  Prerequisites: an Intune licence on the tenant, and at least one device that Intune manages. Windows
+  10/11, iOS, Android and macOS devices enrol in Intune directly. Windows Server cannot enrol; it receives
+  endpoint security policies only through Defender for Endpoint security settings management. That needs
+  the device onboarded to Defender and patched (Windows Server 2022 needs KB5025230 or later), "Use MDE to
+  enforce security configuration settings from Intune" on with the platform ticked and the Configuration
+  Manager switch off in the Defender portal, the Intune connection on, and "Allow Microsoft Defender for
+  Endpoint to enforce Endpoint Security Configurations" on in Intune. Intune remote actions (wipe, restart,
+  sync) are not available on a Defender-managed server. The connector README lists each step.
+
+
+  Live coverage on 2.1.3: 16 operations and 5 playbook branches run live, including the device-present
+  branches against a Windows Server managed by Defender for Endpoint. Intune remote actions (sync, reboot,
+  wipe and the others) need an MDM-enrolled device, so they stay offline-tested only (sanitised mocks and a
+  loopback Graph).
+
+
+  2.1.2 and 2.1.3 fixes: the Block IP firewall rule now sets its action to Block (before, Windows created
+  it as Allow, seen on a device), and adding a device that is already a group member succeeds instead of
+  failing a second run.
+
+
+  Not live-tested (offline only), with the reason:
+
+
+  Operations (reason for all: no enrolled device on the lab tenant; device-level operations need an enrolled
+  device, and the lab''s only Windows host is Windows Server, which Intune does not enrol):
+
+  - shutdown_device
+
+  - reboot_device
+
+  - retire_device (destructive)
+
+  - wipe_device (destructive)
+
+  - clean_windows_device (destructive)
+
+  - recover_passcode_of_device
+
+  - reset_passcode_of_device
+
+  - remote_lock_of_device (destructive)
+
+  - request_remote_assistance_of_device
+
+  - disable_lost_mode_of_device
+
+  - locate_device
+
+  - bypass_activation_lock_of_device (destructive)
+
+  - logout_shared_apple_device_active_user
+
+  - delete_user_from_shared_apple_device (destructive)
+
+  - sync_device
+
+  - windows_defender_scan
+
+  - windows_defender_update_signature
+
+  - update_windows_device_account (destructive)
+
+  - get_managed_device_details: the found path is not live; the not-found error path was live-tested.
+
+  - add_device_to_group: needs a device to add; no enrolled device on the lab tenant.
+
+  - remove_device_from_group: needs a device in the group; no enrolled device on the lab tenant.
+
+
+  Playbook branches (the connector''s playbooks are in the companion collection):
+
+  - Intune - Inventory check, Devices Present: needs at least one device in the inventory; no enrolled
+  device on the lab tenant.
+
+  - Intune - Device lookup and sync, Sync Requested: needs a found device to sync; no enrolled device
+  on the lab tenant.
+
+  - Harden endpoint on incident, Policy Clean: needs an Entra device in the group and a policy status
+  read; no enrolled device on the lab tenant.
+
+  - Harden endpoint on incident, Policy Reported Problem: needs a non-compliance row for a device; no
+  enrolled device on the lab tenant.
+
+  - Block IP on endpoint firewall, Policy Reported Problem: needs a non-compliance row for a device; no
+  enrolled device on the lab tenant.
+
+
+  Destructive operations (wipe, retire, remote lock and similar) are covered by synthetic labelled mocks
+  only and are never run against a device by the lab suite.'
+use_cases:
+- containment
+- identity
+tags: []
+author: ftnt-dspille
+version: 2.1.3
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074

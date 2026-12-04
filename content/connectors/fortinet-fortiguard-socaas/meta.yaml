@@ -1,0 +1,41 @@
+title: Fortinet FortiGuard SOCaaS
+summary: Ingest FortiGuard SOCaaS alerts on a watermark-based schedule, pull the SOCaaS side of an alert
+  on demand, and push triage verdicts back to the portal.
+description: "A FortiSOAR connector for the FortiGuard SOCaaS (Security Operations Center\nas a Service)\
+  \ Portal API, published as open source by Fortinet's US CSE team.\n\n## What it does\n\n13 operations\
+  \ over the SOCaaS Portal API, authenticated as a FortiCloud API\nuser (OAuth bearer token cached in\
+  \ the configuration and refreshed\nautomatically):\n\n- **Ingest** the SOC-escalated alerts the Fortinet\
+  \ SOC team raises on your\n  behalf: a three-playbook Data Ingestion chain ships with the connector,\n\
+  \  with a watermark-based fetch (7-day backfill, then last-pull-time minus a\n  5-minute overlap) and\
+  \ upserts keyed on the SOCaaS alert UUID so re-runs\n  never duplicate.\n- **Pull** the full SOCaaS\
+  \ side of an alert on demand: correlated events,\n  indicators, assets, endpoints, forensic analysis,\
+  \ attachments and the\n  SOCaaS comment thread (Get Alert Details and Comments).\n- **Push** triage\
+  \ verdicts back through the SOCaaS closure workflow\n  (`inprogress`, `confirmed`, `closed(duplicate)`,\
+  \ `closed(falsepositive)`,\n  `closed(riskaccepted)`, `closed(resolved)`) with closure notes the Fortinet\n\
+  \  SOC team reads in the portal (Update Alert Status).\n- **Manage** MSSP service requests and client\
+  \ listings (Get Service Request,\n  Update Service Request, Get Client List, ...).\n\n## What to tune\n\
+  \n- **Ingestion schedule**: 15 minutes or slower — SOCaaS rate limits GETs at\n  100/minute. The wizard\
+  \ creates the schedule disabled on purpose; enable it\n  after reviewing the mapping.\n- **Backfill\
+  \ window**: the first run pulls 7 days of alerts; adjust it in the\n  Fetch playbook's Configuration\
+  \ step.\n- **MSSP scope**: leave the Client UUID empty to ingest everything the\n  account can see,\
+  \ or set one client's UUID to scope ingestion.\n- **Write volume**: the write operations respect the\
+  \ 5 POST/minute,\n  60 POST/hour per-source-IP limits; each sample playbook run sends at most\n  two\
+  \ POSTs.\n\n## Setup\n\nA full illustrated setup guide (FortiCloud API user, install, configure,\ningestion,\
+  \ use cases, troubleshooting) lives in the\n[SOC Automation with FortiSOAR workshop](https://ftnt-dspille.github.io/fsr-soc-automation/socaas/).\n\
+  \nRequires a SOCaaS subscription with at least one registered Fortinet Security\nFabric device, and\
+  \ a FortiCloud API user whose permission profile includes\nSOCaaS. Works with FortiSOAR 8.0.0 and later."
+use_cases:
+- ingestion
+- triage
+tags:
+- socaas
+- fortinet
+- forticloud
+- mssp
+author: ftnt-dspille
+version: 1.0.0
+min_version: 8.0.0
+license: MIT
+published: '2026-12-04'
+source: https://github.com/ftnt-dspille/connector-fortinet-socaas
+author_id: 99558074

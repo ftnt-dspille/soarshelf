@@ -1,0 +1,1376 @@
+{
+  "description": "Microsoft Intune managed devices over Microsoft Graph (application permissions). Lists and reads managed devices, runs device actions (sync, scan, reboot, retire, wipe and others), and provides a read-only execute_api_request limited to /deviceManagement.",
+  "category": "Communication",
+  "name": "microsoft-intune-v2",
+  "label": "Microsoft Intune (v2)",
+  "version": "2.1.3",
+  "publisher": "Fortinet",
+  "cs_approved": false,
+  "cs_compatible": true,
+  "icon_small_name": "small.png",
+  "icon_large_name": "large.png",
+  "help_online": "",
+  "configuration": {
+    "fields": [
+      {
+        "title": "Server URL",
+        "required": true,
+        "editable": true,
+        "visible": true,
+        "type": "text",
+        "name": "resource",
+        "value": "https://graph.microsoft.com",
+        "description": "The Microsoft Graph base URL. Must be https://graph.microsoft.com."
+      },
+      {
+        "title": "Tenant ID",
+        "required": true,
+        "editable": true,
+        "visible": true,
+        "type": "text",
+        "name": "tenant_id",
+        "description": "Directory (tenant) ID of the app registration."
+      },
+      {
+        "title": "Client ID",
+        "required": true,
+        "editable": true,
+        "visible": true,
+        "type": "text",
+        "name": "client_id",
+        "description": "Application (client) ID of the app registration."
+      },
+      {
+        "title": "Client Secret",
+        "required": true,
+        "editable": true,
+        "visible": true,
+        "type": "password",
+        "name": "client_secret",
+        "description": "Client secret. Re-enter after rotation; the connector re-reads it on the next call."
+      },
+      {
+        "title": "Verify SSL",
+        "required": false,
+        "editable": true,
+        "visible": true,
+        "type": "checkbox",
+        "name": "verify_ssl",
+        "value": true,
+        "description": "Verify the TLS certificate of Microsoft Graph."
+      }
+    ]
+  },
+  "operations": [
+    {
+      "title": "Get Managed Devices List",
+      "operation": "list_managed_devices",
+      "description": "Retrieves a list of all managed devices from Microsoft Intune.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "list_managed_devices",
+      "parameters": [],
+      "output_schema": {
+        "value": [
+          {
+            "@odata.type": "",
+            "id": "",
+            "userId": "",
+            "deviceName": "",
+            "managedDeviceOwnerType": "",
+            "deviceActionResults": [
+              {
+                "@odata.type": "",
+                "actionName": "",
+                "actionState": "",
+                "startDateTime": "",
+                "lastUpdatedDateTime": ""
+              }
+            ],
+            "enrolledDateTime": "",
+            "lastSyncDateTime": "",
+            "operatingSystem": "",
+            "complianceState": "",
+            "jailBroken": "",
+            "managementAgent": "",
+            "osVersion": "",
+            "easActivated": "",
+            "easDeviceId": "",
+            "easActivationDateTime": "",
+            "azureADRegistered": "",
+            "deviceEnrollmentType": "",
+            "activationLockBypassCode": "",
+            "emailAddress": "",
+            "azureADDeviceId": "",
+            "deviceRegistrationState": "",
+            "deviceCategoryDisplayName": "",
+            "isSupervised": "",
+            "exchangeLastSuccessfulSyncDateTime": "",
+            "exchangeAccessState": "",
+            "exchangeAccessStateReason": "",
+            "remoteAssistanceSessionUrl": "",
+            "remoteAssistanceSessionErrorDetails": "",
+            "isEncrypted": "",
+            "userPrincipalName": "",
+            "model": "",
+            "manufacturer": "",
+            "imei": "",
+            "complianceGracePeriodExpirationDateTime": "",
+            "serialNumber": "",
+            "phoneNumber": "",
+            "androidSecurityPatchLevel": "",
+            "userDisplayName": "",
+            "configurationManagerClientEnabledFeatures": {
+              "@odata.type": "",
+              "inventory": "",
+              "modernApps": "",
+              "resourceAccess": "",
+              "deviceConfiguration": "",
+              "compliancePolicy": "",
+              "windowsUpdateForBusiness": ""
+            },
+            "wiFiMacAddress": "",
+            "deviceHealthAttestationState": {
+              "@odata.type": "",
+              "lastUpdateDateTime": "",
+              "contentNamespaceUrl": "",
+              "deviceHealthAttestationStatus": "",
+              "contentVersion": "",
+              "issuedDateTime": "",
+              "attestationIdentityKey": "",
+              "resetCount": "",
+              "restartCount": "",
+              "dataExcutionPolicy": "",
+              "bitLockerStatus": "",
+              "bootManagerVersion": "",
+              "codeIntegrityCheckVersion": "",
+              "secureBoot": "",
+              "bootDebugging": "",
+              "operatingSystemKernelDebugging": "",
+              "codeIntegrity": "",
+              "testSigning": "",
+              "safeMode": "",
+              "windowsPE": "",
+              "earlyLaunchAntiMalwareDriverProtection": "",
+              "virtualSecureMode": "",
+              "pcrHashAlgorithm": "",
+              "bootAppSecurityVersion": "",
+              "bootManagerSecurityVersion": "",
+              "tpmVersion": "",
+              "pcr0": "",
+              "secureBootConfigurationPolicyFingerPrint": "",
+              "codeIntegrityPolicy": "",
+              "bootRevisionListInfo": "",
+              "operatingSystemRevListInfo": "",
+              "healthStatusMismatchInfo": "",
+              "healthAttestationSupportedStatus": ""
+            },
+            "subscriberCarrier": "",
+            "meid": "",
+            "totalStorageSpaceInBytes": "",
+            "freeStorageSpaceInBytes": "",
+            "managedDeviceName": "",
+            "partnerReportedThreatState": "",
+            "requireUserEnrollmentApproval": "",
+            "managementCertificateExpirationDate": "",
+            "iccid": "",
+            "udid": "",
+            "notes": "",
+            "ethernetMacAddress": "",
+            "physicalMemoryInBytes": ""
+          }
+        ]
+      }
+    },
+    {
+      "title": "Get Managed Device Details",
+      "operation": "get_managed_device_details",
+      "description": "Retrieves details for a specific managed device from Microsoft Intune based on the managed device ID you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "get_managed_device_details",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "value": {
+          "@odata.type": "",
+          "id": "",
+          "userId": "",
+          "deviceName": "",
+          "managedDeviceOwnerType": "",
+          "deviceActionResults": [
+            {
+              "@odata.type": "",
+              "actionName": "",
+              "actionState": "",
+              "startDateTime": "",
+              "lastUpdatedDateTime": ""
+            }
+          ],
+          "enrolledDateTime": "",
+          "lastSyncDateTime": "",
+          "operatingSystem": "",
+          "complianceState": "",
+          "jailBroken": "",
+          "managementAgent": "",
+          "osVersion": "",
+          "easActivated": "",
+          "easDeviceId": "",
+          "easActivationDateTime": "",
+          "azureADRegistered": "",
+          "deviceEnrollmentType": "",
+          "activationLockBypassCode": "",
+          "emailAddress": "",
+          "azureADDeviceId": "",
+          "deviceRegistrationState": "",
+          "deviceCategoryDisplayName": "",
+          "isSupervised": "",
+          "exchangeLastSuccessfulSyncDateTime": "",
+          "exchangeAccessState": "",
+          "exchangeAccessStateReason": "",
+          "remoteAssistanceSessionUrl": "",
+          "remoteAssistanceSessionErrorDetails": "",
+          "isEncrypted": "",
+          "userPrincipalName": "",
+          "model": "",
+          "manufacturer": "",
+          "imei": "",
+          "complianceGracePeriodExpirationDateTime": "",
+          "serialNumber": "",
+          "phoneNumber": "",
+          "androidSecurityPatchLevel": "",
+          "userDisplayName": "",
+          "configurationManagerClientEnabledFeatures": {
+            "@odata.type": "",
+            "inventory": "",
+            "modernApps": "",
+            "resourceAccess": "",
+            "deviceConfiguration": "",
+            "compliancePolicy": "",
+            "windowsUpdateForBusiness": ""
+          },
+          "wiFiMacAddress": "",
+          "deviceHealthAttestationState": {
+            "@odata.type": "",
+            "lastUpdateDateTime": "",
+            "contentNamespaceUrl": "",
+            "deviceHealthAttestationStatus": "",
+            "contentVersion": "",
+            "issuedDateTime": "",
+            "attestationIdentityKey": "",
+            "resetCount": "",
+            "restartCount": "",
+            "dataExcutionPolicy": "",
+            "bitLockerStatus": "",
+            "bootManagerVersion": "",
+            "codeIntegrityCheckVersion": "",
+            "secureBoot": "",
+            "bootDebugging": "",
+            "operatingSystemKernelDebugging": "",
+            "codeIntegrity": "",
+            "testSigning": "",
+            "safeMode": "",
+            "windowsPE": "",
+            "earlyLaunchAntiMalwareDriverProtection": "",
+            "virtualSecureMode": "",
+            "pcrHashAlgorithm": "",
+            "bootAppSecurityVersion": "",
+            "bootManagerSecurityVersion": "",
+            "tpmVersion": "",
+            "pcr0": "",
+            "secureBootConfigurationPolicyFingerPrint": "",
+            "codeIntegrityPolicy": "",
+            "bootRevisionListInfo": "",
+            "operatingSystemRevListInfo": "",
+            "healthStatusMismatchInfo": "",
+            "healthAttestationSupportedStatus": ""
+          },
+          "subscriberCarrier": "",
+          "meid": "",
+          "totalStorageSpaceInBytes": "",
+          "freeStorageSpaceInBytes": "",
+          "managedDeviceName": "",
+          "partnerReportedThreatState": "",
+          "requireUserEnrollmentApproval": "",
+          "managementCertificateExpirationDate": "",
+          "iccid": "",
+          "udid": "",
+          "notes": "",
+          "ethernetMacAddress": "",
+          "physicalMemoryInBytes": ""
+        }
+      }
+    },
+    {
+      "title": "Retire Device",
+      "operation": "retire_device",
+      "description": "Retires a specific device from Microsoft Intune based on the managed device ID you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "retire_device",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "message": ""
+      }
+    },
+    {
+      "title": "Wipe Device",
+      "operation": "wipe_device",
+      "description": "Wipes a specific device in Microsoft Intune based on the managed device ID you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "wipe_device",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "message": ""
+      }
+    },
+    {
+      "title": "Reset Passcode Device",
+      "operation": "reset_passcode_of_device",
+      "description": "Resets the passcode for a specific device in Microsoft Intune based on the managed device ID you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "reset_passcode_of_device",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "message": ""
+      }
+    },
+    {
+      "title": "Remote Lock Device",
+      "operation": "remote_lock_of_device",
+      "description": "Remotely Locks a specific device in Microsoft Intune based on the managed device ID you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "remote_lock_of_device",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "message": ""
+      }
+    },
+    {
+      "title": "Request Remote Assistance for Device",
+      "operation": "request_remote_assistance_of_device",
+      "description": "Requests remote assistance for a specific device in Microsoft Intune based on the managed device ID you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "request_remote_assistance_of_device",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "message": ""
+      }
+    },
+    {
+      "title": "Disable Lost Mode for Device",
+      "operation": "disable_lost_mode_of_device",
+      "description": "Disables the 'lost mode' for a specific device in Microsoft Intune based on the managed device ID that you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "disable_lost_mode_of_device",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "message": ""
+      }
+    },
+    {
+      "title": "Locate a Device",
+      "operation": "locate_device",
+      "description": "Locates a specific device in Microsoft Intune based on the managed device ID you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "locate_device",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "message": ""
+      }
+    },
+    {
+      "title": "Bypass Activation Lock for Device",
+      "operation": "bypass_activation_lock_of_device",
+      "description": "Bypasses the activation lock of a specific device in Microsoft Intune based on the managed device ID you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "bypass_activation_lock_of_device",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "message": ""
+      }
+    },
+    {
+      "title": "Reboot Device",
+      "operation": "reboot_device",
+      "description": "Reboots a specific device in Microsoft Intune based on the managed device ID you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "reboot_device",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "message": ""
+      }
+    },
+    {
+      "title": "Shutdown Device",
+      "operation": "shutdown_device",
+      "description": "Shuts down a specific device in Microsoft Intune based on the managed device ID you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "shutdown_device",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "message": ""
+      }
+    },
+    {
+      "title": "Recover Passcode for Device",
+      "operation": "recover_passcode_of_device",
+      "description": "Recovers the passcode for a specific device from Microsoft Intune based on the managed device ID you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "recover_passcode_of_device",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "message": ""
+      }
+    },
+    {
+      "title": "Clean Windows Device",
+      "operation": "clean_windows_device",
+      "description": "Cleans, i.e., removes any apps that are installed on a device that runs on Windows in Microsoft Intune based on the managed device ID you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "clean_windows_device",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "message": ""
+      }
+    },
+    {
+      "title": "Logout Apple Device for Active User",
+      "operation": "logout_shared_apple_device_active_user",
+      "description": "Logs out a shared Apple device for an active user in Microsoft Intune based on the managed device ID you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "logout_shared_apple_device_active_user",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "message": ""
+      }
+    },
+    {
+      "title": "Delete User from Apple Device",
+      "operation": "delete_user_from_shared_apple_device",
+      "description": "Deletes a user from a shared Apple device in Microsoft Intune based on the managed device ID you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "delete_user_from_shared_apple_device",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "message": ""
+      }
+    },
+    {
+      "title": "Sync Device",
+      "operation": "sync_device",
+      "description": "Syncs a specific device using Microsoft Intune based on the managed device ID you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "sync_device",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "message": ""
+      }
+    },
+    {
+      "title": "Windows Defender Scan",
+      "operation": "windows_defender_scan",
+      "description": "Scans a device using Windows Defender in Microsoft Intune based on the managed device ID you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "windows_defender_scan",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "message": ""
+      }
+    },
+    {
+      "title": "Update Signature for Windows Defender",
+      "operation": "windows_defender_update_signature",
+      "description": "Updates the signature for Windows Defender in Microsoft Intune based on the managed device ID you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "windows_defender_update_signature",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "message": ""
+      }
+    },
+    {
+      "title": "Update Account for Windows Device",
+      "operation": "update_windows_device_account",
+      "description": "Updates an account for a Windows device in Microsoft Intune based on the managed device ID you have specified.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "update_windows_device_account",
+      "parameters": [
+        {
+          "title": "Managed Device ID",
+          "description": "Pick a managed device from the list or enter its managed device ID (GUID). The list shows up to 200 devices, one page.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "managedDeviceId",
+          "apiOperation": "get_managed_device_options",
+          "tooltip": "Pick a device or enter its managed device ID (GUID).",
+          "placeholder": "Device name or GUID"
+        }
+      ],
+      "output_schema": {
+        "message": ""
+      }
+    },
+    {
+      "operation": "execute_api_request",
+      "title": "Execute API Request",
+      "description": "Send a read-only GET to Microsoft Graph under /deviceManagement, using the connector's app token.",
+      "category": "investigation",
+      "annotation": "execute_api_request",
+      "enabled": true,
+      "parameters": [
+        {
+          "title": "Endpoint path",
+          "name": "endpoint",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "type": "text",
+          "description": "Path under /v1.0, for example /deviceManagement/managedDevices. Must start with /deviceManagement/."
+        },
+        {
+          "title": "Query parameters",
+          "name": "query",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "type": "dict",
+          "description": "OData query string parameters, for example $top."
+        }
+      ],
+      "output_schema": {
+        "status_code": 0,
+        "body": {}
+      }
+    },
+    {
+      "title": "Get Managed Device Options",
+      "operation": "get_managed_device_options",
+      "description": "Populates the Managed Device ID dropdowns with up to 200 devices as \"name [id]\" choices. Hidden from the palette.",
+      "enabled": true,
+      "annotation": "get_managed_device_options",
+      "category": "Endpoint Management",
+      "visible": false,
+      "parameters": [],
+      "output_schema": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "title": "List Endpoint Security Policies",
+      "operation": "list_endpoint_security_policies",
+      "description": "Lists Intune settings-catalog (endpoint security) policies, including the tenant defaults. Read-only.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "list_endpoint_security_policies",
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Maximum items",
+          "description": "How many items to return (1 to 200).",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "type": "integer",
+          "name": "top",
+          "value": 50
+        }
+      ],
+      "output_schema": {
+        "value": [
+          {
+            "id": "",
+            "name": "",
+            "platforms": "",
+            "technologies": "",
+            "templateDisplayName": ""
+          }
+        ],
+        "count": 0
+      }
+    },
+    {
+      "title": "Get Endpoint Security Policy",
+      "operation": "get_endpoint_security_policy",
+      "description": "Gets one endpoint-security policy with its settings and the groups it is assigned to. Read-only.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "get_endpoint_security_policy",
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Policy",
+          "description": "Pick a scratch or tenant endpoint-security policy from the list, or enter its policy ID (GUID). Writes are refused unless the policy name starts with SOC Scratch.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "policyId",
+          "apiOperation": "get_endpoint_security_policy_options",
+          "tooltip": "Pick a scratch or tenant endpoint-security policy from the list, or enter its policy ID (GUID).",
+          "placeholder": "Pick from the list or enter the GUID"
+        }
+      ],
+      "output_schema": {
+        "id": "",
+        "name": "",
+        "settings": [],
+        "assignedGroupIds": []
+      }
+    },
+    {
+      "title": "List Endpoint Security Templates",
+      "operation": "list_endpoint_security_templates",
+      "description": "Lists the Windows 10 endpoint-security templates (Defender Antivirus, Windows Firewall Rules, ASR and others) that a new policy can be created from. Read-only.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "list_endpoint_security_templates",
+      "visible": true,
+      "parameters": [],
+      "output_schema": {
+        "value": [
+          {
+            "id": "",
+            "displayName": "",
+            "templateFamily": "",
+            "platforms": "",
+            "technologies": ""
+          }
+        ],
+        "count": 0
+      }
+    },
+    {
+      "title": "Create Endpoint Security Policy",
+      "operation": "create_endpoint_security_policy",
+      "description": "Creates a settings-catalog policy from a template. The name must start with SOC Scratch. settingsJson is the JSON array of Graph settingInstance objects (see the README for the Defender AV and firewall-rule examples).",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "create_endpoint_security_policy",
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Policy name",
+          "description": "Must start with SOC Scratch.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "text",
+          "name": "name",
+          "placeholder": "SOC Scratch ..."
+        },
+        {
+          "title": "Description",
+          "description": "Optional description.",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "type": "text",
+          "name": "description"
+        },
+        {
+          "title": "Template",
+          "description": "Pick the template (from the list) or enter its template ID.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "templateId",
+          "apiOperation": "get_endpoint_security_template_options",
+          "tooltip": "Pick the template (from the list) or enter its template ID.",
+          "placeholder": "Pick from the list or enter the GUID"
+        },
+        {
+          "title": "Platforms",
+          "description": "Graph platforms value.",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "type": "text",
+          "name": "platforms",
+          "value": "windows10"
+        },
+        {
+          "title": "Technologies",
+          "description": "Graph technologies value, e.g. mdm,microsoftSense.",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "type": "text",
+          "name": "technologies",
+          "value": "mdm,microsoftSense"
+        },
+        {
+          "title": "Settings (JSON)",
+          "description": "JSON array of settingInstance objects for the policy.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "text",
+          "name": "settingsJson"
+        }
+      ],
+      "output_schema": {
+        "policyId": "",
+        "name": "",
+        "action": "create",
+        "accepted": true,
+        "assignedGroupIds": []
+      }
+    },
+    {
+      "title": "Delete Endpoint Security Policy",
+      "operation": "delete_endpoint_security_policy",
+      "description": "Deletes an endpoint-security policy. Only a policy whose name starts with SOC Scratch can be deleted.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "delete_endpoint_security_policy",
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Policy",
+          "description": "Pick a scratch or tenant endpoint-security policy from the list, or enter its policy ID (GUID). Writes are refused unless the policy name starts with SOC Scratch.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "policyId",
+          "apiOperation": "get_endpoint_security_policy_options",
+          "tooltip": "Pick a scratch or tenant endpoint-security policy from the list, or enter its policy ID (GUID).",
+          "placeholder": "Pick from the list or enter the GUID"
+        }
+      ],
+      "output_schema": {
+        "policyId": "",
+        "name": "",
+        "action": "delete",
+        "accepted": true
+      }
+    },
+    {
+      "title": "Assign Endpoint Security Policy To Group",
+      "operation": "assign_endpoint_security_policy",
+      "description": "Assigns a SOC Scratch policy to a SOC Scratch Entra group. Keeps the policy's other group assignments.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "assign_endpoint_security_policy",
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Policy",
+          "description": "Pick a scratch or tenant endpoint-security policy from the list, or enter its policy ID (GUID). Writes are refused unless the policy name starts with SOC Scratch.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "policyId",
+          "apiOperation": "get_endpoint_security_policy_options",
+          "tooltip": "Pick a scratch or tenant endpoint-security policy from the list, or enter its policy ID (GUID).",
+          "placeholder": "Pick from the list or enter the GUID"
+        },
+        {
+          "title": "Group",
+          "description": "Pick a SOC Scratch Entra group, or enter its group ID (GUID). Membership and assignment writes are refused for any other group.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "groupId",
+          "apiOperation": "get_scratch_group_options",
+          "tooltip": "Pick a SOC Scratch Entra group, or enter its group ID (GUID).",
+          "placeholder": "Pick from the list or enter the GUID"
+        }
+      ],
+      "output_schema": {
+        "policyId": "",
+        "name": "",
+        "action": "",
+        "accepted": true,
+        "assignedGroupIds": []
+      }
+    },
+    {
+      "title": "Unassign Endpoint Security Policy From Group",
+      "operation": "unassign_endpoint_security_policy",
+      "description": "Removes a SOC Scratch group from a SOC Scratch policy's assignments. The other assignments are kept.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "unassign_endpoint_security_policy",
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Policy",
+          "description": "Pick a scratch or tenant endpoint-security policy from the list, or enter its policy ID (GUID). Writes are refused unless the policy name starts with SOC Scratch.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "policyId",
+          "apiOperation": "get_endpoint_security_policy_options",
+          "tooltip": "Pick a scratch or tenant endpoint-security policy from the list, or enter its policy ID (GUID).",
+          "placeholder": "Pick from the list or enter the GUID"
+        },
+        {
+          "title": "Group",
+          "description": "Pick a SOC Scratch Entra group, or enter its group ID (GUID). Membership and assignment writes are refused for any other group.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "groupId",
+          "apiOperation": "get_scratch_group_options",
+          "tooltip": "Pick a SOC Scratch Entra group, or enter its group ID (GUID).",
+          "placeholder": "Pick from the list or enter the GUID"
+        }
+      ],
+      "output_schema": {
+        "policyId": "",
+        "name": "",
+        "action": "unassign",
+        "accepted": true,
+        "assignedGroupIds": []
+      }
+    },
+    {
+      "title": "Get Endpoint Security Policy Status",
+      "operation": "get_endpoint_security_policy_status",
+      "description": "Reads per-device status for a policy from Intune: one row per device with a non-succeeded state, with the status label. An empty result with reported true means no device reports a problem. Read-only.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "get_endpoint_security_policy_status",
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Policy",
+          "description": "Pick a scratch or tenant endpoint-security policy from the list, or enter its policy ID (GUID). Writes are refused unless the policy name starts with SOC Scratch.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "policyId",
+          "apiOperation": "get_endpoint_security_policy_options",
+          "tooltip": "Pick a scratch or tenant endpoint-security policy from the list, or enter its policy ID (GUID).",
+          "placeholder": "Pick from the list or enter the GUID"
+        },
+        {
+          "title": "Device name",
+          "description": "Optional: only report this device (exact name, case-insensitive).",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "type": "text",
+          "name": "deviceName"
+        }
+      ],
+      "output_schema": {
+        "policyId": "",
+        "count": 0,
+        "rows": [
+          {
+            "DeviceName": "",
+            "PolicyStatus": 0,
+            "PolicyStatusLabel": ""
+          }
+        ],
+        "reported": true
+      }
+    },
+    {
+      "title": "List SOC Scratch Groups",
+      "operation": "list_scratch_groups",
+      "description": "Lists Entra groups whose name starts with SOC Scratch. Read-only.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "list_scratch_groups",
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Maximum items",
+          "description": "How many items to return (1 to 200).",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "type": "integer",
+          "name": "top",
+          "value": 50
+        }
+      ],
+      "output_schema": {
+        "value": [
+          {
+            "id": "",
+            "displayName": "",
+            "securityEnabled": true
+          }
+        ],
+        "count": 0
+      }
+    },
+    {
+      "title": "Create SOC Scratch Group",
+      "operation": "create_scratch_group",
+      "description": "Creates a security group. The name must start with SOC Scratch.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "create_scratch_group",
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Group name",
+          "description": "Must start with SOC Scratch.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "text",
+          "name": "displayName",
+          "placeholder": "SOC Scratch ..."
+        }
+      ],
+      "output_schema": {
+        "id": "",
+        "displayName": ""
+      }
+    },
+    {
+      "title": "List Group Members",
+      "operation": "list_group_members",
+      "description": "Lists the members (devices, users, groups) of an Entra group. Read-only.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "list_group_members",
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Group",
+          "description": "Pick a SOC Scratch Entra group, or enter its group ID (GUID). Membership and assignment writes are refused for any other group.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "groupId",
+          "apiOperation": "get_scratch_group_options",
+          "tooltip": "Pick a SOC Scratch Entra group, or enter its group ID (GUID).",
+          "placeholder": "Pick from the list or enter the GUID"
+        }
+      ],
+      "output_schema": {
+        "value": [
+          {
+            "id": "",
+            "displayName": ""
+          }
+        ],
+        "count": 0
+      }
+    },
+    {
+      "title": "Add Device To SOC Scratch Group",
+      "operation": "add_device_to_group",
+      "description": "Adds an Entra device to a SOC Scratch group. A policy assigned to the group then reaches the device. Refused for any other group.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "add_device_to_group",
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Group",
+          "description": "Pick a SOC Scratch Entra group, or enter its group ID (GUID). Membership and assignment writes are refused for any other group.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "groupId",
+          "apiOperation": "get_scratch_group_options",
+          "tooltip": "Pick a SOC Scratch Entra group, or enter its group ID (GUID).",
+          "placeholder": "Pick from the list or enter the GUID"
+        },
+        {
+          "title": "Device",
+          "description": "Pick an Entra device from the list, or enter its device object ID (GUID).",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "deviceId",
+          "apiOperation": "get_entra_device_options",
+          "tooltip": "Pick an Entra device from the list, or enter its device object ID (GUID).",
+          "placeholder": "Pick from the list or enter the GUID"
+        }
+      ],
+      "output_schema": {
+        "groupId": "",
+        "deviceId": "",
+        "action": "add",
+        "accepted": true,
+        "alreadyMember": false
+      }
+    },
+    {
+      "title": "Remove Device From SOC Scratch Group",
+      "operation": "remove_device_from_group",
+      "description": "Removes an Entra device from a SOC Scratch group. Refused for any other group.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "remove_device_from_group",
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Group",
+          "description": "Pick a SOC Scratch Entra group, or enter its group ID (GUID). Membership and assignment writes are refused for any other group.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "groupId",
+          "apiOperation": "get_scratch_group_options",
+          "tooltip": "Pick a SOC Scratch Entra group, or enter its group ID (GUID).",
+          "placeholder": "Pick from the list or enter the GUID"
+        },
+        {
+          "title": "Device",
+          "description": "Pick an Entra device from the list, or enter its device object ID (GUID).",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "select",
+          "name": "deviceId",
+          "apiOperation": "get_entra_device_options",
+          "tooltip": "Pick an Entra device from the list, or enter its device object ID (GUID).",
+          "placeholder": "Pick from the list or enter the GUID"
+        }
+      ],
+      "output_schema": {
+        "groupId": "",
+        "deviceId": "",
+        "action": "remove",
+        "accepted": true,
+        "alreadyMember": false
+      }
+    },
+    {
+      "title": "Find Entra Device By Name",
+      "operation": "resolve_entra_device",
+      "description": "Looks up an Entra device by its exact display name. Returns found false (not an error) when no device has that name. Read-only.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "resolve_entra_device",
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Device name",
+          "description": "Exact Entra display name of the device.",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "type": "text",
+          "name": "deviceName"
+        }
+      ],
+      "output_schema": {
+        "found": false,
+        "deviceId": "",
+        "displayName": "",
+        "operatingSystem": ""
+      }
+    },
+    {
+      "title": "Get Endpoint Security Policy Options",
+      "operation": "get_endpoint_security_policy_options",
+      "description": "Dropdown source: policy names with IDs.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "get_endpoint_security_policy_options",
+      "parameters": [],
+      "output_schema": {},
+      "visible": false
+    },
+    {
+      "title": "Get Endpoint Security Template Options",
+      "operation": "get_endpoint_security_template_options",
+      "description": "Dropdown source: Windows 10 template names with IDs.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "get_endpoint_security_template_options",
+      "parameters": [],
+      "output_schema": {},
+      "visible": false
+    },
+    {
+      "title": "Get SOC Scratch Group Options",
+      "operation": "get_scratch_group_options",
+      "description": "Dropdown source: SOC Scratch group names with IDs.",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "get_scratch_group_options",
+      "parameters": [],
+      "output_schema": {},
+      "visible": false
+    },
+    {
+      "title": "Get Entra Device Options",
+      "operation": "get_entra_device_options",
+      "description": "Dropdown source: Entra device names with object IDs (up to 200).",
+      "category": "Endpoint Management",
+      "enabled": true,
+      "annotation": "get_entra_device_options",
+      "parameters": [],
+      "output_schema": {},
+      "visible": false
+    }
+  ]
+}

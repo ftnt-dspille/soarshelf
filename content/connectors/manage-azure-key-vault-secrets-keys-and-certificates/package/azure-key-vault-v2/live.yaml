@@ -1,0 +1,162 @@
+# Live test for azure-key-vault-v2, run by `python -m pyfsr.connector_live`
+# (wrapped by `make live INSTANCE=<alias>`). The vault name and resource group come
+# from scratch/seed.json, written by `make seed` from the box's own configuration.
+# Nothing here is a real vault or subscription name.
+connector: azure-key-vault-v2
+config: "Azure Key Vault v2 Lab"
+ops:
+  - op: list_key_vault
+    params: {size: 5}
+    note: "subscription vault list"
+  - op: get_key_vault
+    params: {vault_name: "${seed:akv_vault}", resource_group_name: "${seed:akv_resource_group}"}
+    save: {lab_location: location}
+    note: "vault properties; the scratch vault is created in the same region"
+  - op: list_keys
+    params: {vault_name: "${seed:akv_vault}"}
+  - op: get_key
+    params: {key_name: "example-rsa-key"}
+    note: "seeded by tools/seed_kv.py"
+  - op: list_secret
+    params: {}
+  - op: get_secret
+    params: {secret_name: "example-db-password"}
+    note: "seeded by tools/seed_kv.py"
+  - op: get_secret
+    id: get_secret_missing
+    params: {secret_name: "example-no-such-secret"}
+    expect: error
+    expect_error: {status: 400, code: SecretNotFound, contains: "returned HTTP 404"}
+    note: "Key Vault 404 (SecretNotFound); FortiSOAR reports the wrapper as HTTP 400"
+  - op: list_certificate
+    params: {include_pending: false}
+  - op: get_certificate
+    params: {certificate_name: "example-tls-cert"}
+    note: "seeded by tools/seed_kv.py"
+  - op: get_certificate_policy
+    params: {certificate_name: "example-tls-cert"}
+  - op: get_versions
+    params: {object_type: secrets, name: "example-db-password"}
+  - op: get_credentials
+    params: {}
+  - op: get_credentials_details
+    params: {secret_id: "example-db-password"}
+  - op: get_credential
+    params: {secret_id: "example-db-password"}
+  - op: execute_api_request
+    params: {plane: vault, endpoint: /secrets, method: GET}
+    note: "raw data-plane read"
+  - op: set_secret
+    id: set_scratch_secret
+    params: {vault_name: "${seed:akv_vault}", secret_name: "${seed:akv_scratch_secret}", secret_value: "scratch-value-1", content_type: "text/plain"}
+    transport_retries: 0
+    note: "create a scratch secret (name per run, from the seed)"
+  - op: get_secret
+    id: get_scratch_secret
+    params: {vault_name: "${seed:akv_vault}", secret_name: "${seed:akv_scratch_secret}"}
+    retry_seconds: 30
+    note: "read-after-write"
+  - op: set_secret
+    id: update_scratch_secret
+    params: {vault_name: "${seed:akv_vault}", secret_name: "${seed:akv_scratch_secret}", secret_value: "scratch-value-2"}
+    transport_retries: 0
+    note: "a second set writes a new version (update)"
+  - op: get_versions
+    id: get_scratch_versions
+    params: {object_type: secrets, name: "${seed:akv_scratch_secret}"}
+    retry_seconds: 30
+    note: "two versions after the update"
+  - op: list_key_vault
+    id: list_key_vault_bad_secret
+    config: "Azure Key Vault v2 Bad Secret"
+    params: {size: 1}
+    expect: error
+    expect_error: {status: 400, code: AADSTS7000215, contains: "Invalid client secret"}
+    note: "wrong client secret: Entra refuses it; FortiSOAR reports the wrapper as HTTP 400"
+  - op: update_vault_access_policy
+    params: {vault_name: "${seed:akv_vault}", resource_group_name: "${seed:akv_resource_group}", operation_kind: add, access_policies: []}
+    expect: error
+    expect_error: {status: 400, contains: "blank value"}
+    transport_retries: 0
+    note: "refused by parameter validation before any call: no access policy is written"
+  - op: create_key_vault
+    id: create_scratch_vault
+    params: {vault_name: "${seed:akv_scratch_vault}", resource_group_name: "${seed:akv_resource_group}", location: "${saved:lab_location}", enable_rbac_authorization: true}
+    transport_retries: 0
+    note: "scratch vault (per run, deleted below); RBAC, so no access policy is copied"
+  - op: get_key_vault
+    id: get_scratch_vault
+    params: {vault_name: "${seed:akv_scratch_vault}", resource_group_name: "${seed:akv_resource_group}"}
+    retry_seconds: 60
+    note: "read-after-create"
+  - op: create_key
+    id: create_scratch_key
+    params: {key_name: "${seed:akv_scratch_key}", key_type: RSA, key_size: 2048}
+    transport_retries: 0
+    note: "a key this run creates in the lab vault (deleted below, never a seeded key)"
+  - op: get_key
+    id: get_scratch_key
+    params: {key_name: "${seed:akv_scratch_key}"}
+    retry_seconds: 30
+  - op: create_certificate
+    id: create_scratch_certificate
+    params: {certificate_name: "${seed:akv_scratch_cert}", subject: "CN=soc-scratch.example", validity_months: 1, key_size: 2048}
+    transport_retries: 0
+    note: "a self-signed certificate this run creates; Key Vault completes it asynchronously"
+  - op: get_certificate
+    id: get_scratch_certificate
+    params: {certificate_name: "${seed:akv_scratch_cert}"}
+    retry_seconds: 30
+  - op: delete_key
+    id: delete_scratch_key
+    params: {key_name: "${seed:akv_scratch_key}"}
+    transport_retries: 0
+    note: "deletes the key this run created"
+  - op: delete_certificate
+    id: delete_scratch_certificate
+    params: {certificate_name: "${seed:akv_scratch_cert}"}
+    transport_retries: 0
+    note: "deletes the certificate this run created"
+  - op: delete_key_vault
+    id: delete_scratch_vault
+    params: {vault_name: "${seed:akv_scratch_vault}", resource_group_name: "${seed:akv_resource_group}"}
+    transport_retries: 0
+    note: "deletes the scratch vault this run created (soft delete: the name stays reserved)"
+  - op: purge_deleted_key_vault
+    id: purge_scratch_vault
+    params: {vault_name: "${seed:akv_scratch_vault}", location: "${saved:lab_location}"}
+    transport_retries: 0
+    note: "purges the scratch vault this run deleted, so its name is free for the next run"
+teardown:
+  - op: delete_key_vault
+    id: teardown_scratch_vault
+    params: {vault_name: "${seed:akv_scratch_vault}", resource_group_name: "${seed:akv_resource_group}"}
+    transport_retries: 0
+    note: "always runs: ARM answers success for a vault already deleted above, so this is idempotent; a vault left by a failed step is deleted here"
+  - op: purge_deleted_key_vault
+    id: teardown_purge_scratch_vault
+    params: {vault_name: "${seed:akv_scratch_vault}", location: "${saved:lab_location}"}
+    transport_retries: 0
+    note: "always runs: purges the scratch vault if an earlier step left it soft-deleted"
+  - op: delete_key
+    id: teardown_scratch_key
+    params: {key_name: "${seed:akv_scratch_key}"}
+    expect: error
+    expect_error: {status: 400, contains: "not found"}
+    transport_retries: 0
+    note: "NotFound once deleted above"
+  - op: delete_certificate
+    id: teardown_scratch_certificate
+    params: {certificate_name: "${seed:akv_scratch_cert}"}
+    expect: error
+    expect_error: {status: 400, contains: "not found"}
+    transport_retries: 0
+    note: "NotFound once deleted above"
+  - op: delete_secret
+    id: delete_scratch_secret
+    params: {vault_name: "${seed:akv_vault}", secret_name: "${seed:akv_scratch_secret}"}
+    transport_retries: 0
+    note: "always runs: removes the scratch secret"
+not_live_testable:
+  - item: "delete_key_vault and delete_key / delete_certificate on the seeded lab vault objects"
+    reason: "would remove the seeded lab vault and its example key and certificate; the live run deletes only the scratch vault, key and certificate it created (per run)"

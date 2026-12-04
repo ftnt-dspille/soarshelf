@@ -1,0 +1,1219 @@
+{
+  "name": "microsoft-365-defender-v2",
+  "label": "Microsoft 365 Defender v2",
+  "version": "3.0.7",
+  "description": "Microsoft 365 Defender For Endpoints is a unified platform for preventative protection, post-breach detection, automated investigation, and response. This connector facilitates the automated operations related to files, machines, IP, Domain, actor etc.",
+  "publisher": "Fortinet",
+  "cs_approved": true,
+  "cs_compatible": true,
+  "category": "Endpoint Protection",
+  "icon_small_name": "small.png",
+  "icon_large_name": "large.png",
+  "ingestion_supported": true,
+  "help_online": "https://docs.fortinet.com/document/fortisoar/1.2.0/microsoft-365-defender/971/microsoft-365-defender-v1-2-0",
+  "ingestion_modes": [
+    "scheduled"
+  ],
+  "configuration": {
+    "fields": [
+      {
+        "title": "Get Access Token",
+        "required": true,
+        "editable": true,
+        "visible": true,
+        "type": "select",
+        "options": [
+          "On behalf of User - Delegated Permission",
+          "Without a User - Application Permission"
+        ],
+        "name": "auth_type",
+        "value": "Without a User - Application Permission",
+        "description": "Select the method using which you will get authentication tokens used to access the Microsoft 365 Defender APIs. You can choose between On behalf of User - Delegate Permission or Without a User - Application Permission. For more information, see the Getting Access Tokens section.",
+        "onchange": {
+          "Without a User - Application Permission": [
+            {
+              "title": "Server URL",
+              "name": "resource",
+              "type": "text",
+              "description": "The service-based URL to which you will connect and perform the automated operations.",
+              "tooltip": "The service-based URL to which you will connect and perform the automated operations.",
+              "placeholder": "https://api.security.microsoft.com",
+              "required": true,
+              "editable": true,
+              "visible": true,
+              "value": "https://api.security.microsoft.com"
+            },
+            {
+              "title": "Directory (tenant) ID",
+              "name": "tenant_id",
+              "type": "text",
+              "description": "The ID of the tenant that you have been provided for your Azure Network Security Group instance.",
+              "tooltip": "The ID of the tenant that you have been provided for your Azure Network Security Group instance.",
+              "required": true,
+              "editable": true,
+              "visible": true
+            },
+            {
+              "title": "Application (client) ID",
+              "name": "client_id",
+              "type": "text",
+              "description": "Unique ID of the Azure Network Security Group application that is used to create an authentication token required to access the API.",
+              "tooltip": "Unique ID of the Azure Network Security Group application that is used to create an authentication token required to access the API.",
+              "required": true,
+              "editable": true,
+              "visible": true
+            },
+            {
+              "title": "Application (Client) Secret",
+              "name": "client_secret",
+              "type": "password",
+              "description": "Unique Client Secret of the Azure Network Security Group application that is used to create an authentication token required to access the API. For information on how to get the secret key, see https://docs.microsoft.com/en-us/windows/security/threat-protection/microsoft-defender-atp/exposed-apis-create-app-webapp.",
+              "tooltip": "Unique Client Secret of the Azure Network Security Group application that is used to create an authentication token required to access the API. For information on how to get the secret key, see https://docs.microsoft.com/en-us/windows/security/threat-protection/microsoft-defender-atp/exposed-apis-create-app-webapp.",
+              "required": true,
+              "editable": true,
+              "visible": true
+            }
+          ],
+          "On behalf of User - Delegated Permission": [
+            {
+              "title": "Server URL",
+              "name": "resource",
+              "type": "text",
+              "description": "The service-based URL to which you will connect and perform the automated operations.",
+              "tooltip": "The service-based URL to which you will connect and perform the automated operations.",
+              "placeholder": "https://api.security.microsoft.com",
+              "value": "https://api.security.microsoft.com",
+              "required": true,
+              "editable": true,
+              "visible": true
+            },
+            {
+              "title": "Directory (tenant) ID",
+              "name": "tenant_id",
+              "type": "text",
+              "description": "The ID of the tenant that you have been provided for your Azure Network Security Group instance.",
+              "tooltip": "The ID of the tenant that you have been provided for your Azure Network Security Group instance.",
+              "required": true,
+              "editable": true,
+              "visible": true
+            },
+            {
+              "title": "Application (client) ID",
+              "name": "client_id",
+              "type": "text",
+              "description": "Unique ID of the Azure Network Security Group application that is used to create an authentication token required to access the API.",
+              "tooltip": "Unique ID of the Azure Network Security Group application that is used to create an authentication token required to access the API.",
+              "required": true,
+              "editable": true,
+              "visible": true
+            },
+            {
+              "title": "Application (Client) Secret",
+              "name": "client_secret",
+              "type": "password",
+              "description": "Unique Client Secret of the Azure Network Security Group application that is used to create an authentication token required to access the API. For information on how to get the secret key, see https://docs.microsoft.com/en-us/windows/security/threat-protection/microsoft-defender-atp/exposed-apis-create-app-webapp.",
+              "tooltip": "Unique Client Secret of the Azure Network Security Group application that is used to create an authentication token required to access the API. For information on how to get the secret key, see https://docs.microsoft.com/en-us/windows/security/threat-protection/microsoft-defender-atp/exposed-apis-create-app-webapp.",
+              "required": true,
+              "editable": true,
+              "visible": true
+            },
+            {
+              "title": "Authorization Code",
+              "name": "code",
+              "type": "password",
+              "tooltip": "The authorization code that you acquired in the authorization step.",
+              "description": "(Only Applicable to On behalf of User - Delegate Permission) The authorization code that you acquired during the authorization step. For more information, see the Getting Access Tokens using the On behalf of the user - Delegate Permission method section. ",
+              "required": true,
+              "editable": true,
+              "visible": true
+            },
+            {
+              "title": "Redirect URI",
+              "name": "redirect_url",
+              "type": "text",
+              "tooltip": "The redirect_uri of your app, where authentication responses can be sent and received by your app. It must exactly match one of the redirect_uri's you registered in the app registration portal.",
+              "description": "(Only Applicable to On behalf of User - Delegate Permission) The redirect_uri of your app, where authentication responses can be sent and received by your app. The redirect URL that you specify here must exactly match one of the redirect_uri's you have registered in your app registration portal.",
+              "placeholder": "E.g. https://localhost/myapp",
+              "required": false,
+              "editable": true,
+              "visible": true
+            }
+          ]
+        }
+      },
+      {
+        "title": "Verify SSL",
+        "required": false,
+        "editable": true,
+        "visible": true,
+        "type": "checkbox",
+        "name": "verify_ssl",
+        "value": true,
+        "description": "Specifies whether the SSL certificate for the server is to be verified or not. By default, this option is set as True."
+      }
+    ]
+  },
+  "operations": [
+    {
+      "title": "List Incidents",
+      "description": "Lists Microsoft 365 Defender incidents, with status, assignee and time filters, all pages on request.",
+      "operation": "list_incidents",
+      "category": "investigation",
+      "annotation": "list_incidents",
+      "parameters": [
+        {
+          "title": "Last Update Time",
+          "name": "lastUpdateTime",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Only incidents updated at or after this time (UTC, ISO 8601, for example 2026-01-15T08:00:00Z).",
+          "type": "text"
+        },
+        {
+          "title": "Created Time",
+          "name": "createdTime",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Only incidents created at or after this time (UTC, ISO 8601, for example 2026-01-15T08:00:00Z).",
+          "type": "text"
+        },
+        {
+          "title": "Status",
+          "name": "status",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "status",
+          "type": "select",
+          "options": [
+            "Active",
+            "Resolved",
+            "In Progress",
+            "Redirected"
+          ]
+        },
+        {
+          "title": "Assigned To",
+          "name": "assignedTo",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "The owner as a user principal name or email. Leave empty to keep the current owner.",
+          "type": "text"
+        },
+        {
+          "title": "Query",
+          "name": "query",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Extra OData filter clause, combined with the other filters.",
+          "type": "text"
+        },
+        {
+          "title": "Skip",
+          "name": "skip",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "skip",
+          "type": "number"
+        },
+        {
+          "title": "Top",
+          "name": "top",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Maximum number of results to return.",
+          "type": "number"
+        },
+        {
+          "title": "Get All Records",
+          "name": "get_all_records",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": false,
+          "tooltip": "Follow every page of results (ignores Skip and Top).",
+          "type": "checkbox"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Get Incident",
+      "description": "Fetches one Defender incident with its alerts, devices and comments.",
+      "operation": "get_incident",
+      "category": "investigation",
+      "annotation": "get_incident",
+      "parameters": [
+        {
+          "title": "ID",
+          "name": "id",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Pick from the list or enter the ID.",
+          "apiOperation": "get_incident_options",
+          "placeholder": "Pick from the list or enter the ID",
+          "type": "select"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Update Incident",
+      "description": "Updates the status, owner, classification, tags or comment of a Defender incident.",
+      "operation": "update_incident",
+      "category": "investigation",
+      "annotation": "update_incident",
+      "parameters": [
+        {
+          "title": "ID",
+          "name": "id",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Pick from the list or enter the ID.",
+          "apiOperation": "get_incident_options",
+          "placeholder": "Pick from the list or enter the ID",
+          "type": "select"
+        },
+        {
+          "title": "Status",
+          "name": "status",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "status",
+          "type": "select",
+          "options": [
+            "Active",
+            "Resolved",
+            "In Progress",
+            "Redirected"
+          ]
+        },
+        {
+          "title": "Assigned To",
+          "name": "assignedTo",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "The owner as a user principal name or email. Leave empty to keep the current owner.",
+          "type": "text"
+        },
+        {
+          "title": "Classification",
+          "name": "classification",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "classification",
+          "type": "select",
+          "options": [
+            "TruePositive",
+            "Informational, expected activity",
+            "FalsePositive"
+          ]
+        },
+        {
+          "title": "Tags",
+          "name": "tags",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Comma-separated tags to add to the incident.",
+          "type": "text"
+        },
+        {
+          "title": "Comment",
+          "name": "comment",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Free text recorded with the action in Defender.",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Run Advanced Hunting Query",
+      "description": "Runs a KQL advanced hunting query through Microsoft Graph v1.0 runHuntingQuery (ThreatHunting.Read.All, app-only).",
+      "operation": "advanced_hunting",
+      "category": "investigation",
+      "annotation": "advanced_hunting",
+      "parameters": [
+        {
+          "title": "Query",
+          "name": "Query",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "KQL advanced hunting query. Runs through Microsoft Graph runHuntingQuery.",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "List Machines",
+      "description": "Lists onboarded devices (machines) in Defender, with an optional OData filter.",
+      "operation": "list_machines",
+      "category": "investigation",
+      "annotation": "list_machines",
+      "parameters": [
+        {
+          "title": "Filter",
+          "name": "filter",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "OData $filter expression, for example healthStatus eq 'Active'.",
+          "type": "text"
+        },
+        {
+          "title": "Top",
+          "name": "top",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Maximum number of results to return.",
+          "type": "number"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Get Machine",
+      "description": "Fetches one device by its 40-character machine ID.",
+      "operation": "get_machine",
+      "category": "investigation",
+      "annotation": "get_machine",
+      "parameters": [
+        {
+          "title": "ID",
+          "name": "id",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Pick from the list or enter the ID.",
+          "apiOperation": "get_machine_options",
+          "placeholder": "Pick from the list or enter the ID",
+          "type": "select"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Isolate Machine",
+      "description": "Network-isolates a device (Full or Selective).",
+      "operation": "isolate_machine",
+      "category": "containment",
+      "annotation": "isolate_machine",
+      "parameters": [
+        {
+          "title": "ID",
+          "name": "id",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Pick from the list or enter the ID.",
+          "apiOperation": "get_machine_options",
+          "placeholder": "Pick from the list or enter the ID",
+          "type": "select"
+        },
+        {
+          "title": "Isolation Type",
+          "name": "isolation_type",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": "Full",
+          "tooltip": "Full cuts all network access except Defender. Selective keeps Outlook and Teams.",
+          "type": "select",
+          "options": [
+            "Full",
+            "Selective"
+          ]
+        },
+        {
+          "title": "Comment",
+          "name": "comment",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Free text recorded with the action in Defender.",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Release Machine From Isolation",
+      "description": "Releases a device from network isolation.",
+      "operation": "unisolate_machine",
+      "category": "containment",
+      "annotation": "unisolate_machine",
+      "parameters": [
+        {
+          "title": "ID",
+          "name": "id",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Pick from the list or enter the ID.",
+          "apiOperation": "get_machine_options",
+          "placeholder": "Pick from the list or enter the ID",
+          "type": "select"
+        },
+        {
+          "title": "Comment",
+          "name": "comment",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Free text recorded with the action in Defender.",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Run Antivirus Scan",
+      "description": "Starts a Quick or Full antivirus scan on a device.",
+      "operation": "run_av_scan",
+      "category": "containment",
+      "annotation": "run_av_scan",
+      "parameters": [
+        {
+          "title": "ID",
+          "name": "id",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Pick from the list or enter the ID.",
+          "apiOperation": "get_machine_options",
+          "placeholder": "Pick from the list or enter the ID",
+          "type": "select"
+        },
+        {
+          "title": "Scan Type",
+          "name": "scan_type",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": "Quick",
+          "tooltip": "Quick scans the usual malware locations. Full scans every file.",
+          "type": "select",
+          "options": [
+            "Quick",
+            "Full"
+          ]
+        },
+        {
+          "title": "Comment",
+          "name": "comment",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Free text recorded with the action in Defender.",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Collect Investigation Package",
+      "description": "Starts collection of an investigation package on a device.",
+      "operation": "collect_investigation_package",
+      "category": "investigation",
+      "annotation": "collect_investigation_package",
+      "parameters": [
+        {
+          "title": "ID",
+          "name": "id",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Pick from the list or enter the ID.",
+          "apiOperation": "get_machine_options",
+          "placeholder": "Pick from the list or enter the ID",
+          "type": "select"
+        },
+        {
+          "title": "Comment",
+          "name": "comment",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Free text recorded with the action in Defender.",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Restrict App Execution",
+      "description": "Restricts code execution on a device to Microsoft-signed code.",
+      "operation": "restrict_app_execution",
+      "category": "containment",
+      "annotation": "restrict_app_execution",
+      "parameters": [
+        {
+          "title": "ID",
+          "name": "id",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Pick from the list or enter the ID.",
+          "apiOperation": "get_machine_options",
+          "placeholder": "Pick from the list or enter the ID",
+          "type": "select"
+        },
+        {
+          "title": "Comment",
+          "name": "comment",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Free text recorded with the action in Defender.",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Remove App Execution Restriction",
+      "description": "Removes the code-execution restriction from a device.",
+      "operation": "unrestrict_app_execution",
+      "category": "containment",
+      "annotation": "unrestrict_app_execution",
+      "parameters": [
+        {
+          "title": "ID",
+          "name": "id",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Pick from the list or enter the ID.",
+          "apiOperation": "get_machine_options",
+          "placeholder": "Pick from the list or enter the ID",
+          "type": "select"
+        },
+        {
+          "title": "Comment",
+          "name": "comment",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Free text recorded with the action in Defender.",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Get Machine Action",
+      "description": "Fetches a machine action by ID, to poll it to completion.",
+      "operation": "get_machine_action",
+      "category": "investigation",
+      "annotation": "get_machine_action",
+      "parameters": [
+        {
+          "title": "ID",
+          "name": "id",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Pick from the list or enter the ID.",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Cancel Machine Action",
+      "description": "Cancels a machine action that has not reached a final state.",
+      "operation": "cancel_machine_action",
+      "category": "containment",
+      "annotation": "cancel_machine_action",
+      "parameters": [
+        {
+          "title": "ID",
+          "name": "id",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Pick from the list or enter the ID.",
+          "type": "text"
+        },
+        {
+          "title": "Comment",
+          "name": "comment",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Free text recorded with the action in Defender.",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Stop And Quarantine File",
+      "description": "Stops a file (by SHA-1) on a device and quarantines it.",
+      "operation": "stop_and_quarantine_file",
+      "category": "containment",
+      "annotation": "stop_and_quarantine_file",
+      "parameters": [
+        {
+          "title": "ID",
+          "name": "id",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Pick from the list or enter the ID.",
+          "apiOperation": "get_machine_options",
+          "placeholder": "Pick from the list or enter the ID",
+          "type": "select"
+        },
+        {
+          "title": "SHA-1",
+          "name": "sha1",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "SHA-1 hash of the file (40 hex characters).",
+          "type": "text"
+        },
+        {
+          "title": "Comment",
+          "name": "comment",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Free text recorded with the action in Defender.",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Get Investigation Package SAS URI",
+      "description": "Returns the short-lived download link for a completed investigation package.",
+      "operation": "get_investigation_package_sas_uri",
+      "category": "investigation",
+      "annotation": "get_investigation_package_sas_uri",
+      "parameters": [
+        {
+          "title": "ID",
+          "name": "id",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Pick from the list or enter the ID.",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "List Alerts",
+      "description": "Lists Defender for Endpoint alerts, with an OData filter and optional evidence.",
+      "operation": "list_alerts",
+      "category": "investigation",
+      "annotation": "list_alerts",
+      "parameters": [
+        {
+          "title": "Filter",
+          "name": "filter",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "OData $filter expression, for example healthStatus eq 'Active'.",
+          "type": "text"
+        },
+        {
+          "title": "Top",
+          "name": "top",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Maximum number of results to return.",
+          "type": "number"
+        },
+        {
+          "title": "Expand Evidence",
+          "name": "expand_evidence",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": false,
+          "tooltip": "Include the evidence list for each alert (slower).",
+          "type": "checkbox"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Get Alert",
+      "description": "Fetches one Defender for Endpoint alert by ID.",
+      "operation": "get_alert",
+      "category": "investigation",
+      "annotation": "get_alert",
+      "parameters": [
+        {
+          "title": "ID",
+          "name": "id",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Pick from the list or enter the ID.",
+          "apiOperation": "get_alert_options",
+          "placeholder": "Pick from the list or enter the ID",
+          "type": "select"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Update Alert",
+      "description": "Updates the status, owner, classification, determination or comment of an alert.",
+      "operation": "update_alert",
+      "category": "investigation",
+      "annotation": "update_alert",
+      "parameters": [
+        {
+          "title": "ID",
+          "name": "id",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Pick from the list or enter the ID.",
+          "apiOperation": "get_alert_options",
+          "placeholder": "Pick from the list or enter the ID",
+          "type": "select"
+        },
+        {
+          "title": "Status",
+          "name": "status",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "status",
+          "type": "select",
+          "options": [
+            "New",
+            "InProgress",
+            "Resolved"
+          ]
+        },
+        {
+          "title": "Assigned To",
+          "name": "assignedTo",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "The owner as a user principal name or email. Leave empty to keep the current owner.",
+          "type": "text"
+        },
+        {
+          "title": "Classification",
+          "name": "classification",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "classification",
+          "type": "select",
+          "options": [
+            "TruePositive",
+            "InformationalExpectedActivity",
+            "FalsePositive"
+          ]
+        },
+        {
+          "title": "Determination",
+          "name": "determination",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "determination",
+          "type": "select",
+          "options": [
+            "Multistage attack",
+            "Malicious user activity",
+            "Compromised account",
+            "Malware",
+            "Phishing",
+            "Unwanted software",
+            "Other",
+            "Security test",
+            "Line-of-business application",
+            "Confirmed activity",
+            "Not malicious",
+            "Not enough data to validate"
+          ]
+        },
+        {
+          "title": "Comment",
+          "name": "comment",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Free text recorded with the action in Defender.",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Submit Indicator",
+      "description": "Creates a custom threat indicator (file hash, IP, domain or URL) with an allow, audit or block action. Requires Ti.ReadWrite.All.",
+      "operation": "submit_indicator",
+      "category": "containment",
+      "annotation": "submit_indicator",
+      "parameters": [
+        {
+          "title": "Indicator Value",
+          "name": "indicatorValue",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "The hash, IP address, domain or URL to match.",
+          "type": "text"
+        },
+        {
+          "title": "Indicator Type",
+          "name": "indicatorType",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "indicatorType",
+          "type": "select",
+          "options": [
+            "FileSha1",
+            "FileSha256",
+            "IpAddress",
+            "DomainName",
+            "Url",
+            "CertificateThumbprint"
+          ]
+        },
+        {
+          "title": "action",
+          "name": "action",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "action",
+          "type": "select",
+          "options": [
+            "Allowed",
+            "Audit",
+            "Block",
+            "Alert",
+            "AlertAndBlock",
+            "BlockAndRemediate"
+          ]
+        },
+        {
+          "title": "title",
+          "name": "title",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "title",
+          "type": "text"
+        },
+        {
+          "title": "description",
+          "name": "description",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "description",
+          "type": "text"
+        },
+        {
+          "title": "severity",
+          "name": "severity",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": "Medium",
+          "tooltip": "severity",
+          "type": "select",
+          "options": [
+            "Informational",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        },
+        {
+          "title": "Expiration Time",
+          "name": "expirationTime",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "When the indicator expires (UTC, ISO 8601). Leave empty for no expiry.",
+          "type": "text"
+        },
+        {
+          "title": "Recommended Actions",
+          "name": "recommendedActions",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "recommendedActions",
+          "type": "text"
+        },
+        {
+          "title": "Generate Alert",
+          "name": "generateAlert",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": true,
+          "tooltip": "Raise an alert when the indicator matches. Required for the Audit action.",
+          "type": "checkbox"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "List Indicators",
+      "description": "Lists custom threat indicators. Requires Ti.Read.All or Ti.ReadWrite.All.",
+      "operation": "list_indicators",
+      "category": "investigation",
+      "annotation": "list_indicators",
+      "parameters": [],
+      "open": false
+    },
+    {
+      "title": "Delete Indicator",
+      "description": "Deletes a custom threat indicator by ID.",
+      "operation": "delete_indicator",
+      "category": "containment",
+      "annotation": "delete_indicator",
+      "parameters": [
+        {
+          "title": "ID",
+          "name": "id",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Pick from the list or enter the ID.",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Get File Info",
+      "description": "Returns Defender's file profile for a SHA-1 hash.",
+      "operation": "get_file_info",
+      "category": "investigation",
+      "annotation": "get_file_info",
+      "parameters": [
+        {
+          "title": "SHA-1",
+          "name": "sha1",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "SHA-1 hash of the file (40 hex characters).",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Get File Related Machines",
+      "description": "Lists the devices that have seen a file (SHA-1).",
+      "operation": "get_file_related_machines",
+      "category": "investigation",
+      "annotation": "get_file_related_machines",
+      "parameters": [
+        {
+          "title": "SHA-1",
+          "name": "sha1",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "SHA-1 hash of the file (40 hex characters).",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Get File Related Alerts",
+      "description": "Lists the alerts that reference a file (SHA-1).",
+      "operation": "get_file_related_alerts",
+      "category": "investigation",
+      "annotation": "get_file_related_alerts",
+      "parameters": [
+        {
+          "title": "SHA-1",
+          "name": "sha1",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "SHA-1 hash of the file (40 hex characters).",
+          "type": "text"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Execute Defender API Request",
+      "description": "Calls any Defender XDR API path under /api/ with the connector's authentication. Use for endpoints that have no dedicated operation.",
+      "operation": "execute_api_request",
+      "category": "investigation",
+      "annotation": "execute_api_request",
+      "parameters": [
+        {
+          "title": "Method",
+          "name": "method",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": "GET",
+          "tooltip": "method",
+          "type": "select",
+          "options": [
+            "GET",
+            "POST",
+            "PATCH",
+            "PUT",
+            "DELETE"
+          ]
+        },
+        {
+          "title": "Endpoint",
+          "name": "endpoint",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Defender API path under /api/, for example /api/machines.",
+          "type": "text"
+        },
+        {
+          "title": "Query Parameters",
+          "name": "params",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Query parameters as a JSON object, for example {\"$top\": \"5\"}.",
+          "type": "textarea"
+        },
+        {
+          "title": "Body",
+          "name": "body",
+          "required": false,
+          "visible": true,
+          "editable": true,
+          "value": null,
+          "tooltip": "Request body as JSON.",
+          "type": "textarea"
+        }
+      ],
+      "open": false
+    },
+    {
+      "title": "Get Machine Options",
+      "description": "Lists up to 200 onboarded devices as \"name [machine ID]\" choices for the Machine dropdowns.",
+      "operation": "get_machine_options",
+      "category": "investigation",
+      "annotation": "get_machine_options",
+      "visible": false,
+      "parameters": [],
+      "open": false
+    },
+    {
+      "title": "Get Alert Options",
+      "description": "Lists up to 200 Defender for Endpoint alerts, newest first, as \"title [alert ID]\" choices.",
+      "operation": "get_alert_options",
+      "category": "investigation",
+      "annotation": "get_alert_options",
+      "visible": false,
+      "parameters": [],
+      "open": false
+    },
+    {
+      "title": "Get Incident Options",
+      "description": "Lists up to 200 Defender incidents as \"name [incident ID]\" choices.",
+      "operation": "get_incident_options",
+      "category": "investigation",
+      "annotation": "get_incident_options",
+      "visible": false,
+      "parameters": [],
+      "open": false
+    }
+  ]
+}

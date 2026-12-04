@@ -1,0 +1,51 @@
+title: Read Defender vulnerabilities and the devices they affect
+summary: Lists Defender vulnerabilities, the devices and software each one affects, and CVE details, with
+  a pass-through to the Defender API.
+description: 'Reads vulnerability data from Microsoft Defender Vulnerability Management through the Defender
+  for Endpoint API. It lists and reads vulnerabilities (filtered by id, publish date, severity or an extra
+  OData clause), lists the devices a vulnerability affects, returns the machine and software vulnerability
+  records with the fixing KB ids, reads one CVE together with every device it affects, and passes any
+  other Defender API call through with the connector''s own authentication. Only the Defender API host
+  is called; other hosts are refused.
+
+
+  Live-tested on FortiSOAR 8.0.1 against a Microsoft 365 lab tenant.
+
+
+  ## Not live-tested
+
+
+  - Error mocks for 429, and for the 401, 403 and 404 responses of the operations other than the pass-through,
+  are labelled synthetic in the package''s test set. The lab tenant did not produce those responses, so
+  they were not seen live. All seven operations and the two picker sources ran live.
+
+
+  ## Permissions
+
+
+  The Microsoft Entra ID app registration (client credentials) needs the WindowsDefenderATP application
+  permissions Vulnerability.Read.All and Machine.Read.All, with admin consent. The pass-through needs
+  whatever permission the endpoint requires; the API names the missing role in a 403 response.
+
+
+  Configuration: Tenant ID, Client ID, Client Secret, Verify SSL and Timeout.'
+use_cases:
+- vulnerability
+- triage
+tags:
+- microsoft
+- defender
+author: ftnt-dspille
+version: 2.0.1
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074
+updated: '2026-12-04'
+changelog:
+- version: 2.0.1
+  date: '2026-12-04'
+  notes: Updated.
+- version: 2.0.0
+  date: '2026-11-28'
+  notes: First published.

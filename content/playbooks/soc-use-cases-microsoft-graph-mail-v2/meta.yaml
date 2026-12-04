@@ -1,0 +1,67 @@
+title: SOC Use Cases - Microsoft Graph Mail v2
+summary: 'Seven playbooks for Microsoft 365 mail through Graph: phishing report triage, mailbox rule forensics,
+  sender sweeps, owner notification and reported-mail purge.'
+description: 'Seven playbooks for the Microsoft Graph Mail v2 connector on a Microsoft 365 tenant. Import
+  them as one collection.
+
+
+  - Phishing report triage: reads a user-reported message with its internet headers, derives a verdict
+  from the Authentication-Results header and the subject and preview, then moves a suspicious message
+  to Junk and tags it, or tags a clean one as reviewed. It logs an alert either way and replies to the
+  reporter.
+
+  - Mailbox rule forensics: after an account compromise, lists a mailbox''s inbox rules, removes every
+  rule that forwards mail to another address, logs an alert with the removed rule names and notifies the
+  owner. A mailbox with no forwarding rules logs a clean result.
+
+  - Suspicious sender sweep and Sender sweep (one mailbox): move every Inbox message from one sender to
+  Junk Email, in several mailboxes (one child run per mailbox) or in one, and report the moved count.
+
+  - Notify owner (helper): sends one plain notification through Graph. Other playbooks can call it.
+
+  - Purge Reported Phishing Mail, with its child Search (one mailbox): searches every mailbox the reporter
+  lists for the exact reported subject, asks an approver to confirm, bulk-deletes the matches, and comments
+  on the alert with the outcome. A search error in one mailbox does not stop the others.
+
+
+  Needs the Microsoft Graph Mail v2 connector (microsoft-graph-mail-v2, 3.0.2 or later), which is the
+  connector item shipped with this collection. Also needs the microsoft-graph-api-security-v2 connector
+  (4.0.0 or later), which the purge playbook calls for its alert lookup and alert comment. It is not in
+  this set and is not yet published on soarshelf or the Content Hub, so get it from its own source. Configure
+  both connectors with the same Entra ID app registration.
+
+
+  Live-tested on FortiSOAR 8.0.1 against a Microsoft 365 lab tenant. Every branch of the seven playbooks
+  was reached in a live run, except the one listed below.
+
+
+  Not live-tested:
+
+  - Purge Reported Phishing Mail, the "Some deletions failed or the call failed" route when the whole
+  bulk delete call is refused (for example throttled or unauthorised): the lab tenant does not produce
+  a whole-call refusal, so this leg is covered offline only. The route where some deletions fail (one
+  message already gone) ran live.'
+use_cases:
+- phishing
+- containment
+tags: []
+author: ftnt-dspille
+version: 1.0.0
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074
+tested:
+- platform: 8.0.1
+  version: 1.0.0
+  sha256: ad45254241b36ec089436113cc217e69cb3374878fc48720ca363af8b2ca918d
+  result: ran
+  playbooks:
+  - Graph Mail - Phishing report triage
+  - Graph Mail - Notify owner (helper)
+  - Graph Mail - Mailbox rule forensics
+  - Graph Mail - Suspicious sender sweep
+  - Graph Mail - Sender sweep (one mailbox)
+  - Purge Reported Phishing Mail
+  - Purge Reported Phishing Mail - Search (one mailbox)
+  notes: 'Live on microsoft-graph-mail-v2 3.0.1 (all branches) and 3.0.2 (10 branches), and microsoft-graph-api-security-v2 4.0.1. Branches proven live: phishing suspicious and clean, notify, forensics with and without forwarding rules, sweep and one-mailbox sweep, purge approve, reject, no matching mail and partial (some deletions failed). Not proven live: the purge bulk delete refused as a whole call (the lab tenant does not produce a whole-call refusal; covered offline).'

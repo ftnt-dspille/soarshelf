@@ -1,0 +1,91 @@
+title: Read, triage and clean up Microsoft 365 mail through Graph
+summary: Reads, searches, moves, copies, deletes, sends and tags Outlook mail in Microsoft 365 through
+  Graph, with tenant-fed mailbox and folder pickers.
+description: 'Microsoft Graph Mail v2 connects FortiSOAR to Outlook mail in a Microsoft 365 tenant through
+  Microsoft Graph. It reads unread mail, searches one folder or the whole mailbox, fetches a message with
+  its internet headers, and lists and fetches attachments (file and item attachments are stored in the
+  FortiSOAR file store). It moves, copies and deletes messages, one at a time or in bulk (up to 200 per
+  call), manages folders and Outlook categories, sends, replies and forwards mail, submits an email or
+  a URL to Microsoft threat submission, and lists and deletes inbox rules. Mailbox, folder and rule fields
+  are dropdowns fed from the tenant. Execute an API Request calls any Graph path with the connector''s
+  own credentials.
+
+
+  Live-tested on FortiSOAR 8.0.1 against a Microsoft 365 lab tenant. All 25 operations returned a live
+  success on version 3.0.1, and the live suite passed again on 3.0.2 (32 calls ok, 6 expected refusals,
+  10 playbook branches). 3.0.2 stops configuration loading from opening files named after the configuration''s
+  sections.
+
+
+  ## Not live-tested
+
+
+  Error classes, for every operation unless noted:
+
+
+  - 401 (invalid or expired token): the lab token is valid, so the lab never produced this class. Replayed
+  offline from the Graph error shape.
+
+  - 429 (throttled): the lab tenant was not throttled. Replayed offline.
+
+  - 403 (access denied): the lab app holds these permissions, so the lab did not produce this class. Execute
+  an API Request is the exception: it returned a live access-denied error. Replayed offline for the other
+  operations.
+
+  - 404 (not found): the live refusal was a not-found code for most operations, and those are live. For
+  Get Child Folders, Send Email, Create Email Threat Submission and List Mailbox Users the lab produced
+  no not-found error, so the class is replayed offline.
+
+  - Get Email Templates reads the FortiSOAR email templates and makes no Graph call, so no Graph error
+  class applies to it.
+
+
+  Operation branches:
+
+
+  - Send Email with body type Email Template: the live captures sent a direct subject and body. The template
+  path is covered offline only.
+
+  - Create Email Threat Submission, Email URL type: the live captures submitted email content. The URL
+  type is covered offline only.
+
+  - Search Emails with the All Folders source: the live captures searched a single folder. All Folders
+  is covered offline only.
+
+  - Get Child Folders returning child folders, and List Mail Folder Paths returning nested paths: the
+  lab mailboxes had no child folders. Nested paths are covered offline only.
+
+  - Get Attachment on a reference (cloud-link) attachment: Graph would not create a reference attachment
+  on the lab tenant, so only file and item attachments were live. Reference attachments are covered offline
+  only.
+
+  - Delete Inbox Rule with the dropdown value form (Name [rule id]): the live captures passed the bare
+  rule ID. The dropdown form is covered offline only.
+
+
+  ## Authentication
+
+
+  Authentication needs a Microsoft Entra ID app registration. For application permission sign-in, grant
+  the application permissions Mail.ReadWrite, Mail.Send, User.Read.All and ThreatSubmission.ReadWrite.All
+  (the last one is used only by Create Email Threat Submission), with admin consent. For delegated sign-in,
+  the scopes are Mail.Read and Mail.ReadWrite. Paste the client ID and secret from the app registration
+  into the configuration; do not share them.'
+use_cases:
+- phishing
+- triage
+tags: []
+author: ftnt-dspille
+version: 3.0.5
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074
+updated: '2026-12-04'
+changelog:
+- version: 3.0.5
+  date: '2026-12-04'
+  notes: Updated.
+- version: 3.0.2
+  date: '2026-11-28'
+  notes: First published.

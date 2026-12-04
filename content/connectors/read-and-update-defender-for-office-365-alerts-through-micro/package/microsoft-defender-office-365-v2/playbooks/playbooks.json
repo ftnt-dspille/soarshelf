@@ -1,0 +1,1393 @@
+{
+  "type": "workflow_collections",
+  "macros": [],
+  "exported_tags": [
+    "Microsoft",
+    "microsoft-defender-office-365-v2",
+    "use-case",
+    "dataingestion",
+    "fetch",
+    "create",
+    "ingest"
+  ],
+  "data": [
+    {
+      "@type": "WorkflowCollection",
+      "name": "SOC Use Cases - Defender for Office 365 v2 (lab)",
+      "description": "Office alert triage for the Microsoft Defender for Office 365 connector (2.0.0, Microsoft Graph alerts_v2): list new Office alerts, take the most recent one, and acknowledge it (In Progress, assigned to the analyst) when its severity is high or medium. Otherwise log it for review. With no Office alerts the run ends with an outcome of none.",
+      "visible": true,
+      "image": null,
+      "uuid": "05a08de3-5f87-5b45-9183-18db7e775200",
+      "recordTags": [
+        "microsoft-defender-office-365-v2",
+        "Microsoft",
+        "use-case"
+      ],
+      "workflows": [
+        {
+          "@type": "Workflow",
+          "name": "Defender O365 - Office alert triage",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [],
+          "description": "List up to 25 new Defender for Office 365 alerts. For the most recent one, acknowledge it when its severity is high or medium (status In Progress, assigned to the given analyst); otherwise log it for review.",
+          "isActive": false,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [
+            "analyst"
+          ],
+          "synchronous": false,
+          "lastModifyDate": 1796076198,
+          "collection": "/api/3/workflow_collections/05a08de3-5f87-5b45-9183-18db7e775200",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/39b0fa7d-a976-54c4-a6b8-3264bd4b3b03",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "analyst"
+                  }
+                ],
+                "title": "Defender O365 - Office alert triage",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "400184e0-47fb-50ae-a41a-f5bd4c1e5c49",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "analyst": "{{vars.request.data[\"analyst\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "39b0fa7d-a976-54c4-a6b8-3264bd4b3b03"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Find Office Alerts",
+              "description": null,
+              "arguments": {
+                "connector": "microsoft-defender-office-365-v2",
+                "operation": "list_alerts",
+                "params": {
+                  "service_source": "microsoftDefenderForOffice365",
+                  "status": "New",
+                  "top": 25
+                },
+                "mock_result": "{\n  \"data\": {\n    \"count\": 1,\n    \"items\": [\n      {\n        \"id\": \"0a1b2c3d4e-0000-4000-8000-000000000009_1\",\n        \"status\": \"new\",\n        \"severity\": \"high\",\n        \"title\": \"Email messages containing malware removed after delivery\",\n        \"serviceSource\": \"microsoftDefenderForOffice365\",\n        \"createdDateTime\": \"2026-11-27T09:00:00Z\",\n        \"assignedTo\": null,\n        \"mitreTechniques\": [],\n        \"evidence\": []\n      }\n    ]\n  }\n}",
+                "version": "2.0.2",
+                "name": "Microsoft Defender for Office 365 v2",
+                "operationTitle": "List Alerts",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "ae338b81-829d-582a-9c48-937afe02fbc1"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Any Office Alerts",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "alerts",
+                    "condition": "{{ vars.steps.Find_Office_Alerts.data.count | int > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/8f9442e5-c7d0-5e5b-88ac-99671fe20032",
+                    "step_name": "Set Top Alert"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/8f52eb0b-eb33-5113-afd3-6f4acfe0b860",
+                    "step_name": "No Office Alerts"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "9d52b7a2-1d86-5c20-b49b-56b8ef94676d"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Set Top Alert",
+              "description": null,
+              "arguments": {
+                "alert_id": "{{ vars.steps.Find_Office_Alerts.data['items'][0].id }}",
+                "alert_severity": "{{ vars.steps.Find_Office_Alerts.data['items'][0].severity }}"
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "8f9442e5-c7d0-5e5b-88ac-99671fe20032"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Severity Check",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "high or medium",
+                    "condition": "{{ vars.alert_severity in ['high', 'medium'] }}",
+                    "step_iri": "/api/3/workflow_steps/87ff6435-053b-55ec-9cbb-115308449678",
+                    "step_name": "Acknowledge Alert"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/51431537-9b92-5575-8930-72a2703a51a7",
+                    "step_name": "Log For Review"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "1cfa41b3-3871-5ff8-953e-90b809f85416"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Acknowledge Alert",
+              "description": null,
+              "arguments": {
+                "connector": "microsoft-defender-office-365-v2",
+                "operation": "update_alert",
+                "params": {
+                  "alert_id": "{{ vars.alert_id }}",
+                  "status": "In Progress",
+                  "assigned_to": "{{ vars.input.params.analyst }}"
+                },
+                "mock_result": "{\n  \"data\": {\n    \"id\": \"0a1b2c3d4e-0000-4000-8000-000000000009_1\",\n    \"status\": \"inProgress\",\n    \"severity\": \"high\",\n    \"title\": \"Email messages containing malware removed after delivery\",\n    \"serviceSource\": \"microsoftDefenderForOffice365\",\n    \"assignedTo\": \"analyst@example.test\"\n  }\n}",
+                "version": "2.0.2",
+                "name": "Microsoft Defender for Office 365 v2",
+                "operationTitle": "Update Alert",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "87ff6435-053b-55ec-9cbb-115308449678"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Set Acknowledged",
+              "description": null,
+              "arguments": {
+                "triage_outcome": "acknowledged"
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "655f0642-e6e7-550e-9b1b-96622e5add81"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Log For Review",
+              "description": null,
+              "arguments": {
+                "triage_outcome": "logged_for_review"
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "51431537-9b92-5575-8930-72a2703a51a7"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "No Office Alerts",
+              "description": null,
+              "arguments": {
+                "triage_outcome": "none"
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "8f52eb0b-eb33-5113-afd3-6f4acfe0b860"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Done",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1030",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "40110561-5c27-5180-9ce1-9dc11554ce05"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Find Office Alerts",
+              "targetStep": "/api/3/workflow_steps/ae338b81-829d-582a-9c48-937afe02fbc1",
+              "sourceStep": "/api/3/workflow_steps/39b0fa7d-a976-54c4-a6b8-3264bd4b3b03",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "879ba6dd-4aff-5cb8-9b8b-55c9000de586"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Find Office Alerts -> Any Office Alerts",
+              "targetStep": "/api/3/workflow_steps/9d52b7a2-1d86-5c20-b49b-56b8ef94676d",
+              "sourceStep": "/api/3/workflow_steps/ae338b81-829d-582a-9c48-937afe02fbc1",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "f88ed8c9-0190-5625-a71a-d77d003b8ec3"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Any Office Alerts -> Set Top Alert",
+              "targetStep": "/api/3/workflow_steps/8f9442e5-c7d0-5e5b-88ac-99671fe20032",
+              "sourceStep": "/api/3/workflow_steps/9d52b7a2-1d86-5c20-b49b-56b8ef94676d",
+              "label": "alerts",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "5e5fe8eb-078d-5bff-856b-f0ff72837861"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Any Office Alerts -> No Office Alerts",
+              "targetStep": "/api/3/workflow_steps/8f52eb0b-eb33-5113-afd3-6f4acfe0b860",
+              "sourceStep": "/api/3/workflow_steps/9d52b7a2-1d86-5c20-b49b-56b8ef94676d",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "20b08e95-a498-5e0d-8775-eed24a43da45"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Set Top Alert -> Severity Check",
+              "targetStep": "/api/3/workflow_steps/1cfa41b3-3871-5ff8-953e-90b809f85416",
+              "sourceStep": "/api/3/workflow_steps/8f9442e5-c7d0-5e5b-88ac-99671fe20032",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "2b4769b2-a1b3-5934-8e8c-4b039ed37250"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Severity Check -> Acknowledge Alert",
+              "targetStep": "/api/3/workflow_steps/87ff6435-053b-55ec-9cbb-115308449678",
+              "sourceStep": "/api/3/workflow_steps/1cfa41b3-3871-5ff8-953e-90b809f85416",
+              "label": "high or medium",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "5660cb9a-0e64-5995-8393-59bd6ac7799b"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Severity Check -> Log For Review",
+              "targetStep": "/api/3/workflow_steps/51431537-9b92-5575-8930-72a2703a51a7",
+              "sourceStep": "/api/3/workflow_steps/1cfa41b3-3871-5ff8-953e-90b809f85416",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "f1342a53-b2ca-5495-ad3f-d30127424a1f"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Acknowledge Alert -> Set Acknowledged",
+              "targetStep": "/api/3/workflow_steps/655f0642-e6e7-550e-9b1b-96622e5add81",
+              "sourceStep": "/api/3/workflow_steps/87ff6435-053b-55ec-9cbb-115308449678",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d49df7b9-280f-5305-ab9a-965eea0c4c7e"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Set Acknowledged -> Done",
+              "targetStep": "/api/3/workflow_steps/40110561-5c27-5180-9ce1-9dc11554ce05",
+              "sourceStep": "/api/3/workflow_steps/655f0642-e6e7-550e-9b1b-96622e5add81",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "ecfc288a-7d12-50b3-908b-b3b4f54ded14"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Log For Review -> Done",
+              "targetStep": "/api/3/workflow_steps/40110561-5c27-5180-9ce1-9dc11554ce05",
+              "sourceStep": "/api/3/workflow_steps/51431537-9b92-5575-8930-72a2703a51a7",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "22cb5f97-b979-516e-9483-2ef1b4304421"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "No Office Alerts -> Done",
+              "targetStep": "/api/3/workflow_steps/40110561-5c27-5180-9ce1-9dc11554ce05",
+              "sourceStep": "/api/3/workflow_steps/8f52eb0b-eb33-5113-afd3-6f4acfe0b860",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "394b4b2a-273e-5845-ae1b-ecf42aad6020"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "f6e6efa3-d3bc-5404-ac2f-74ca7e26e3cf",
+          "owners": [],
+          "isPrivate": false
+        }
+      ]
+    },
+    {
+      "@type": "WorkflowCollection",
+      "name": "Sample - Microsoft Defender for Office 365 v2 Ingestion - 2.0.2",
+      "description": "Data ingestion playbooks for Microsoft Defender for Office 365 v2. Generated by fsr_playbooks.ingestion_template; clone before customising.",
+      "visible": true,
+      "image": null,
+      "uuid": "583a754a-f956-539b-9953-13ab5de0186a",
+      "recordTags": [
+        "microsoft-defender-office-365-v2",
+        "dataingestion"
+      ],
+      "workflows": [
+        {
+          "@type": "Workflow",
+          "name": ">> Microsoft Defender for Office 365 v2 > Init Macros",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [
+            "microsoft-defender-office-365-v2",
+            "dataingestion"
+          ],
+          "description": "Creates the Microsoft Defender for Office 365 v2 last-pull-time macro if it does not already exist. Called by Fetch during the wizard's environment-setup pass, and by Fetch whenever the macro is missing.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [
+            "MicrosoftDefenderforOffice365v2MacroName",
+            "MicrosoftDefenderforOffice365v2MacroValue",
+            "overrideIfNoMatch"
+          ],
+          "synchronous": false,
+          "lastModifyDate": 1796076198,
+          "collection": "/api/3/workflow_collections/583a754a-f956-539b-9953-13ab5de0186a",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/66502bfd-f124-55ca-bfa1-07bdae3d8acf",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "step_variables": {
+                  "input": {
+                    "params": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/b348f017-9a94-471f-87f8-ce88b6a7ad62",
+              "group": null,
+              "uuid": "66502bfd-f124-55ca-bfa1-07bdae3d8acf"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Macros",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "make_cyops_request",
+                "config": "",
+                "params": {
+                  "iri": "/api/wf/api/dynamic-variable/?format=json&name={{vars.input.params.MicrosoftDefenderforOffice365v2MacroName}}",
+                  "body": "",
+                  "method": "GET"
+                },
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "FSR: Make FortiSOAR API Call",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "457cef56-18bc-56d2-9295-a0004974df2d"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Macro Exists",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Not Exist",
+                    "condition": "{{ vars.steps.Get_Macros.data['hydra:totalItems'] == 0 }}",
+                    "step_iri": "/api/3/workflow_steps/16ee8932-737e-52b5-a2d2-d4771fd98b1f",
+                    "step_name": "Create Macro"
+                  },
+                  {
+                    "option": "Exist",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/f8ecae54-1e9a-5d32-93ce-cebdf28cc27a",
+                    "step_name": "Fetch Macro Current Value"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "69465350-7a3c-5f7e-88a2-36e59d821964"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Create Macro",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "make_cyops_request",
+                "config": "",
+                "params": {
+                  "iri": "/api/wf/api/dynamic-variable/?format=json",
+                  "body": "{ 'name': '{{vars.input.params.MicrosoftDefenderforOffice365v2MacroName}}', 'value': '{{vars.input.params.MicrosoftDefenderforOffice365v2MacroValue}}' }",
+                  "method": "POST"
+                },
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "FSR: Make FortiSOAR API Call",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "16ee8932-737e-52b5-a2d2-d4771fd98b1f"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Fetch Macro Current Value",
+              "description": null,
+              "arguments": {
+                "macroExistingRecord": "{{vars.steps.Get_Macros.data['hydra:member'][0]}}"
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "f8ecae54-1e9a-5d32-93ce-cebdf28cc27a"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Update Macro If Required",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "make_cyops_request",
+                "config": "",
+                "when": "{{ (vars.input.params.overrideIfNoMatch == true) and (vars.macroExistingRecord.value != vars.input.params.MicrosoftDefenderforOffice365v2MacroValue) }}",
+                "params": {
+                  "iri": "/api/wf/api/dynamic-variable/{{ vars.macroExistingRecord.id }}/",
+                  "body": "{ 'name': '{{vars.input.params.MicrosoftDefenderforOffice365v2MacroName}}', 'value': '{{vars.input.params.MicrosoftDefenderforOffice365v2MacroValue}}' }",
+                  "method": "PUT"
+                },
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "FSR: Make FortiSOAR API Call",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "640",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "00cf3ac0-2bf7-5aea-8b0a-c4310269b6a5"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Get Macros",
+              "targetStep": "/api/3/workflow_steps/457cef56-18bc-56d2-9295-a0004974df2d",
+              "sourceStep": "/api/3/workflow_steps/66502bfd-f124-55ca-bfa1-07bdae3d8acf",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "9a28fc0d-705f-5722-ad9f-4f5cac2b5ac8"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Macros -> Macro Exists",
+              "targetStep": "/api/3/workflow_steps/69465350-7a3c-5f7e-88a2-36e59d821964",
+              "sourceStep": "/api/3/workflow_steps/457cef56-18bc-56d2-9295-a0004974df2d",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "170c6e84-3e61-5a30-8cb5-7de3eb6133b6"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Macro Exists -> Create Macro",
+              "targetStep": "/api/3/workflow_steps/16ee8932-737e-52b5-a2d2-d4771fd98b1f",
+              "sourceStep": "/api/3/workflow_steps/69465350-7a3c-5f7e-88a2-36e59d821964",
+              "label": "Not Exist",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "a64a15fa-64c1-5235-9bb9-b43a2abe72d7"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Macro Exists -> Fetch Macro Current Value",
+              "targetStep": "/api/3/workflow_steps/f8ecae54-1e9a-5d32-93ce-cebdf28cc27a",
+              "sourceStep": "/api/3/workflow_steps/69465350-7a3c-5f7e-88a2-36e59d821964",
+              "label": "Exist",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "ba59cb83-40b3-51af-a52d-946d40e94359"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Fetch Macro Current Value -> Update Macro If Required",
+              "targetStep": "/api/3/workflow_steps/00cf3ac0-2bf7-5aea-8b0a-c4310269b6a5",
+              "sourceStep": "/api/3/workflow_steps/f8ecae54-1e9a-5d32-93ce-cebdf28cc27a",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "b2a8a53f-cc5f-51bf-8529-b68d08986f30"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "84a8d279-b48a-50f5-b6e7-39c6a6a76006",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "> Microsoft Defender for Office 365 v2 > Fetch",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [
+            "microsoft-defender-office-365-v2",
+            "fetch",
+            "dataingestion"
+          ],
+          "description": "Reads the last-pull-time watermark and fetches Defender for Office 365 alerts since then, through the connector's list_alerts operation (service source microsoftDefenderForOffice365).",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1796076198,
+          "collection": "/api/3/workflow_collections/583a754a-f956-539b-9953-13ab5de0186a",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/67d56ca0-4f2d-5364-8b3a-54767c78dded",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "step_variables": {
+                  "input": {
+                    "params": []
+                  },
+                  "_configuration_schema": "[{\"title\": \"Initial Backfill (Days)\", \"required\": true, \"editable\": true, \"visible\": true, \"type\": \"text\", \"name\": \"backfill_days\", \"value\": \"7\", \"tooltip\": \"How many days back the first run reads, before a last-pull-time watermark exists. Later runs read from the watermark.\"}, {\"title\": \"Maximum Records Per Run\", \"required\": false, \"editable\": true, \"visible\": true, \"type\": \"text\", \"name\": \"max_items\", \"value\": \"500\", \"tooltip\": \"Safety cap. A window that reaches it FAILS the run instead of silently skipping records; raise it or shorten the schedule rather than let it bind.\"}]"
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/b348f017-9a94-471f-87f8-ce88b6a7ad62",
+              "group": null,
+              "uuid": "67d56ca0-4f2d-5364-8b3a-54767c78dded"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Configuration",
+              "description": null,
+              "arguments": {
+                "backfill_days": "7",
+                "max_items": "500",
+                "MicrosoftDefenderforOffice365v2MacroName": "MicrosoftDefenderforOffice365v2LastPullTime_{{vars['audit_info']['cyops_playbook_iri'].split('/')[-1].replace('-','_')}}"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "e7a8e2b2-7f17-505f-8c4b-7d77297b74c1"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Macro Value",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "make_cyops_request",
+                "config": "",
+                "params": {
+                  "iri": "/api/wf/api/dynamic-variable/?format=json&name={{vars.MicrosoftDefenderforOffice365v2MacroName}}",
+                  "body": "",
+                  "method": "GET"
+                },
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "FSR: Make FortiSOAR API Call",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "eb0e654f-6140-5110-a633-f0388a47dfc1"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Environment Setup",
+              "description": null,
+              "arguments": {
+                "when": "{{ vars.request.env_setup or not vars.steps.Get_Macro_Value.data[\"hydra:member\"] }}",
+                "apply_async": false,
+                "pass_parent_env": false,
+                "pass_input_record": false,
+                "arguments": {
+                  "MicrosoftDefenderforOffice365v2MacroName": "{{vars.MicrosoftDefenderforOffice365v2MacroName}}",
+                  "MicrosoftDefenderforOffice365v2MacroValue": "0",
+                  "overrideIfNoMatch": "false"
+                },
+                "workflowReference": "/api/3/workflows/84a8d279-b48a-50f5-b6e7-39c6a6a76006"
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
+              "group": null,
+              "uuid": "a54f5aeb-f489-50a6-8b25-034b5575f539"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Set Time Configuration",
+              "description": null,
+              "arguments": {
+                "curr_timestamp": "{{ arrow.utcnow().shift(seconds=-60).format('YYYY-MM-DDTHH:mm:ss[Z]') }}",
+                "last_pull_time": "{% if vars.request.env_setup or not vars.steps.Get_Macro_Value.data['hydra:member'] or vars.steps.Get_Macro_Value.data['hydra:member'][0].value == '0' %}{% else %}{{ vars.steps.Get_Macro_Value.data['hydra:member'][0].value }}{% endif %}",
+                "window_from": "{% if vars.last_pull_time %}{{ vars.last_pull_time }}{% else %}{{ arrow.utcnow().shift(days=-(vars.backfill_days|int)).format('YYYY-MM-DDTHH:mm:ss[Z]') }}{% endif %}"
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "67f102dc-0ec5-5230-9dcd-65e1078d481b"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Fetch",
+              "description": null,
+              "arguments": {
+                "connector": "microsoft-defender-office-365-v2",
+                "operation": "list_alerts",
+                "config": "",
+                "params": {
+                  "service_source": "microsoftDefenderForOffice365",
+                  "odata_filter": "lastUpdateDateTime ge {{ vars.window_from }}",
+                  "top": "{{ vars.max_items }}"
+                },
+                "mock_result": "{\n  \"data\": {\n    \"count\": 1,\n    \"items\": [\n      {\n        \"id\": \"sample-alert-0001\",\n        \"title\": \"Sample Office alert (preview)\",\n        \"severity\": \"medium\",\n        \"status\": \"new\",\n        \"classification\": \"unknown\",\n        \"determination\": \"unknown\",\n        \"serviceSource\": \"microsoftDefenderForOffice365\",\n        \"createdDateTime\": \"2026-01-01T00:00:00Z\",\n        \"lastUpdateDateTime\": \"2026-01-01T00:00:00Z\"\n      }\n    ]\n  }\n}\n",
+                "version": "2.0.2",
+                "name": "Microsoft Defender for Office 365 v2",
+                "operationTitle": "List Alerts",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "c7e099d4-542f-5f4b-beaa-a3d6765228dc"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Within Cap",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Over Cap",
+                    "condition": "{{ (vars.steps.Fetch.data['items'] | default([]) | length) >= (vars.max_items | int) }}",
+                    "step_iri": "/api/3/workflow_steps/16a826a8-4e3d-5821-81ba-10c670c0a352",
+                    "step_name": "Window Over Cap"
+                  },
+                  {
+                    "option": "Within Cap",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/43485b52-83b4-5761-ab0f-f8526d8e9e56",
+                    "step_name": "Save Result"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "4bbd1462-573a-5f37-a662-e3c89cc32530"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Window Over Cap",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "raise_exception",
+                "config": "",
+                "mock_result": "{\"error\": \"window over Maximum Records Per Run\"}\n",
+                "params": {
+                  "msg": "{{ (vars.steps.Fetch.data['items'] | default([]) | length) }} Microsoft Defender for Office 365 v2 records in the window from {{vars.window_from}} reach Maximum Records Per Run ({{vars.max_items}}); the watermark was not advanced. Raise the cap or shorten the schedule."
+                },
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: Raise Exception",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1030",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "16a826a8-4e3d-5821-81ba-10c670c0a352"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Save Result",
+              "description": null,
+              "arguments": {
+                "data": "{{ vars.steps.Fetch.data['items'] | default([]) }}",
+                "current_time": "{{vars.curr_timestamp}}",
+                "MicrosoftDefenderforOffice365v2MacroName": "{{vars.MicrosoftDefenderforOffice365v2MacroName}}"
+              },
+              "status": null,
+              "top": "1030",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "43485b52-83b4-5761-ab0f-f8526d8e9e56"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Configuration",
+              "targetStep": "/api/3/workflow_steps/e7a8e2b2-7f17-505f-8c4b-7d77297b74c1",
+              "sourceStep": "/api/3/workflow_steps/67d56ca0-4f2d-5364-8b3a-54767c78dded",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "9bc442b1-fec5-513b-89dc-9408e63d6254"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Configuration -> Get Macro Value",
+              "targetStep": "/api/3/workflow_steps/eb0e654f-6140-5110-a633-f0388a47dfc1",
+              "sourceStep": "/api/3/workflow_steps/e7a8e2b2-7f17-505f-8c4b-7d77297b74c1",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "f572a157-cdc9-5d72-ad7d-35b7126de7d7"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Macro Value -> Environment Setup",
+              "targetStep": "/api/3/workflow_steps/a54f5aeb-f489-50a6-8b25-034b5575f539",
+              "sourceStep": "/api/3/workflow_steps/eb0e654f-6140-5110-a633-f0388a47dfc1",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "6229a9f8-d6e9-5252-82d3-185b40e3c2ad"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Environment Setup -> Set Time Configuration",
+              "targetStep": "/api/3/workflow_steps/67f102dc-0ec5-5230-9dcd-65e1078d481b",
+              "sourceStep": "/api/3/workflow_steps/a54f5aeb-f489-50a6-8b25-034b5575f539",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "1ff5db4d-5154-56c5-bc9b-6426d47aa179"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Set Time Configuration -> Fetch",
+              "targetStep": "/api/3/workflow_steps/c7e099d4-542f-5f4b-beaa-a3d6765228dc",
+              "sourceStep": "/api/3/workflow_steps/67f102dc-0ec5-5230-9dcd-65e1078d481b",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "7d0fe6ec-c2a6-5829-b34a-6a682c87ec2a"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Fetch -> Within Cap",
+              "targetStep": "/api/3/workflow_steps/4bbd1462-573a-5f37-a662-e3c89cc32530",
+              "sourceStep": "/api/3/workflow_steps/c7e099d4-542f-5f4b-beaa-a3d6765228dc",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "4f474f57-7d77-5f7c-b72c-80cad5412ee5"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Within Cap -> Window Over Cap",
+              "targetStep": "/api/3/workflow_steps/16a826a8-4e3d-5821-81ba-10c670c0a352",
+              "sourceStep": "/api/3/workflow_steps/4bbd1462-573a-5f37-a662-e3c89cc32530",
+              "label": "Over Cap",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "db68f39f-e611-58e0-854a-737262996a81"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Within Cap -> Save Result",
+              "targetStep": "/api/3/workflow_steps/43485b52-83b4-5761-ab0f-f8526d8e9e56",
+              "sourceStep": "/api/3/workflow_steps/4bbd1462-573a-5f37-a662-e3c89cc32530",
+              "label": "Within Cap",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "db3bbf33-b344-5aab-aa68-27af32212361"
+            }
+          ],
+          "groups": [
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Configuration",
+              "description": "Wizard-editable defaults; the schema field names map 1:1 onto these keys (the wizard writes the analyst's values here). The macro name is scoped to this playbook's UUID so two ingestion configurations never share a watermark.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "250",
+              "left": "540",
+              "height": "138",
+              "width": "440",
+              "uuid": "9fba44d6-ded4-5439-9e4c-c26b6a61e633",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Environment Setup",
+              "description": "Runs on the wizard's env_setup pass AND whenever the macro is missing: Update Last Pull Time does not create it, so a missing macro would re-read the backfill forever. Primed to '0', read as a cold start.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "510",
+              "left": "540",
+              "height": "138",
+              "width": "440",
+              "uuid": "9601d487-c701-52b2-8f4e-14693a30efbf",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Set Time Configuration",
+              "description": "The window end is 60s behind the clock and written back only after Create Record succeeds. A cold start (macro missing or '0') reads now minus the backfill instead of the watermark.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "668",
+              "left": "540",
+              "height": "138",
+              "width": "440",
+              "uuid": "10fe2a8d-7bf9-523e-8331-2dedb11ec8b2",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Fetch",
+              "description": "Office alerts updated since the watermark. list_alerts filters on serviceSource and lastUpdateDateTime, follows the Graph pages up to Maximum Records Per Run and returns them as items; Create Record upserts on sourceId (mdo- plus the alert id). Status and state are create-only, so an analyst's triage in FortiSOAR is never reset by a later pull. The window has no upper bound: the watermark is the lagged clock read before the fetch, so nothing updated after it is skipped.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "826",
+              "left": "880",
+              "height": "248",
+              "width": "440",
+              "uuid": "b0fd781a-1d06-54c2-a79f-752a0d70c682",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Within Cap",
+              "description": "A window over Maximum Records Per Run fails the run rather than advance the watermark past records it never read (FortiEDR v2's count-verified window). Without paging, reaching the cap means the API's limit may have cut the window short, so reaching it fails too.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "1094",
+              "left": "880",
+              "height": "160",
+              "width": "440",
+              "uuid": "3534c028-af6c-557d-a066-f00003ca1d2d",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Save Result",
+              "description": "The Fetch -> Ingest contract; Ingest reads these off its workflow_reference step.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "1274",
+              "left": "880",
+              "height": "94",
+              "width": "440",
+              "uuid": "96191563-7334-5772-8e70-6ff2e0efbca3",
+              "recordTags": []
+            }
+          ],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "74b2d6ef-eb61-512b-bc2d-b154f2f48a3e",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "Microsoft Defender for Office 365 v2 > Ingest",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [
+            "microsoft-defender-office-365-v2",
+            "ingest",
+            "dataingestion",
+            "create"
+          ],
+          "description": "Orchestrator: calls Fetch, then either returns a sample record for the wizard's Data Mapping preview (env_setup) or upserts one alerts record per item and advances the last-pull-time watermark.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1796076198,
+          "collection": "/api/3/workflow_collections/583a754a-f956-539b-9953-13ab5de0186a",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/3bf4d56e-a7b7-5d4c-842f-9b66df86096b",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "title": "Microsoft Defender for Office 365 v2 > Ingest",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "1fe42d01-0101-5668-b7fe-d29cd1e2ebeb",
+                "inputVariables": [],
+                "step_variables": {
+                  "input": {
+                    "params": [],
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "3bf4d56e-a7b7-5d4c-842f-9b66df86096b"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Fetch Records",
+              "description": null,
+              "arguments": {
+                "apply_async": false,
+                "pass_parent_env": false,
+                "pass_input_record": false,
+                "workflowReference": "/api/3/workflows/74b2d6ef-eb61-512b-bc2d-b154f2f48a3e"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
+              "group": null,
+              "uuid": "6b7c95f2-58c7-58a6-8164-5de57d3e1482"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Mapping Preview",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Mapping Preview",
+                    "condition": "{{ vars.request.env_setup | default(false) | bool }}",
+                    "step_iri": "/api/3/workflow_steps/f0b53a1b-cd96-5be8-aa05-a67cf3f76241",
+                    "step_name": "Return Sample"
+                  },
+                  {
+                    "option": "Ingest",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/c70cdb05-b638-5a0a-b76a-f2da0018633e",
+                    "step_name": "Configuration"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "6b0eed47-9e82-5a9a-916d-f53e0c619471"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Return Sample",
+              "description": null,
+              "arguments": {
+                "sample": "{% if vars.steps.Fetch_Records.data | default([]) | length > 0 %}{{ vars.steps.Fetch_Records.data[0] }}{% else %}{{ {\"id\": \"sample-alert-0001\", \"title\": \"Sample Office alert (preview)\", \"severity\": \"medium\", \"status\": \"new\", \"classification\": \"unknown\", \"determination\": \"unknown\", \"serviceSource\": \"microsoftDefenderForOffice365\", \"createdDateTime\": \"2026-01-01T00:00:00Z\", \"lastUpdateDateTime\": \"2026-01-01T00:00:00Z\"} }}{% endif %}"
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "f0b53a1b-cd96-5be8-aa05-a67cf3f76241"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Configuration",
+              "description": null,
+              "arguments": {
+                "incident_source_data": "{{ vars.steps.Fetch_Records.data }}",
+                "MicrosoftDefenderforOffice365v2MacroName": "{{ vars.steps.Fetch_Records.MicrosoftDefenderforOffice365v2MacroName }}",
+                "severity_map": "{'informational': {{ 'Severity' | picklist('Low') }}, 'low': {{ 'Severity' | picklist('Low') }}, 'medium': {{ 'Severity' | picklist('Medium') }}, 'high': {{ 'Severity' | picklist('High') }}}"
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "c70cdb05-b638-5a0a-b76a-f2da0018633e"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Create Record",
+              "description": null,
+              "arguments": {
+                "operation": "Overwrite",
+                "resource": {
+                  "name": "{{ vars.item.title | default('Untitled alert') | truncate(250) }}",
+                  "source": "Microsoft Defender for Office 365 v2",
+                  "sourceId": "{{ 'mdo-' ~ (vars.item.id | string) }}",
+                  "severity": "{{ ((vars.item.severity) | default('') | string | lower | resolveRange(vars.severity_map)) or ('Severity' | picklist('Medium')) }}",
+                  "description": "Microsoft Defender for Office 365 alert {{ vars.item.id | default('') | string | e }}, vendor status {{ vars.item.status | default('unknown') | string | e }}, service {{ vars.item.serviceSource | default('unknown') | string | e }}.",
+                  "sourcedata": "{{ vars.item | toJSON }}",
+                  "state": "{{ \"AlertState\" | picklist(\"New\") }}",
+                  "status": "{{ \"AlertStatus\" | picklist(\"Open\") }}",
+                  "__replace": "true",
+                  "__fieldsToUpdate": "{{ ['name', 'source', 'sourceId', 'severity', 'description', 'sourcedata'] }}"
+                },
+                "collection": "/api/3/upsert/alerts",
+                "for_each": {
+                  "item": "{{ vars.incident_source_data }}",
+                  "parallel": false,
+                  "condition": ""
+                }
+              },
+              "status": null,
+              "top": "640",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
+              "group": null,
+              "uuid": "8d9588c5-4697-5f38-8c02-8f80125dc5a4"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Update Last Pull Time",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "updatemacro",
+                "config": "",
+                "operationTitle": "FSR: Update Global Variables",
+                "params": {
+                  "macro": "{{vars.MicrosoftDefenderforOffice365v2MacroName}}",
+                  "value": "{{vars.steps.Fetch_Records.current_time}}"
+                },
+                "version": "3.7.3",
+                "name": "Utilities",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "69ba53ea-3e47-5fa8-938b-2f65a09b4dcd"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Fetch Records",
+              "targetStep": "/api/3/workflow_steps/6b7c95f2-58c7-58a6-8164-5de57d3e1482",
+              "sourceStep": "/api/3/workflow_steps/3bf4d56e-a7b7-5d4c-842f-9b66df86096b",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "3793138a-d4c1-5192-91a2-af3ffa01464d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Fetch Records -> Mapping Preview",
+              "targetStep": "/api/3/workflow_steps/6b0eed47-9e82-5a9a-916d-f53e0c619471",
+              "sourceStep": "/api/3/workflow_steps/6b7c95f2-58c7-58a6-8164-5de57d3e1482",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d4d6aae9-74c8-5006-a806-b41f5e1b75ae"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Mapping Preview -> Return Sample",
+              "targetStep": "/api/3/workflow_steps/f0b53a1b-cd96-5be8-aa05-a67cf3f76241",
+              "sourceStep": "/api/3/workflow_steps/6b0eed47-9e82-5a9a-916d-f53e0c619471",
+              "label": "Mapping Preview",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "e2d342f0-0083-582d-ac4b-7179e9cca43c"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Mapping Preview -> Configuration",
+              "targetStep": "/api/3/workflow_steps/c70cdb05-b638-5a0a-b76a-f2da0018633e",
+              "sourceStep": "/api/3/workflow_steps/6b0eed47-9e82-5a9a-916d-f53e0c619471",
+              "label": "Ingest",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d27c4806-a5dc-56b9-8eaf-f4155d6c39a3"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Configuration -> Create Record",
+              "targetStep": "/api/3/workflow_steps/8d9588c5-4697-5f38-8c02-8f80125dc5a4",
+              "sourceStep": "/api/3/workflow_steps/c70cdb05-b638-5a0a-b76a-f2da0018633e",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "acaf3a41-c577-5b37-931d-3603805175c0"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Create Record -> Update Last Pull Time",
+              "targetStep": "/api/3/workflow_steps/69ba53ea-3e47-5fa8-938b-2f65a09b4dcd",
+              "sourceStep": "/api/3/workflow_steps/8d9588c5-4697-5f38-8c02-8f80125dc5a4",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "a3596c54-88d5-54a9-bee2-523558603754"
+            }
+          ],
+          "groups": [
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Mapping Preview",
+              "description": "The wizard runs Ingest with vars.request.env_setup == true while the analyst maps fields; return a sample and write nothing.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "380",
+              "left": "880",
+              "height": "116",
+              "width": "440",
+              "uuid": "cd6300cb-09c3-565c-a39e-13efd5f7b7f4",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Configuration",
+              "description": "The window's records, the macro holding its watermark, and the vendor -> picklist mappings Create Record reads with resolveRange (the shipped M365 Defender / Elasticsearch shape). Edit the mappings here.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "516",
+              "left": "880",
+              "height": "138",
+              "width": "440",
+              "uuid": "51695114-9bf5-58f3-9c89-8f0dd777ec91",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Create Record",
+              "description": "Named exactly 'Create Record': the wizard shows the Data Mapping page only for a step of that name. Upsert keyed on sourceId so a re-read window updates rather than duplicates. __fieldsToUpdate leaves the create-only fields (state/status) alone on an update, so a re-read never resets triage.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "674",
+              "left": "880",
+              "height": "182",
+              "width": "440",
+              "uuid": "5165ac9d-d650-544c-80ca-7f28e07b3834",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Update Last Pull Time",
+              "description": "Advance the watermark LAST, only after the records are written.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "876",
+              "left": "880",
+              "height": "94",
+              "width": "440",
+              "uuid": "4af626ac-28fd-575a-a44f-81eb2dd74dfe",
+              "recordTags": []
+            }
+          ],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "2ed6b91e-f3a2-5337-a30e-2c6c3d5ce8aa",
+          "owners": [],
+          "isPrivate": false
+        }
+      ]
+    }
+  ]
+}

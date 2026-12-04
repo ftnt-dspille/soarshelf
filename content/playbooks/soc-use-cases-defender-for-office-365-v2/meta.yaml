@@ -1,0 +1,44 @@
+title: SOC Use Cases - Defender for Office 365 v2
+summary: 'Office alert triage: take the newest Defender for Office 365 alert, then acknowledge it or log
+  it by severity.'
+description: 'Needs the "Read and update Defender for Office 365 alerts through Microsoft Graph" connector
+  from this catalogue (microsoft-defender-office-365-v2, 2.0.0), installed and configured with an Entra
+  ID app registration that has SecurityAlert.Read.All and SecurityAlert.ReadWrite.All admin consent.
+
+
+  Use-case playbook: Office alert triage. It lists up to 25 new Defender for Office 365 alerts. If there
+  are none, the run ends with an outcome of none. Otherwise it takes the most recent alert: when its severity
+  is high or medium it acknowledges the alert (status In Progress, assigned to the analyst given as the
+  playbook input), and otherwise it logs the alert for review.
+
+
+  Live-tested on FortiSOAR 8.0.1 against a Microsoft 365 lab tenant. The none branch ran live.
+
+
+  Not live-tested
+
+
+  - Acknowledge branch: the lab tenant''s test messages were accepted for delivery, but no Office alert
+  appeared, so the acknowledge branch was not exercised live.
+
+  - Log branch: same reason as acknowledge; no Office alert appeared from the test messages, so the log
+  branch was not exercised live.'
+use_cases:
+- triage
+tags:
+- microsoft
+- defender
+author: ftnt-dspille
+version: 1.0.0
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074
+tested:
+- platform: 8.0.1
+  version: 1.0.0
+  sha256: 6c049712ba9aa4e58475458f0fba9142a12f10dbc6c147fb3956ab545698cd51
+  result: ran
+  playbooks:
+  - Defender O365 - Office alert triage
+  notes: 'Live-verified on 8.0.1 against connector microsoft-defender-office-365-v2 2.0.0: branch none ran to its end step. Not proven live: acknowledge and log branches (the lab tenant produced no Office alert from its test messages, so neither branch could be reached).'

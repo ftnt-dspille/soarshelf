@@ -1,0 +1,47 @@
+title: 'Microsoft 365 audit log: subscriptions, content and audit events'
+summary: Enables Microsoft 365 audit subscriptions and pulls SharePoint, Exchange, Entra ID and DLP audit
+  records from the Management Activity API with a resume cursor.
+description: 'Wraps the Office 365 Management Activity API (the Microsoft 365 audit log on manage.office.com).
+  It enables and disables audit subscriptions for the five audit content types (Audit.General, Audit.AzureActiveDirectory,
+  Audit.Exchange, Audit.SharePoint and DLP.All), lists the content blobs of a type for a time window,
+  fetches the audit records of a blob, and pulls audit records since a time in 24-hour windows with a
+  resume cursor. Use it for audit-driven detections such as SharePoint sharing, mailbox rule changes,
+  Entra ID sign-ins and admin actions. An execute operation sends a GET or POST to a path under the feed.
+
+
+  Live-tested on FortiSOAR 8.0.1 against a Microsoft 365 lab tenant. All 8 operations pass and both branches
+  of the sample playbook run to their end step.
+
+
+  Not live-tested:
+
+  - Start Subscription on a content type that is not enabled (DLP.All in the lab): starting it would change
+  the lab tenant''s audit state. Start was run on an enabled Audit type, where it is idempotent.
+
+  - Stop Subscription on an enabled content type: the connector''s subscription rule excludes it, and
+  stopping an audit type would change the lab tenant''s audit state. Stop was run on a type that is not
+  enabled, where it is a no-op.
+
+  - Start Subscription throttle (HTTP 429): a repeat start on an enabled type returned success, so the
+  throttle response was not reached live. The 429 mock is synthetic.
+
+  - HTTP 403 on any operation: the lab feed did not produce it. The 403 mocks are synthetic.
+
+  - AF20022 (no subscription for the content type, returned when a type that is not enabled is pulled):
+  not captured in the lab.
+
+
+  Authentication is application-only (client credentials). The Entra ID app registration needs the Office
+  365 Management APIs permissions ActivityFeed.Read and, for DLP.All, ActivityFeed.ReadDlp, both granted
+  with admin consent, and the audit subscriptions must be enabled for the tenant. Enter the tenant ID,
+  client ID and client secret in the configuration.'
+use_cases:
+- ingestion
+- triage
+tags: []
+author: ftnt-dspille
+version: 2.0.1
+min_version: null
+license: MIT
+published: '2026-11-28'
+author_id: 99558074
