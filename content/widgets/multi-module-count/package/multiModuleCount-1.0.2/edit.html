@@ -1,0 +1,92 @@
+<!-- Copyright start
+   MIT License
+   Copyright (c) 2026 Your Team
+   Copyright end -->
+<!-- EDIT template: the config form inside the SOAR modal shell. Bind to object
+     properties (config.X, entry.X), never bare words: ng-repeat creates child scopes. -->
+<style>
+  .mmc-edit .mmc-entry { border: 1px solid rgba(128, 128, 128, 0.35); border-radius: 4px; padding: 10px; margin-bottom: 10px; }
+  .mmc-edit .mmc-entry-head { display: flex; gap: 8px; align-items: flex-end; }
+  .mmc-edit .mmc-entry-head .form-group { flex: 1; margin-bottom: 0; }
+  .mmc-edit .mmc-entry h6 { margin: 14px 0 6px; text-transform: uppercase; letter-spacing: 0.04em; opacity: 0.8; }
+  .mmc-edit .mmc-problem { color: #d9534f; margin-top: 6px; }
+  .mmc-edit .mmc-hint { opacity: 0.7; font-size: 12px; }
+</style>
+<form data-ng-submit="save()" name="editMultiModuleCountForm" class="noMargin" novalidate
+      data-testid="multi-module-count-cfg-form">
+  <div class="modal-header">
+    <h3 class="modal-title col-md-9">Multi-Module Count - Settings</h3>
+    <button type="button" class="close" data-ng-click="cancel()" data-dismiss="modal" aria-label="Close"
+            data-testid="multi-module-count-cfg-close">
+      <div aria-hidden="true" class="version-button">+</div>
+    </button>
+  </div>
+  <div class="modal-body mmc-edit">
+    <div class="form-group">
+      <label for="multi-module-count-title">Title</label>
+      <input id="multi-module-count-title" type="text" class="form-control"
+             data-testid="multi-module-count-cfg-title" data-ng-model="config.title" />
+    </div>
+
+    <div data-ng-if="modulesLoading" class="mmc-hint" data-testid="multi-module-count-cfg-modules-loading">Loading modules...</div>
+    <div data-ng-if="modulesError" class="mmc-problem" data-testid="multi-module-count-cfg-modules-error">{{ modulesError }}</div>
+
+    <div class="mmc-entry" data-ng-repeat="entry in config.modules" data-testid="multi-module-count-cfg-entry">
+      <div class="mmc-entry-head">
+        <div class="form-group">
+          <label>Module</label>
+          <select class="form-control" data-testid="multi-module-count-cfg-module"
+                  data-ng-model="entry.module" data-ng-change="onModuleChange(entry)"
+                  data-ng-options="o.module as o.label disable when moduleTaken(o, entry) for o in moduleOptions"
+                  data-ng-disabled="modulesLoading">
+            <option value="">Select a module</option>
+          </select>
+        </div>
+        <div class="form-group" data-ng-if="entry.module">
+          <label>Custom label</label>
+          <input type="text" class="form-control" data-testid="multi-module-count-cfg-label"
+                 data-ng-model="entry.label" />
+        </div>
+        <button type="button" class="btn btn-default" data-ng-click="removeModule($index)"
+                data-testid="multi-module-count-cfg-remove" aria-label="Remove module">
+          <i class="icon icon-delete"></i>
+        </button>
+      </div>
+      <div data-ng-if="entry.module">
+        <h6>Filter criteria</h6>
+        <div class="mmc-hint" data-ng-if="!fieldsState[entry.module].loading && !fieldsState[entry.module].error">
+          Only records that match are counted. With no filter, every record in this module is counted.
+        </div>
+        <div data-ng-if="fieldsState[entry.module].loading" class="mmc-hint" data-testid="multi-module-count-cfg-fields-loading">Loading fields...</div>
+        <div data-ng-if="fieldsState[entry.module].error" class="mmc-problem" data-testid="multi-module-count-cfg-entry-error">{{ fieldsState[entry.module].error }}</div>
+        <div data-testid="multi-module-count-cfg-filters"
+             data-cs-conditional
+             data-ng-if="moduleFieldsArrays[entry.module].length > 0"
+             data-fields="moduleFields[entry.module]"
+             data-mode="'queryFilters'"
+             data-ng-model="entry.query"
+             data-enable-nested-filter="true"
+             data-parent-form="editMultiModuleCountForm"
+             data-enable-expression="(page==='dashboard' || page==='reporting')"
+             data-reset-field="entry.module"
+             data-show-uuid="true"
+             data-form-name="'editMultiModuleCountForm'"></div>
+      </div>
+    </div>
+
+    <button type="button" class="btn btn-sm btn-default" data-ng-click="addModule()"
+            data-testid="multi-module-count-cfg-add">
+      <i class="icon icon-add margin-right-sm"></i>Add module
+    </button>
+    <div class="mmc-problem" data-ng-repeat="p in problems" data-testid="multi-module-count-cfg-problem">{{ p }}</div>
+  </div>
+  <div class="modal-footer">
+    <button type="submit" class="btn btn-sm btn-primary" id="widget-edit-save" data-testid="multi-module-count-cfg-save">
+      <i class="icon icon-check margin-right-sm"></i>Save
+    </button>
+    <button type="button" class="btn btn-sm btn-default" id="widget-edit-cancel" data-ng-click="cancel()"
+            data-testid="multi-module-count-cfg-cancel">
+      <i class="icon icon-close margin-right-sm"></i>Close
+    </button>
+  </div>
+</form>

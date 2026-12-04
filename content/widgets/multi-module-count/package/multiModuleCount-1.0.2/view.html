@@ -1,0 +1,54 @@
+<!-- Copyright start
+   MIT License
+   Copyright (c) 2026 Your Team
+   Copyright end -->
+<!-- VIEW template. No data-ng-controller on the root: the harness (and SOAR after
+     publish) wraps the widget with its own. CSS is inline because the harness does
+     not load a <link> from a template (KB 32.5); every class is prefixed mmc-. -->
+<style>
+  .mmc-root { padding: 12px 16px; box-sizing: border-box; }
+  .mmc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .mmc-title { margin: 0; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mmc-refresh { flex: none; }
+  .mmc-total { font-size: 44px; line-height: 1.1; font-weight: 700; margin: 8px 0 2px; }
+  .mmc-note { font-size: 12px; margin: 0 0 6px; color: #c77700; }
+  .mmc-muted { opacity: 0.7; font-size: 12px; }
+  .mmc-rows { list-style: none; margin: 8px 0 0; padding: 0; }
+  .mmc-row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-top: 1px solid rgba(128, 128, 128, 0.25); font-size: 13px; }
+  .mmc-row-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mmc-row-count { font-weight: 600; }
+  .mmc-row-failed .mmc-row-count { font-weight: 400; color: #d9534f; text-align: right; }
+</style>
+<div class="mmc-root" data-testid="multi-module-count-root">
+  <div class="mmc-head">
+    <h4 class="mmc-title" data-testid="multi-module-count-title">{{ title }}</h4>
+    <button type="button" class="btn btn-default btn-xs mmc-refresh"
+            data-testid="multi-module-count-refresh"
+            data-ng-click="refresh()" data-ng-disabled="loading || needsConfig"
+            title="Refresh" aria-label="Refresh">
+      <i class="fa fa-refresh" data-ng-class="{ 'fa-spin': loading }"></i>
+    </button>
+  </div>
+
+  <div data-ng-if="needsConfig" class="mmc-muted" data-testid="multi-module-count-needs-config">
+    Choose at least two modules in the widget settings to see a combined count.
+  </div>
+
+  <div data-ng-if="!needsConfig && loading && !result" class="mmc-muted" data-testid="multi-module-count-loading">
+    Counting records...
+  </div>
+
+  <div data-ng-if="!needsConfig && result">
+    <div class="mmc-total" data-testid="multi-module-count-total">{{ result.total === null ? '-' : result.total }}</div>
+    <div class="mmc-muted" data-ng-if="loading" data-testid="multi-module-count-updating">Updating...</div>
+    <p class="mmc-note" data-ng-if="result.note" data-testid="multi-module-count-note">{{ result.note }}</p>
+    <ul class="mmc-rows" data-testid="multi-module-count-rows">
+      <li class="mmc-row" data-ng-repeat="row in result.rows"
+          data-ng-class="{ 'mmc-row-failed': !row.ok }"
+          data-testid="multi-module-count-row">
+        <span class="mmc-row-name" data-testid="multi-module-count-row-name">{{ row.label }}</span>
+        <span class="mmc-row-count" data-testid="multi-module-count-row-count">{{ row.ok ? row.count : row.message }}</span>
+      </li>
+    </ul>
+  </div>
+</div>

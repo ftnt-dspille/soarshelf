@@ -1,0 +1,422 @@
+<!-- Copyright start
+  MIT License
+  Copyright (c) 2025 Fortinet Inc
+  Copyright end -->
+<form data-ng-submit="save()" data-testid="c3-edit-form" class="noMargin" name="editWidgetForm" data-ng-class="{'state-wait': processing }"
+      novalidate>
+    <div class="modal-header">
+        <h3 class="modal-title col-md-9">Edit Chart</h3>
+        <button type="button" class="close" data-testid="c3-edit-close" data-ng-click="cancel()" data-dismiss="modal" aria-label="Close"
+                id="close-edit-widget-form-btn">
+            <div aria-hidden="true" class="version-button">+</div>
+        </button>
+    </div>
+    <div class="modal-body">
+
+        <!-- Tabs: Configure | Examples (Examples only when catalog has anything) -->
+        <ul class="nav nav-tabs margin-bottom-md" data-ng-if="allExamples.length > 0">
+            <li role="presentation" data-ng-class="{ active: activeTab === 'configure' }">
+                <a href="" data-testid="c3-tab-configure" data-ng-click="setTab('configure')">Configure</a>
+            </li>
+            <li role="presentation" data-ng-class="{ active: activeTab === 'examples' }">
+                <a href="" data-testid="c3-tab-examples" data-ng-click="setTab('examples')">
+                    Examples
+                    <span class="badge" data-ng-if="filteredExamples.length">{{ filteredExamples.length }}</span>
+                </a>
+            </li>
+        </ul>
+
+        <!-- Examples tab -->
+        <!-- Inline styles so the cards read on SOAR's dark theme without
+             depending on the host's list-group-item color tokens (which on
+             dark backgrounds wash out the heading and "text-muted" small). -->
+        <div data-ng-if="activeTab === 'examples'">
+            <p data-ng-if="filteredExamples.length === 0"
+               style="opacity: 0.7;">
+                No example charts available for this module yet. Switch to Configure to build one from scratch.
+            </p>
+            <div data-ng-if="filteredExamples.length > 0" style="display: flex; flex-direction: column; gap: 8px;">
+                <a href="" data-ng-repeat="ex in filteredExamples"
+                   data-testid="c3-example"
+                   data-ng-click="applyExample(ex)"
+                   style="display: block; padding: 12px 14px; border: 1px solid rgba(255,255,255,0.1);
+                          border-radius: 4px; background: rgba(255,255,255,0.03);
+                          text-decoration: none; transition: background 0.12s, border-color 0.12s;"
+                   onmouseover="this.style.background='rgba(255,255,255,0.08)';this.style.borderColor='rgba(46,204,170,0.6)';"
+                   onmouseout="this.style.background='rgba(255,255,255,0.03)';this.style.borderColor='rgba(255,255,255,0.1)';">
+                    <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                        <strong style="font-size: 14px; color: inherit;">{{ ex.title }}</strong>
+                        <span data-ng-if="ex.config.chartType"
+                              style="display: inline-block; padding: 1px 8px; border-radius: 10px;
+                                     background: rgba(46,204,170,0.18); color: #2eccaa;
+                                     font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">
+                            {{ ex.config.chartType }}
+                        </span>
+                    </div>
+                    <div style="font-size: 13px; opacity: 0.8; line-height: 1.4;">
+                        {{ ex.description }}
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <!-- Configure tab -->
+        <div data-ng-if="activeTab === 'configure'">
+
+        <!-- Chart Title -->
+        <div class="form-group"
+             data-ng-class="{ 'has-error':  editWidgetForm.title.$invalid && editWidgetForm.title.$touched }">
+            <label for="title" class="control-label">Title<span class="text-danger">*</span></label>
+            <input id="title" name="title" type="text" class="form-control" data-ng-model="config.title" required>
+            <div data-cs-messages="editWidgetForm.title"></div>
+        </div>
+
+        <!-- Data Source Mode -->
+        <div class="form-group">
+            <label class="control-label">Data Source</label>
+            <span data-uib-tooltip="Pick how the chart gets its data. Use 'JSON field on a record' when a record already stores a c3-compatible JSON object; use 'Aggregate from a module' to compute groups + counts on the fly."
+                  data-tooltip-append-to-body="true">
+                <i class="icon icon-information font-Size-13"></i>
+            </span>
+            <div class="radio">
+                <label>
+                    <input type="radio" name="dataMode" data-ng-model="config.dataMode"
+                           value="json" data-ng-change="onDataModeChange()">
+                    &nbsp;&nbsp;Use a JSON field on a record
+                </label>
+            </div>
+            <div class="radio">
+                <label>
+                    <input type="radio" name="dataMode" data-ng-model="config.dataMode"
+                           value="aggregate" data-ng-change="onDataModeChange()">
+                    &nbsp;&nbsp;Aggregate records from a module
+                </label>
+            </div>
+        </div>
+
+        <!-- ====== JSON-field mode ====== -->
+        <div data-ng-if="config.dataMode === 'json'">
+            <div class="form-group"
+                 data-ng-class="{ 'has-error':  editWidgetForm.customResource.$invalid && editWidgetForm.customResource.$touched }"
+                 data-ng-if="modules">
+                <label for="customResource" class="control-label">Module<span class="text-danger">*</span></label>
+                <span data-uib-tooltip="The module containing the record whose JSON field holds the chart data."
+                      data-tooltip-append-to-body="true">
+                    <i class="icon icon-information font-Size-13"></i>
+                </span>
+                <select name="customResource" id="customResource" class="form-control"
+                        data-ng-options="module.type as module.name for module in modules"
+                        data-ng-model="config.customResource" data-ng-change="customResourceReset()" required>
+                    <option value="">Select an option</option>
+                </select>
+                <div data-cs-messages="editWidgetForm.customResource"></div>
+            </div>
+
+            <div class="form-group"
+                 data-ng-class="{ 'has-error':  editWidgetForm.customDataField.$invalid && editWidgetForm.customDataField.$touched }">
+                <label for="customDataField" class="control-label">Field Containing Chart Data<span class="text-danger">*</span></label>
+                <span data-uib-tooltip="A JSON-typed (object) field on the record whose value is a c3-compatible chart spec."
+                      data-tooltip-append-to-body="true">
+                    <i class="icon icon-information font-Size-13"></i>
+                </span>
+                <select name="customDataField" id="customDataField" class="form-control" required
+                        data-ng-model="config.customDataField"
+                        data-ng-options="field.name as field.title for field in moduleFieldsArrays[config.customResource] | filter:{'type': 'object'} | orderBy: 'title'">
+                    <option value="">Select an option</option>
+                </select>
+                <div data-cs-messages="editWidgetForm.customDataField"></div>
+            </div>
+
+            <div class="form-group"
+                 data-ng-hide="!config.customResource && moduleFieldsArrays[config.customResource].length > 0"
+                 data-ng-class="{ 'has-error': editWidgetForm.customFilter.$invalid && editWidgetForm.customFilters.$touched }">
+                <label for="customFilters" class="control-label">Record Selection Filter</label>
+                <div data-cs-conditional data-ng-if="moduleFieldsArrays[config.customResource].length > 0"
+                     data-fields="moduleFields[config.customResource]" data-mode="'queryFilters'"
+                     data-ng-model="config.customFilters"
+                     data-parent-form="editWidgetForm"
+                     data-enable-expression="(page==='dashboard' || page==='reporting')"
+                     data-reset-field="config.customResource" data-show-uuid="true"
+                     data-form-name="'editWidgetForm'"></div>
+                <div data-cs-messages="editWidgetForm.customFilters"></div>
+
+                <label for="customRecordSort" class="control-label">Take First Record When Sorted on Field:</label>
+                <div class="row">
+                    <div class="pull-left col-lg-6 col-md-4 col-sm-5">
+                        <div class="form-group margin-bottom-0"
+                             data-ng-class="{'has-error': editWidgetForm.customSort.$touched && !editWidgetForm.customSort.$valid }">
+                            <select name="customSort" class="form-control" ng-model="config.sortField" required
+                                    data-ng-options="field.name as field.title for field in moduleFieldsArrays[config.customResource] | orderBy: 'title'"
+                                    data-cs-focus>
+                                <option value="" disabled selected>Select</option>
+                            </select>
+                            <div data-cs-messages="editWidgetForm.customSort"></div>
+                        </div>
+                    </div>
+                    <div class="pull-right col-lg-6 col-md-8 col-sm-7 padding-right-0">
+                        <div class="radio margin-top-12">
+                            <label class="checkbox-inline" data-ng-repeat="order in SORT_ORDER">
+                                <input type="radio" data-ng-model="config.sortDirection" data-ng-value="order.value"/>&nbsp;{{order.label}}&nbsp;&nbsp;&nbsp;&nbsp;
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ====== Aggregate mode ====== -->
+        <div data-ng-if="config.dataMode === 'aggregate'">
+
+            <!-- Scope to current record (view-panel only) -->
+            <div class="checkbox" data-ng-if="isViewPanelPage">
+                <label>
+                    <input type="checkbox" data-ng-model="config.scopeToCurrentRecord"
+                           data-ng-change="onScopeToggle()">
+                    &nbsp;Only include records related to the current record
+                </label>
+                <span data-uib-tooltip="When on, the chart only counts records of the picked module that are linked to the record being viewed (the original 'related-module' behavior). When off, the chart aggregates across all records of the picked module -- the same as on a dashboard."
+                      data-tooltip-append-to-body="true">
+                    <i class="icon icon-information font-Size-13"></i>
+                </span>
+            </div>
+
+            <!-- Module to chart -->
+            <div class="form-group"
+                 data-ng-class="{ 'has-error': editWidgetForm.relatedModule.$invalid && editWidgetForm.relatedModule.$touched }">
+                <label for="relatedModule" class="control-label">Module<span class="text-danger">*</span></label>
+                <span data-uib-tooltip="The module whose records are aggregated for the chart."
+                      data-tooltip-append-to-body="true">
+                    <i class="icon icon-information font-Size-13"></i>
+                </span>
+                <select name="relatedModule" id="relatedModule" class="form-control"
+                        data-ng-model="config.relatedModule"
+                        data-ng-change="onRelatedModuleChange()"
+                        data-ng-options="module.type as module.name for module in aggregateModuleOptions()"
+                        required>
+                    <option value="">Select module</option>
+                </select>
+                <p class="help-block margin-top-xs"
+                   data-ng-if="isViewPanelPage && config.scopeToCurrentRecord">
+                    <i class="fa fa-info-circle"></i>
+                    Only modules related to the current record are listed. Untick the box above to chart any module.
+                </p>
+                <div data-cs-messages="editWidgetForm.relatedModule"></div>
+            </div>
+
+            <!-- Chart Type -->
+            <div class="form-group"
+                 data-ng-class="{ 'has-error': editWidgetForm.chartType.$invalid && editWidgetForm.chartType.$touched }">
+                <label for="chartType" class="control-label">Chart Type<span class="text-danger">*</span></label>
+                <select name="chartType" id="chartType" class="form-control"
+                        data-ng-model="config.chartType"
+                        data-ng-change="onChartTypeChange()"
+                        data-ng-options="type.value as type.label for type in chartTypes"
+                        required>
+                    <option value="">Select chart type</option>
+                </select>
+                <div data-cs-messages="editWidgetForm.chartType"></div>
+            </div>
+
+            <!-- Group By -->
+            <div class="form-group" data-ng-if="config.relatedModule && connectorNeeds('groupByField')"
+                 data-ng-class="{ 'has-error': editWidgetForm.groupByField.$invalid && editWidgetForm.groupByField.$touched }">
+                <label for="groupByField" class="control-label">Group By Field<span class="text-danger">*</span></label>
+                <span data-uib-tooltip="Field to group records by -- picklists and booleans give the cleanest charts. Each unique value becomes one slice/bar."
+                      data-tooltip-append-to-body="true">
+                    <i class="icon icon-information font-Size-13"></i>
+                </span>
+                <select name="groupByField" id="groupByField" class="form-control"
+                        data-ng-model="config.groupByField"
+                        data-ng-options="field.name as field.title for field in groupableFields | orderBy: 'title'"
+                        required>
+                    <option value="">Select field to group by</option>
+                </select>
+                <div data-cs-messages="editWidgetForm.groupByField"></div>
+            </div>
+
+            <!-- Stack Series (secondary group-by, stacked-bar/area only) -->
+            <div class="form-group"
+                 data-ng-if="config.relatedModule && connectorNeeds('secondaryGroupByField')">
+                <label for="secondaryGroupByField" class="control-label">Stack Series By</label>
+                <span data-uib-tooltip="Adds a second dimension -- each X-axis bar gets stacked segments per value of this field. E.g. Severity (X) × Status (stack)."
+                      data-tooltip-append-to-body="true">
+                    <i class="icon icon-information font-Size-13"></i>
+                </span>
+                <select name="secondaryGroupByField" id="secondaryGroupByField" class="form-control"
+                        data-ng-model="config.secondaryGroupByField"
+                        data-ng-options="field.name as field.title for field in groupableFields | orderBy: 'title'">
+                    <option value="">Select stacking field</option>
+                </select>
+            </div>
+
+            <!-- Top N (categorical / line / stacked) -->
+            <div class="form-group" data-ng-if="connectorNeeds('topN')">
+                <label for="topN" class="control-label">Top N (collapse rest into &ldquo;Other&rdquo;)</label>
+                <span data-uib-tooltip="Limit the chart to the top N largest categories and roll the long tail into a single &ldquo;Other&rdquo; slice. Leave blank to show all."
+                      data-tooltip-append-to-body="true">
+                    <i class="icon icon-information font-Size-13"></i>
+                </span>
+                <input type="number" min="1" max="50" name="topN" id="topN" class="form-control"
+                       data-ng-model="config.topN" placeholder="e.g. 10">
+            </div>
+
+            <!-- Gauge numerator value (gauge only) -->
+            <div class="form-group" data-ng-if="connectorNeeds('gaugeNumeratorValue')">
+                <label for="gaugeNumeratorValue" class="control-label">Numerator Value</label>
+                <span data-uib-tooltip="Which group counts toward the gauge percentage. e.g. groupBy=ackSlaStatus, numerator=&ldquo;Met&rdquo; → percent of records that met SLA."
+                      data-tooltip-append-to-body="true">
+                    <i class="icon icon-information font-Size-13"></i>
+                </span>
+                <input type="text" name="gaugeNumeratorValue" id="gaugeNumeratorValue" class="form-control"
+                       data-ng-model="config.gaugeNumeratorValue" placeholder="e.g. Met / Closed / Resolved">
+            </div>
+
+            <!-- Demo mode (any connector with a demoFixture) -->
+            <div class="checkbox" data-ng-show="activeConnectorHasDemo">
+                <label>
+                    <input type="checkbox" data-ng-model="config.demoMode">
+                    &nbsp;Demo mode &mdash; render synthetic fixture data, skip the SOAR query
+                </label>
+                <span data-uib-tooltip="Useful for showcase dashboards and for d3 chart types whose live aggregation isn't wired up yet. Each chart type ships with realistic-shape sample data."
+                      data-tooltip-append-to-body="true">
+                    <i class="icon icon-information font-Size-13"></i>
+                </span>
+            </div>
+
+            <!-- Optional record filter -->
+            <div class="form-group" data-ng-if="connectorNeeds('customFilters') && config.relatedModule && moduleFieldsArrays[config.relatedModule]">
+                <label for="relatedFilters" class="control-label">Filter Records</label>
+                <span data-uib-tooltip="Optional filters to narrow the records that are aggregated."
+                      data-tooltip-append-to-body="true">
+                    <i class="icon icon-information font-Size-13"></i>
+                </span>
+                <div data-cs-conditional
+                     data-ng-if="moduleFieldsArrays[config.relatedModule].length > 0"
+                     data-fields="moduleFields[config.relatedModule]"
+                     data-mode="'queryFilters'"
+                     data-ng-model="config.customFilters"
+                     data-parent-form="editWidgetForm"
+                     data-enable-expression="(page==='dashboard' || page==='reporting')"
+                     data-reset-field="config.relatedModule"
+                     data-show-uuid="true"
+                     data-form-name="'editWidgetForm'"></div>
+            </div>
+
+            <!-- Viewer chart-type switcher -->
+            <hr/>
+            <div class="checkbox">
+                <label>
+                    <input type="checkbox" data-ng-model="config.allowTypeSwitch"
+                           data-ng-change="onAllowTypeSwitchChange()">
+                    &nbsp;Allow viewers to switch chart type
+                </label>
+                <span data-uib-tooltip="Adds a small chart-type selector above the chart at view time. Viewers can flip between types whose underlying data shape is identical (e.g. pie ↔ donut ↔ bar)."
+                      data-tooltip-append-to-body="true">
+                    <i class="icon icon-information font-Size-13"></i>
+                </span>
+            </div>
+            <div data-ng-if="config.allowTypeSwitch" class="margin-left-md">
+                <label class="control-label small">Allowed alternates:</label>
+                <div>
+                    <label class="checkbox-inline" data-ng-repeat="t in compatibleTypes()">
+                        <input type="checkbox" data-testid="c3-allowed-type" data-ng-checked="isAllowedType(t)"
+                               data-ng-click="toggleAllowedType(t)">
+                        &nbsp;{{ t }}
+                    </label>
+                </div>
+                <p class="help-block">
+                    Only types compatible with <strong>{{ config.chartType }}</strong> can be selected -- they share the same data columns so no re-query is needed.
+                </p>
+            </div>
+        </div>
+
+        <!-- Section Show/Hide (applies to both aggregate and JSON modes) -->
+        <div class="form-group">
+            <label class="control-label">Section Show/Hide</label>
+            <div>
+                <label class="radio-inline">
+                    <input type="radio" name="hideIfEmpty"
+                           data-ng-model="config.hideIfEmpty"
+                           data-ng-value="false">
+                    &nbsp;Always Show
+                </label>
+                <label class="radio-inline">
+                    <input type="radio" name="hideIfEmpty"
+                           data-ng-model="config.hideIfEmpty"
+                           data-ng-value="true">
+                    &nbsp;Hide widget if its output has no records
+                </label>
+            </div>
+        </div>
+
+        <!-- View Option (applies to both aggregate and JSON modes) -->
+        <div class="form-group">
+            <label class="control-label">View Option</label>
+            <div>
+                <label class="radio-inline">
+                    <input type="radio" name="viewOption"
+                           data-ng-model="config.viewOption" value="chart">
+                    &nbsp;Chart Only
+                </label>
+                <label class="radio-inline">
+                    <input type="radio" name="viewOption"
+                           data-ng-model="config.viewOption" value="table">
+                    &nbsp;Table Only
+                </label>
+                <label class="radio-inline">
+                    <input type="radio" name="viewOption"
+                           data-ng-model="config.viewOption" value="both">
+                    &nbsp;Chart &amp; Table
+                </label>
+            </div>
+        </div>
+
+        <!-- Labels (aggregate mode only -- JSON mode charts carry their own spec) -->
+        <div class="form-group" data-ng-if="config.dataMode === 'aggregate'">
+            <label class="control-label">Labels</label>
+            <div class="checkbox">
+                <label>
+                    <input type="checkbox" data-testid="c3-hide-module-label" data-ng-model="config.hideModuleLabel">
+                    &nbsp;Hide the module name next to the title
+                </label>
+            </div>
+            <div class="checkbox">
+                <label>
+                    <input type="checkbox" data-testid="c3-hide-legend" data-ng-model="config.hideLegend">
+                    &nbsp;Hide the legend
+                </label>
+            </div>
+            <div class="checkbox">
+                <label>
+                    <input type="checkbox" data-testid="c3-hide-axis-label" data-ng-model="config.hideAxisLabel">
+                    &nbsp;Hide the &ldquo;Count&rdquo; axis title
+                </label>
+            </div>
+            <div class="checkbox">
+                <label>
+                    <input type="checkbox" data-testid="c3-hide-chart-info" data-ng-model="config.hideChartInfo">
+                    &nbsp;Hide the &ldquo;Showing &hellip; grouped by &hellip;&rdquo; caption under the chart
+                </label>
+            </div>
+        </div>
+
+        </div><!-- /Configure tab -->
+
+        <!-- Loading Spinner -->
+        <cs-spinner data-ng-show="processing"></cs-spinner>
+    </div>
+
+    <div class="modal-footer">
+        <button id="edit-widget-save" type="submit" class="btn btn-sm btn-primary"><i
+                class="icon icon-check margin-right-sm"></i>Save
+        </button>
+        <button id="edit-widget-cancel" data-testid="c3-edit-cancel" type="button" class="btn btn-sm btn-default" data-ng-click="cancel()"><i
+                class="icon icon-close margin-right-sm"></i>Close
+        </button>
+    </div>
+</form>
+<script src="c3ChartsV2-2.0.0/widgetAssets/js/exampleCatalog.js"></script>
+<!-- Connector registry -- chartType dropdown is populated from window.c3chartsConnectors -->
+<script src="c3ChartsV2-2.0.0/widgetAssets/js/connectors/index.js"></script>
+<script src="c3ChartsV2-2.0.0/widgetAssets/js/connectors/c3Connectors.js"></script>
+<script src="c3ChartsV2-2.0.0/widgetAssets/js/connectors/d3Connectors.js"></script>

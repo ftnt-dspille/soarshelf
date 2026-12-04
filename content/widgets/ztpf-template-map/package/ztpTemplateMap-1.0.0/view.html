@@ -1,0 +1,395 @@
+<!-- VIEW template. No data-ng-controller on the root: the harness/SOAR wraps the widget. -->
+<script src="ztpTemplateMap-1.0.0/widgetAssets/js/tplMap.js"></script>
+<style>
+.tpm{--tpm-bg:#14181f;--tpm-card:#1d232d;--tpm-line:#3a4556;--tpm-text:#e6eaf0;--tpm-mute:#8b97a8;--tpm-focus:#4aa3ff;
+  --tpm-source:#35c4a6;--tpm-template:#b78cff;--tpm-action:#ffb454;--tpm-profile:#5fa8ff;
+  color:var(--tpm-text);background:var(--tpm-bg);padding:12px;border-radius:6px;font-size:13px;position:relative}
+.tpm *{box-sizing:border-box}
+.tpm-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px}
+.tpm-title{font-size:16px;font-weight:600;margin-right:8px}
+.tpm-search{background:var(--tpm-card);border:1px solid var(--tpm-line);color:var(--tpm-text);border-radius:4px;padding:4px 8px;min-width:200px}
+.tpm-chip{border:1px solid var(--tpm-line);background:transparent;color:var(--tpm-mute);border-radius:12px;padding:2px 10px;cursor:pointer}
+.tpm-chip.on{color:var(--tpm-text);border-color:currentColor}
+.tpm-chip[data-kind=source].on{color:var(--tpm-source)}.tpm-chip[data-kind=template].on{color:var(--tpm-template)}
+.tpm-chip[data-kind=action].on{color:var(--tpm-action)}.tpm-chip[data-kind=profile].on{color:var(--tpm-profile)}
+.tpm-btn{border:1px solid var(--tpm-line);background:var(--tpm-card);color:var(--tpm-text);border-radius:4px;padding:3px 10px;cursor:pointer;transition:background .1s,border-color .1s}
+.tpm-btn:hover{background:#2b3547;border-color:var(--tpm-focus)}
+.tpm-btn:active{background:#2a4266}
+.tpm-btn:focus-visible,.tpm-focusbtn:focus-visible,.tpm-seg button:focus-visible,.tpm-more:focus-visible,.tpm-x:focus-visible{outline:2px solid var(--tpm-focus);outline-offset:1px}
+.tpm-btn.primary:hover{background:#3a80ea;border-color:#6aa5ff}
+.tpm-seg button:hover:not(.on){background:#222a36;color:var(--tpm-text)}
+.tpm-more:hover{text-decoration:underline}
+.tpm-focusbar{background:var(--tpm-card);border:1px solid var(--tpm-focus);border-radius:4px;padding:5px 10px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
+.tpm-notice{border-radius:4px;padding:6px 10px;margin-bottom:8px}
+.tpm-notice.ok{background:#17382d}.tpm-notice.error{background:#42201f}.tpm-notice.info{background:#1f3350}
+.tpm-main{display:flex;gap:12px;align-items:flex-start}
+.tpm-board{position:relative;flex:1;display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:56px;min-height:300px}
+.tpm-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.tpm-line{fill:none;stroke:var(--tpm-line);stroke-width:1.2}
+.tpm-line.hot{stroke:var(--tpm-focus);stroke-width:2.2}.tpm-line.dim{opacity:.18}
+.tpm-col{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+.tpm-colbody{display:flex;flex-direction:column;gap:8px;max-height:72vh;overflow-y:auto;padding-right:2px}
+.tpm-colhead{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--tpm-mute)}
+.tpm-box{background:var(--tpm-card);border:1px solid var(--tpm-line);border-left:4px solid var(--tpm-mute);border-radius:4px;padding:6px 8px;cursor:pointer;user-select:none}
+.tpm-box[draggable=true]{cursor:grab}
+.tpm-box[data-kind=source]{border-left-color:var(--tpm-source)}.tpm-box[data-kind=template]{border-left-color:var(--tpm-template)}
+.tpm-box[data-kind=action]{border-left-color:var(--tpm-action)}.tpm-box[data-kind=profile]{border-left-color:var(--tpm-profile)}
+.tpm-box.sel{outline:2px solid var(--tpm-focus);outline-offset:1px;background:#243247;box-shadow:0 0 0 4px rgba(74,163,255,.22),0 6px 22px rgba(74,163,255,.38);z-index:2}
+/* while a card is open the others step back a little, so the open one is easy to find */
+.tpm-has-sel .tpm-box:not(.sel):not(.focus):not(.target):not(.over):not(.refuse){opacity:.72}
+.tpm-has-sel .tpm-box:not(.sel):not(.focus):not(.target):not(.over):not(.refuse):hover{opacity:1}
+.tpm-box{transition:background .08s,box-shadow .08s,opacity .12s}.tpm-box.focus{outline:2px solid var(--tpm-focus);background:#223045}
+.tpm-box.target{border-top-color:#3c8f5a;border-right-color:#3c8f5a;border-bottom-color:#3c8f5a;background:#1a2a24}
+.tpm-box.over{outline:2px solid #46e070;outline-offset:0;background:#1f4a35;box-shadow:0 0 12px rgba(70,224,112,.5)}
+.tpm-box.refuse{outline:2px solid #ff5c5c;outline-offset:0;background:#3a2023;cursor:not-allowed}
+.tpm-box.held{opacity:.45}
+.tpm-box{transition:background .08s,box-shadow .08s}
+.tpm-name{font-weight:600;word-break:break-word}.tpm-sub{color:var(--tpm-mute);font-size:11px}
+.tpm-box{padding:8px 10px;min-height:62px;position:relative;flex:none}   /* flex:none: a column scrolls, its cards never squeeze below their content */
+.tpm-name{padding-right:52px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tpm-name .tpm-dot{margin-right:6px;vertical-align:1px}
+.tpm-one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.tpm-box:hover{background:#222a36}
+.tpm-overlay{position:static;width:0;height:0;margin:0 0 0 -12px;order:0}   /* zero-size, and the negative margin cancels the flex gap: opening a card must not narrow the board */   /* the negative margin cancels the flex gap: opening a card must not narrow the board */
+.tpm-p-anchored .tpm-panel{border-color:var(--tpm-focus)}
+/* Dock: a bar under the board at the widget's own width (never fixed to the browser window, which slid under the
+   page's sidebar). It wraps onto its own row and sticks to the bottom of the screen while the board scrolls. */
+.tpm-p-dock .tpm-main{flex-wrap:wrap}
+.tpm-p-dock .tpm-overlay{position:sticky;bottom:8px;top:auto;flex:0 0 100%;width:100%;height:auto;margin:0;order:3;z-index:15}
+.tpm-p-dock .tpm-panel{position:static;width:auto;max-height:46vh;overflow-x:hidden;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 22px;align-items:start;grid-auto-flow:row dense;border-color:var(--tpm-focus)}
+.tpm-p-dock .tpm-panel .tpm-phead{grid-column:1/-1;margin-bottom:4px}
+.tpm-p-dock .tpm-panel .tpm-kv{margin-top:0;margin-bottom:12px;min-width:0}
+.tpm-p-dock .tpm-kv pre{max-height:24vh;overflow:auto}   /* a long field scrolls inside its own block, never sideways across the bar */
+.tpm-legend{margin-top:5px;line-height:1.35}
+.tpm-legend .tpm-hstat{font-style:normal}
+.tpm-legend:has(> .tpm-hstat){display:grid;grid-template-columns:118px 1fr;column-gap:8px}
+.tpm-legend u{text-decoration:none;font-weight:600;margin-right:4px}
+.tpm-ex{display:inline-block;width:46px;height:10px;vertical-align:middle;margin-right:8px;border-radius:2px}
+.tpm-ex.pulse{background:linear-gradient(90deg,var(--tpm-action) 62%,#2a3342 62%)}
+.tpm-ex.strip{background:linear-gradient(90deg,#3fcf7a 0 16%,#3fcf7a 20% 36%,#ff5c5c 40% 56%,#3fcf7a 60% 76%,#4aa3ff 80% 100%)}
+.tpm-ex.trend{background:linear-gradient(90deg,var(--tpm-profile) 0 12%,transparent 12% 20%,var(--tpm-profile) 20% 32%,transparent 32% 40%,var(--tpm-profile) 40% 52%,transparent 52%)}
+.tpm-ex.links{background:linear-gradient(90deg,var(--tpm-source) 0 30%,transparent 30% 35%,var(--tpm-template) 35% 65%,transparent 65% 70%,var(--tpm-action) 70%)}
+.tpm-seg{display:inline-flex;border:1px solid var(--tpm-line);border-radius:4px;overflow:hidden}
+.tpm-seg button{background:var(--tpm-card);color:var(--tpm-mute);border:0;border-right:1px solid var(--tpm-line);padding:3px 9px;cursor:pointer}
+.tpm-seg button:last-child{border-right:0}
+.tpm-seg button.on{background:#2b3547;color:var(--tpm-text)}
+.tpm-glyph{display:inline-block;width:15px;height:15px;line-height:15px;text-align:center;border-radius:3px;font-size:10px;font-weight:700;margin-right:6px;color:#10141a;vertical-align:1px}
+.tpm-glyph[data-kind=source]{background:var(--tpm-source)}.tpm-glyph[data-kind=template]{background:var(--tpm-template)}
+.tpm-glyph[data-kind=action]{background:var(--tpm-action)}.tpm-glyph[data-kind=profile]{background:var(--tpm-profile)}
+.tpm-body{margin-top:6px}
+.tpm-bignum{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+.tpm-bignum b{font-size:20px;line-height:20px;font-weight:700}
+.tpm-bignum span{color:var(--tpm-mute);font-size:11px}
+.tpm-meter{height:5px;background:#2a3342;border-radius:3px;overflow:hidden;margin-top:5px}
+.tpm-meter i{display:block;height:100%;min-width:2px;border-radius:3px;background:var(--tpm-mute)}
+.tpm-box[data-kind=source] .tpm-meter i{background:var(--tpm-source)}.tpm-box[data-kind=template] .tpm-meter i{background:var(--tpm-template)}
+.tpm-box[data-kind=action] .tpm-meter i{background:var(--tpm-action)}.tpm-box[data-kind=profile] .tpm-meter i{background:var(--tpm-profile)}
+.tpm-cap{color:var(--tpm-mute);font-size:11px;margin-top:4px}
+.tpm-prob{color:#e0b341;cursor:help}
+.tpm-run .tpm-tilde{color:#e0b341;cursor:help}
+.tpm-last{margin-left:auto;font-size:11px;color:var(--tpm-mute)}
+.tpm-cap .tpm-last{margin-left:6px}
+.tpm-last i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;background:#5d6a7d}
+.tpm-last.fresh i{background:#3fcf7a}.tpm-last.warm i{background:#e0b341}.tpm-last.cold i{background:#7a8496}
+.tpm-pill{border-radius:9px;padding:0 2px;font-size:11px;line-height:17px}
+.tpm-pill.none{color:#5d6a7d;font-style:italic}
+.tpm-strip{display:flex;gap:2px;align-items:flex-end}
+.tpm-strip i{flex:1;max-width:14px;height:14px;border-radius:2px;background:#6b778a}
+.tpm-strip i.ok{background:#3fcf7a}.tpm-strip i.bad{background:#ff5c5c}.tpm-strip i.run{background:#4aa3ff}
+.tpm-hstat{font-weight:600;font-size:13px}
+.tpm-hstat.rail-ok{color:#3fcf7a}.tpm-hstat.rail-bad{color:#ff5c5c}.tpm-hstat.rail-run{color:#4aa3ff}
+.tpm-hstat.rail-fresh{color:#3fcf7a}.tpm-hstat.rail-warm{color:#e0b341}.tpm-hstat.rail-cold,.tpm-hstat.rail-none{color:var(--tpm-mute)}
+.tpm-l-health .tpm-box{border-left-width:6px}
+.tpm-l-health .tpm-box.rail-ok{border-left-color:#3fcf7a}.tpm-l-health .tpm-box.rail-bad{border-left-color:#ff5c5c;background:#2a1d21}
+.tpm-l-health .tpm-box.rail-run{border-left-color:#4aa3ff}.tpm-l-health .tpm-box.rail-fresh{border-left-color:#3fcf7a}
+.tpm-l-health .tpm-box.rail-warm{border-left-color:#e0b341}.tpm-l-health .tpm-box.rail-cold,.tpm-l-health .tpm-box.rail-none{border-left-color:#4a5567}
+.tpm-spark{display:block;width:100%;height:28px}
+.tpm-spark rect{fill:var(--tpm-mute)}
+.tpm-box[data-kind=source] .tpm-spark rect{fill:var(--tpm-source)}.tpm-box[data-kind=template] .tpm-spark rect{fill:var(--tpm-template)}
+.tpm-box[data-kind=action] .tpm-spark rect{fill:var(--tpm-action)}.tpm-box[data-kind=profile] .tpm-spark rect{fill:var(--tpm-profile)}
+.tpm-steps{display:flex;flex-direction:column;gap:3px}
+.tpm-step{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#262e3b;border-radius:3px;padding:1px 6px;font-size:11px;color:#c4cddb}
+.tpm-step b{display:inline-block;min-width:14px;margin-right:5px;color:var(--tpm-profile)}
+.tpm-step.more{background:transparent;color:var(--tpm-mute);padding-left:2px}
+.tpm-linksbody{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.tpm-rb{border-radius:9px;padding:0 8px;font-size:11px;line-height:18px;border:1px solid currentColor}
+.tpm-rb b{font-weight:700}
+.tpm-rb[data-kind=source]{color:var(--tpm-source)}.tpm-rb[data-kind=template]{color:var(--tpm-template)}
+.tpm-rb[data-kind=action]{color:var(--tpm-action)}.tpm-rb[data-kind=profile]{color:var(--tpm-profile)}
+.tpm-linksbody .tpm-cap{margin:0 0 0 auto}
+.tpm-focusbtn{position:absolute;top:7px;right:8px;opacity:0;transition:opacity .1s;background:#2b3547;border:1px solid #4b5b75;color:var(--tpm-text);border-radius:3px;padding:1px 9px;cursor:pointer;font-size:11px;line-height:16px}
+.tpm-box:hover .tpm-focusbtn,.tpm-box.sel .tpm-focusbtn,.tpm-box.focus .tpm-focusbtn,.tpm-focusbtn:focus{opacity:1}
+.tpm-focusbtn:hover{background:#34507a;border-color:var(--tpm-focus)}
+.tpm-focusbtn:active{background:#2a4266}
+.tpm-modal{position:absolute;inset:0;z-index:20;background:rgba(8,10,14,.62);display:flex;align-items:flex-start;justify-content:center;padding-top:90px;border-radius:6px}
+.tpm-dialog{background:var(--tpm-card);border:1px solid var(--tpm-focus);border-radius:6px;padding:16px 18px;max-width:460px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.tpm-dialog h4{margin:0 0 8px 0;font-size:15px}
+.tpm-dialog p{margin:0 0 14px 0;color:var(--tpm-text)}
+.tpm-dialog .tpm-actions{display:flex;gap:8px;justify-content:flex-end}
+.tpm-btn.primary{background:#2f6fd0;border-color:#4a8cf0}
+.tpm-btn.primary:disabled{opacity:.5;cursor:default}
+.tpm-panel{z-index:30;position:absolute;right:0;top:0;width:380px;max-height:calc(100vh - 24px);overflow-y:auto;background:var(--tpm-card);border:1px solid var(--tpm-line);border-radius:4px;padding:10px;box-shadow:0 8px 28px rgba(0,0,0,.55)}
+.tpm-panel h4{margin:0 0 4px 0;font-size:14px}
+.tpm-kv{margin-top:8px}.tpm-kv b{display:block;font-size:11px;color:var(--tpm-mute);text-transform:uppercase}
+.tpm-kv pre{margin:2px 0 0;background:#10141a;border-radius:3px;padding:6px;overflow:visible;white-space:pre-wrap;word-break:break-word;font-size:11px;color:var(--tpm-text)}
+.tpm-kv pre.clamp{max-height:9.5em;overflow:hidden;-webkit-mask-image:linear-gradient(#000 70%,transparent)}
+.tpm-pbtns{display:flex;gap:6px;align-items:flex-start}
+.tpm-x{background:none;border:0;color:var(--tpm-mute);font-size:20px;line-height:18px;cursor:pointer;padding:0 4px}
+.tpm-x:hover{color:var(--tpm-text)}
+.tpm-btn.active{border-color:var(--tpm-focus);background:#223045}
+.tpm-run{display:flex;gap:6px;align-items:baseline;padding:2px 0}
+.tpm-rdev{font-weight:600;word-break:break-all}
+.tpm-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#6b778a;flex:none}
+.tpm-dot.ok{background:#3fcf7a}.tpm-dot.bad{background:#ff5c5c}.tpm-dot.run{background:#4aa3ff}
+.tpm-hrow{border-top:1px solid #2a3342;padding:8px 0}
+.tpm-htext{margin-bottom:2px}
+.tpm-hrow .tpm-btn{margin-top:6px}
+.tpm-more{background:none;border:0;color:var(--tpm-focus);cursor:pointer;padding:2px 0;font-size:12px}
+.tpm-phead{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.tpm-progress{display:flex;align-items:center;gap:10px;margin-bottom:8px;color:var(--tpm-mute)}
+.tpm-bar{width:160px;height:4px;background:#2a3342;border-radius:2px;overflow:hidden;flex:none}
+.tpm-bar i{display:block;height:100%;width:40%;background:var(--tpm-focus);border-radius:2px;animation:tpm-slide 1.1s ease-in-out infinite}
+@keyframes tpm-slide{0%{margin-left:-40%}100%{margin-left:100%}}
+.tpm-spin{display:inline-block;width:10px;height:10px;margin-left:6px;border:2px solid #3a4556;border-top-color:var(--tpm-focus);border-radius:50%;animation:tpm-rot .7s linear infinite;vertical-align:-1px}
+@keyframes tpm-rot{to{transform:rotate(360deg)}}
+.tpm-skel{height:52px;border-radius:4px;background:linear-gradient(90deg,#1d232d 25%,#2a3342 50%,#1d232d 75%);background-size:200% 100%;animation:tpm-shimmer 1.2s linear infinite}
+@keyframes tpm-shimmer{to{background-position:-200% 0}}
+.tpm-rel{display:block;background:none;border:0;color:var(--tpm-focus);cursor:pointer;padding:1px 0;text-align:left}
+.tpm-empty,.tpm-state{color:var(--tpm-mute);padding:20px}
+</style>
+<div class="tpm" data-ng-class="['tpm-l-' + vm.layout, 'tpm-p-' + vm.placement, (vm.selectedNode() || vm.historyOpen || vm.infoOpen) ? 'tpm-has-panel' : '', vm.selectedNode() ? 'tpm-has-sel' : '']" data-testid="tpm-root">
+  <div class="tpm-head">
+    <span class="tpm-title" data-testid="tpm-title">{{ config.title }}</span>
+    <input class="tpm-search" type="text" placeholder="Filter by name or tag" data-ng-model="vm.text" data-testid="tpm-search" />
+    <button type="button" class="tpm-chip" data-ng-repeat="k in vm.kindList" data-kind="{{ k.kind }}"
+            data-ng-class="{on: vm.kinds[k.kind]}" data-ng-click="vm.kinds[k.kind] = !vm.kinds[k.kind]"
+            data-testid="tpm-kind-{{ k.kind }}">{{ k.label }}</button>
+    <span class="tpm-seg" role="group" aria-label="Card layout" data-testid="tpm-layouts">
+      <button type="button" data-ng-repeat="l in vm.layouts" data-ng-class="{on: vm.layout === l.id}" data-ng-click="vm.setLayout(l.id)" title="{{ l.hint }}" data-testid="tpm-layout-{{ l.id }}">{{ l.label }}</button>
+    </span>
+    <span class="tpm-seg" role="group" aria-label="Where details open" data-testid="tpm-placements">
+      <button type="button" data-ng-repeat="p in vm.placements" data-ng-class="{on: vm.placement === p.id}" data-ng-click="vm.setPlacement(p.id)" title="{{ p.hint }}" data-testid="tpm-place-{{ p.id }}">{{ p.label }}</button>
+    </span>
+    <button type="button" class="tpm-btn" data-ng-class="{active: vm.infoOpen}" data-ng-click="vm.openInfo()" data-testid="tpm-info-btn" title="What the cards show">Info</button>
+    <button type="button" class="tpm-btn" data-ng-class="{active: vm.historyOpen}" data-ng-click="vm.openHistory()" data-testid="tpm-history-btn">Recent changes</button>
+    <button type="button" class="tpm-btn" data-ng-if="vm.filtersActive()" data-ng-click="vm.clearFilters()" data-testid="tpm-clear-filters">Clear filters</button>
+    <button type="button" class="tpm-btn" data-ng-click="vm.reload()" data-testid="tpm-reload">Refresh</button>
+  </div>
+
+  <div class="tpm-focusbar" data-ng-if="vm.focusNode()" data-testid="tpm-focusbar">
+    <span>Focused on <b data-testid="tpm-focus-name">{{ vm.focusNode().name }}</b> and its related records</span>
+    <button type="button" class="tpm-btn" data-ng-click="vm.clearFocus()" data-testid="tpm-clear-focus">Show all</button>
+  </div>
+  <div class="tpm-notice" data-ng-if="vm.notice" data-ng-class="vm.notice.kind" data-testid="tpm-notice">{{ vm.notice.text }}</div>
+
+  <div class="tpm-modal" data-ng-if="vm.pending" data-testid="tpm-confirm" data-ng-click="vm.cancelPending()">
+    <div class="tpm-dialog" data-ng-click="$event.stopPropagation()" role="dialog" aria-modal="true">
+      <h4 data-testid="tpm-confirm-title">{{ vm.pending.title }}</h4>
+      <p data-testid="tpm-confirm-detail">{{ vm.pending.detail }}</p>
+      <div class="tpm-actions">
+        <button type="button" class="tpm-btn" data-ng-click="vm.cancelPending()" data-testid="tpm-confirm-no">Cancel</button>
+        <button type="button" class="tpm-btn primary" data-ng-click="vm.confirm()" data-ng-disabled="vm.busy" data-testid="tpm-confirm-yes">{{ vm.pending.yes }}</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tpm-progress" data-ng-if="vm.loadingAny()" data-testid="tpm-loading" role="status">
+    <div class="tpm-bar"><i></i></div>
+    <span data-testid="tpm-loading-text">{{ vm.loadingLabel }} ({{ vm.progress.done }} of {{ vm.progress.total }} loaded)</span>
+  </div>
+  <div class="tpm-notice error" data-ng-repeat="e in vm.progress.errors" data-testid="tpm-error">{{ e }}</div>
+
+  <div class="tpm-main" data-ng-if="vm.state === 'ready'" data-testid="tpm-main">
+    <div class="tpm-board" data-testid="tpm-board">
+      <svg class="tpm-svg" data-testid="tpm-links">
+        <path class="tpm-line" data-ng-repeat="l in vm.lines track by l.key" data-ng-class="{hot: l.hot, dim: l.dim}" data-ng-attr-d="{{ vm.curve(l) }}"></path>
+      </svg>
+      <div class="tpm-col" data-ng-repeat="col in vm.columns track by col.kind" data-testid="tpm-col-{{ col.kind }}">
+        <div class="tpm-colhead">{{ col.label }}<span data-ng-if="!vm.isLoading(col.kind)"> ({{ col.items.length }})</span><span class="tpm-spin" data-ng-if="vm.isLoading(col.kind)" data-testid="tpm-col-spin-{{ col.kind }}"></span></div>
+        <div class="tpm-colbody" data-testid="tpm-colbody-{{ col.kind }}">
+        <div class="tpm-box" data-ng-repeat="n in col.items track by n.id"
+             data-node-id="{{ n.id }}" data-kind="{{ n.kind }}" data-testid="tpm-node"
+             data-ng-class="[vm.selected === n.id ? 'sel' : '', vm.focus === n.id ? 'focus' : '', vm.dropState(n.id), vm.layout === 'health' ? vm.railClass(n) : '']" data-drop-state="{{ vm.dropState(n.id) }}"
+             data-ng-click="vm.select(n.id, $event)" data-ng-mouseenter="vm.setHover(n.id)" data-ng-mouseleave="vm.setHover(null)"
+             data-ng-attr-draggable="{{ vm.canDrag(n.id) ? 'true' : 'false' }}" data-ztp-tm-dnd="n.id" data-ztp-tm-on-drag="vm.dragStart($id)" data-ztp-tm-on-drag-end="vm.dragEnd()"
+             data-ztp-tm-can-drop="vm.canDrop($id)" data-ztp-tm-on-over="vm.overStart($id)" data-ztp-tm-on-leave="vm.overEnd($id)" data-ztp-tm-on-drop="vm.drop($id)"
+             title="{{ vm.cardTip(n) }}">
+          <button type="button" class="tpm-focusbtn" title="Show only this record and what it relates to" data-ng-click="vm.focusOn(n.id); $event.stopPropagation()" data-testid="tpm-focus-btn">Focus</button>
+          <div class="tpm-name"><span class="tpm-glyph" data-kind="{{ n.kind }}">{{ vm.glyph(n.kind) }}</span><span class="tpm-nm">{{ n.name }}</span></div>
+          <div class="tpm-sub tpm-one" data-ng-if="n.subtitle">{{ n.subtitle }}</div>
+          <div class="tpm-body" data-ng-switch="vm.layout" data-testid="tpm-card-stats">
+
+            <div data-ng-switch-when="pulse" class="tpm-pulse">
+              <div class="tpm-bignum">
+                <b data-ng-if="n.weight">{{ n.weight }}</b>
+                <span data-ng-if="n.weight">{{ n.kind === 'profile' ? (n.weight === 1 ? 'run' : 'runs') : (n.weight === 1 ? 'device step' : 'device steps') }}</span>
+                <span class="tpm-pill none" data-ng-if="!n.weight">{{ n.kind === 'profile' ? vm.noRunsText(n) : 'Unused' }}</span>
+                <span class="tpm-last {{ vm.fresh(n) }}" data-ng-if="n.weight"><i></i>{{ vm.ago(vm.lastOf(n)) }}</span>
+              </div>
+              <div class="tpm-meter" data-ng-if="n.weight" title="{{ vm.shareTip(n) }}"><i style="width:{{ n.share * 100 }}%"></i></div>
+              <div class="tpm-cap" data-ng-if="n.kind === 'profile' && n.runs.runCount"><span data-testid="tpm-card-runs">{{ n.runs.runCount }} run{{ n.runs.runCount === 1 ? '' : 's' }} on {{ n.runs.deviceCount }} device{{ n.runs.deviceCount === 1 ? '' : 's' }}</span><span class="tpm-prob" data-ng-if="n.runs.probableCount" title="{{ vm.probableTip(n) }}" data-testid="tpm-card-probable"> &middot; {{ n.runs.probableCount }} probable</span></div>
+              <div class="tpm-cap" data-ng-if="n.kind === 'action' && n.profileCount">in {{ n.profileCount }} profile{{ n.profileCount === 1 ? '' : 's' }}</div>
+            </div>
+
+            <div data-ng-switch-when="runs" class="tpm-runsbody">
+              <div class="tpm-strip" data-ng-if="n.strip.length">
+                <i data-ng-repeat="r in n.strip track by $index" class="{{ vm.statusClass(r.status) }}" title="{{ r.device }}: {{ r.status }}, {{ vm.fmt(r.time) }}"></i>
+              </div>
+              <div class="tpm-cap" data-ng-if="n.strip.length"><span data-testid="tpm-card-runs">{{ n.runs.runCount }} run{{ n.runs.runCount === 1 ? '' : 's' }} on {{ n.runs.deviceCount }} device{{ n.runs.deviceCount === 1 ? '' : 's' }}</span><span class="tpm-prob" data-ng-if="n.runs.probableCount" title="{{ vm.probableTip(n) }}" data-testid="tpm-card-probable"> &middot; {{ n.runs.probableCount }} probable</span> <span class="tpm-last {{ vm.fresh(n) }}"><i></i>{{ vm.ago(n.runs.last) }}</span></div>
+              <div data-ng-if="!n.strip.length">
+                <div class="tpm-meter" data-ng-if="n.weight" title="{{ vm.shareTip(n) }}"><i style="width:{{ n.share * 100 }}%"></i></div>
+                <div class="tpm-cap">{{ n.weight ? n.weight + (n.weight === 1 ? ' device step' : ' device steps') : (n.kind === 'profile' ? vm.noRunsText(n) : 'Unused') }}<span class="tpm-last {{ vm.fresh(n) }}" data-ng-if="n.weight"><i></i>{{ vm.ago(vm.lastOf(n)) }}</span></div>
+              </div>
+            </div>
+
+            <div data-ng-switch-when="links" class="tpm-linksbody">
+              <span class="tpm-rb" data-ng-repeat="k in vm.kindList" data-ng-if="n.rel[k.kind] && k.kind !== n.kind" data-kind="{{ k.kind }}" title="{{ vm.relLabel(k.kind, n.rel[k.kind]) }}"><b>{{ n.rel[k.kind] }}</b> {{ vm.relWord(k.kind, n.rel[k.kind]) }}</span>
+              <span class="tpm-pill none" data-ng-if="!vm.relTotal(n)">Not connected</span>
+              <span class="tpm-cap" data-ng-if="n.weight">{{ n.weight }} {{ n.kind === 'profile' ? 'runs' : 'steps' }} &middot; {{ vm.ago(vm.lastOf(n)) }}</span>
+            </div>
+
+
+            <div data-ng-switch-when="health" class="tpm-healthbody">
+              <div class="tpm-hstat {{ vm.railClass(n) }}" data-testid="tpm-health-status">{{ vm.healthText(n) }}</div>
+              <div class="tpm-cap">{{ vm.healthSub(n) }}</div>
+            </div>
+
+            <div data-ng-switch-when="trend" class="tpm-trendbody">
+              <div data-ng-if="n.runs.runCount">
+                <svg class="tpm-spark" viewBox="0 0 120 28" preserveAspectRatio="none" data-testid="tpm-spark">
+                  <rect data-ng-repeat="c in n.weekly track by $index" data-ng-attr-x="{{ $index * 10 }}" width="8" data-ng-attr-y="{{ 28 - vm.barH(c, n.weeklyPeak) }}" data-ng-attr-height="{{ vm.barH(c, n.weeklyPeak) }}" rx="1"></rect>
+                </svg>
+                <div class="tpm-cap">{{ n.runs.runCount }} run{{ n.runs.runCount === 1 ? '' : 's' }}, up to {{ n.weeklyPeak }} a week<span class="tpm-last {{ vm.fresh(n) }}"><i></i>{{ vm.ago(n.runs.last) }}</span></div>
+              </div>
+              <div data-ng-if="!n.runs.runCount">
+                <div class="tpm-meter" data-ng-if="n.weight" title="{{ vm.shareTip(n) }}"><i style="width:{{ n.share * 100 }}%"></i></div>
+                <div class="tpm-cap">{{ n.weight ? n.weight + (n.weight === 1 ? ' device step' : ' device steps') : (n.kind === 'profile' ? vm.noRunsText(n) : 'Unused') }}<span class="tpm-last {{ vm.fresh(n) }}" data-ng-if="n.weight"><i></i>{{ vm.ago(vm.lastOf(n)) }}</span></div>
+              </div>
+            </div>
+
+            <div data-ng-switch-when="steps" class="tpm-stepsbody">
+              <div class="tpm-steps" data-ng-if="n.kind === 'profile' && n.stepNames.length" data-testid="tpm-steps">
+                <span class="tpm-step" data-ng-repeat="nm in n.stepNames | limitTo: 5 track by $index" title="{{ nm }}"><b>{{ $index + 1 }}</b>{{ nm }}</span>
+                <span class="tpm-step more" data-ng-if="n.stepNames.length > 5">+{{ n.stepNames.length - 5 }} more</span>
+              </div>
+              <div class="tpm-linksbody" data-ng-if="n.kind !== 'profile' || !n.stepNames.length">
+                <span class="tpm-rb" data-ng-repeat="k in vm.kindList" data-ng-if="n.rel[k.kind] && k.kind !== n.kind" data-kind="{{ k.kind }}"><b>{{ n.rel[k.kind] }}</b> {{ vm.relWord(k.kind, n.rel[k.kind]) }}</span>
+                <span class="tpm-pill none" data-ng-if="!vm.relTotal(n)">{{ n.kind === 'profile' ? 'No steps' : 'Not connected' }}</span>
+              </div>
+            </div>
+
+          </div>
+        </div>
+        <div class="tpm-skel" data-ng-repeat="i in vm.skeleton" data-ng-if="vm.isLoading(col.kind) && !col.items.length" data-testid="tpm-skel"></div>
+        <div class="tpm-empty" data-ng-if="!col.items.length && !vm.isLoading(col.kind)">None</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tpm-overlay" data-ng-if="vm.selectedNode() || vm.historyOpen || vm.infoOpen">
+      <div class="tpm-panel" data-ng-if="vm.selectedNode()" data-ng-style="vm.panelStyle()" data-testid="tpm-detail">
+        <div class="tpm-phead">
+          <div>
+            <h4 data-testid="tpm-detail-name">{{ vm.selectedNode().name }}</h4>
+            <div class="tpm-sub">{{ vm.kindLabel(vm.selectedNode().kind) }}<span data-ng-if="vm.selectedNode().subtitle"> &middot; {{ vm.selectedNode().subtitle }}</span></div>
+          </div>
+          <div class="tpm-pbtns">
+            <button type="button" class="tpm-btn" data-ng-click="vm.openRecord(vm.selectedNode())" data-testid="tpm-open">Open record</button>
+            <button type="button" class="tpm-x" data-ng-click="vm.closeDetail()" aria-label="Close" data-testid="tpm-detail-close">&times;</button>
+          </div>
+        </div>
+        <div class="tpm-kv" data-ng-if="vm.selectedNode().kind !== 'profile'" data-testid="tpm-usage">
+          <b>Usage</b>
+          <span data-ng-if="vm.isLoading('action') || vm.isLoading('usage')">Counting...</span>
+          Used by {{ vm.selectedNode().uses.count }} device step{{ vm.selectedNode().uses.count === 1 ? '' : 's' }}<br />
+          First used {{ vm.fmt(vm.selectedNode().uses.first) }}<br />
+          Last used {{ vm.fmt(vm.selectedNode().uses.last) }}
+        </div>
+        <div class="tpm-kv" data-ng-if="vm.selectedNode().kind === 'action' || vm.selectedNode().kind === 'profile'" data-testid="tpm-runs">
+          <b>Recent runs</b>
+          <span class="tpm-sub" data-ng-if="vm.isLoading('runs')"><span class="tpm-spin"></span> Loading run history...</span>
+          <span class="tpm-sub" data-ng-if="!vm.isLoading('runs') && !vm.hasRuns(vm.selectedNode())" data-testid="tpm-runs-none">{{ vm.selectedNode().kind === 'profile' ? 'No run matched this profile\'s step list.' : 'No device has run this action.' }}</span>
+          <div class="tpm-run" data-ng-repeat="r in vm.runsShown(vm.selectedNode())" data-testid="tpm-run">
+            <i class="tpm-dot {{ vm.statusClass(r.status) }}" title="{{ r.status }}"></i>
+            <span class="tpm-rdev">{{ r.device }}</span><span class="tpm-tilde" data-ng-if="r.probable" title="Probable: this run's steps match the start of this profile's steps, which have changed since" data-testid="tpm-run-probable">~</span>
+            <span class="tpm-sub">{{ r.status }} &middot; {{ vm.fmt(r.time) }}</span>
+          </div>
+          <button type="button" class="tpm-more" data-ng-if="vm.selectedNode().runs.runCount > 8" data-ng-click="vm.toggleRuns(vm.selectedNode())" data-testid="tpm-runs-more">{{ vm.runsAll[vm.selectedNode().id] ? 'Show fewer' : 'Show all ' + vm.selectedNode().runs.runCount }}</button>
+          <div class="tpm-sub" data-ng-if="vm.selectedNode().kind === 'profile' && !vm.isLoading('runs')" data-testid="tpm-runs-note">Matched by step list: {{ vm.model.runTotals.attributed }} of {{ vm.model.runTotals.runs }} device runs could be tied to a profile<span data-ng-if="vm.model.runTotals.probable"> ({{ vm.model.runTotals.probable }} of them probable, marked ~: the profile has changed since)</span>.</div>
+          <div class="tpm-sub" data-ng-if="vm.runsTruncated" data-testid="tpm-runs-truncated">Only the newest run records were read.</div>
+        </div>
+        <div class="tpm-kv" data-ng-if="vm.detailOf(vm.selectedNode().id).state === 'loading'" data-testid="tpm-detail-loading"><span class="tpm-spin"></span> Loading details...</div>
+        <div class="tpm-kv" data-ng-if="vm.detailOf(vm.selectedNode().id).state === 'error'" data-testid="tpm-detail-error">Could not load the details.</div>
+        <div class="tpm-kv" data-ng-repeat="f in vm.detailOf(vm.selectedNode().id).fields" data-testid="tpm-field">
+          <b>{{ f.label }}</b>
+          <pre data-ng-if="f.long" data-ng-class="{clamp: vm.isLong(f.value) && !vm.isExpanded(vm.selectedNode().id, f.key)}">{{ f.value }}</pre>
+          <button type="button" class="tpm-more" data-ng-if="f.long && vm.isLong(f.value)" data-ng-click="vm.toggle(vm.selectedNode().id, f.key)" data-testid="tpm-more">{{ vm.isExpanded(vm.selectedNode().id, f.key) ? 'Show less' : 'Show all' }}</button>
+          <span data-ng-if="!f.long">{{ f.value }}</span>
+        </div>
+        <div class="tpm-kv">
+          <b>Related</b>
+          <button type="button" class="tpm-rel" data-ng-repeat="o in vm.related(vm.selectedNode().id)" data-ng-click="vm.focusOn(o.id)" data-testid="tpm-related">{{ vm.kindLabel(o.kind) }}: {{ o.name }}</button>
+          <span class="tpm-sub" data-ng-if="!vm.related(vm.selectedNode().id).length">Nothing related.</span>
+        </div>
+      </div>
+
+      <div class="tpm-panel tpm-info" data-ng-if="vm.infoOpen" data-testid="tpm-info">
+        <div class="tpm-phead">
+          <div>
+            <h4>What the cards show</h4>
+            <div class="tpm-sub">Words, colours and bars, and the numbers behind them</div>
+          </div>
+          <button type="button" class="tpm-x" data-ng-click="vm.closeInfo()" aria-label="Close" data-testid="tpm-info-close">&times;</button>
+        </div>
+        <div class="tpm-kv" data-testid="tpm-info-health">
+          <b>Health (profiles and actions that have run)</b>
+          <div class="tpm-legend"><i class="tpm-hstat rail-ok">Healthy</i> The most recent run completed.</div>
+          <div class="tpm-legend"><i class="tpm-hstat rail-bad">Last run failed</i> The most recent run failed.</div>
+          <div class="tpm-legend"><i class="tpm-hstat rail-run">Running now</i> A run is in progress, queued or waiting for input.</div>
+          <div class="tpm-legend"><i class="tpm-hstat rail-none">N of {{ vm.thresholds.strip }} recent failed</i> How many of the last {{ vm.thresholds.strip }} runs failed. It is shown even when the latest run was fine.</div>
+        </div>
+        <div class="tpm-kv" data-testid="tpm-info-fresh">
+          <b>Activity (data sources, templates and records that never ran)</b>
+          <div class="tpm-legend"><i class="tpm-hstat rail-fresh">Active</i> Last used by a device step in the past {{ vm.thresholds.fresh }} days.</div>
+          <div class="tpm-legend"><i class="tpm-hstat rail-warm">Quiet</i> Last used {{ vm.thresholds.fresh + 1 }} to {{ vm.thresholds.warm }} days ago.</div>
+          <div class="tpm-legend"><i class="tpm-hstat rail-cold">Stale</i> Last used more than {{ vm.thresholds.warm }} days ago.</div>
+          <div class="tpm-legend"><i class="tpm-hstat rail-none">Unused</i> No device step has ever used it.</div>
+          <div class="tpm-sub">The coloured dot and "2 months ago" use the same cut-offs. The Health layout also colours the card's left rail.</div>
+        </div>
+        <div class="tpm-kv" data-testid="tpm-info-bars">
+          <b>Bars and strips</b>
+          <div class="tpm-legend"><i class="tpm-ex pulse"></i> Usage bar: this record's device steps (runs, for a profile) next to the busiest record of the same kind. Full means the busiest.</div>
+          <div class="tpm-legend"><i class="tpm-ex strip"></i> Run strip: one square per recent run, oldest on the left, up to {{ vm.thresholds.strip }}. Green completed, red failed, blue running, grey anything else. Hover a square for the device and time.</div>
+          <div class="tpm-legend"><i class="tpm-ex trend"></i> Trend: runs per week for the last {{ vm.thresholds.weeks }} weeks, ending at the newest run on the board, each card scaled to its own busiest week.</div>
+          <div class="tpm-legend"><i class="tpm-ex links"></i> Links: how many data sources, templates, actions and profiles a record connects to.</div>
+        </div>
+        <div class="tpm-kv" data-testid="tpm-info-terms">
+          <b>Terms</b>
+          <div class="tpm-legend"><u>Device step</u> One step of an action running on one device.</div>
+          <div class="tpm-legend"><u>Run</u> One run group on one device, from its first step to its last.</div>
+          <div class="tpm-legend"><u>Probable</u> Runs carry no profile, so a run is matched to a profile by its step list. "Probable" (marked ~) means the run's steps match the start of the profile's steps because the profile was edited since. A run that fits several profiles equally is left unattributed.</div>
+          <div class="tpm-legend"><u>None tied to this profile</u> The profile's actions ran, but no run could be matched to the profile itself.</div>
+        </div>
+      </div>
+
+      <div class="tpm-panel" data-ng-if="vm.historyOpen" data-testid="tpm-history">
+        <div class="tpm-phead">
+          <div>
+            <h4>Recent changes</h4>
+            <div class="tpm-sub">Links and steps changed in the last 30 days, from the audit log</div>
+          </div>
+          <button type="button" class="tpm-x" data-ng-click="vm.closeHistory()" aria-label="Close" data-testid="tpm-history-close">&times;</button>
+        </div>
+        <div class="tpm-kv" data-ng-if="vm.history.state === 'loading'" data-testid="tpm-history-loading"><span class="tpm-spin"></span> Reading the audit log...</div>
+        <div class="tpm-kv" data-ng-if="vm.history.state === 'error'" data-testid="tpm-history-error">{{ vm.history.error }}</div>
+        <div class="tpm-kv" data-ng-if="vm.history.state === 'ready' && !vm.history.items.length" data-testid="tpm-history-empty">Nothing changed in the last 30 days.</div>
+        <div class="tpm-hrow" data-ng-repeat="it in vm.history.items track by it.key" data-testid="tpm-history-item">
+          <div class="tpm-htext">{{ vm.historyText(it) }}</div>
+          <div class="tpm-sub">{{ vm.fmt(it.time) }}<span data-ng-if="it.user"> &middot; {{ it.user }}</span></div>
+          <button type="button" class="tpm-btn" data-ng-if="it.undo" data-ng-click="vm.undo(it)" data-testid="tpm-undo">{{ vm.undoLabel(it) }}</button>
+          <div class="tpm-sub" data-ng-if="!it.undo && it.note" data-testid="tpm-history-note">{{ it.note }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
