@@ -29,7 +29,7 @@
 
   angular
     .module("cybersponse")
-    .controller("jinjaEditorWidget123DevCtrl", jinjaEditorWidget123DevCtrl)
+    .controller("jinjaEditorWidget124Ctrl", jinjaEditorWidget124Ctrl)
     .directive("jinjaDraggable", jinjaDraggableDirective)
     .directive("jinjaHtmlPreview", jinjaHtmlPreviewDirective);
 
@@ -147,7 +147,7 @@
     };
   }
 
-  jinjaEditorWidget123DevCtrl.$inject = [
+  jinjaEditorWidget124Ctrl.$inject = [
     "$scope",
     "$rootScope",
     "$state",
@@ -301,7 +301,7 @@
     return cache[WIDGET_BASE];
   }
 
-  function jinjaEditorWidget123DevCtrl(
+  function jinjaEditorWidget124Ctrl(
     $scope,
     $rootScope,
     $state,

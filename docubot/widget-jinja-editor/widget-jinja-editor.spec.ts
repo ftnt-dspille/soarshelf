@@ -25,7 +25,7 @@ import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
 import * as w from './driver';
 
 const DASHBOARD = 'docubot widget capture jinja-editor';
-const WIDGET_TYPE = 'jinjaEditorWidget-1.2.3';
+const WIDGET_TYPE = 'jinjaEditorWidget-1.2.4';
 const LOOP = 'Loop — render a table of alerts';
 const CONDITIONAL = 'Conditional — if / elif / else';
 const HTML_EXAMPLE = 'Alert summary — HTML table via json2html';

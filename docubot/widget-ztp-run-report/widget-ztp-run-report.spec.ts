@@ -22,7 +22,7 @@ import * as w from './driver';
 
 const TILE = 'Automation run report';                  // the tile's title, as the dashboard shows it
 const DASHBOARD = 'docubot widget capture ztp-run-report';
-const WIDGET_VERSION = '1.0.59';
+const WIDGET_VERSION = '1.0.60';
 const RUN = 'ztpf-1790006405';                           // a finished run group on the reference box: 10 steps, all Complete, with step records
 const SETTINGS_TITLE = 'ZTP Run Report -- Settings';
 
