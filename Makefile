@@ -6,3 +6,7 @@ help: ## List targets
 
 widget-pictures: ## Take a widget's feature pictures from a box and sync them: make widget-pictures W=<slug> ENV=<env file> [ONLY=<step ids>]
 	@scripts/widget-pictures.sh
+
+.PHONY: widget-explore
+widget-explore: ## Build a picture step one call at a time on the box: make widget-explore W=<slug> ENV=<env file> SCRIPT=<file.mts> | CLEAN=1
+	@scripts/widget-pictures.sh
