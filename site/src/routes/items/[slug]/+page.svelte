@@ -11,6 +11,7 @@
   import TrustBadge from '#lib/components/TrustBadge.svelte';
   import CopyButton from '#lib/components/CopyButton.svelte';
   import Markdown from '#lib/components/Markdown.svelte';
+  import ScreenshotCarousel from '#lib/components/ScreenshotCarousel.svelte';
   import PlaybookViewer from '#lib/components/PlaybookViewer.svelte';
   import CheckList from '#lib/components/CheckList.svelte';
   import ReportDialog from '#lib/components/ReportDialog.svelte';
@@ -410,13 +411,7 @@
           </div>
         {/if}
         {#if item.screenshots?.length}
-          <div class="grid gap-3 {item.screenshots.length > 1 ? 'sm:grid-cols-2' : ''}">
-            {#each item.screenshots as shot (shot.path)}
-              <a href={shot.path} target="_blank" rel="noopener" class="block overflow-hidden rounded-xl border border-line bg-surface-2">
-                <img src={shot.path} alt="Screenshot: {shot.name}" width={shot.width} height={shot.height} loading="lazy" class="h-auto w-full" />
-              </a>
-            {/each}
-          </div>
+          <ScreenshotCarousel shots={item.screenshots} />
         {/if}
         <Markdown source={item.description} />
         {#if item.widget}

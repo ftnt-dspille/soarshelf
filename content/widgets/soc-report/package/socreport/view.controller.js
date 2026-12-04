@@ -6,11 +6,11 @@
 (function () {
     angular
         .module('cybersponse')
-        .controller('socreport100Ctrl', socreport100Ctrl);
+        .controller('socreport101Ctrl', socreport101Ctrl);
 
-    socreport100Ctrl.$inject = ['$scope', '$state', 'Entity', '$q', 'toaster', '$http', 'API', 'Query', 'Modules'];
+    socreport101Ctrl.$inject = ['$scope', '$state', 'Entity', '$q', 'toaster', '$http', 'API', 'Query', 'Modules'];
 
-    function socreport100Ctrl($scope, $state, Entity, $q, toaster, $http, API, Query, Modules) {
+    function socreport101Ctrl($scope, $state, Entity, $q, toaster, $http, API, Query, Modules) {
         $scope.loading = true;
         $scope.error = null;
         $scope.deviceSummary = [];

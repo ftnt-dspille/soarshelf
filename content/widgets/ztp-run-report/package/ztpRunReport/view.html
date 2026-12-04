@@ -8,7 +8,7 @@
 <!-- Pure aggregation/CSV/chart-geometry module (namespace global, no define()).
      Path prefix is <name>-<version>/widgetAssets/...; `widget bump` rewrites the
      version segment (lint `stale-version-ref` flags a mismatch). -->
-<script src="ztpRunReport-1.0.55/widgetAssets/js/ztpReport.js"></script>
+<script src="widgetAssets/js/ztpReport.js"></script>
 <style>
 /* Inlined, not <link>: Angular $compile does not load <link> tags in templates,
    and the harness auto-injects only widgetAssets .js.
@@ -1584,9 +1584,13 @@
             are hidden by the current filters.
           </div>
 
-          <div class="ph-state" data-ng-if="stepStatusOf(g) === 'ok' && !stepsFor(g).length"
+          <div class="ph-state" data-ng-if="stepStatusOf(g) === 'ok' && !stepsFor(g).length && g.stepsOnBox > 0"
                data-testid="rr-steps-empty">
             No step in this run matches the current filters.
+          </div>
+          <div class="ph-state" data-ng-if="stepStatusOf(g) === 'ok' && g.stepsOnBox === 0"
+               data-testid="rr-steps-none">
+            This box holds no step records for this run.
           </div>
         </div>
       </div>
@@ -1606,7 +1610,7 @@
            click. -->
       <div class="rr-state" data-ng-if="!runsView.length" data-testid="rr-runs-empty">
         <div data-ng-if="!runs.length">
-          No runs in the last {{ rangeLabel() }}.
+          No runs {{ rangePhrase() }}.
           <div class="rr-state-cta" data-ng-if="range !== 'all'">
             <button class="rr-btn" data-ng-click="setRange('30d')"
                     data-testid="rr-empty-widen-30">Try 30 days</button>
@@ -1615,7 +1619,7 @@
           </div>
         </div>
         <div data-ng-if="runs.length">
-          No run in the last {{ rangeLabel() }} matches the current filters.
+          No run {{ rangePhrase() }} matches the current filters.
           <div class="rr-state-cta">
             <button class="rr-btn" data-ng-click="clearFilters()"
                     data-testid="rr-empty-clear">Clear filters</button>
@@ -1852,7 +1856,7 @@
 
       <div class="rr-state" data-ng-if="!deviceGrid.length" data-testid="rr-grid-empty">
         <div data-ng-if="!runs.length">
-          No runs in the last {{ rangeLabel() }}, so no device has any steps to show.
+          No runs {{ rangePhrase() }}, so no device has any steps to show.
           <div class="rr-state-cta" data-ng-if="range !== 'all'">
             <button class="rr-btn" data-ng-click="setRange('30d')"
                     data-testid="rr-grid-widen-30">Try 30 days</button>
@@ -1861,7 +1865,7 @@
           </div>
         </div>
         <div data-ng-if="runs.length">
-          No device in the last {{ rangeLabel() }} matches the current filters.
+          No device {{ rangePhrase() }} matches the current filters.
           <div class="rr-state-cta">
             <button class="rr-btn" data-ng-click="clearFilters()"
                     data-testid="rr-grid-clear">Clear filters</button>

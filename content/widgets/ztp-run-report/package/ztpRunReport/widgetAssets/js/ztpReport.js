@@ -2334,9 +2334,16 @@
       return { level: "exception",
                text: steps(exc) + " with exceptions, none failed" };
     }
+    // Run groups in the window whose step records are not on the box: their
+    // totals are on the run record, but nothing was read to judge them. Say
+    // that, rather than "0 steps, no reported problems" (a healthy reading).
+    if (!t.steps) {
+      var n = rows.length;
+      return { level: "none", text: n + " run group" + (n === 1 ? "" : "s") + " in this window, but the box holds no step records for " + (n === 1 ? "it" : "them") };
+    }
     // The quiet case still has to carry a number, or a clean window reads as
     // a window that was never read.
-    return { level: "healthy", text: steps(t.steps || 0) + ", no reported problems" };
+    return { level: "healthy", text: steps(t.steps) + ", no reported problems" };
   }
   R.runVerdictLine = runVerdictLine;
 
