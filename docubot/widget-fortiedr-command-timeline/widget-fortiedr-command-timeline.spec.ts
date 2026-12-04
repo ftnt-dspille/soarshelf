@@ -21,7 +21,7 @@ import { chapter, type ContentPolicy, type StepCtx } from 'docubot';
 import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
 import * as w from './driver';
 
-const WIDGET_TYPE = 'fortiedrCommandTimeline-1.2.0';
+const WIDGET_TYPE = 'fortiedrCommandTimeline-1.2.1';
 const ALERT_NAME = 'FortiEDR demo: suspicious command chain (lab)';   // the solution pack's detection demo alert
 const SETTINGS_HEADER = 'FortiEDR Command Timeline';
 

@@ -32,7 +32,7 @@ const policy: ContentPolicy = {
 const log = (m: string): void => console.log(`[ztp-group-timer ${new Date().toISOString().slice(11, 19)}] ${m}`);
 
 /** The version under test: the tile type names it (name-version), so a stale box version shows up as no tile. */
-const WIDGET_TYPE = 'ztpGroupTimer-1.0.5';
+const WIDGET_TYPE = 'ztpGroupTimer-1.0.6';
 
 /** The scratch template: one timer tile per theme, drawn in TILES order. Created once per run, tracked at once. */
 let templating: Promise<void> | undefined;

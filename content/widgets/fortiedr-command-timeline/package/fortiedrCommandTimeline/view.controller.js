@@ -4,18 +4,18 @@
    Copyright end */
 "use strict";
 // VIEW controller. The harness/SOAR resolves the controller name as
-// `<name><numericVersion>DevCtrl` -- fortiedrCommandTimeline120DevCtrl for
+// `<name><numericVersion>DevCtrl` -- fortiedrCommandTimeline121Ctrl for
 // fortiedrCommandTimeline v1.0.1. `widget bump` rewrites this suffix on a
 // version change; never hand-edit it.
 (function () {
   angular
     .module("cybersponse")
-    .controller("fortiedrCommandTimeline120DevCtrl", fortiedrCommandTimeline120DevCtrl);
+    .controller("fortiedrCommandTimeline121Ctrl", fortiedrCommandTimeline121Ctrl);
 
-  fortiedrCommandTimeline120DevCtrl.$inject =
+  fortiedrCommandTimeline121Ctrl.$inject =
     ["$scope", "config", "FormEntityService", "$http", "$window", "$state", "$timeout"];
 
-  function fortiedrCommandTimeline120DevCtrl($scope, config, FormEntityService, $http, $window, $state, $timeout) {
+  function fortiedrCommandTimeline121Ctrl($scope, config, FormEntityService, $http, $window, $state, $timeout) {
     var m = $window.fortiedrCommandTimelineModel;    // sourcedata -> timeline
     var g = $window.fortiedrCommandTimelineGraph;   // timeline -> graph model
     var FETCH_TIMEOUT_MS = 8000;

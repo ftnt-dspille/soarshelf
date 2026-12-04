@@ -29,7 +29,7 @@ import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
 import * as w from './driver';
 
 const DASHBOARD = 'docubot widget capture action-renderer';
-const WIDGET_TYPE = 'actionRendererWidget-1.0.12';
+const WIDGET_TYPE = 'actionRendererWidget-1.0.13';
 /** The Utilities connector's Default configuration on the reference box (the connector config the tiles run with). */
 const UTIL_CONFIG = 'e25ce199-ab4b-4f99-a6a4-6c3c19345564';
 const UTIL = { kind: 'connector', name: 'cyops_utilities', version: '3.7.3', label: 'Utilities', config: UTIL_CONFIG, configRequired: true };
