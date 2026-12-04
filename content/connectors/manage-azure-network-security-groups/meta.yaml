@@ -1,12 +1,22 @@
 title: Manage Azure Network Security Groups and their rules
-summary: Lists, creates, updates and deletes Network Security Groups and their security rules, lists subscriptions, resource groups and locations, and sends any Azure Resource Manager request with the connector's own token.
-description: 'Connector for Azure Network Security Groups (v2, the next major version of the stock 1.2.0 connector, installed alongside it). Pydantic input and output models cover all 14 operations. Subscriptions, resource groups and locations: list and get. Network Security Groups: create, read, list (full or names only), delete, and list rule names. Update adds or deletes security rules; it refuses a rule whose name or priority is already taken, before the write. Delete reads the group first, because Azure answers a delete of a missing group with success. Execute API Request calls any Azure Resource Manager endpoint with the connector''s token.
+summary: List, create, update and delete Azure Network Security Groups and their rules; list subscriptions,
+  resource groups and locations.
+description: 'Connector for Azure Network Security Groups (v2, the next major version of the stock 1.2.0
+  connector, installed alongside it). Pydantic input and output models cover all 14 operations. Subscriptions,
+  resource groups and locations: list and get. Network Security Groups: create, read, list (full or names
+  only), delete, and list rule names. Update adds or deletes security rules; it refuses a rule whose name
+  or priority is already taken, before the write. Delete reads the group first, because Azure answers
+  a delete of a missing group with success. Execute API Request calls any Azure Resource Manager endpoint
+  with the connector''s token.
 
 
-  Authentication is a Microsoft Entra ID app registration (client credentials, service principal). The app needs Network Contributor on the resource groups that hold the NSGs it manages.
+  Authentication is a Microsoft Entra ID app registration (client credentials, service principal). The
+  app needs Network Contributor on the resource groups that hold the NSGs it manages.
 
 
-  Live-tested on FortiSOAR 8.0.1 against an Azure subscription: every operation ran, including the write methods of Execute API Request (POST, PUT, PATCH, DELETE), and the success and error mocks are captured from those runs.
+  Live-tested on FortiSOAR 8.0.1 against an Azure subscription: every operation ran, including the write
+  methods of Execute API Request (POST, PUT, PATCH, DELETE), and the success and error mocks are captured
+  from those runs.
 
 
   ## Not live-tested
@@ -14,19 +24,27 @@ description: 'Connector for Azure Network Security Groups (v2, the next major ve
 
   - The 429 status is synthetic: Azure throttling cannot be provoked on demand.
 
-  - Delete is asynchronous in Azure: the connector returns once Azure accepts the delete. A playbook that creates a rule right after deleting the group should check the group first.'
+  - Delete is asynchronous in Azure: the connector returns once Azure accepts the delete. A playbook that
+  creates a rule right after deleting the group should check the group first.'
 use_cases:
 - containment
 - triage
 - utility
 tags:
 - azure
-- network security group
 - firewall
 - nsg
 author: ftnt-dspille
-version: 2.0.1
+version: 2.0.2
 min_version: 8.0.1
 license: MIT
 published: '2026-11-29'
 author_id: 99558074
+updated: '2026-12-04'
+changelog:
+- version: 2.0.2
+  date: '2026-12-04'
+  notes: Updated.
+- version: 2.0.1
+  date: '2026-11-29'
+  notes: First published.
