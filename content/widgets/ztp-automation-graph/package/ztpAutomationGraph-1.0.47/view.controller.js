@@ -38,6 +38,10 @@
     var zg = $window.ztpGraph;
     var STEP_MODULE = "ztpf_device_automation_steps";
     var DEVICE_MODULE = "ztpf_devices";
+    // Per-instance id for this widget's cytoscape container. A fixed id ("ztp-cy") let a second graph on the same
+    // page look up the first one's container and draw nothing; each instance gets its own, and the template binds it.
+    var cyId = "ztp-cy-" + Math.random().toString(36).slice(2, 10);
+    $scope.cyId = cyId;
     var DEVICE_TIMEOUT_MS = 5000;
     var GROUP_TIMEOUT_MS = 5000;
     // Well past any real run history: 22 steps x many runs, and the filter runs
@@ -109,7 +113,7 @@
     // Set on $destroy. The platform can rebuild this widget while a poll is in
     // flight (the record re-renders when a run group claims pending steps);
     // the old controller's pass then resolved, found cy null, and built a new
-    // graph on the NEW widget's #ztp-cy -- and cytoscape destroys whatever
+    // graph on the NEW widget's container (cyId) -- and cytoscape destroys whatever
     // instance a container already holds, so the live widget's next render
     // hit a dead instance ("can't access property notify, t is null").
     var torn = false;
@@ -181,7 +185,7 @@
     // Drives $scope.dark (CSS) + the cytoscape label/edge/fill colors.
     function detectDark() {
       try {
-        // Start at .ztp-ag's PARENT, not #ztp-cy: the canvas has its own
+        // Start at .ztp-ag's PARENT, not the cytoscape container: the canvas has its own
         // hardcoded opaque background (#fbfcfd light / dark when already
         // toggled), so starting there always reads the widget's own paint
         // instead of the host panel and can never detect a dark host.
@@ -432,7 +436,7 @@
     // the box width from a hardcoded per-step stride, so on a col-lg-12 row
     // with 2265px available the graph pinned itself to 211px.
     function availWidth() {
-      var inner = document.getElementById("ztp-cy");
+      var inner = document.getElementById(cyId);
       var box = inner && inner.parentElement;
       var host = box && box.parentElement;
       return (host && host.clientWidth) || (box && box.clientWidth) || 0;
@@ -508,7 +512,7 @@
     // (long run) instead of running off-screen or shrinking nodes to dots.
     // Horizontal flows grow in width; vertical flows grow in height; grid both.
     function sizeGraph(nodeCount) {
-      var inner = document.getElementById("ztp-cy");
+      var inner = document.getElementById(cyId);
       var box = inner && inner.parentElement; // .ztp-ag__cy viewport
       if (!inner || !box) return;
       var orient = orientation();
@@ -563,7 +567,7 @@
       if (torn) return;
       retries = retries || 0;
       var els = zg.toElements(steps, { mode: mode, stepModule: STEP_MODULE, noCurrent: !!noCurrent });
-      var container = document.getElementById("ztp-cy");
+      var container = document.getElementById(cyId);
       if (!container) {  // view not linked yet -- retry briefly
         if (retries < 40) { $timeout(function () { renderGraph(steps, mode, noCurrent, retries + 1); }, 50); }
         return;
@@ -578,7 +582,7 @@
       if (forceRedraw) { lastLayoutSig = null; forceRedraw = false; }
       syncSelectedStep(els);
       // Our instance can die without us: cytoscape's constructor destroys the
-      // instance already registered on a container, and #ztp-cy is looked up
+      // instance already registered on a container, and the container (cyId) is looked up
       // by id. Drop a dead (or re-homed) instance and build a fresh one rather
       // than drive it into a null renderer.
       if (cy && (cy.destroyed() || cy.container() !== container)) {
@@ -699,7 +703,7 @@
     var FIT_MIN_H = 140;
     function fitGraphTop() {
       if (!cy) return;
-      var inner = document.getElementById("ztp-cy");
+      var inner = document.getElementById(cyId);
       var box = inner && inner.parentElement;   // .ztp-ag__cy viewport
       if (!inner || !box) return;
       var bb = cy.elements().boundingBox();

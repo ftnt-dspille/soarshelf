@@ -14,7 +14,8 @@
 // (one graph each), tracks them on the run's ledger, selects one on a device's record, and the teardown removes them.
 // Device names on the box are placeholders in every picture (shownAs).
 //
-// Run (from soarshelf, through the Makefile; never `docubot run`):
+// Run (from soarshelf, through the Makefile; never `docubot run`). Export the three device names first:
+//   DOCUBOT_ZTP_GRAPH_DEVICE_RUNNING=<name> DOCUBOT_ZTP_GRAPH_DEVICE_COMPLETE=<name> DOCUBOT_ZTP_GRAPH_DEVICE_FAILED=<name> \
 //   make widget-pictures W=ztp-automation-graph ENV=/path/to/.env.box [ONLY=gag01-03-node-tap]
 import { randomUUID } from 'node:crypto';
 import { chapter, type ContentPolicy, type StepCtx } from 'docubot';
@@ -47,7 +48,18 @@ const CONFIG: Record<keyof typeof g.TEMPLATES, Record<string, unknown>> = {
 
 /** Device names on the box, by role, as placeholders in every picture. */
 const DEVICES = { running: 'device-a', complete: 'device-b', failed: 'device-c' };
-const NAMES = { running: 'FG3', complete: 'FGVMSLTM26000725', failed: 'fgt-pair-1-primary' };
+// The three lab devices come from the environment, never from tracked source: a running device, a completed run and a
+// run with a failed step. Export them before `make widget-pictures` (the device names stay out of the repo).
+function labDevice(env: string): string {
+  const v = process.env[env];
+  if (!v) throw new Error(`set ${env} to a device name on the box (kept out of the tracked spec)`);
+  return v;
+}
+const NAMES = {
+  running: labDevice('DOCUBOT_ZTP_GRAPH_DEVICE_RUNNING'),
+  complete: labDevice('DOCUBOT_ZTP_GRAPH_DEVICE_COMPLETE'),
+  failed: labDevice('DOCUBOT_ZTP_GRAPH_DEVICE_FAILED'),
+};
 
 /** The scratch templates: one graph each, created once per run and tracked at once. */
 let templating: Promise<void> | undefined;
