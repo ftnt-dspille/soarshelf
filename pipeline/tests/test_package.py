@@ -263,3 +263,14 @@ def test_secret_like_defaults_are_never_published(field):
     out = _params([{**field, "visible": True}, {"name": "m", "title": "Mode", "type": "select", "value": "A",
                                                 "onchange": {"A": [{**field, "visible": True}]}}])
     assert "value" not in out[0] and "value" not in out[1]["onchange"]["A"][0] and out[1]["value"] == "A"
+
+
+def test_screenshot_cap_is_twelve():
+    import io
+    from PIL import Image
+    from soarshelf import package
+    buf = io.BytesIO(); Image.new("RGB", (400, 300)).save(buf, "PNG")
+    files = {f"top/images/{i:02d}.png": buf.getvalue() for i in range(15)}
+    shots = package.screenshots(files, "top")
+    assert len(shots) == package.MAX_SCREENSHOTS == 12
+    assert shots[0][0] == "images/00.png"

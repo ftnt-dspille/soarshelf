@@ -6,9 +6,9 @@
 (function () {
   angular
     .module("cybersponse")
-    .controller("editJinjaEditorWidget122DevCtrl", editJinjaEditorWidget122DevCtrl);
+    .controller("editJinjaEditorWidget123DevCtrl", editJinjaEditorWidget123DevCtrl);
 
-  editJinjaEditorWidget122DevCtrl.$inject = [
+  editJinjaEditorWidget123DevCtrl.$inject = [
     "$scope",
     "$state",
     "$uibModalInstance",
@@ -16,7 +16,7 @@
     "Entity",
   ];
 
-  function editJinjaEditorWidget122DevCtrl(
+  function editJinjaEditorWidget123DevCtrl(
     $scope,
     $state,
     $uibModalInstance,

@@ -4,7 +4,7 @@
    Copyright end */
 "use strict";
 // VIEW controller. The harness/SOAR resolves the controller name as
-// `<name><numericVersion>DevCtrl` -- ztpRunReport1058DevCtrl for v1.0.0.
+// `<name><numericVersion>DevCtrl` -- ztpRunReport1059DevCtrl for v1.0.0.
 // `widget bump` rewrites this suffix on a version change; never hand-edit it.
 //
 // A fleet-level report over the ZTPf2 modules: every device, what its latest
@@ -17,11 +17,11 @@
 (function () {
   angular
     .module("cybersponse")
-    .controller("ztpRunReport1058DevCtrl", ztpRunReport1058DevCtrl);
+    .controller("ztpRunReport1059DevCtrl", ztpRunReport1059DevCtrl);
 
-  ztpRunReport1058DevCtrl.$inject = ["$scope", "config", "$http", "$window", "$timeout", "$q", "$sce", "$location"];
+  ztpRunReport1059DevCtrl.$inject = ["$scope", "config", "$http", "$window", "$timeout", "$q", "$sce", "$location"];
 
-  function ztpRunReport1058DevCtrl($scope, config, $http, $window, $timeout, $q, $sce, $location) {
+  function ztpRunReport1059DevCtrl($scope, config, $http, $window, $timeout, $q, $sce, $location) {
     var R = $window.ztpReport;
     var DEVICE_MODULE = "ztpf_devices";
     var STEP_MODULE = "ztpf_device_automation_steps";
@@ -359,16 +359,54 @@
       if (!chartCardVisible(id) || !d || !d.columns.length) return;
       var el = document.getElementById(chartDomId(id));
       if (!el) return;
+      // A facet with many values (run groups, devices) would put every value
+      // in the legend, and the legend fills the card and pushes the ring out.
+      // So the ring keeps the top PIE_SLICES values by count, and the rest
+      // are ONE "+N more" slice (not clickable: it names no single value).
+      // Values are whole, never cut down: a device name is masked whole.
+      var PIE_SLICES = 8;
+      var OTHER = "__other__";
+      var ranked = d.columns.slice().sort(function (a, b) { return (b[1] || 0) - (a[1] || 0); });
+      var top = ranked.slice(0, PIE_SLICES);
+      var rest = ranked.slice(PIE_SLICES);
+      var columns = top.slice();
+      var colors = {};
+      top.forEach(function (c) { colors[String(c[0])] = (d.colors || {})[String(c[0])]; });
+      if (rest.length) {
+        var restSum = rest.reduce(function (a, c) { return a + (c[1] || 0); }, 0);
+        columns.push([OTHER, restSum]);
+        colors[OTHER] = "#6b7280";
+      }
+      var fullName = {};
+      var shortName = {};
+      columns.forEach(function (c) {
+        var v = String(c[0]);
+        shortName[v] = v === OTHER ? "+" + rest.length + " more" : v;
+        fullName[shortName[v]] = v === OTHER ? "+" + rest.length + " more (" + rest.map(function (r) { return String(r[0]); }).join(", ") + ")" : v;
+      });
+      // Run names over 14 characters are shortened with an ellipsis in the
+      // legend (the full name is the item's hover title). Device names are
+      // not cut: a cut-down device name would leak its prefix past the masking.
+      columns.forEach(function (c) {
+        var v = String(c[0]);
+        if (v.indexOf("ztpf-") === 0 && v.length > 14) {
+          shortName[v] = v.slice(0, 13) + "\u2026";
+          fullName[shortName[v]] = v;
+        }
+      });
       charts[id] = window.c3.generate({
         bindto: el,
         data: {
-          columns: d.columns, type: "donut", colors: d.colors,
+          columns: columns, type: "donut", colors: colors, names: shortName,
           // Native click-to-filter, replacing the hand-drawn arc's own
           // data-ng-click -- same $scope.facetToggle the filter chips call,
           // so a slice and its chip are still the same action by
           // construction. $apply is needed: c3's click handler runs outside
-          // Angular's digest.
-          onclick: function (data) { $scope.$apply(function () { $scope.facetToggle(facetId, data.id); }); }
+          // Angular's digest. The "+N more" slice filters nothing.
+          onclick: function (data) {
+            if (data.id === OTHER) return;
+            $scope.$apply(function () { $scope.facetToggle(facetId, data.id); });
+          }
         },
         donut: { title: "Total: " + d.total, label: { format: function (v) { return v; } } },
         legend: {
@@ -377,7 +415,20 @@
           // clicked slice): a legend click here is a FILTER, the same
           // action clicking the slice itself performs, not a toggle of
           // what's drawn.
-          item: { onclick: function (id) { $scope.$apply(function () { $scope.facetToggle(facetId, id); }); } }
+          item: { onclick: function (id) {
+            if (id === OTHER) return;
+            $scope.$apply(function () { $scope.facetToggle(facetId, id); });
+          } }
+        },
+        onrendered: function () {
+          el.querySelectorAll(".c3-legend-item").forEach(function (n) {
+            var shown = (n.textContent || "").trim();
+            var full = fullName[shown];
+            if (!full || full === shown) return;
+            var t = document.createElementNS("http://www.w3.org/2000/svg", "title");
+            t.textContent = full;
+            n.appendChild(t);
+          });
         }
       });
     }
@@ -1769,6 +1820,16 @@
     };
     $scope.rangeLabel = function () {
       return $scope.range === "custom" ? $scope.customRangeLabel() : R.rangeLabel($scope.range);
+    };
+    // The window as an empty state reads it: "in the last 7 days" for a preset, "between <from> and <to>" for a
+    // custom range (a custom label is a date, so "in the last <date>" would be wrong).
+    $scope.rangePhrase = function () {
+      if ($scope.range !== "custom") return "in the last " + R.rangeLabel($scope.range);
+      var c = $scope.customRange;
+      var from = c && toDateStr(c.fromDate);
+      if (!from) return "in the chosen range";
+      var to = toDateStr(c && c.toDate) || from;
+      return from === to ? "on " + from : "between " + from + " and " + to;
     };
 
     // ---- selection (console layout) ---------------------------------------

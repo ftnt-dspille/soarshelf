@@ -266,8 +266,11 @@ def review_hints(files: dict[str, bytes]) -> list[CheckResult]:
     return out
 
 
+MAX_SCREENSHOTS = 12  # an item page is a feature overview; the site lays them out two per row
+
+
 def screenshots(files: dict[str, bytes], top: str, icons: tuple[str, ...] = ()) -> list[tuple[str, bytes, int, int]]:
-    """Images worth showing on the item page: not icons, at most six.
+    """Images worth showing on the item page: not icons, at most MAX_SCREENSHOTS.
 
     ``icons`` are the file names the manifest declares as its icons. A connector's large
     icon is 500x500, which is big enough to pass for a screenshot by size alone.
@@ -284,7 +287,7 @@ def screenshots(files: dict[str, bytes], top: str, icons: tuple[str, ...] = ()) 
             w, h = im.size
         if w >= 320 and h >= 200:
             out.append((name[len(top) + 1:], files[name], w, h))
-    return out[:6]
+    return out[:MAX_SCREENSHOTS]
 
 
 # --- widget lint ------------------------------------------------------------------
