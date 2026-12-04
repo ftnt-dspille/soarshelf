@@ -1,0 +1,269 @@
+{
+  "connector": "microsoft-365-defender-v2",
+  "version": "3.0.7",
+  "ops_total": 22,
+  "ops": [
+    {
+      "op": "list_machines",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": null,
+      "ref": "op:1"
+    },
+    {
+      "op": "get_machine",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": null,
+      "ref": "op:2"
+    },
+    {
+      "op": "get_machine_options",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": "dropdown",
+      "ref": "op:3"
+    },
+    {
+      "op": "get_alert_options",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": "dropdown",
+      "ref": "op:4"
+    },
+    {
+      "op": "get_incident_options",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": "dropdown",
+      "ref": "op:5"
+    },
+    {
+      "op": "list_incidents",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": null,
+      "ref": "op:6"
+    },
+    {
+      "op": "get_incident",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": null,
+      "ref": "op:7"
+    },
+    {
+      "op": "list_alerts",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": null,
+      "ref": "op:8"
+    },
+    {
+      "op": "get_alert",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": null,
+      "ref": "op:9"
+    },
+    {
+      "op": "list_indicators",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": null,
+      "ref": "op:10"
+    },
+    {
+      "op": "get_file_info",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": null,
+      "ref": "op:11"
+    },
+    {
+      "op": "get_file_related_machines",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": null,
+      "ref": "op:12"
+    },
+    {
+      "op": "get_file_related_alerts",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": null,
+      "ref": "op:13"
+    },
+    {
+      "op": "advanced_hunting",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": "device tables need Defender for Endpoint Plan 2 (README, known limits)",
+      "ref": "op:14"
+    },
+    {
+      "op": "execute_api_request",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": null,
+      "ref": "op:15"
+    },
+    {
+      "op": "update_incident",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": "set, then the revert below",
+      "ref": "op:16"
+    },
+    {
+      "op": "update_incident",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": "revert",
+      "ref": "op:17",
+      "id": "update_incident_revert"
+    },
+    {
+      "op": "update_alert",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": "set, then the revert below",
+      "ref": "op:18"
+    },
+    {
+      "op": "update_alert",
+      "version": "3.0.7",
+      "status": "ok",
+      "note": "revert",
+      "ref": "op:19",
+      "id": "update_alert_revert"
+    },
+    {
+      "op": "get_machine",
+      "version": "3.0.7",
+      "status": "expected-error",
+      "note": "the connector refuses a non-40-hex machine id before any call (400 Invalid input)",
+      "ref": "op:20",
+      "id": "get_machine_missing",
+      "error_match": "typed",
+      "error": "HTTP 400 APIError: Invalid input: id: String should match pattern '^[0-9a-fA-F]{40}$' Connector :: microsoft-365-defender-v2V3.0.7"
+    },
+    {
+      "op": "advanced_hunting",
+      "version": "3.0.7",
+      "status": "expected-error",
+      "note": "400 for an unknown table is an expected refusal",
+      "ref": "op:21",
+      "id": "advanced_hunting_bad_table",
+      "error_match": "typed",
+      "error": "HTTP 400 APIError: Microsoft Defender Error | Status=400 | Code=BadRequest | Message='take' operator: Failed to resolve table or column expression named 'NotARealTable'. Fix semantic errors in your query. Conn..."
+    },
+    {
+      "op": "list_machines",
+      "version": "3.0.7",
+      "status": "expected-error",
+      "note": "a wrong client secret must mint its own token and be refused, not ride on the cached one",
+      "ref": "op:22",
+      "id": "bad_secret_refused",
+      "error_match": "typed",
+      "error": "HTTP 400 APIError: Response 401: Unauthorized Error Message: AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client secret value, not the client secret ID, for..."
+    }
+  ],
+  "branches": [
+    {
+      "branch": "triage_nothing_to_triage",
+      "version": "3.0.7",
+      "status": "finished",
+      "expected_outcome": "nothing_to_triage",
+      "result": "live",
+      "ref": "run:1"
+    },
+    {
+      "branch": "endpoint_close_no_device",
+      "version": "3.0.7",
+      "status": "finished",
+      "expected_outcome": "no_device",
+      "result": "live",
+      "ref": "run:2"
+    },
+    {
+      "branch": "endpoint_record_no_action",
+      "version": "3.0.7",
+      "status": "finished",
+      "expected_outcome": "no_action",
+      "result": "live",
+      "ref": "run:3",
+      "answered": [
+        "Endpoint response for Defender incident 1 on WIN-LA4M98J7VSJ"
+      ]
+    },
+    {
+      "branch": "endpoint_run_av_scan",
+      "version": "3.0.7",
+      "status": "finished",
+      "expected_outcome": "responded",
+      "result": "live",
+      "ref": "run:4",
+      "answered": [
+        "Endpoint response for Defender incident 1 on WIN-LA4M98J7VSJ"
+      ]
+    },
+    {
+      "branch": "endpoint_collect_package",
+      "version": "3.0.7",
+      "status": "finished",
+      "expected_outcome": "responded",
+      "result": "live",
+      "ref": "run:5",
+      "answered": [
+        "Endpoint response for Defender incident 1 on WIN-LA4M98J7VSJ"
+      ]
+    }
+  ],
+  "not_live_testable": [
+    {
+      "item": "submit_indicator then delete_indicator",
+      "reason": "create-then-delete chain: the indicator id from the submit feeds the delete. tools/live_sweep.py runs both and deletes the indicator in the same run"
+    },
+    {
+      "item": "get_machine_action",
+      "reason": "needs the id of an action created earlier in the run. tools/live_sweep.py reads the isolate action it created"
+    },
+    {
+      "item": "isolate_machine and unisolate_machine as standalone operations",
+      "reason": "the call returns an action id that must reach Succeeded before the release. tools/live_sweep.py waits for each action. The endpoint isolate branch covers the playbook path with a release in after"
+    },
+    {
+      "item": "cancel_machine_action",
+      "reason": "needs an in-flight scan id from run_av_scan and a poll for Cancelled. tools/live_sweep.py cancels its own scan (cancel_machine_action)"
+    },
+    {
+      "item": "run_av_scan, collect_investigation_package, get_investigation_package_sas_uri as standalone operations",
+      "reason": "the POST answers before the action settles, so a standalone op would pass on an action that Defender later fails (0x800710DD was seen). The package SAS read needs the collected action id. tools/live_sweep.py waits for Succeeded and chains the id"
+    },
+    {
+      "item": "restrict_app_execution and unrestrict_app_execution",
+      "reason": "the API reports Failed while the device shows the restriction applied, and the release must run even on failure. tools/live_sweep.py restricts, verifies the device, and releases in a finally block. Not run from the harness"
+    },
+    {
+      "item": "stop_and_quarantine_file",
+      "reason": "needs the file present on the lab device and an action that settles Succeeded. tools/live_sweep.py makes the call; the sweep record holds the last result (404 when the hash is not on the device)"
+    },
+    {
+      "item": "Respond to Defender Endpoint Incident: Close Not Onboarded branch",
+      "reason": "the tenant has one onboarded machine, so no non-onboarded device can be produced (sweep record: blocked)"
+    },
+    {
+      "item": "Triage Defender Incident to Response: approve and reject branches",
+      "reason": "the Approval gate is not resumable through the API; the run terminated with no change (sweep record: blocked). The approve path would also update the Defender incident and block an IP on Graph"
+    },
+    {
+      "item": "HTTP 429 from the connector",
+      "reason": "no live call produces a throttled 429; the 429 fixture in mocks/ is labelled synthetic. The 401 refresh and the missing-permission 403 refresh are both exercised live (the appliance log shows the single refresh, and a consent change mid-run proves the retry)"
+    },
+    {
+      "item": "endpoint_isolate_device branch (isolate, then unisolate in after) and its release",
+      "reason": "skipped for this run: the lab device is mid-Windows-Update and about to enrol in Intune, so it is not isolated now. Re-enable by restoring the commented branch in live.yaml"
+    }
+  ]
+}
