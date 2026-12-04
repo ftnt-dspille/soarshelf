@@ -1,0 +1,114 @@
+<!-- Copyright start
+  MIT License
+  Copyright (c) 2025 Fortinet Inc
+  Copyright end -->
+<div class="widget widget-container chart" data-ng-if="!hideWidget">
+    <div class="display-flex-space-between margin-chart">
+        <div class="padding-right-0 padding-left-0" data-ng-class="(page === 'dashboard' || page === 'reporting') ? 'widget-dashboard-title-width' : 'widget-title-width'">
+            <h5 class="margin-top-0 margin-bottom-0 text-overflow" title="{{ config.title }}">
+                {{ config.title }}&nbsp;
+                <small data-ng-if="config.dataMode === 'aggregate' && !config.hideModuleLabel" class="text-muted" data-testid="c3-module-label">
+                    ({{ config.relatedModule | uppercase }})
+                </small>
+            </h5>
+        </div>
+        <div class="padding-right-0 padding-left-0" data-ng-class="(page === 'dashboard' || page === 'reporting') ? 'widget-dashboard-actions-width' : 'widget-actions-width'">
+            <span class="fa btn widget-action-icon btn-sm pull-right" data-testid="c3-toggle-chart" data-ng-click="showChart = !showChart" data-ng-class="{'fa-caret-up': showChart, 'fa-caret-down': !showChart}"></span>
+            <span data-ng-hide="page === 'dashboard' || page === 'reporting'" class="icon icon-refresh btn btn-sm widget-action-icon pull-right" data-testid="c3-refresh" ng-click="init()" data-uib-tooltip="Refresh Chart"></span>
+        </div>
+    </div>
+
+    <div data-ng-hide="showChart === false">
+        <!-- Loading State -->
+        <div class="padding-top-md padding-right-lg padding-bottom-md padding-left-lg ng-scope" data-ng-if="processing">
+            <div class="text-center">
+                <cs-spinner data-show-background="true"></cs-spinner>
+                <p class="margin-top-sm text-muted">Loading chart data...</p>
+            </div>
+        </div>
+
+        <!-- No Data State -->
+        <div class="padding-top-md padding-right-lg padding-bottom-md padding-left-lg ng-scope" data-ng-if="!processing && noData">
+            <div class="watermark text-center">
+                <i class="fa fa-chart-pie fa-3x text-muted margin-bottom-sm"></i>
+                <p class="text-muted">{{ errMsg }}</p>
+                <button class="btn btn-sm btn-default" data-testid="c3-retry" data-ng-click="init()" data-ng-hide="processing">
+                    <i class="icon icon-refresh margin-right-sm"></i>Retry
+                </button>
+            </div>
+        </div>
+
+        <!-- Chart Container -->
+        <div class="charts-background fade-in-animation" data-ng-if="!processing && !noData && showChartPane">
+            <!-- Viewer chart-type switcher (only when authoring config opted in) -->
+            <div data-ng-if="showTypeSwitcher" class="padding-left-md padding-right-md padding-top-sm text-right">
+                <div class="btn-group btn-group-xs" role="group" aria-label="Chart type">
+                    <button type="button" class="btn btn-default"
+                            data-testid="c3-type-switch"
+                            data-ng-repeat="t in allowedTypes"
+                            data-ng-class="{ 'active': activeChartType === t }"
+                            data-ng-click="setActiveChartType(t)"
+                            data-uib-tooltip="{{ t }}"
+                            data-tooltip-append-to-body="true">
+                        {{ t }}
+                    </button>
+                </div>
+            </div>
+
+            <div class="padding-top-sm padding-right-md padding-bottom-sm padding-left-md">
+                <div id="{{ chartDomId }}" style="min-height: 300px;"></div>
+            </div>
+
+            <!-- Chart Info Footer (for aggregate mode) -->
+            <div data-ng-if="config.dataMode === 'aggregate' && !config.hideChartInfo" class="padding-left-md padding-right-md padding-bottom-sm">
+                <small class="text-muted">
+                    <i class="fa fa-info-circle"></i>
+                    Showing {{ config.relatedModule }} records grouped by {{ config.groupByField }}
+                    <span data-ng-if="config.scopeToCurrentRecord && isViewPanelPage">
+                        -- limited to records related to the current record
+                    </span>
+                </small>
+            </div>
+        </div>
+
+        <!-- Table View -->
+        <div class="padding-top-sm padding-right-md padding-bottom-sm padding-left-md fade-in-animation"
+             data-ng-if="!processing && !noData && showTablePane">
+            <table class="table table-striped table-hover margin-bottom-0">
+                <thead>
+                    <tr>
+                        <th data-ng-repeat="col in tableColumns">{{ col }}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr data-ng-repeat="row in tableRows">
+                        <td data-ng-repeat="cell in row track by $index">{{ cell }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Include C3.js if not already loaded -->
+<script data-ng-if="!window.c3">
+    (function() {
+        var script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/c3/0.7.20/c3.min.js';
+        document.head.appendChild(script);
+
+        var link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = 'https://cdnjs.cloudflare.com/ajax/libs/c3/0.7.20/c3.min.css';
+        document.head.appendChild(link);
+    })();
+</script>
+
+<script src="c3ChartsV2-2.0.0/widgetAssets/js/chartQuery.js"></script>
+<script src="c3ChartsV2-2.0.0/widgetAssets/js/chartService.js"></script>
+<script src="c3ChartsV2-2.0.0/widgetAssets/js/exampleCatalog.js"></script>
+<!-- Connector registry: index.js must load before c3/d3 connector files
+     so they can register against window.c3chartsConnectors. -->
+<script src="c3ChartsV2-2.0.0/widgetAssets/js/connectors/index.js"></script>
+<script src="c3ChartsV2-2.0.0/widgetAssets/js/connectors/c3Connectors.js"></script>
+<script src="c3ChartsV2-2.0.0/widgetAssets/js/connectors/d3Connectors.js"></script>
