@@ -225,10 +225,10 @@
           {/if}
         </div>
         {#if item.displayName && item.displayName !== item.title}
-          <p class="mt-4 text-lg font-semibold tracking-tight text-accent-text">{item.displayName}</p>
+          <p class="mt-4 flex items-center gap-2.5 text-lg font-semibold tracking-tight text-accent-text">{#if item.type === 'widget' && item.icon}<img src={item.icon} alt="" width="32" height="32" class="size-8 shrink-0 rounded-[7px]" />{/if}{item.displayName}</p>
           <h1 class="mt-1 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{item.title}</h1>
         {:else}
-          <h1 class="mt-4 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{item.title}</h1>
+          <h1 class="mt-4 flex items-center gap-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{#if item.type === 'widget' && item.icon}<img src={item.icon} alt="" width="40" height="40" class="size-10 shrink-0 rounded-[9px]" />{/if}{item.title}</h1>
         {/if}
         <p class="mt-3 max-w-2xl text-base text-muted sm:text-lg">{item.summary}</p>
         <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">

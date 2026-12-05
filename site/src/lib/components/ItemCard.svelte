@@ -27,7 +27,8 @@
   const more = $derived(external.length - shown.length);
   const change = $derived(lastChange(item));
   // A connector item lists its own machine name first; that icon is its product's logo.
-  const ownIcon = $derived(item.type === 'connector' ? icons[item.connectors[0] ?? ''] : undefined);
+  // A widget carries its own icon (scripts/widget_icons.py).
+  const ownIcon = $derived(item.type === 'connector' ? icons[item.connectors[0] ?? ''] : item.icon ?? undefined);
 </script>
 
 <a
