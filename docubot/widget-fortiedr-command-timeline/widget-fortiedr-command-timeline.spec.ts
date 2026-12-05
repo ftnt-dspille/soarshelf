@@ -85,6 +85,7 @@ async function withTimelineOnAlert<T>(soar: FortisoarSession, body: () => Promis
   try {
     return await body();
   } finally {
+    await w.reopenCollabPanel(soar.page);
     await soar.api('PUT', `/api/3/system_view_templates/${original.uuid}`, original);
     const back: any = await defaultDetailTemplate(soar);
     const same = JSON.stringify(back.config?.rows ?? null) === JSON.stringify(original.config?.rows ?? null);
@@ -100,6 +101,7 @@ async function openAlert(soar: FortisoarSession): Promise<void> {
   await soar.page.reload({ waitUntil: 'domcontentloaded' });
   await soar.page.waitForFunction(() => !!document.querySelector('.widget-placement'), undefined, { timeout: 60_000 });
   await soar.ui.viewTemplateEditor.openRecordDetail('alerts', id);
+  await w.closeCollabPanel(soar.page);
   await w.frame(soar.page);
   await w.waitForTimeline(soar.page);
 }
@@ -157,6 +159,7 @@ export default chapter('widget-fortiedr-command-timeline', {  // pictures stage 
       await withTimelineOnAlert(soar, async () => {
         await openAlert(soar);
         await w.openGraph(soar.page);
+        await w.assertUncovered(soar.page);
         await soar.shot('06-graph', { target: w.widget(soar.page) });
       });
     },
@@ -166,6 +169,7 @@ export default chapter('widget-fortiedr-command-timeline', {  // pictures stage 
       await withTimelineOnAlert(soar, async () => {
         await openAlert(soar);
         await w.openGraph(soar.page);
+        await w.assertUncovered(soar.page);
         const detail = await w.tapNode(soar.page);
         await soar.shot('07-graph-node', { crop: [w.widget(soar.page), detail], cropPadding: 8 });
       });

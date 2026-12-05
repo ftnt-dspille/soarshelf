@@ -111,3 +111,37 @@ export function legend(page: Page): Locator {
 export function header(page: Page): Locator {
   return widget(page).locator('.fctl-head').first();
 }
+
+/** The alert view opens its Comments panel at the right edge, as a per-user sticky setting, and the panel covers the right
+ *  part of the graph. The pictures show the widget with the panel closed, through the panel's own close control. Whether it
+ *  was open is remembered, so the teardown reopens it (the same control) and the user's view is left as it was. */
+let collabWasOpen = false;
+
+export async function closeCollabPanel(page: Page): Promise<void> {
+  collabWasOpen = await page.locator('#collaborate-viewpanel').isVisible().catch(() => false);
+  if (!collabWasOpen) return;
+  await page.locator('#toggle-collab-panel-close').click();
+  await page.waitForFunction(() => !document.querySelector('#collaborate-viewpanel'), undefined, { timeout: 15_000 });
+}
+
+export async function reopenCollabPanel(page: Page): Promise<void> {
+  if (!collabWasOpen) return;
+  collabWasOpen = false;
+  await page.locator('#toggle-collab-panel').click();
+  await page.waitForFunction(() => !!document.querySelector('#collaborate-viewpanel'), undefined, { timeout: 15_000 });
+}
+
+/** Every point of a grid across the widget's full box must resolve to the widget itself: nothing may cover it. */
+export async function assertUncovered(page: Page): Promise<void> {
+  const covered = await page.evaluate(() => {
+    const host = document.querySelector('[data-testid="fortiedr-command-timeline-root"]')!;
+    const r = host.getBoundingClientRect();
+    const bad: string[] = [];
+    for (let x = r.left + 4; x < r.right; x += 40) for (let y = r.top + 4; y < r.bottom; y += 40) {
+      const e = document.elementFromPoint(x, y);
+      if (e && !host.contains(e)) bad.push(`${Math.round(x)},${Math.round(y)}`);
+    }
+    return bad;
+  });
+  if (covered.length) throw new Error(`the widget is covered by another element at ${covered.length} points (first ${covered[0]})`);
+}
