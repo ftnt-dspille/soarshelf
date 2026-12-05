@@ -24,11 +24,11 @@ Copyright end */
 (function () {
   angular
     .module('cybersponse')
-    .controller('fortiGuardThreatLandscapeEnhanced200Ctrl', fortiGuardThreatLandscapeEnhanced200Ctrl);
+    .controller('fortiGuardThreatLandscapeEnhanced201Ctrl', fortiGuardThreatLandscapeEnhanced201Ctrl);
 
-  fortiGuardThreatLandscapeEnhanced200Ctrl.$inject = ['$scope', '$rootScope', '$http', '$q', 'threatLandscapeViewService', 'config', 'widgetBasePath'];
+  fortiGuardThreatLandscapeEnhanced201Ctrl.$inject = ['$scope', '$rootScope', '$http', '$q', 'fortiGuardThreatLandscapeEnhancedService', 'config', 'widgetBasePath'];
 
-  function fortiGuardThreatLandscapeEnhanced200Ctrl($scope, $rootScope, $http, $q, threatLandscapeViewService, config, widgetBasePath) {
+  function fortiGuardThreatLandscapeEnhanced201Ctrl($scope, $rootScope, $http, $q, fortiGuardThreatLandscapeEnhancedService, config, widgetBasePath) {
 
     /* ================= CONSTANTS ================= */
 
@@ -119,9 +119,9 @@ Copyright end */
         var params = { threat_type: type, time_windows: String(window) };
         if ($scope.filters.country) { params.country = $scope.filters.country; }
         if ($scope.filters.industry) { params.industry = $scope.filters.industry; }
-        statsCache[key] = threatLandscapeViewService.execute(statsAction(), params).then(function (res) {
+        statsCache[key] = fortiGuardThreatLandscapeEnhancedService.execute(statsAction(), params).then(function (res) {
           noteAsOf(res);
-          var row = threatLandscapeViewService.stats(res)[0] || {};
+          var row = fortiGuardThreatLandscapeEnhancedService.stats(res)[0] || {};
           return { count: Number(row.Count) || 0, trend: row.trend || null };
         }).catch(function () { delete statsCache[key]; return null; });
       }
@@ -203,7 +203,7 @@ Copyright end */
     function loadKillChain(seq) {
       $scope.killChain.loading = true;
       $scope.killChain.error = null;
-      threatLandscapeViewService.execute(killChainAction(), { time_windows: String($scope.filters.dateRange) }).then(function (res) {
+      fortiGuardThreatLandscapeEnhancedService.execute(killChainAction(), { time_windows: String($scope.filters.dateRange) }).then(function (res) {
         if (!guard(seq)) { return; }
         noteAsOf(res);
         applyKillChain(res.data || []);
@@ -264,10 +264,10 @@ Copyright end */
       };
       if ($scope.filters.country) { params.country = $scope.filters.country; }
       if ($scope.filters.industry) { params.industry = $scope.filters.industry; }
-      threatLandscapeViewService.execute(topThreatsAction(), params).then(function (res) {
+      fortiGuardThreatLandscapeEnhancedService.execute(topThreatsAction(), params).then(function (res) {
         if (!guard(seq)) { return; }
         noteAsOf(res);
-        col.items = toRanked(threatLandscapeViewService.stats(res), 'Name', 5);
+        col.items = toRanked(fortiGuardThreatLandscapeEnhancedService.stats(res), 'Name', 5);
       }).catch(function (err) {
         console.error('[fortiGuardThreatLandscapeEnhanced] top threats:', err);
         if (!guard(seq)) { return; }
@@ -305,9 +305,9 @@ Copyright end */
         var params = { threat_type: type, order: 'Descending', time_windows: String($scope.filters.dateRange), max_records: 10 };
         if ($scope.filters.country) { params.country = $scope.filters.country; }
         if ($scope.filters.industry) { params.industry = $scope.filters.industry; }
-        return threatLandscapeViewService.execute(action, params).then(function (res) {
+        return fortiGuardThreatLandscapeEnhancedService.execute(action, params).then(function (res) {
           noteAsOf(res);
-          return threatLandscapeViewService.stats(res);
+          return fortiGuardThreatLandscapeEnhancedService.stats(res);
         }).catch(function (err) {
           console.error('[fortiGuardThreatLandscapeEnhanced] ' + action + ':', err);
           return null;
@@ -358,7 +358,7 @@ Copyright end */
     function loadOutbreaks() {
       $scope.outbreaks.loading = true;
       $scope.outbreaks.error = null;
-      threatLandscapeViewService.execute('fetch_fortiguard_reports', { type: ['Outbreak Alert'], limit: 10 }).then(function (res) {
+      fortiGuardThreatLandscapeEnhancedService.execute('fetch_fortiguard_reports', { type: ['Outbreak Alert'], limit: 10 }).then(function (res) {
         var rows = (res && res.data && res.data.results) || [];
         $scope.outbreaks.items = rows.slice().sort(function (a, b) {
           return String(b.DateReleased || b.Date || '').localeCompare(String(a.DateReleased || a.Date || ''));
@@ -385,7 +385,7 @@ Copyright end */
     function encyclopediaFor(item) {
       var key = item.type + '|' + item.id;
       if (!threatCache[key]) {
-        threatCache[key] = threatLandscapeViewService.execute('get_encyclopedia_lookup', {
+        threatCache[key] = fortiGuardThreatLandscapeEnhancedService.execute('get_encyclopedia_lookup', {
           source: ENCYCLOPEDIA_SOURCE[item.type] || 'Intrusion Prevention',
           id: String(item.id)
         }).then(function (res) {
@@ -459,7 +459,7 @@ Copyright end */
     /* ================= SHARED HELPERS ================= */
 
     function noteAsOf(res) {
-      var t = threatLandscapeViewService.logtime(res);
+      var t = fortiGuardThreatLandscapeEnhancedService.logtime(res);
       if (t && (!$scope.asOf || t > $scope.asOf)) { $scope.asOf = t; }
     }
 
@@ -542,7 +542,7 @@ Copyright end */
       // One metadata check gates the wave: a missing connector or a missing
       // default configuration fails once here (one toast), the widget shows
       // an overlay with the reason, and no section fires its own failing call.
-      threatLandscapeViewService.meta().then(function () {
+      fortiGuardThreatLandscapeEnhancedService.meta().then(function () {
         if (!guard(seq)) { return; }
         loadIndustries();
         loadCards(seq);
@@ -568,7 +568,7 @@ Copyright end */
     }
 
     function loadIndustries() {
-      return threatLandscapeViewService.execute('get_industry_list', {}).then(function (res) {
+      return fortiGuardThreatLandscapeEnhancedService.execute('get_industry_list', {}).then(function (res) {
         $scope.industryOptions = (res.data || []).filter(function (i) { return !JUNK_LABELS.test(String(i || '')); });
       }).catch(function (err) {
         console.error('[fortiGuardThreatLandscapeEnhanced] industry list:', err);
