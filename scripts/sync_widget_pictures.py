@@ -43,7 +43,7 @@ def main(slug: str) -> int:
         keep.append(p)
     chosen, left = keep[:CAP], keep[CAP:]
     images.mkdir(parents=True, exist_ok=True)
-    for old in images.glob("*.png"):
+    for old in (p for p in images.glob("*.png") if NAME.match(p.name)):   # only spec pictures; icons and other files stay
         old.unlink()
     for p in chosen:
         shutil.copyfile(p, images / p.name)
