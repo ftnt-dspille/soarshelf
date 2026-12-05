@@ -6,7 +6,7 @@ Target:  content/widgets/<slug>/package/<top>/images/NN-<feature>.png
 
 soarshelf takes at most twelve pictures and sorts them by file name (pipeline/src/soarshelf/package.py screenshots), so
 this copies the first twelve in name order and says which staged ones it left out. Every target picture is replaced:
-the NN-<feature>.png pictures in the images folder are replaced (icons stay). Pictures under 320x200 are refused, as the pipeline would refuse them.
+the images folder holds exactly what was synced. Pictures under 320x200 are refused, as the pipeline would refuse them.
 
 Usage: python3 scripts/sync_widget_pictures.py <slug>
 """
@@ -43,9 +43,8 @@ def main(slug: str) -> int:
         keep.append(p)
     chosen, left = keep[:CAP], keep[CAP:]
     images.mkdir(parents=True, exist_ok=True)
-    for old in images.glob("*.png"):
-        if NAME.match(old.name):   # only the NN-<feature>.png pictures; icons named in info.json stay
-            old.unlink()
+    for old in (p for p in images.glob("*.png") if NAME.match(p.name)):   # only spec pictures; icons and other files stay
+        old.unlink()
     for p in chosen:
         shutil.copyfile(p, images / p.name)
         print(f"synced {images.relative_to(ROOT) / p.name}")
