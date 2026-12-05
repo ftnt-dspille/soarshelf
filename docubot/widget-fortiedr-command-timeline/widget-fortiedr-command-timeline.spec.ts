@@ -22,7 +22,7 @@ import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
 import * as w from './driver';
 
 const WIDGET_TYPE = 'fortiedrCommandTimeline-1.2.1';
-const ALERT_NAME = 'FortiEDR demo: suspicious command chain (lab)';   // the solution pack's detection demo alert
+const ALERT_NAME = 'bash - Suspicious Application on unknown device';   // the FortiEDR detection demo pack's alert (its record name)
 const SETTINGS_HEADER = 'FortiEDR Command Timeline';
 
 // Content policy for a PUBLIC repo: redaction is on; every IPv4 address and e-mail is masked; dates stay (UI content).
@@ -44,17 +44,26 @@ async function open(ctx: StepCtx): Promise<FortisoarSession> {
 async function defaultDetailTemplate(soar: FortisoarSession): Promise<any> {
   const all: any = await soar.api('GET', '/api/3/system_view_templates?module=alerts&viewOptions=detail&$limit=50');
   const rows: any[] = all?.['hydra:member'] ?? [];
-  const row = rows.find((r) => String(r.isDefault) === 'True') ?? rows[0];
+  const row = rows.find((r) => String(r.isDefault).toLowerCase() === 'true') ?? rows[0];
   if (!row) throw new Error('no default detail template for alerts on this box');
   return soar.api('GET', `/api/3/system_view_templates/${row.uuid}`);
 }
 
 /** The alert the timeline is pictured on: the demo alert by name (the one whose sourcedata carries the timeline). */
 async function demoAlertUuid(soar: FortisoarSession): Promise<string> {
-  const res: any = await soar.api('GET', '/api/3/alerts?$limit=50&$search=FortiEDR');
+  const res: any = await soar.api('GET', '/api/3/alerts?$limit=500');
   const hit = (res?.['hydra:member'] ?? []).find((a: any) => a.name === ALERT_NAME);
   if (!hit) throw new Error(`no alert named "${ALERT_NAME}" on this box (the solution pack's detection demo alert)`);
   return String(hit.uuid);
+}
+
+/** The rows of the Alert Details tab (the first tab of the template's tabs widget). */
+function alertDetailsRows(tpl: any): any[] {
+  for (const row of tpl.config?.rows ?? []) for (const col of row.columns ?? []) for (const w of col.widgets ?? []) {
+    const tabs = w?.config?.tabs;
+    if (Array.isArray(tabs) && tabs.length) return tabs[0].widget.config.rows;
+  }
+  throw new Error('the alert detail template has no tabs');
 }
 
 /**
@@ -65,10 +74,12 @@ async function demoAlertUuid(soar: FortisoarSession): Promise<string> {
 async function withTimelineOnAlert<T>(soar: FortisoarSession, body: () => Promise<T>): Promise<T> {
   const original = await defaultDetailTemplate(soar);
   const placed = JSON.parse(JSON.stringify(original));
-  placed.config.rows = [{
+  // The default layout shows its rows inside the tabs: the timeline goes into the Alert Details tab (the first tab), not
+  // the top level, where the view panel never mounts it.
+  alertDetailsRows(placed).unshift({
     wid: 'fctl-pic-row',
     columns: [{ style: 'col-lg-12', widgets: [{ type: WIDGET_TYPE, config: { wid: 'fctl-pic-widget', title: 'FortiEDR Command Timeline', graphHeight: 340, showModules: true } }] }],
-  }, ...(placed.config.rows ?? [])];
+  });
   await soar.api('PUT', `/api/3/system_view_templates/${original.uuid}`, placed);
   log(`timeline placed in the default alert detail template (${original.uuid})`);
   try {
@@ -85,6 +96,9 @@ async function withTimelineOnAlert<T>(soar: FortisoarSession, body: () => Promis
 /** Open the demo alert's detail view with the timeline drawn. */
 async function openAlert(soar: FortisoarSession): Promise<void> {
   const id = await demoAlertUuid(soar);
+  // A full page load after the template PUT: the open SPA keeps the template it loaded before the change.
+  await soar.page.reload({ waitUntil: 'domcontentloaded' });
+  await soar.page.waitForFunction(() => !!document.querySelector('.widget-placement'), undefined, { timeout: 60_000 });
   await soar.ui.viewTemplateEditor.openRecordDetail('alerts', id);
   await w.frame(soar.page);
   await w.waitForTimeline(soar.page);
@@ -152,7 +166,7 @@ export default chapter('widget-fortiedr-command-timeline', {  // pictures stage 
       await withTimelineOnAlert(soar, async () => {
         await openAlert(soar);
         await w.openGraph(soar.page);
-        const detail = await w.tapNode(soar.page, w.NODE_UNDER_TEST);
+        const detail = await w.tapNode(soar.page);
         await soar.shot('07-graph-node', { crop: [w.widget(soar.page), detail], cropPadding: 8 });
       });
     },

@@ -19,6 +19,9 @@ export async function waitForTimeline(page: Page): Promise<void> {
 
 /** Bring the widget to the top of a wide viewport and let the layout settle. */
 export async function frame(page: Page, h = 1100): Promise<void> {
+  // The widget mounts after the alert view opens (its scripts load and the record arrives); the locator default of 20s is
+  // too short on a busy box, so the root is awaited on its own budget.
+  await widget(page).waitFor({ state: 'attached', timeout: 90_000 });
   const vp = page.viewportSize() ?? { width: 1500, height: 900 };
   if (vp.height < h) await page.setViewportSize({ width: vp.width, height: h });
   await widget(page).evaluate((el) => el.scrollIntoView({ block: 'start' }));
@@ -54,7 +57,9 @@ export async function openStep(page: Page, step: Locator): Promise<Locator> {
 
 /** Switch to the Graph tab and wait for the cytoscape canvas to be laid out (the graph's canvas has a pixel size). */
 export async function openGraph(page: Page): Promise<Locator> {
-  await widget(page).locator('[data-testid="fortiedr-command-timeline-tab-graph"]').click();
+  // The alert view opens its collaboration side panel over the right edge, and it covers this tab, so a pointer click never
+  // lands. The tab's own ng-click handler is what switches the view, so the click is dispatched on the element.
+  await widget(page).locator('[data-testid="fortiedr-command-timeline-tab-graph"]').evaluate((el: HTMLElement) => el.click());
   const graph = widget(page).locator('[data-testid="fortiedr-command-timeline-graph"]').first();
   await graph.waitFor({ state: 'visible', timeout: 30_000 });
   await page.waitForFunction(() => {
@@ -65,22 +70,33 @@ export async function openGraph(page: Page): Promise<Locator> {
   return graph;
 }
 
-/** Tap a graph node by its name with a real pointer click at its rendered position (the graph's own tap handler opens
- *  the node detail). Returns the detail panel. */
-/** The graph node the picture taps: unique by name in the demo chain ("bash" appears twice). */
-export const NODE_UNDER_TEST = 'Internet host';
-
-export async function tapNode(page: Page, name: string): Promise<Locator> {
-  const pos = await page.evaluate((n) => {
+/** Tap a process node of the graph with a real pointer click. The alert view's Comments panel covers the right edge of the
+ *  graph, so only a node whose centre is not covered (elementFromPoint resolves inside the canvas) can be clicked. Process
+ *  nodes with stages are preferred so the detail is rich. When no node is clear, the viewport is panned left (a view change,
+ *  not a synthetic tap) until one is. Returns the node detail panel. */
+export async function tapNode(page: Page): Promise<Locator> {
+  const pick = () => page.evaluate(() => {
     const cy = (window as any).__fctlCy;
-    const node = cy.nodes().filter((x: any) => x.data('name') === n || x.data('label') === n).first();
-    if (!node || node.empty()) return null;
-    const p = node.renderedPosition();
-    const box = document.getElementById('fctl-cy')!.getBoundingClientRect();
-    return { x: box.left + p.x, y: box.top + p.y };
-  }, name);
-  if (!pos) throw new Error(`no graph node named "${name}"`);
-  await page.mouse.click(pos.x, pos.y);
+    const host = document.getElementById('fctl-cy')!;
+    const hb = host.getBoundingClientRect();
+    const score = (n: any) => (n.data('role') === 'ancestry' ? 2 : 0) + (n.data('stageCount') > 0 ? 1 : 0);
+    const nodes = cy.nodes().filter((n: any) => n.data('role') !== 'fold').toArray().sort((a: any, b: any) => score(b) - score(a));
+    for (const n of nodes) {
+      const p = n.renderedPosition();
+      const x = hb.left + p.x, y = hb.top + p.y;
+      const top = document.elementFromPoint(x, y);
+      if (top && host.contains(top)) return { x, y, name: n.data('name') || n.data('label') };
+    }
+    return null;
+  });
+  let at = await pick();
+  for (let i = 0; !at && i < 6; i++) {
+    await page.evaluate(() => (window as any).__fctlCy.panBy({ x: -160, y: 0 }));
+    await page.waitForTimeout(300);
+    at = await pick();
+  }
+  if (!at) throw new Error('no graph node is clear of the Comments panel, even after panning the graph');
+  await page.mouse.click(at.x, at.y);
   const detail = widget(page).locator('[data-testid="fortiedr-command-timeline-detail"]').first();
   await detail.waitFor({ state: 'visible', timeout: 15_000 });
   return detail;
