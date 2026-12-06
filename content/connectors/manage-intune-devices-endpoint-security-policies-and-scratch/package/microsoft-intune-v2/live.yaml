@@ -1,0 +1,122 @@
+# Live test for microsoft-intune-v2, run by `python -m pyfsr.connector_live`
+# (wrapped by `make live INSTANCE=<alias>`). Credentials come from the app registration on the
+# box configuration. The seeded scratch group and policy and the test IP come from scratch/seed.json,
+# written by `make seed`. No tenant value or lab identifier is in this file.
+connector: microsoft-intune-v2
+config: "${INTUNE_CONFIG}"
+playbooks:
+  source: playbooks/playbooks.yaml
+  fsrpb_db: .cache/fsr_reference.db
+ops:
+  # Reads on the tenant.
+  - op: list_managed_devices
+    params: {}
+  - op: get_managed_device_options
+    params: {}
+  - op: list_endpoint_security_policies
+    params: {top: 50}
+  - op: list_endpoint_security_templates
+    params: {}
+  - op: get_endpoint_security_policy_options
+    params: {}
+  - op: get_endpoint_security_template_options
+    params: {}
+  - op: list_scratch_groups
+    params: {top: 50}
+  - op: get_scratch_group_options
+    params: {}
+  - op: get_entra_device_options
+    params: {top: 5}
+  - op: resolve_entra_device
+    params: {deviceName: "${seed:bogus_device_name}"}
+    note: "not-found path: a name that is not an Entra device"
+  - op: execute_api_request
+    params: {method: GET, endpoint: /deviceManagement/managedDevices, query: {"$top": "1"}}
+    note: "read-only route under /deviceManagement"
+  # Seeded scratch group and policy (tools/seed_intune.py). Assign, then unassign, leaves the policy unassigned.
+  - op: list_group_members
+    params: {groupId: "${seed:scratch_group_id}"}
+    retry_seconds: 60
+    note: "group created by seed; Graph may lag a moment after the seed"
+  - op: get_endpoint_security_policy
+    params: {policyId: "${seed:scratch_policy_id}"}
+  - op: get_endpoint_security_policy_status
+    params: {policyId: "${seed:scratch_policy_id}"}
+  - op: assign_endpoint_security_policy
+    params: {policyId: "${seed:scratch_policy_id}", groupId: "${seed:scratch_group_id}"}
+    note: "scratch group only; nothing reaches a device"
+  - op: unassign_endpoint_security_policy
+    params: {policyId: "${seed:scratch_policy_id}", groupId: "${seed:scratch_group_id}"}
+    note: "restores the seeded policy to unassigned"
+  # Expected refusal: a GUID that is not a managed device returns the connector's not-found error.
+  - op: get_managed_device_details
+    params: {managedDeviceId: "${seed:bogus_device_id}"}
+    expect: error
+    note: "404 for a device that does not exist is an expected refusal"
+  # The success path on a real device: the lab's MDM-enrolled Windows client (local seed carries its id).
+  - op: get_managed_device_details
+    id: get_managed_device_details_real
+    params: {managedDeviceId: "${seed:mdm_device_id}"}
+    note: "details of the lab's MDM-enrolled Windows client"
+  - op: list_managed_devices
+    id: list_managed_devices_bad_secret
+    config: "Microsoft Intune (v2) Bad Secret (lab)"
+    params: {}
+    expect: error
+    expect_error: {status: 400, contains: "AADSTS7000215"}
+    note: "non-default configuration with a wrong client secret: the token request is refused before any Graph call"
+branches:
+  - name: inventory_devices_present
+    playbook: "Intune - Inventory check"
+    collection: "SOC Use Cases - Microsoft Intune v2"
+    env: {}
+    expect_step: "Devices Present"
+    expect_outcome: devices_present
+  - name: device_lookup_not_found
+    playbook: "Intune - Device lookup and sync"
+    collection: "SOC Use Cases - Microsoft Intune v2"
+    env: {managedDeviceId: "${seed:bogus_device_id}"}
+    expect_status: "finished with error"   # Get Device is ignore_errors: its not-found error is the branch condition
+    expect_step: "Device Not Found"
+    expect_outcome: device_not_found
+  # Needs the lab's MDM-enrolled Windows client: mdm_device_id in the local seed (make seed).
+  # The Server 2022 lab device is Defender-managed (msSense) and refuses the sync action.
+  - name: device_lookup_sync_requested
+    playbook: "Intune - Device lookup and sync"
+    collection: "SOC Use Cases - Microsoft Intune v2"
+    env: {managedDeviceId: "${seed:mdm_device_id}"}
+    expect_step: "Sync Requested"
+    expect_outcome: sync_requested
+  - name: block_ip_rule_assigned
+    playbook: "Block IP on endpoint firewall"
+    collection: "SOC Use Cases - Microsoft Intune v2"
+    env: {remoteIp: "${seed:remote_ip}", groupId: "${seed:scratch_group_id}"}
+    expect_step: "Rule Assigned"
+    expect_outcome: rule_assigned
+    timeout: 600
+  # groupId and policyId are read only after a device is found, so this run does not confirm them
+  # from the step trace (unconfirmed). Device name is confirmed: Find Device resolves it (found=false).
+  - name: harden_device_not_found
+    playbook: "Harden endpoint on incident"
+    collection: "SOC Use Cases - Microsoft Intune v2"
+    env: {deviceName: "${seed:bogus_device_name}", groupId: "${seed:scratch_group_id}", policyId: "${seed:scratch_policy_id}"}
+    expect_step: "Device Not Found"
+    expect_outcome: device_not_found
+  # Needs the lab's Defender-managed device: device_name in the local params file (make seed).
+  - name: harden_device_found_policy_clean
+    playbook: "Harden endpoint on incident"
+    collection: "SOC Use Cases - Microsoft Intune v2"
+    env: {deviceName: "${seed:device_name}", groupId: "${seed:scratch_group_id}", policyId: "${seed:scratch_policy_id}"}
+    expect_step: "Policy Clean"
+    expect_outcome: policy_clean
+not_live_testable:
+  - item: "device operations: shutdown, reboot, retire, wipe, remote lock, clean Windows device, reset passcode, recover passcode, locate, request remote assistance, disable lost mode, bypass activation lock, delete user from shared Apple device, logout shared Apple device, Windows Defender scan and signature update, update Windows device account, add device to group, remove device from group"
+    reason: "kept out of the recurring suite because they disturb or consume the lab client, but every destructive one was live-tested once against the lab's disposable MDM-enrolled Windows client (2.1.5 campaign; see the release notes): retire_device, wipe_device and clean_windows_device were accepted 204, with the tenant record removal observed for retire and wipe and the wipe's in-guest reset processing verified; bypass_activation_lock_of_device was accepted 204 on the Windows device; remote_lock_of_device, delete_user_from_shared_apple_device and update_windows_device_account reach Graph with valid bodies and are refused by the device service (expected 400 platform refusals on a BYOD-enrolled Windows client), while a parameterless invocation of the two parameter-requiring operations fails input validation before any request; request_remote_assistance 403s with the same privileged role the accepted actions use; reboot_device delivered with the uptime reset verified, and the Defender scan/update-signature pair plus the add/remove group cycle ran with membership verified. Offline synthetic-mock coverage (tests/) remains for every row"
+  - item: "Intune - Inventory check, No Enrolled Devices branch"
+    reason: "the lab tenant now has a managed device, so the empty-inventory branch cannot be reached without removing it; it ran live before the device enrolled"
+  - item: "Harden endpoint on incident, Policy Reported Problem branch"
+    reason: "needs a policy status row with a non-succeeded state for the device; the lab device reports none"
+  - item: "Block IP on endpoint firewall, Policy Reported Problem branch"
+    reason: "needs a non-compliance row for a device (blocked-on-attach)"
+  - item: "create and delete of a scratch group and a scratch policy, per run"
+    reason: "the objects are created per run and their IDs are chained into later calls, which the harness does not do. tools/live_lifecycle.py runs create, assign, unassign, read and delete on its own objects (make live-lifecycle)"
