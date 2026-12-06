@@ -23,8 +23,7 @@ description: 'Four use-case playbooks for the Microsoft Intune (v2) connector: a
   lab device enrolled).
 
   - Intune - Device lookup and sync. Looks up one managed device by ID and requests a sync only if it
-  exists. Live-tested: Device Not Found. Not live-tested: Sync Requested (Intune sync needs an MDM-enrolled
-  device; the lab device is a Windows Server managed by Defender for Endpoint).
+  exists. Live-tested: Device Not Found, and Sync Requested (against the lab''s enrolled Windows client).
 
   - Harden endpoint on incident. Adds an Entra device to a SOC Scratch group that carries a stricter Defender
   antivirus policy, then reads the policy status for the device. Writes are limited to SOC Scratch objects.
@@ -45,8 +44,15 @@ use_cases:
 - identity
 tags: []
 author: ftnt-dspille
-version: 1.0.0
+version: 1.0.1
 min_version: null
 license: MIT
 published: '2026-11-28'
 author_id: 99558074
+updated: '2026-12-06'
+changelog:
+- version: 1.0.1
+  date: '2026-12-06'
+  notes: "Prose corrected: Device lookup and sync now ends in Sync Requested against the lab's enrolled
+    Windows client, so that branch is live-tested. The companion connector item (2.1.5) lists the
+    destructive-operations campaign. The playbooks themselves are unchanged."

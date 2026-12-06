@@ -1,0 +1,2165 @@
+{
+  "type": "workflow_collections",
+  "macros": [],
+  "exported_tags": [
+    "Microsoft",
+    "microsoft-intune-v2",
+    "use-case",
+    "dataingestion",
+    "fetch",
+    "create",
+    "ingest"
+  ],
+  "data": [
+    {
+      "@type": "WorkflowCollection",
+      "name": "SOC Use Cases - Microsoft Intune v2",
+      "description": "Use cases for the Microsoft Intune connector (2.0.0, Microsoft Graph, application permissions): an inventory check that reports when no devices are enrolled, and a device lookup that requests a sync only when the device exists.",
+      "visible": true,
+      "image": null,
+      "uuid": "01608904-683d-5202-8f18-3bf99b904d4f",
+      "recordTags": [
+        "microsoft-intune-v2",
+        "Microsoft",
+        "use-case"
+      ],
+      "workflows": [
+        {
+          "@type": "Workflow",
+          "name": "Intune - Inventory check",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [],
+          "description": "List the managed devices in Intune and route on the count: report that no devices are enrolled, or continue when devices are present.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1796489093,
+          "collection": "/api/3/workflow_collections/01608904-683d-5202-8f18-3bf99b904d4f",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/9e64fa1d-4b99-5369-93b3-e4f87258a593",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [],
+                "title": "Intune - Inventory check",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "274a1267-f5e0-51d2-b566-6a3bc19fce47",
+                "step_variables": {
+                  "input": {
+                    "params": [],
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "9e64fa1d-4b99-5369-93b3-e4f87258a593"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "List Devices",
+              "description": null,
+              "arguments": {
+                "connector": "microsoft-intune-v2",
+                "operation": "list_managed_devices",
+                "config": "",
+                "params": {},
+                "mock_result": "{\n  \"data\": {\n    \"value\": [\n      {\n        \"id\": \"11111111-1111-4111-8111-111111111111\",\n        \"deviceName\": \"SYNTH-WIN-DEVICE-01\",\n        \"operatingSystem\": \"Windows\",\n        \"complianceState\": \"compliant\"\n      }\n    ],\n    \"count\": 1\n  }\n}",
+                "version": "2.1.5",
+                "name": "Microsoft Intune (v2)",
+                "operationTitle": "Get Managed Devices List",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "94c35e64-285a-5d11-909a-aa20f623bdb7"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Route",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "no devices",
+                    "condition": "{{ vars.steps.List_Devices.data.count == 0 }}",
+                    "step_iri": "/api/3/workflow_steps/b6c07205-52ff-51b0-8b25-e84c8df755a8",
+                    "step_name": "No Enrolled Devices"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/4b5397ac-e059-5bef-8468-a967fd7b5ce2",
+                    "step_name": "Devices Present"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "0e2645cd-fd08-5475-8a29-396c181fc08d"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "No Enrolled Devices",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "b6c07205-52ff-51b0-8b25-e84c8df755a8"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Devices Present",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "4b5397ac-e059-5bef-8468-a967fd7b5ce2"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> List Devices",
+              "targetStep": "/api/3/workflow_steps/94c35e64-285a-5d11-909a-aa20f623bdb7",
+              "sourceStep": "/api/3/workflow_steps/9e64fa1d-4b99-5369-93b3-e4f87258a593",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d051e05e-ae4b-5a99-b751-94b200facf49"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "List Devices -> Route",
+              "targetStep": "/api/3/workflow_steps/0e2645cd-fd08-5475-8a29-396c181fc08d",
+              "sourceStep": "/api/3/workflow_steps/94c35e64-285a-5d11-909a-aa20f623bdb7",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "352bd860-2bc2-5a82-8428-d7d937fe6ab6"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Route -> No Enrolled Devices",
+              "targetStep": "/api/3/workflow_steps/b6c07205-52ff-51b0-8b25-e84c8df755a8",
+              "sourceStep": "/api/3/workflow_steps/0e2645cd-fd08-5475-8a29-396c181fc08d",
+              "label": "no devices",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "489630f2-dc2c-54eb-a92c-7cb7fe5a907c"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Route -> Devices Present",
+              "targetStep": "/api/3/workflow_steps/4b5397ac-e059-5bef-8468-a967fd7b5ce2",
+              "sourceStep": "/api/3/workflow_steps/0e2645cd-fd08-5475-8a29-396c181fc08d",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "b0cb2771-d145-5d3b-b609-ef35f3d84fed"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "c391c3b7-4823-56a4-866a-c0717fafe6f0",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "Intune - Device lookup and sync",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [],
+          "description": "Look up one managed device by ID. If it exists, request a sync so policy and compliance refresh. Non-destructive: sync changes nothing on the device except a check-in. A missing device ends the run without a device action.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [
+            "managedDeviceId"
+          ],
+          "synchronous": false,
+          "lastModifyDate": 1796489093,
+          "collection": "/api/3/workflow_collections/01608904-683d-5202-8f18-3bf99b904d4f",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/b4784714-c243-5428-9ba4-c84ac30c50ae",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "managedDeviceId",
+                    "formType": "text",
+                    "label": "Manageddeviceid",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "Intune - Device lookup and sync",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "4a1d9ff8-7fc5-5451-a268-f46862b14f84",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "managedDeviceId": "{{vars.request.data[\"managedDeviceId\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "b4784714-c243-5428-9ba4-c84ac30c50ae"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Device",
+              "description": null,
+              "arguments": {
+                "connector": "microsoft-intune-v2",
+                "operation": "get_managed_device_details",
+                "config": "",
+                "ignore_errors": true,
+                "params": {
+                  "managedDeviceId": "{{ vars.input.params.managedDeviceId }}"
+                },
+                "mock_result": "{\n  \"data\": {\n    \"id\": \"11111111-1111-4111-8111-111111111111\",\n    \"deviceName\": \"SYNTH-WIN-DEVICE-01\",\n    \"operatingSystem\": \"Windows\",\n    \"complianceState\": \"compliant\"\n  }\n}",
+                "version": "2.1.5",
+                "name": "Microsoft Intune (v2)",
+                "operationTitle": "Get Managed Device Details",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "d1ffaa6c-80b0-5fca-aa38-f2a1c79798ad"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Device Found",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "found",
+                    "condition": "{{ vars.steps.Get_Device.data is defined and vars.steps.Get_Device.data.id is defined }}",
+                    "step_iri": "/api/3/workflow_steps/c3c4c777-0ff6-5e65-a821-025bd56b5489",
+                    "step_name": "Request Sync"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/92654b7c-4c4f-546d-b801-0719e2bf63f8",
+                    "step_name": "Device Not Found"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "9100c9f9-29a9-510e-8849-cff40ac437c6"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Request Sync",
+              "description": null,
+              "arguments": {
+                "connector": "microsoft-intune-v2",
+                "operation": "sync_device",
+                "config": "",
+                "params": {
+                  "managedDeviceId": "{{ vars.input.params.managedDeviceId }}"
+                },
+                "mock_result": "{\n  \"data\": {\n    \"managedDeviceId\": \"11111111-1111-4111-8111-111111111111\",\n    \"action\": \"sync_device\",\n    \"http_status\": 204,\n    \"accepted\": true\n  }\n}",
+                "version": "2.1.5",
+                "name": "Microsoft Intune (v2)",
+                "operationTitle": "Sync Device",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "c3c4c777-0ff6-5e65-a821-025bd56b5489"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Sync Requested",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "1abb1fc3-026c-5a5f-a09e-1a24133ca8a4"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Device Not Found",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "92654b7c-4c4f-546d-b801-0719e2bf63f8"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Get Device",
+              "targetStep": "/api/3/workflow_steps/d1ffaa6c-80b0-5fca-aa38-f2a1c79798ad",
+              "sourceStep": "/api/3/workflow_steps/b4784714-c243-5428-9ba4-c84ac30c50ae",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "5258a99e-650a-5988-b1f7-39462eae180d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Device -> Device Found",
+              "targetStep": "/api/3/workflow_steps/9100c9f9-29a9-510e-8849-cff40ac437c6",
+              "sourceStep": "/api/3/workflow_steps/d1ffaa6c-80b0-5fca-aa38-f2a1c79798ad",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "7e1c90ac-5c1f-5156-9650-d528806ab227"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Device Found -> Request Sync",
+              "targetStep": "/api/3/workflow_steps/c3c4c777-0ff6-5e65-a821-025bd56b5489",
+              "sourceStep": "/api/3/workflow_steps/9100c9f9-29a9-510e-8849-cff40ac437c6",
+              "label": "found",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "7984d1b6-a615-5ff2-bcbc-237988c0d6ac"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Device Found -> Device Not Found",
+              "targetStep": "/api/3/workflow_steps/92654b7c-4c4f-546d-b801-0719e2bf63f8",
+              "sourceStep": "/api/3/workflow_steps/9100c9f9-29a9-510e-8849-cff40ac437c6",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "55b57a0b-4eea-55d9-b30b-a8f51610a2fa"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Request Sync -> Sync Requested",
+              "targetStep": "/api/3/workflow_steps/1abb1fc3-026c-5a5f-a09e-1a24133ca8a4",
+              "sourceStep": "/api/3/workflow_steps/c3c4c777-0ff6-5e65-a821-025bd56b5489",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "a78644a8-8221-59da-be34-5edcbf8dd1fc"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "7ec76061-a1c3-58c8-a5a4-84880049a95f",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "Harden endpoint on incident",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [],
+          "description": "Add an Entra device to a SOC Scratch group that carries a stricter Defender AV policy, then read the policy status for that device. A device not found in Entra ends the run before any membership change.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [
+            "deviceName",
+            "groupId",
+            "policyId"
+          ],
+          "synchronous": false,
+          "lastModifyDate": 1796489093,
+          "collection": "/api/3/workflow_collections/01608904-683d-5202-8f18-3bf99b904d4f",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/1b328cd3-5974-53f5-a34f-c69762743b92",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "deviceName",
+                    "formType": "text",
+                    "label": "Devicename",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "groupId",
+                    "formType": "text",
+                    "label": "Groupid",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "policyId",
+                    "formType": "text",
+                    "label": "Policyid",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "Harden endpoint on incident",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "387436cd-8909-51ad-8a2b-789e9be40896",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "deviceName": "{{vars.request.data[\"deviceName\"]}}",
+                      "groupId": "{{vars.request.data[\"groupId\"]}}",
+                      "policyId": "{{vars.request.data[\"policyId\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "1b328cd3-5974-53f5-a34f-c69762743b92"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Find Device",
+              "description": null,
+              "arguments": {
+                "connector": "microsoft-intune-v2",
+                "operation": "resolve_entra_device",
+                "config": "",
+                "params": {
+                  "deviceName": "{{ vars.input.params.deviceName }}"
+                },
+                "mock_result": "{\n  \"data\": {\n    \"found\": true,\n    \"deviceId\": \"11111111-1111-4111-8111-111111111111\",\n    \"displayName\": \"SYNTH-WIN-DEVICE-01\",\n    \"operatingSystem\": \"Windows\"\n  }\n}",
+                "version": "2.1.5",
+                "name": "Microsoft Intune (v2)",
+                "operationTitle": "Find Entra Device By Name",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "a6c9fb4c-f86d-5e1b-94a9-38b113cc1d6c"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Device Found",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "found",
+                    "condition": "{{ vars.steps.Find_Device.data.found == true }}",
+                    "step_iri": "/api/3/workflow_steps/a227149d-2e22-59f6-a56c-4cff9857958f",
+                    "step_name": "Add To Group"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/6cfbc2b3-147b-5bf4-9387-85363970cf29",
+                    "step_name": "Device Not Found"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "d62dcd2a-ccae-5988-8266-32f653fee526"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Add To Group",
+              "description": null,
+              "arguments": {
+                "connector": "microsoft-intune-v2",
+                "operation": "add_device_to_group",
+                "config": "",
+                "params": {
+                  "groupId": "{{ vars.input.params.groupId }}",
+                  "deviceId": "{{ vars.steps.Find_Device.data.deviceId }}"
+                },
+                "mock_result": "{\n  \"data\": {\n    \"groupId\": \"22222222-2222-4222-8222-222222222222\",\n    \"deviceId\": \"11111111-1111-4111-8111-111111111111\",\n    \"action\": \"add\",\n    \"accepted\": true\n  }\n}",
+                "version": "2.1.5",
+                "name": "Microsoft Intune (v2)",
+                "operationTitle": "Add Device To SOC Scratch Group",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "a227149d-2e22-59f6-a56c-4cff9857958f"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Read Policy Status",
+              "description": null,
+              "arguments": {
+                "connector": "microsoft-intune-v2",
+                "operation": "get_endpoint_security_policy_status",
+                "config": "",
+                "params": {
+                  "policyId": "{{ vars.input.params.policyId }}",
+                  "deviceName": "{{ vars.input.params.deviceName }}"
+                },
+                "mock_result": "{\n  \"data\": {\n    \"policyId\": \"33333333-3333-4333-8333-333333333333\",\n    \"deviceName\": \"SYNTH-WIN-DEVICE-01\",\n    \"count\": 0,\n    \"rows\": [],\n    \"reported\": true,\n    \"note\": \"No row means no reported problem.\"\n  }\n}",
+                "version": "2.1.5",
+                "name": "Microsoft Intune (v2)",
+                "operationTitle": "Get Endpoint Security Policy Status",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "5ca740d8-2322-598b-ba96-556f07e10d5f"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Policy Problem Check",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "problem",
+                    "condition": "{{ vars.steps.Read_Policy_Status.data.count > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/137a416a-f338-5c88-86b6-d99b54240a52",
+                    "step_name": "Policy Reported Problem"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/ed42b729-573d-526d-b0e6-a8bb01171c61",
+                    "step_name": "Policy Clean"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "c5f7b8cf-4257-5705-b5f2-157c43063394"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Policy Clean",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "900",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "ed42b729-573d-526d-b0e6-a8bb01171c61"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Policy Reported Problem",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "137a416a-f338-5c88-86b6-d99b54240a52"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Device Not Found",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "6cfbc2b3-147b-5bf4-9387-85363970cf29"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Find Device",
+              "targetStep": "/api/3/workflow_steps/a6c9fb4c-f86d-5e1b-94a9-38b113cc1d6c",
+              "sourceStep": "/api/3/workflow_steps/1b328cd3-5974-53f5-a34f-c69762743b92",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "2a1f9cc8-3979-5686-a388-6a609d6ed862"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Find Device -> Device Found",
+              "targetStep": "/api/3/workflow_steps/d62dcd2a-ccae-5988-8266-32f653fee526",
+              "sourceStep": "/api/3/workflow_steps/a6c9fb4c-f86d-5e1b-94a9-38b113cc1d6c",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "5bf3a8e9-f832-5135-baa9-9e2a0e2d1469"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Device Found -> Add To Group",
+              "targetStep": "/api/3/workflow_steps/a227149d-2e22-59f6-a56c-4cff9857958f",
+              "sourceStep": "/api/3/workflow_steps/d62dcd2a-ccae-5988-8266-32f653fee526",
+              "label": "found",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "939cccbb-1ec3-5790-966f-fa65d456480b"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Device Found -> Device Not Found",
+              "targetStep": "/api/3/workflow_steps/6cfbc2b3-147b-5bf4-9387-85363970cf29",
+              "sourceStep": "/api/3/workflow_steps/d62dcd2a-ccae-5988-8266-32f653fee526",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "4dbb04b2-16a2-5d36-9e70-c476a909f67b"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Add To Group -> Read Policy Status",
+              "targetStep": "/api/3/workflow_steps/5ca740d8-2322-598b-ba96-556f07e10d5f",
+              "sourceStep": "/api/3/workflow_steps/a227149d-2e22-59f6-a56c-4cff9857958f",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "bdf3f9c6-508b-50c7-855e-f54f47eadbad"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Read Policy Status -> Policy Problem Check",
+              "targetStep": "/api/3/workflow_steps/c5f7b8cf-4257-5705-b5f2-157c43063394",
+              "sourceStep": "/api/3/workflow_steps/5ca740d8-2322-598b-ba96-556f07e10d5f",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "c1487ca9-5577-584f-93ff-54a0d3b1d570"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Policy Problem Check -> Policy Reported Problem",
+              "targetStep": "/api/3/workflow_steps/137a416a-f338-5c88-86b6-d99b54240a52",
+              "sourceStep": "/api/3/workflow_steps/c5f7b8cf-4257-5705-b5f2-157c43063394",
+              "label": "problem",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "b407860f-e662-5a17-bd68-67d4a69e0be2"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Policy Problem Check -> Policy Clean",
+              "targetStep": "/api/3/workflow_steps/ed42b729-573d-526d-b0e6-a8bb01171c61",
+              "sourceStep": "/api/3/workflow_steps/c5f7b8cf-4257-5705-b5f2-157c43063394",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "681001ca-4da4-5584-8c05-ee372897a49f"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "60a862c9-7655-5b69-b0fb-e64e7f98131d",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "Block IP on endpoint firewall",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [],
+          "description": "Create a SOC Scratch Windows Firewall Rules policy with an outbound rule to one remote IP, assign it to a SOC Scratch group, and read the policy status. The rule's action is Block (action_type_0); without it Windows creates an Allow rule.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [
+            "remoteIp",
+            "groupId"
+          ],
+          "synchronous": false,
+          "lastModifyDate": 1796489093,
+          "collection": "/api/3/workflow_collections/01608904-683d-5202-8f18-3bf99b904d4f",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/88e35aae-473f-57aa-bdca-b43a62324f77",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "remoteIp",
+                    "formType": "text",
+                    "label": "Remoteip",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "groupId",
+                    "formType": "text",
+                    "label": "Groupid",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "Block IP on endpoint firewall",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "750c5c51-66bc-5c39-aeab-fd8c496e1cc0",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "remoteIp": "{{vars.request.data[\"remoteIp\"]}}",
+                      "groupId": "{{vars.request.data[\"groupId\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "88e35aae-473f-57aa-bdca-b43a62324f77"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Create Rule Policy",
+              "description": null,
+              "arguments": {
+                "connector": "microsoft-intune-v2",
+                "operation": "create_endpoint_security_policy",
+                "config": "",
+                "params": {
+                  "name": "SOC Scratch Block {{ vars.input.params.remoteIp }}",
+                  "description": "Scratch firewall rule (playbook)",
+                  "templateId": "19c8aa67-f286-4861-9aa0-f23541d31680_1",
+                  "platforms": "windows10",
+                  "technologies": "mdm,microsoftSense",
+                  "settingsJson": "[{\"@odata.type\":\"#microsoft.graph.deviceManagementConfigurationSetting\",\"settingInstance\":{\"@odata.type\":\"#microsoft.graph.deviceManagementConfigurationGroupSettingCollectionInstance\",\"settingDefinitionId\":\"vendor_msft_firewall_mdmstore_firewallrules_{firewallrulename}\",\"settingInstanceTemplateReference\":{\"settingInstanceTemplateId\":\"76c7a8be-67d2-44bf-81a5-38c94926b1a1\"},\"groupSettingCollectionValue\":[{\"@odata.type\":\"#microsoft.graph.deviceManagementConfigurationGroupSettingValue\",\"children\":[{\"@odata.type\":\"#microsoft.graph.deviceManagementConfigurationSimpleSettingInstance\",\"settingDefinitionId\":\"vendor_msft_firewall_mdmstore_firewallrules_{firewallrulename}_name\",\"settingInstanceTemplateReference\":{\"settingInstanceTemplateId\":\"116a696a-3270-493e-9938-c336cf05ea98\"},\"simpleSettingValue\":{\"@odata.type\":\"#microsoft.graph.deviceManagementConfigurationStringSettingValue\",\"value\":\"SOC Scratch block {{ vars.input.params.remoteIp }}\"}},{\"@odata.type\":\"#microsoft.graph.deviceManagementConfigurationChoiceSettingInstance\",\"settingDefinitionId\":\"vendor_msft_firewall_mdmstore_firewallrules_{firewallrulename}_direction\",\"settingInstanceTemplateReference\":{\"settingInstanceTemplateId\":\"2114ad3d-157c-47d3-b646-60fcf50949c7\"},\"choiceSettingValue\":{\"value\":\"vendor_msft_firewall_mdmstore_firewallrules_{firewallrulename}_direction_out\",\"children\":[]}},{\"@odata.type\":\"#microsoft.graph.deviceManagementConfigurationChoiceSettingInstance\",\"settingDefinitionId\":\"vendor_msft_firewall_mdmstore_firewallrules_{firewallrulename}_action_type\",\"settingInstanceTemplateReference\":{\"settingInstanceTemplateId\":\"0565cfd1-21c2-4965-b87f-6bde2b8d2cbd\"},\"choiceSettingValue\":{\"value\":\"vendor_msft_firewall_mdmstore_firewallrules_{firewallrulename}_action_type_0\",\"children\":[]}},{\"@odata.type\":\"#microsoft.graph.deviceManagementConfigurationSimpleSettingCollectionInstance\",\"settingDefinitionId\":\"vendor_msft_firewall_mdmstore_firewallrules_{firewallrulename}_remoteaddressranges\",\"settingInstanceTemplateReference\":{\"settingInstanceTemplateId\":\"bf9855fc-f2c0-4241-94cf-94cf823f1c1c\"},\"simpleSettingCollectionValue\":[{\"@odata.type\":\"#microsoft.graph.deviceManagementConfigurationStringSettingValue\",\"value\":\"{{ vars.input.params.remoteIp }}\"}]},{\"@odata.type\":\"#microsoft.graph.deviceManagementConfigurationChoiceSettingInstance\",\"settingDefinitionId\":\"vendor_msft_firewall_mdmstore_firewallrules_{firewallrulename}_enabled\",\"settingInstanceTemplateReference\":{\"settingInstanceTemplateId\":\"4e150e1a-6a10-49b2-a20c-911bf44ea767\"},\"choiceSettingValue\":{\"value\":\"vendor_msft_firewall_mdmstore_firewallrules_{firewallrulename}_enabled_1\",\"children\":[]}}]}]}}]"
+                },
+                "mock_result": "{\n  \"data\": {\n    \"policyId\": \"33333333-3333-4333-8333-333333333333\",\n    \"name\": \"SOC Scratch Block 203.0.113.10\",\n    \"action\": \"create\",\n    \"accepted\": true,\n    \"assignedGroupIds\": []\n  }\n}",
+                "version": "2.1.5",
+                "name": "Microsoft Intune (v2)",
+                "operationTitle": "Create Endpoint Security Policy",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "4d906746-4cfa-5657-bd68-08290a8a9e35"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Assign To Group",
+              "description": null,
+              "arguments": {
+                "connector": "microsoft-intune-v2",
+                "operation": "assign_endpoint_security_policy",
+                "config": "",
+                "params": {
+                  "policyId": "{{ vars.steps.Create_Rule_Policy.data.policyId }}",
+                  "groupId": "{{ vars.input.params.groupId }}"
+                },
+                "mock_result": "{\n  \"data\": {\n    \"policyId\": \"33333333-3333-4333-8333-333333333333\",\n    \"name\": \"SOC Scratch Block 203.0.113.10\",\n    \"action\": \"assign:SOC Scratch Block IP\",\n    \"accepted\": true,\n    \"assignedGroupIds\": [\n      \"22222222-2222-4222-8222-222222222222\"\n    ]\n  }\n}",
+                "version": "2.1.5",
+                "name": "Microsoft Intune (v2)",
+                "operationTitle": "Assign Endpoint Security Policy To Group",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "44c1332c-18fb-517a-844e-9032fe87f365"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Read Status",
+              "description": null,
+              "arguments": {
+                "connector": "microsoft-intune-v2",
+                "operation": "get_endpoint_security_policy_status",
+                "config": "",
+                "params": {
+                  "policyId": "{{ vars.steps.Create_Rule_Policy.data.policyId }}"
+                },
+                "mock_result": "{\n  \"data\": {\n    \"policyId\": \"33333333-3333-4333-8333-333333333333\",\n    \"count\": 0,\n    \"rows\": [],\n    \"reported\": true,\n    \"note\": \"No row means no reported problem.\"\n  }\n}",
+                "version": "2.1.5",
+                "name": "Microsoft Intune (v2)",
+                "operationTitle": "Get Endpoint Security Policy Status",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "5d3561af-c767-5329-affe-d4419012a3a6"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Status Check",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "problem",
+                    "condition": "{{ vars.steps.Read_Status.data.count > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/99d02fe3-ab46-5c62-b226-bcccbf8e68b7",
+                    "step_name": "Policy Reported Problem"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/41212d38-9d10-5cbb-8437-4b168cf23af1",
+                    "step_name": "Rule Assigned"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "ea97f440-b133-58d5-9f5d-bfd9b933ead0"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Rule Assigned",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "41212d38-9d10-5cbb-8437-4b168cf23af1"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Policy Reported Problem",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "99d02fe3-ab46-5c62-b226-bcccbf8e68b7"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Create Rule Policy",
+              "targetStep": "/api/3/workflow_steps/4d906746-4cfa-5657-bd68-08290a8a9e35",
+              "sourceStep": "/api/3/workflow_steps/88e35aae-473f-57aa-bdca-b43a62324f77",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "945b1d8b-2173-56b1-b004-60c6bc8a143d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Create Rule Policy -> Assign To Group",
+              "targetStep": "/api/3/workflow_steps/44c1332c-18fb-517a-844e-9032fe87f365",
+              "sourceStep": "/api/3/workflow_steps/4d906746-4cfa-5657-bd68-08290a8a9e35",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "83c87a6d-5ef9-5d5c-99ec-81283753d727"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Assign To Group -> Read Status",
+              "targetStep": "/api/3/workflow_steps/5d3561af-c767-5329-affe-d4419012a3a6",
+              "sourceStep": "/api/3/workflow_steps/44c1332c-18fb-517a-844e-9032fe87f365",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "4eddb936-846c-5887-801b-854b1d3e4ed1"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Read Status -> Status Check",
+              "targetStep": "/api/3/workflow_steps/ea97f440-b133-58d5-9f5d-bfd9b933ead0",
+              "sourceStep": "/api/3/workflow_steps/5d3561af-c767-5329-affe-d4419012a3a6",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "57a71b92-2adf-5d4b-99e0-a535939b2771"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Status Check -> Policy Reported Problem",
+              "targetStep": "/api/3/workflow_steps/99d02fe3-ab46-5c62-b226-bcccbf8e68b7",
+              "sourceStep": "/api/3/workflow_steps/ea97f440-b133-58d5-9f5d-bfd9b933ead0",
+              "label": "problem",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "ce182cb7-ee77-5a45-bda2-326ced41d32c"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Status Check -> Rule Assigned",
+              "targetStep": "/api/3/workflow_steps/41212d38-9d10-5cbb-8437-4b168cf23af1",
+              "sourceStep": "/api/3/workflow_steps/ea97f440-b133-58d5-9f5d-bfd9b933ead0",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "eecb974a-8f39-5203-afe0-005a62fd8ba2"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "507ab557-f69e-5dd9-9b0e-b12933d8c5c1",
+          "owners": [],
+          "isPrivate": false
+        }
+      ]
+    },
+    {
+      "@type": "WorkflowCollection",
+      "name": "Sample - Microsoft Intune (v2) Ingestion - 2.1.5",
+      "description": "Data ingestion playbooks for Microsoft Intune (v2). Generated by fsr_playbooks.ingestion_template; clone before customising.",
+      "visible": true,
+      "image": null,
+      "uuid": "0f31bb04-1f9a-540f-8d1f-9bf333f52478",
+      "recordTags": [
+        "microsoft-intune-v2",
+        "dataingestion"
+      ],
+      "workflows": [
+        {
+          "@type": "Workflow",
+          "name": ">> Microsoft Intune (v2) > Init Macros",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [
+            "microsoft-intune-v2",
+            "dataingestion"
+          ],
+          "description": "Creates the Microsoft Intune (v2) last-pull-time macro if it does not already exist. Called by Fetch during the wizard's environment-setup pass, and by Fetch whenever the macro is missing.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [
+            "MicrosoftIntunev2MacroName",
+            "MicrosoftIntunev2MacroValue",
+            "overrideIfNoMatch"
+          ],
+          "synchronous": false,
+          "lastModifyDate": 1796489093,
+          "collection": "/api/3/workflow_collections/0f31bb04-1f9a-540f-8d1f-9bf333f52478",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/d8262cfd-d5fb-5882-b653-1e64eb2ffb8f",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "step_variables": {
+                  "input": {
+                    "params": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/b348f017-9a94-471f-87f8-ce88b6a7ad62",
+              "group": null,
+              "uuid": "d8262cfd-d5fb-5882-b653-1e64eb2ffb8f"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Macros",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "make_cyops_request",
+                "config": "",
+                "params": {
+                  "iri": "/api/wf/api/dynamic-variable/?format=json&name={{vars.input.params.MicrosoftIntunev2MacroName}}",
+                  "body": "",
+                  "method": "GET"
+                },
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "FSR: Make FortiSOAR API Call",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "82288d85-018c-5260-a6a5-d301c6651591"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Macro Exists",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Not Exist",
+                    "condition": "{{ vars.steps.Get_Macros.data['hydra:totalItems'] == 0 }}",
+                    "step_iri": "/api/3/workflow_steps/cacf972f-b83b-5870-bbc3-1e050a48ebb5",
+                    "step_name": "Create Macro"
+                  },
+                  {
+                    "option": "Exist",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/0dc7647e-461b-5194-8868-d0ee0b261052",
+                    "step_name": "Fetch Macro Current Value"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "5f95de0e-38ee-5811-af66-b708825ecbda"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Create Macro",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "make_cyops_request",
+                "config": "",
+                "params": {
+                  "iri": "/api/wf/api/dynamic-variable/?format=json",
+                  "body": "{ 'name': '{{vars.input.params.MicrosoftIntunev2MacroName}}', 'value': '{{vars.input.params.MicrosoftIntunev2MacroValue}}' }",
+                  "method": "POST"
+                },
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "FSR: Make FortiSOAR API Call",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "cacf972f-b83b-5870-bbc3-1e050a48ebb5"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Fetch Macro Current Value",
+              "description": null,
+              "arguments": {
+                "macroExistingRecord": "{{vars.steps.Get_Macros.data['hydra:member'][0]}}"
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "0dc7647e-461b-5194-8868-d0ee0b261052"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Update Macro If Required",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "make_cyops_request",
+                "config": "",
+                "when": "{{ (vars.input.params.overrideIfNoMatch == true) and (vars.macroExistingRecord.value != vars.input.params.MicrosoftIntunev2MacroValue) }}",
+                "params": {
+                  "iri": "/api/wf/api/dynamic-variable/{{ vars.macroExistingRecord.id }}/",
+                  "body": "{ 'name': '{{vars.input.params.MicrosoftIntunev2MacroName}}', 'value': '{{vars.input.params.MicrosoftIntunev2MacroValue}}' }",
+                  "method": "PUT"
+                },
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "FSR: Make FortiSOAR API Call",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "640",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "f1a43e9e-9f74-554f-92f0-1a18831ef76b"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Get Macros",
+              "targetStep": "/api/3/workflow_steps/82288d85-018c-5260-a6a5-d301c6651591",
+              "sourceStep": "/api/3/workflow_steps/d8262cfd-d5fb-5882-b653-1e64eb2ffb8f",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "1802d90d-fb0a-5bad-a579-68f531152ff0"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Macros -> Macro Exists",
+              "targetStep": "/api/3/workflow_steps/5f95de0e-38ee-5811-af66-b708825ecbda",
+              "sourceStep": "/api/3/workflow_steps/82288d85-018c-5260-a6a5-d301c6651591",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "170bb861-7845-5882-ad54-e08960e8986f"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Macro Exists -> Create Macro",
+              "targetStep": "/api/3/workflow_steps/cacf972f-b83b-5870-bbc3-1e050a48ebb5",
+              "sourceStep": "/api/3/workflow_steps/5f95de0e-38ee-5811-af66-b708825ecbda",
+              "label": "Not Exist",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "aa58fefa-2947-5ce1-b9c0-08a33f60e4c5"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Macro Exists -> Fetch Macro Current Value",
+              "targetStep": "/api/3/workflow_steps/0dc7647e-461b-5194-8868-d0ee0b261052",
+              "sourceStep": "/api/3/workflow_steps/5f95de0e-38ee-5811-af66-b708825ecbda",
+              "label": "Exist",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "611e8509-8750-51a3-bf89-cd0f78c123cf"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Fetch Macro Current Value -> Update Macro If Required",
+              "targetStep": "/api/3/workflow_steps/f1a43e9e-9f74-554f-92f0-1a18831ef76b",
+              "sourceStep": "/api/3/workflow_steps/0dc7647e-461b-5194-8868-d0ee0b261052",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "3c3660fe-9366-5380-81b4-8c5b92e3f13d"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "313feed9-3720-597c-a1bd-ce86a9342916",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "> Microsoft Intune (v2) > Fetch",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [
+            "microsoft-intune-v2",
+            "fetch",
+            "dataingestion"
+          ],
+          "description": "Reads the last-pull-time watermark and fetches Microsoft Intune (v2) records since then, through the microsoft-intune-v2 execute_api_request operation.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1796489093,
+          "collection": "/api/3/workflow_collections/0f31bb04-1f9a-540f-8d1f-9bf333f52478",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/f3c1de59-d912-518f-b853-c60e4b669dea",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "step_variables": {
+                  "input": {
+                    "params": []
+                  },
+                  "_configuration_schema": "[{\"title\": \"Initial Backfill (Days)\", \"required\": true, \"editable\": true, \"visible\": true, \"type\": \"text\", \"name\": \"backfill_days\", \"value\": \"30\", \"tooltip\": \"How many days back the first run reads, before a last-pull-time watermark exists. Later runs read from the watermark.\"}, {\"title\": \"Maximum Records Per Run\", \"required\": false, \"editable\": true, \"visible\": true, \"type\": \"text\", \"name\": \"max_items\", \"value\": \"500\", \"tooltip\": \"Safety cap. A window that reaches it FAILS the run instead of silently skipping records; raise it or shorten the schedule rather than let it bind.\"}]"
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/b348f017-9a94-471f-87f8-ce88b6a7ad62",
+              "group": null,
+              "uuid": "f3c1de59-d912-518f-b853-c60e4b669dea"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Configuration",
+              "description": null,
+              "arguments": {
+                "backfill_days": "30",
+                "max_items": "500",
+                "MicrosoftIntunev2MacroName": "MicrosoftIntunev2LastPullTime_{{vars['audit_info']['cyops_playbook_iri'].split('/')[-1].replace('-','_')}}"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "be35a312-01c9-5479-9431-0e84fe3caf5b"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Macro Value",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "make_cyops_request",
+                "config": "",
+                "params": {
+                  "iri": "/api/wf/api/dynamic-variable/?format=json&name={{vars.MicrosoftIntunev2MacroName}}",
+                  "body": "",
+                  "method": "GET"
+                },
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "FSR: Make FortiSOAR API Call",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "1649db8e-5e9a-54ee-b542-707dbd5a1c42"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Environment Setup",
+              "description": null,
+              "arguments": {
+                "when": "{{ vars.request.env_setup or not vars.steps.Get_Macro_Value.data[\"hydra:member\"] }}",
+                "apply_async": false,
+                "pass_parent_env": false,
+                "pass_input_record": false,
+                "arguments": {
+                  "MicrosoftIntunev2MacroName": "{{vars.MicrosoftIntunev2MacroName}}",
+                  "MicrosoftIntunev2MacroValue": "0",
+                  "overrideIfNoMatch": "false"
+                },
+                "workflowReference": "/api/3/workflows/313feed9-3720-597c-a1bd-ce86a9342916"
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
+              "group": null,
+              "uuid": "e6fb926b-87e9-53ea-acc1-1ba83c101bf4"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Set Time Configuration",
+              "description": null,
+              "arguments": {
+                "curr_timestamp": "{{ arrow.utcnow().shift(seconds=-120).format('YYYY-MM-DDTHH:mm:ss[Z]') }}",
+                "last_pull_time": "{% if vars.request.env_setup or not vars.steps.Get_Macro_Value.data['hydra:member'] or vars.steps.Get_Macro_Value.data['hydra:member'][0].value == '0' %}{% else %}{{ vars.steps.Get_Macro_Value.data['hydra:member'][0].value }}{% endif %}",
+                "window_from": "{% if vars.request.env_setup or not vars.steps.Get_Macro_Value.data['hydra:member'] or vars.steps.Get_Macro_Value.data['hydra:member'][0].value == '0' %}{{ arrow.utcnow().shift(days=-(vars.backfill_days|int)).format('YYYY-MM-DDTHH:mm:ss[Z]') }}{% else %}{{ vars.steps.Get_Macro_Value.data['hydra:member'][0].value }}{% endif %}"
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "019ce6ef-7c9a-52f7-a6ae-39108e96673b"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Fetch",
+              "description": null,
+              "arguments": {
+                "connector": "microsoft-intune-v2",
+                "operation": "execute_api_request",
+                "config": "",
+                "params": {
+                  "endpoint": "/deviceManagement/managedDevices",
+                  "query": {
+                    "$filter": "lastSyncDateTime ge {{ vars.window_from }}",
+                    "$top": "{{ vars.max_items }}",
+                    "$select": "id,deviceName,operatingSystem,osVersion,complianceState,lastSyncDateTime,userPrincipalName,managementState,managedDeviceOwnerType,model,manufacturer,enrolledDateTime,userId"
+                  }
+                },
+                "mock_result": "{\n  \"data\": {\n    \"body\": {\n      \"value\": [\n        {\n          \"id\": \"00000000-0000-0000-0000-000000000000\",\n          \"deviceName\": \"WIN-SAMPLE\",\n          \"operatingSystem\": \"Windows\",\n          \"osVersion\": \"11.0.26100\",\n          \"userPrincipalName\": \"device-owner@example.invalid\",\n          \"userId\": \"00000000-0000-0000-0000-000000000000\",\n          \"complianceState\": \"compliant\",\n          \"lastSyncDateTime\": \"2026-01-01T00:00:00Z\",\n          \"enrolledDateTime\": \"2026-01-01T00:00:00Z\",\n          \"managementState\": \"managed\",\n          \"managedDeviceOwnerType\": \"company\",\n          \"model\": \"Virtual Machine\",\n          \"manufacturer\": \"example\"\n        }\n      ]\n    }\n  }\n}\n",
+                "version": "2.1.5",
+                "name": "Microsoft Intune (v2)",
+                "operationTitle": "Execute API Request",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "27e3c7d8-5293-5a2a-92e5-3ec0e26bcd84"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Within Cap",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Over Cap",
+                    "condition": "{{ (vars.steps.Fetch.data['body']['value'] | default([]) | length) >= (vars.max_items | int) }}",
+                    "step_iri": "/api/3/workflow_steps/5dbb7102-6931-566f-b2e2-3714e2108ce1",
+                    "step_name": "Window Over Cap"
+                  },
+                  {
+                    "option": "Within Cap",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/b16ad574-f88b-539a-a100-19049185a4b7",
+                    "step_name": "Save Result"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "3f8c691a-bce2-5ec1-b0e0-c43664d1d6cc"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Window Over Cap",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "raise_exception",
+                "config": "",
+                "mock_result": "{\"error\": \"window over Maximum Records Per Run\"}\n",
+                "params": {
+                  "msg": "{{ (vars.steps.Fetch.data['body']['value'] | default([]) | length) }} Microsoft Intune (v2) records in the window from {{vars.window_from}} reach Maximum Records Per Run ({{vars.max_items}}); the watermark was not advanced. Raise the cap or shorten the schedule."
+                },
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: Raise Exception",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1030",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "5dbb7102-6931-566f-b2e2-3714e2108ce1"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Save Result",
+              "description": null,
+              "arguments": {
+                "data": "{{ vars.steps.Fetch.data['body']['value'] | default([]) }}",
+                "current_time": "{{vars.curr_timestamp}}",
+                "MicrosoftIntunev2MacroName": "{{vars.MicrosoftIntunev2MacroName}}"
+              },
+              "status": null,
+              "top": "1030",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "b16ad574-f88b-539a-a100-19049185a4b7"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Configuration",
+              "targetStep": "/api/3/workflow_steps/be35a312-01c9-5479-9431-0e84fe3caf5b",
+              "sourceStep": "/api/3/workflow_steps/f3c1de59-d912-518f-b853-c60e4b669dea",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "971e630c-a8a5-5692-a663-cb83bf451e43"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Configuration -> Get Macro Value",
+              "targetStep": "/api/3/workflow_steps/1649db8e-5e9a-54ee-b542-707dbd5a1c42",
+              "sourceStep": "/api/3/workflow_steps/be35a312-01c9-5479-9431-0e84fe3caf5b",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "6c35e11c-29e0-5fb5-a6b1-0087a4f773c2"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Macro Value -> Environment Setup",
+              "targetStep": "/api/3/workflow_steps/e6fb926b-87e9-53ea-acc1-1ba83c101bf4",
+              "sourceStep": "/api/3/workflow_steps/1649db8e-5e9a-54ee-b542-707dbd5a1c42",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "21f6fd32-59df-5c29-829b-6254e6a6c384"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Environment Setup -> Set Time Configuration",
+              "targetStep": "/api/3/workflow_steps/019ce6ef-7c9a-52f7-a6ae-39108e96673b",
+              "sourceStep": "/api/3/workflow_steps/e6fb926b-87e9-53ea-acc1-1ba83c101bf4",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "fafa5af9-ff9e-5118-9de7-e6782b396d04"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Set Time Configuration -> Fetch",
+              "targetStep": "/api/3/workflow_steps/27e3c7d8-5293-5a2a-92e5-3ec0e26bcd84",
+              "sourceStep": "/api/3/workflow_steps/019ce6ef-7c9a-52f7-a6ae-39108e96673b",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0b598555-da31-54f5-a96c-64ef244a0bb8"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Fetch -> Within Cap",
+              "targetStep": "/api/3/workflow_steps/3f8c691a-bce2-5ec1-b0e0-c43664d1d6cc",
+              "sourceStep": "/api/3/workflow_steps/27e3c7d8-5293-5a2a-92e5-3ec0e26bcd84",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "9d1d855a-c317-5dca-bcf2-cc68f815a3b4"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Within Cap -> Window Over Cap",
+              "targetStep": "/api/3/workflow_steps/5dbb7102-6931-566f-b2e2-3714e2108ce1",
+              "sourceStep": "/api/3/workflow_steps/3f8c691a-bce2-5ec1-b0e0-c43664d1d6cc",
+              "label": "Over Cap",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "a116d4db-d811-5f45-ba38-13a5462af270"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Within Cap -> Save Result",
+              "targetStep": "/api/3/workflow_steps/b16ad574-f88b-539a-a100-19049185a4b7",
+              "sourceStep": "/api/3/workflow_steps/3f8c691a-bce2-5ec1-b0e0-c43664d1d6cc",
+              "label": "Within Cap",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "b2fafa82-7e93-56af-8677-69b118e9bc5e"
+            }
+          ],
+          "groups": [
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Configuration",
+              "description": "Wizard-editable defaults; the schema field names map 1:1 onto these keys (the wizard writes the analyst's values here). The macro name is scoped to this playbook's UUID so two ingestion configurations never share a watermark.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "250",
+              "left": "540",
+              "height": "138",
+              "width": "440",
+              "uuid": "5b6f7054-0258-568c-91a1-e9f037402b60",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Environment Setup",
+              "description": "Runs on the wizard's env_setup pass AND whenever the macro is missing: Update Last Pull Time does not create it, so a missing macro would re-read the backfill forever. Primed to '0', read as a cold start.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "510",
+              "left": "540",
+              "height": "138",
+              "width": "440",
+              "uuid": "204bf67c-0ae8-577e-a4f9-b4685b004046",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Set Time Configuration",
+              "description": "The window end is 120s behind the clock and written back only after Create Record succeeds. A cold start (macro missing or '0') reads now minus the backfill instead of the watermark.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "668",
+              "left": "540",
+              "height": "138",
+              "width": "440",
+              "uuid": "ba4c8112-6f86-5299-82dc-0c3cac2f5930",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Fetch",
+              "description": "Intune managed devices whose MDM sync re-entered the window: lastSyncDateTime since the watermark, at most max_items per run (Graph $top; the read is read-only and pinned under /deviceManagement, the only subtree execute_api_request allows). A device that syncs again -- on its own, or through a connector device action such as sync_device -- keeps its id and moves its lastSyncDateTime, so the pull upserts and refreshes the same alert in place. Create Record keys the alert on intune- plus the device id. State and status are create-only, so an analyst's triage in FortiSOAR is never reset by a later pull. The window has no upper bound: the watermark is the lagged clock read before the fetch, so nothing synced after it is skipped.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "826",
+              "left": "880",
+              "height": "336",
+              "width": "440",
+              "uuid": "ae37c13b-4cbd-5048-9bba-b373220c52ab",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Within Cap",
+              "description": "A window over Maximum Records Per Run fails the run rather than advance the watermark past records it never read (FortiEDR v2's count-verified window). Without paging, reaching the cap means the API's limit may have cut the window short, so reaching it fails too.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "1182",
+              "left": "540",
+              "height": "160",
+              "width": "440",
+              "uuid": "fc60b69c-915c-5c7f-99af-c84b64d05448",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Save Result",
+              "description": "The Fetch -> Ingest contract; Ingest reads these off its workflow_reference step.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "1362",
+              "left": "880",
+              "height": "94",
+              "width": "440",
+              "uuid": "5e74c289-ba26-5dd6-9b2b-4d3ab4668a53",
+              "recordTags": []
+            }
+          ],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "ca7fd5f1-4343-52f8-bf0f-de9e94d0ce10",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "Microsoft Intune (v2) > Ingest",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [
+            "microsoft-intune-v2",
+            "ingest",
+            "dataingestion",
+            "create"
+          ],
+          "description": "Orchestrator: calls Fetch, then either returns a sample record for the wizard's Data Mapping preview (env_setup) or upserts one alerts record per item and advances the last-pull-time watermark.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1796489093,
+          "collection": "/api/3/workflow_collections/0f31bb04-1f9a-540f-8d1f-9bf333f52478",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/69571111-8ffd-5db9-8b96-e83c920c00b0",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "title": "Microsoft Intune (v2) > Ingest",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "373a3991-ccde-5cbf-aa0b-f98ef64c12af",
+                "inputVariables": [],
+                "step_variables": {
+                  "input": {
+                    "params": [],
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "69571111-8ffd-5db9-8b96-e83c920c00b0"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Fetch Records",
+              "description": null,
+              "arguments": {
+                "apply_async": false,
+                "pass_parent_env": false,
+                "pass_input_record": false,
+                "workflowReference": "/api/3/workflows/ca7fd5f1-4343-52f8-bf0f-de9e94d0ce10"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
+              "group": null,
+              "uuid": "5e36ca3e-f80b-57d6-a5b4-31295e506d97"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Mapping Preview",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Mapping Preview",
+                    "condition": "{{ vars.request.env_setup | default(false) | bool }}",
+                    "step_iri": "/api/3/workflow_steps/ffb614ed-c1de-5978-afb7-132fbc91035f",
+                    "step_name": "Return Sample"
+                  },
+                  {
+                    "option": "Ingest",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/3d554392-3db8-5af2-9493-e065607b1e98",
+                    "step_name": "Configuration"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "5f0a9fb4-bdcb-5608-8384-f37b41e6ab64"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Return Sample",
+              "description": null,
+              "arguments": {
+                "sample": "{% if vars.steps.Fetch_Records.data | default([]) | length > 0 %}{{ vars.steps.Fetch_Records.data[0] }}{% else %}{{ {\"id\": \"00000000-0000-0000-0000-000000000000\", \"deviceName\": \"WIN-SAMPLE\", \"operatingSystem\": \"Windows\", \"osVersion\": \"11.0.26100\", \"userPrincipalName\": \"device-owner@example.invalid\", \"userId\": \"00000000-0000-0000-0000-000000000000\", \"complianceState\": \"compliant\", \"lastSyncDateTime\": \"2026-01-01T00:00:00Z\", \"enrolledDateTime\": \"2026-01-01T00:00:00Z\", \"managementState\": \"managed\", \"managedDeviceOwnerType\": \"company\", \"model\": \"Virtual Machine\", \"manufacturer\": \"example\"} }}{% endif %}"
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "ffb614ed-c1de-5978-afb7-132fbc91035f"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Configuration",
+              "description": null,
+              "arguments": {
+                "incident_source_data": "{{ vars.steps.Fetch_Records.data }}",
+                "MicrosoftIntunev2MacroName": "{{ vars.steps.Fetch_Records.MicrosoftIntunev2MacroName }}",
+                "severity_map": "{'compliant': {{ 'Severity' | picklist('Low') }}, 'noncompliant': {{ 'Severity' | picklist('High') }}, 'unknown': {{ 'Severity' | picklist('Medium') }}, 'error': {{ 'Severity' | picklist('Medium') }}, 'conflict': {{ 'Severity' | picklist('Medium') }}, 'notapplicable': {{ 'Severity' | picklist('Low') }}}"
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "3d554392-3db8-5af2-9493-e065607b1e98"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Create Record",
+              "description": null,
+              "arguments": {
+                "operation": "Overwrite",
+                "resource": {
+                  "name": "Intune managed device {{ vars.item.deviceName | default(vars.item.id, true) }} ({{ vars.item.complianceState | default('unknown') }})",
+                  "source": "Microsoft Intune (v2)",
+                  "sourceId": "intune-{{ vars.item.id | string }}",
+                  "severity": "{{ ((vars.item.complianceState) | default('') | string | lower | resolveRange(vars.severity_map)) or ('Severity' | picklist('Medium')) }}",
+                  "description": "Intune managed device {{ vars.item.deviceName | default(vars.item.id, true) }}: {{ vars.item.operatingSystem | default('') }} {{ vars.item.osVersion | default('') }}, compliance {{ vars.item.complianceState | default('unknown') }}, management state {{ vars.item.managementState | default('unknown') }}, owner {{ vars.item.userPrincipalName | default('unassigned', true) }}, last MDM sync {{ vars.item.lastSyncDateTime | default('never', true) }}.",
+                  "sourcedata": "{{ vars.item | toJSON }}",
+                  "state": "{{ \"AlertState\" | picklist(\"New\") }}",
+                  "status": "{{ \"AlertStatus\" | picklist(\"Open\") }}",
+                  "__replace": "true",
+                  "__fieldsToUpdate": "{{ ['name', 'source', 'sourceId', 'severity', 'description', 'sourcedata'] }}"
+                },
+                "collection": "/api/3/upsert/alerts",
+                "for_each": {
+                  "item": "{{ vars.incident_source_data }}",
+                  "parallel": false,
+                  "condition": ""
+                }
+              },
+              "status": null,
+              "top": "640",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
+              "group": null,
+              "uuid": "b4017144-52de-584c-b0ed-ad8a8f25d585"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Update Last Pull Time",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "updatemacro",
+                "config": "",
+                "operationTitle": "FSR: Update Global Variables",
+                "params": {
+                  "macro": "{{vars.MicrosoftIntunev2MacroName}}",
+                  "value": "{{vars.steps.Fetch_Records.current_time}}"
+                },
+                "version": "3.7.3",
+                "name": "Utilities",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "3c4e8e1b-eae2-5ef4-a317-4944e5956530"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Fetch Records",
+              "targetStep": "/api/3/workflow_steps/5e36ca3e-f80b-57d6-a5b4-31295e506d97",
+              "sourceStep": "/api/3/workflow_steps/69571111-8ffd-5db9-8b96-e83c920c00b0",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "998e8ffc-d4a5-53ff-91c1-2362c9fad9e0"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Fetch Records -> Mapping Preview",
+              "targetStep": "/api/3/workflow_steps/5f0a9fb4-bdcb-5608-8384-f37b41e6ab64",
+              "sourceStep": "/api/3/workflow_steps/5e36ca3e-f80b-57d6-a5b4-31295e506d97",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "4dccdbe0-134c-5d1a-a466-75d4b09bbca0"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Mapping Preview -> Return Sample",
+              "targetStep": "/api/3/workflow_steps/ffb614ed-c1de-5978-afb7-132fbc91035f",
+              "sourceStep": "/api/3/workflow_steps/5f0a9fb4-bdcb-5608-8384-f37b41e6ab64",
+              "label": "Mapping Preview",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "3f7f4ee3-68b8-53cc-9f9b-63cde95c33ff"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Mapping Preview -> Configuration",
+              "targetStep": "/api/3/workflow_steps/3d554392-3db8-5af2-9493-e065607b1e98",
+              "sourceStep": "/api/3/workflow_steps/5f0a9fb4-bdcb-5608-8384-f37b41e6ab64",
+              "label": "Ingest",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "be69a4e9-e714-5833-98ea-08cc5f89bdfa"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Configuration -> Create Record",
+              "targetStep": "/api/3/workflow_steps/b4017144-52de-584c-b0ed-ad8a8f25d585",
+              "sourceStep": "/api/3/workflow_steps/3d554392-3db8-5af2-9493-e065607b1e98",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "83b248a4-1b77-5662-9bcb-262de16ef9b0"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Create Record -> Update Last Pull Time",
+              "targetStep": "/api/3/workflow_steps/3c4e8e1b-eae2-5ef4-a317-4944e5956530",
+              "sourceStep": "/api/3/workflow_steps/b4017144-52de-584c-b0ed-ad8a8f25d585",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "4ac53982-9025-5c57-8fc0-d1d9055e058b"
+            }
+          ],
+          "groups": [
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Mapping Preview",
+              "description": "The wizard runs Ingest with vars.request.env_setup == true while the analyst maps fields; return a sample and write nothing.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "380",
+              "left": "880",
+              "height": "116",
+              "width": "440",
+              "uuid": "5ed39468-bea3-5c8b-8c41-713d95be9780",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Configuration",
+              "description": "The window's records, the macro holding its watermark, and the vendor -> picklist mappings Create Record reads with resolveRange (the shipped M365 Defender / Elasticsearch shape). Edit the mappings here.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "516",
+              "left": "880",
+              "height": "138",
+              "width": "440",
+              "uuid": "0d7dbec6-bab9-5195-b199-4ba7273cea81",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Create Record",
+              "description": "Named exactly 'Create Record': the wizard shows the Data Mapping page only for a step of that name. Upsert keyed on sourceId so a re-read window updates rather than duplicates. __fieldsToUpdate leaves the create-only fields (state/status) alone on an update, so a re-read never resets triage.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "674",
+              "left": "880",
+              "height": "182",
+              "width": "440",
+              "uuid": "7fef55fc-3bd5-587e-bf45-b57e1fa5db45",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Update Last Pull Time",
+              "description": "Advance the watermark LAST, only after the records are written.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "876",
+              "left": "880",
+              "height": "94",
+              "width": "440",
+              "uuid": "61039c85-2e09-5666-a791-81bacb5e4f63",
+              "recordTags": []
+            }
+          ],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "5043ed72-ee31-516c-bfac-a5f535fcf20d",
+          "owners": [],
+          "isPrivate": false
+        }
+      ]
+    }
+  ]
+}
