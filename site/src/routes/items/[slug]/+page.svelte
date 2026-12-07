@@ -161,6 +161,8 @@
   // Connectors and widgets: the site lists their manifest; the code lives at the source.
   const isCode = $derived(CODE_TYPES.has(item.type));
   const source = $derived(item.source && /^https:\/\//.test(item.source) ? item.source : null);
+  // A GitHub source repo keeps the full release notes: link them under the changelog.
+  const releasesUrl = $derived(source && /^https:\/\/github\.com\/[^/]+\/[^/]+\/?$/.test(source) ? source.replace(/\/$/, '') + '/releases' : null);
   // An enhanced fork's added operations, keyed for the Operations list markers.
   const forkAdded = $derived(new Set((item.enhanced?.added ?? []).map((a) => a.name)));
 
@@ -603,6 +605,9 @@
                   {#each item.changelog.slice(5) as e (e.version)}{@render entry(e)}{/each}
                 </ol>
               </details>
+            {/if}
+            {#if releasesUrl}
+              <a class="mt-2.5 inline-block text-xs text-accent-text hover:underline" href={releasesUrl} target="_blank" rel="noopener">Full release notes on GitHub</a>
             {/if}
           </div>
         {/if}

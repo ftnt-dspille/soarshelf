@@ -134,3 +134,12 @@ def test_to_meta_maps_the_form_block_and_drops_empty_parts():
     assert "enhances" not in sparse
     quiet = to_meta({"enhances": {"connector": "splunk"}}, "me")
     assert quiet["enhances"] == {"connector": "splunk"}
+
+
+def test_changelog_duplicate_version_blocks():
+    meta = {"title": "t", "summary": "s", "use_cases": ["utility"], "changelog": [
+        {"version": "1.2.9", "notes": "a"}, {"version": "1.2.9", "notes": "b"}, {"version": "1.2.7", "notes": "c"}]}
+    hits = [c for c in _meta_checks(meta, "connector", packaged=True) if c.id == "meta.changelog"]
+    assert hits and "1.2.9" in hits[0].detail
+    meta["changelog"][1]["version"] = "1.2.8"
+    assert not [c for c in _meta_checks(meta, "connector", packaged=True) if c.id == "meta.changelog"]
