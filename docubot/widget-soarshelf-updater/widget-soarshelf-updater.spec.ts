@@ -1,4 +1,4 @@
-// FEATURE TOUR for Soarshelf Updates (soarshelf content/widgets/soarshelf-updater, soarshelfUpdater 1.0.1), one picture
+// FEATURE TOUR for Soarshelf Updates (soarshelf content/widgets/soarshelf-updater, soarshelfUpdater 1.0.2), one picture
 // per feature. The table reads the box's installed widgets and connectors and the public soarshelf catalog. To show an
 // update, the arrange step puts ztpTemplateMap 1.0.0 on the box (pyfsr, from this repo's own history) and the Update
 // click leaves it at 1.0.1; the 1.0.1 package is restored at the end of the steps that need it. The scratch dashboard
@@ -8,6 +8,9 @@
 //   02-updating-done    (su01-02)  the same row after Update: success message and Up to date
 //   04-byow-off         (su01-04)  Build Your Own Widget read as off (the settings read is answered by the route, the box is not changed)
 //   05-settings         (su01-05)  the widget's settings dialog
+//   06-byow-enable      (su01-06)  Build Your Own Widget off: the notice with the Enable button (the flag is set off by pyfsr first)
+//   07-byow-confirm     (su01-07)  the confirm step: it turns on a system-wide setting
+//   08-byow-on          (su01-08)  after Turn it on: the widget reads the flag on, the notice is gone; the flag is left ON
 //
 // Needs: DOCUBOT_PYFSR_PYTHON = a python with pyfsr installed (its own env file is the chapter's env file).
 // Run (from soarshelf, through the Makefile; never `docubot run`):
@@ -21,7 +24,7 @@ import { chapter, type ContentPolicy, type StepCtx } from 'docubot';
 import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
 import * as w from './driver';
 
-const WIDGET_TYPE = 'soarshelfUpdater-1.0.1';
+const WIDGET_TYPE = 'soarshelfUpdater-1.0.2';
 const DASHBOARD = 'docubot widget capture soarshelf-updater';
 const ROOT = process.env.WIDGET_ROOT || process.cwd();
 const HELPER = path.join(ROOT, 'docubot', 'widget-soarshelf-updater', 'pyfsr_widget.py');
@@ -156,6 +159,36 @@ export default chapter('widget-soarshelf-updater', {
       } finally {
         await page.unroute(/\/api\/3\/system_settings/);
         ensureZtp('1.0.1');
+      }
+    },
+
+    'su01-06-byow-enable': async (ctx) => {
+      // Arrange: Build Your Own Widget off (pyfsr system_settings, only the widgets flag changes).
+      py(['byow', 'off']);
+      try {
+        const soar = await openUpdater(ctx);
+        const root = w.root(soar.page);
+        await root.locator('[data-testid="su-byow-enable"]').waitFor({ state: 'visible', timeout: 60_000 });
+        await w.settle(soar.page);
+        await soar.shot('06-byow-enable', { target: root });
+        await root.locator('[data-testid="su-byow-enable"]').click();
+        await root.locator('[data-testid="su-byow-confirm"]').waitFor({ state: 'visible', timeout: 30_000 });
+        await w.settle(soar.page);
+        await soar.shot('07-byow-confirm', { target: root });
+        await root.locator('[data-testid="su-byow-confirm-yes"]').click();
+        // The write is read back by the widget: the confirm step closes and the notice goes.
+        await root.locator('[data-testid="su-byow-confirm"]').waitFor({ state: 'detached', timeout: 60_000 });
+        await root.locator('[data-testid="su-byow-notice"]').waitFor({ state: 'detached', timeout: 60_000 });
+        // A fresh load reads the flag from the box, not from the page's memory.
+        await soar.ui.dashboards.gotoDashboards();
+        await soar.ui.dashboards.selectDashboard(DASHBOARD);
+        await w.frame(soar.page);
+        await w.waitForRows(soar.page);
+        await w.settle(soar.page);
+        await soar.shot('08-byow-on', { target: w.root(soar.page) });
+      } finally {
+        // Leave it ON, as the proof requires, even when a step above failed.
+        py(['byow', 'on']);
       }
     },
 
