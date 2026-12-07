@@ -94,7 +94,10 @@
   // success, error otherwise.
   function progressTone(message) {
     if (!message) return "";
-    if (message === "Updated.") return "ok";
+    if (message === "Updated." || /^Installed\b.*[^.][.]$/.test(message) && !/\.\.\.$/.test(message)) return "ok";
+    // A connector update: "Updated to 2.0.4. Configurations kept: 2." (or "No configurations to keep.").
+    // "Updated to 2.0.4, but 1 configuration(s) are missing: ..." stays an error.
+    if (/^Updated to [^,]+\. (Configurations kept: \d+|No configurations to keep)\.$/.test(message)) return "ok";
     if (/\.\.\.$/.test(message)) return "busy";
     return "error";
   }
@@ -136,17 +139,61 @@
   // (privateValues.values[0]). Anything unreadable counts as OFF, so the
   // widget never installs on a box where the flag cannot be confirmed.
   var BYOW_RECORD_NAME = "Advanced Development Settings";
-  function byowEnabled(resp) {
+  var BYOW_MANUAL_HINT = "To turn it on by hand: System Configuration > Advanced Development Features, " +
+    "then switch on Build Your Own Widget and save.";
+
+  // The Advanced Development Settings record from a system_settings list:
+  // {uuid, values} where values is privateValues.values as read, or null.
+  function byowRecord(resp) {
     var d = resp && resp.data ? resp.data : resp || {};
     var members = d["hydra:member"] || d.member || [];
-    var rec = null;
     for (var i = 0; i < members.length; i++) {
-      if (members[i] && members[i].name === BYOW_RECORD_NAME) { rec = members[i]; break; }
+      var m = members[i];
+      if (!m || m.name !== BYOW_RECORD_NAME) continue;
+      var uuid = m.uuid || String(m["@id"] || "").split("/").pop();
+      return { uuid: uuid, values: (m.privateValues && m.privateValues.values) || [] };
     }
+    return null;
+  }
+
+  function byowEnabled(resp) {
+    var rec = byowRecord(resp);
     if (!rec) return false;
-    var values = (rec.privateValues && rec.privateValues.values) || [];
-    var entry = values[0] || {};
-    return entry.allowCustomWidget === true;
+    return (rec.values[0] || {}).allowCustomWidget === true;
+  }
+
+  // Custom connectors (allowCustomConnector, same record): connector installs and
+  // updates need it, as widget installs need Build Your Own Widget. Unreadable = off.
+  function customConnectorsEnabled(resp) {
+    var rec = byowRecord(resp);
+    if (!rec) return false;
+    return (rec.values[0] || {}).allowCustomConnector === true;
+  }
+
+  // PUT body that turns Build Your Own Widget on. Same shape pyfsr's
+  // set_development_mode(widgets=True) sends: the whole values list as read,
+  // with only allowCustomWidget changed, so the connector and agent flags keep their values.
+  // keys: the flags to turn on (default: only allowCustomWidget); every other value is kept as read.
+  function byowEnableBody(rec, keys) {
+    var values = (rec && rec.values) || [];
+    var out = values.map(function (v) { return Object.assign({}, v); });
+    if (!out.length) out.push({});
+    var on = {};
+    (keys && keys.length ? keys : ["allowCustomWidget"]).forEach(function (k) { on[k] = true; });
+    out[0] = Object.assign({}, out[0], on);
+    return { privateValues: { values: out } };
+  }
+
+  // The message shown when the write fails: the server's own text when it
+  // sent one, plus where to turn the setting on by hand.
+  function byowWriteFailure(err) {
+    var data = err && err.data;
+    var serverMsg = (data && (data.message || data["hydra:description"] || data.error)) || (err && err.message) || "";
+    var head = err && err.status === 403
+      ? "Your account is not allowed to change system settings on this FortiSOAR (HTTP 403)."
+      : "FortiSOAR refused the change.";
+    var said = serverMsg ? " Server said: " + String(serverMsg).replace(/\.?\s*$/, ".") : "";
+    return head + said + " " + BYOW_MANUAL_HINT;
   }
 
   // Where the soarshelf package itself lives, for the explain-and-link view.
@@ -192,6 +239,66 @@
     });
   }
 
+  // Content Hub installer route for a connector package (pyfsr install_from_file
+  // with replace=True over JWT). $replace=true re-installs the same name over the
+  // installed connector; the box keeps its configurations (probed on the lab box).
+  // A new install (nothing of that name on the box) sends $replace=false, so it can never remove anything.
+  function connectorInstallUrl(fresh) {
+    return "/api/3/solutionpacks/install?$type=connector&$replace=" + (fresh ? "false" : "true");
+  }
+
+  // Why installing a soarshelf item that is not on the box must be refused, or null when it may run.
+  function installRefusal(row) {
+    if (!row || row.installed) return "Already installed on this FortiSOAR. Nothing was changed.";
+    var d = row.detail || {};
+    var dl = d.download;
+    if (!dl || !dl.path || !dl.sha256) return "soarshelf has no verified package for this item. Nothing was changed.";
+    if (row.type === "widget" && !(d.widget && d.widget.name)) return "The catalog does not name this widget. Nothing was changed.";
+    if (row.type === "connector" && !(d.connectors && d.connectors.length)) return "The catalog does not name this connector. Nothing was changed.";
+    if (row.type !== "widget" && row.type !== "connector") return "Only widgets and connectors can be installed from here.";
+    return null;
+  }
+
+  // Configurations of one installed connector: GET /api/integration/configuration/
+  // with the numeric install id (pyfsr list_configurations). Reduced to {config_id, name}.
+  function connectorConfigsUrl(installId) {
+    return "/api/integration/configuration/?connector=" + encodeURIComponent(String(installId)) + "&page_size=100";
+  }
+
+  function configRows(resp) {
+    var d = resp && resp.data ? resp.data : resp || {};
+    var rows = d.data || d["hydra:member"] || d.member || [];
+    return rows.map(function (c) { return { config_id: c.config_id, name: c.name }; });
+  }
+
+  // Why a one-click connector update must be refused, or null when it may run.
+  // Refuse before anything is sent to the box: not installed, no verified package
+  // in the catalog, or a version that is not newer than what the box runs.
+  function connectorUpdateRefusal(row, installedRec) {
+    if (!installedRec) return "This connector is not installed on this FortiSOAR. Nothing was changed.";
+    var dl = row && row.detail && row.detail.download;
+    if (!dl || !dl.path || !dl.sha256) {
+      return "soarshelf has no verified package for this connector. Nothing was changed.";
+    }
+    if (compareVersions(row.version, installedRec.version) <= 0) {
+      return "Version " + installedRec.version + " is already the newest this FortiSOAR has. Nothing was changed.";
+    }
+    return null;
+  }
+
+  // Compare the configurations before and after an upgrade by config_id. Returns
+  // { kept, missing } where missing lists the names of configurations that are gone.
+  function configsKept(before, after) {
+    var now = {};
+    (after || []).forEach(function (c) { now[c.config_id] = true; });
+    var missing = [];
+    var kept = 0;
+    (before || []).forEach(function (c) {
+      if (now[c.config_id]) kept += 1; else missing.push(c.name || c.config_id);
+    });
+    return { kept: kept, missing: missing };
+  }
+
   // True when the box lists the given name+version as live (installed, not a draft).
   function isPublished(installedList, name, version) {
     return (installedList || []).some(function (r) {
@@ -203,11 +310,22 @@
     DEFAULT_CATALOG_BASE: DEFAULT_CATALOG_BASE,
     BYOW_RECORD_NAME: BYOW_RECORD_NAME,
     byowEnabled: byowEnabled,
+    byowRecord: byowRecord,
+    byowEnableBody: byowEnableBody,
+    byowWriteFailure: byowWriteFailure,
+    BYOW_MANUAL_HINT: BYOW_MANUAL_HINT,
     downloadUrl: downloadUrl,
     installUrl: installUrl,
     publishManifest: publishManifest,
     isPublished: isPublished,
     findInstalledConnector: findInstalledConnector,
+    connectorInstallUrl: connectorInstallUrl,
+    connectorConfigsUrl: connectorConfigsUrl,
+    configRows: configRows,
+    connectorUpdateRefusal: connectorUpdateRefusal,
+    installRefusal: installRefusal,
+    customConnectorsEnabled: customConnectorsEnabled,
+    configsKept: configsKept,
     statusView: statusView,
     summarize: summarize,
     progressTone: progressTone,

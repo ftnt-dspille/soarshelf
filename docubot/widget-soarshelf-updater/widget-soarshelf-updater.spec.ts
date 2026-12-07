@@ -1,4 +1,4 @@
-// FEATURE TOUR for Soarshelf Updates (soarshelf content/widgets/soarshelf-updater, soarshelfUpdater 1.0.1), one picture
+// FEATURE TOUR for Soarshelf Updates (soarshelf content/widgets/soarshelf-updater, soarshelfUpdater 1.0.4), one picture
 // per feature. The table reads the box's installed widgets and connectors and the public soarshelf catalog. To show an
 // update, the arrange step puts ztpTemplateMap 1.0.0 on the box (pyfsr, from this repo's own history) and the Update
 // click leaves it at 1.0.1; the 1.0.1 package is restored at the end of the steps that need it. The scratch dashboard
@@ -8,6 +8,15 @@
 //   02-updating-done    (su01-02)  the same row after Update: success message and Up to date
 //   04-byow-off         (su01-04)  Build Your Own Widget read as off (the settings read is answered by the route, the box is not changed)
 //   05-settings         (su01-05)  the widget's settings dialog
+//   06-byow-enable      (su01-06)  Build Your Own Widget off: the notice with the Enable button (the flag is set off by pyfsr first)
+//   07-byow-confirm     (su01-07)  the confirm step: it turns on a system-wide setting
+//   08-byow-on          (su01-08)  after Turn it on: the widget reads the flag on, the notice is gone; the flag is left ON
+//   09-connector-update (su01-09)  a connector updated in one click: the Office 365 feed connector goes from 2.0.1 (from this
+//                                  repo's history, with a scratch configuration) to the current version, configurations kept
+//   10-install-connector (su01-10) Show not installed, then Install: a connector (SMTP) and, in 11-install-widget, a widget
+//                                  (Jinja editor) that were not on the box are installed (a one-time step: it needs both absent)
+//   12-connectors-off   (su01-12)  custom connectors off (set by pyfsr first): the notice and its Enable button; the
+//                                  button turns it back on and the widget reads it back
 //
 // Needs: DOCUBOT_PYFSR_PYTHON = a python with pyfsr installed (its own env file is the chapter's env file).
 // Run (from soarshelf, through the Makefile; never `docubot run`):
@@ -21,7 +30,7 @@ import { chapter, type ContentPolicy, type StepCtx } from 'docubot';
 import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
 import * as w from './driver';
 
-const WIDGET_TYPE = 'soarshelfUpdater-1.0.1';
+const WIDGET_TYPE = 'soarshelfUpdater-1.0.4';
 const DASHBOARD = 'docubot widget capture soarshelf-updater';
 const ROOT = process.env.WIDGET_ROOT || process.cwd();
 const HELPER = path.join(ROOT, 'docubot', 'widget-soarshelf-updater', 'pyfsr_widget.py');
@@ -76,6 +85,24 @@ function ensureZtp(version: '1.0.0' | '1.0.1'): void {
   const after = liveVersions();
   if (!(after.length === 1 && after[0] === version)) throw new Error(`ztpTemplateMap is ${after.join(',') || 'missing'} after arranging ${version}`);
   log(`ztpTemplateMap is ${version} (live)`);
+}
+
+// A connector at an older version: the Office 365 endpoint feed at 2.0.1, from this repo's history.
+const CONN = 'microsoft-office-365-feed-v2';
+const CONN_OLD = { commit: '6d58231', version: '2.0.1',
+  path: 'content/connectors/pull-office-365-endpoint-ips-and-urls-as-indicators/package/microsoft-office-365-feed-v2' };
+const CONN_CONFIG = 'docubot update proof';
+
+/** Put the connector at its old version with a scratch configuration; returns its state. */
+function ensureOldConnector(): any {
+  const dir = mkdtempSync(path.join(tmpdir(), 'su-conn-'));
+  try {
+    const tgz = path.join(dir, `${CONN}.tgz`);
+    execFileSync('sh', ['-c', `mkdir -p "${dir}/${CONN}" && git -C "${ROOT}" archive ${CONN_OLD.commit}:${CONN_OLD.path} | tar -x -C "${dir}/${CONN}" && COPYFILE_DISABLE=1 tar -czf "${tgz}" -C "${dir}" ${CONN}`]);
+    return py(['conn-arrange', tgz, CONN, CONN_OLD.version, CONN_CONFIG]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 let seeding: Promise<void> | undefined;
@@ -156,6 +183,100 @@ export default chapter('widget-soarshelf-updater', {
       } finally {
         await page.unroute(/\/api\/3\/system_settings/);
         ensureZtp('1.0.1');
+      }
+    },
+
+    'su01-06-byow-enable': async (ctx) => {
+      // Arrange: Build Your Own Widget off (pyfsr system_settings, only the widgets flag changes).
+      py(['byow', 'off']);
+      try {
+        const soar = await openUpdater(ctx);
+        const root = w.root(soar.page);
+        await root.locator('[data-testid="su-byow-enable"]').waitFor({ state: 'visible', timeout: 60_000 });
+        await w.settle(soar.page);
+        await soar.shot('06-byow-enable', { target: root });
+        await root.locator('[data-testid="su-byow-enable"]').click();
+        await root.locator('[data-testid="su-byow-confirm"]').waitFor({ state: 'visible', timeout: 30_000 });
+        await w.settle(soar.page);
+        await soar.shot('07-byow-confirm', { target: root });
+        await root.locator('[data-testid="su-byow-confirm-yes"]').click();
+        // The write is read back by the widget: the confirm step closes and the notice goes.
+        await root.locator('[data-testid="su-byow-confirm"]').waitFor({ state: 'detached', timeout: 60_000 });
+        await root.locator('[data-testid="su-byow-notice"]').waitFor({ state: 'detached', timeout: 60_000 });
+        // A fresh load reads the flag from the box, not from the page's memory.
+        await soar.ui.dashboards.gotoDashboards();
+        await soar.ui.dashboards.selectDashboard(DASHBOARD);
+        await w.frame(soar.page);
+        await w.waitForRows(soar.page);
+        await w.settle(soar.page);
+        await soar.shot('08-byow-on', { target: w.root(soar.page) });
+      } finally {
+        // Leave it ON, as the proof requires, even when a step above failed.
+        py(['byow', 'on']);
+      }
+    },
+
+    'su01-09-connector-update': async (ctx) => {
+      const before = ensureOldConnector();
+      log(`${CONN} at ${before.version} with ${before.configs.length} configuration(s)`);
+      const soar = await openUpdater(ctx);
+      const row = w.rowFor(soar.page, /Office 365 endpoint/);
+      await row.locator('[data-testid="su-connector-update-btn"]').click();
+      await row.locator('[data-testid="su-progress"]').filter({ hasText: /Configurations kept: \d+/ }).waitFor({ timeout: 300_000 });
+      await w.settle(soar.page);
+      await soar.shot('09-connector-update', { target: w.table(soar.page) });
+      // The box is the proof: a newer version, and every configuration id from before is still there.
+      const after = py(['conn-state', CONN]);
+      const ids = new Set(after.configs.map((c: any) => c.config_id));
+      const lost = before.configs.filter((c: any) => !ids.has(c.config_id));
+      if (after.version === before.version || lost.length) {
+        throw new Error(`after Update: ${CONN} ${after.version}, lost configurations: ${lost.map((c: any) => c.name).join(', ') || 'none'}`);
+      }
+      log(`${CONN} now ${after.version}, configurations kept: ${before.configs.length}`);
+    },
+
+    'su01-10-install-new': async (ctx) => {
+      // One-time on a box: both items must be absent (each run that retakes it needs two items the box lacks).
+      const NEW_CONN = 'smtp_ng';
+      const NEW_WIDGET = 'jinjaEditorWidget';
+      if (py(['conn-state', NEW_CONN]) || py(['state', NEW_WIDGET]).length) {
+        throw new Error(`${NEW_CONN} or ${NEW_WIDGET} is already on the box: this step needs both absent`);
+      }
+      const soar = await openUpdater(ctx);
+      await w.root(soar.page).locator('[data-testid="su-toggle-available"]').click();
+      const conn = w.rowFor(soar.page, /Send email with templates and attachments/);
+      await conn.locator('[data-testid="su-connector-install"]').click();
+      await conn.locator('[data-testid="su-progress"]').filter({ hasText: /^Installed \d/ }).waitFor({ timeout: 300_000 });
+      await conn.scrollIntoViewIfNeeded();
+      await w.settle(soar.page);
+      await soar.shot('10-install-connector', { crop: [conn], cropPadding: 110 });
+      const widget = w.rowFor(soar.page, /Write and test Jinja templates in the browser/);
+      await widget.locator('[data-testid="su-install"]').click();
+      await widget.locator('[data-testid="su-progress"]').filter({ hasText: /^Installed\./ }).waitFor({ timeout: 300_000 });
+      await widget.scrollIntoViewIfNeeded();
+      await w.settle(soar.page);
+      await soar.shot('11-install-widget', { crop: [widget], cropPadding: 110 });
+      const c = py(['conn-state', NEW_CONN]);
+      const live = py(['state', NEW_WIDGET]).filter((r: any) => !r.draft);
+      if (!c || !live.length) throw new Error(`after Install: ${NEW_CONN} ${c ? c.version : 'missing'}, ${NEW_WIDGET} live ${live.length}`);
+      log(`installed ${NEW_CONN} ${c.version} and ${NEW_WIDGET} ${live[0].version} (live)`);
+    },
+
+    'su01-12-connectors-off': async (ctx) => {
+      py(['connectors', 'off']);
+      try {
+        const soar = await openUpdater(ctx);
+        const root = w.root(soar.page);
+        await root.locator('[data-testid="su-byow-enable"]').filter({ hasText: 'custom connectors' }).waitFor({ state: 'visible', timeout: 60_000 });
+        await w.settle(soar.page);
+        await soar.shot('12-connectors-off', { target: root });
+        await root.locator('[data-testid="su-byow-enable"]').click();
+        await root.locator('[data-testid="su-byow-confirm-yes"]').click();
+        await root.locator('[data-testid="su-byow-notice"]').waitFor({ state: 'detached', timeout: 60_000 });
+        const flags = py(['connectors', 'on']);   // idempotent: reads back what the widget wrote
+        if (!flags.connectors || !flags.widgets) throw new Error(`flags after Enable: ${JSON.stringify(flags)}`);
+      } finally {
+        py(['connectors', 'on']);
       }
     },
 
