@@ -1,0 +1,211 @@
+/* Copyright start
+   MIT License
+   Copyright (c) 2026 Your Team
+   Copyright end */
+"use strict";
+// VIEW controller for Soarshelf Updates. Lists the soarshelf items this box
+// has installed, with status, and updates a widget in one click: fetch the
+// package from soarshelf, verify its sha256 against the catalog, then install
+// it the way pyfsr does (upload to the solution-pack installer, publish the
+// development manifest, confirm the live record). Installing needs Build Your
+// Own Widget (allowCustomWidget) on the box; with it off the row shows an
+// explanation and the soarshelf download link instead. The pure logic lives in
+// widgetAssets/js/soarshelfModel.js.
+(function () {
+  angular
+    .module("cybersponse")
+    .controller("soarshelfUpdater101Ctrl", soarshelfUpdater101Ctrl);
+
+  soarshelfUpdater101Ctrl.$inject = ["$scope", "$http", "$q", "$timeout", "config"];
+
+  function soarshelfUpdater101Ctrl($scope, $http, $q, $timeout, config) {
+    var M = (typeof window !== "undefined" && window.soarshelfModel) || {};
+    var defaults = { catalogBaseUrl: M.DEFAULT_CATALOG_BASE, types: ["widget", "connector"], showNotInstalled: false };
+    $scope.config = angular.extend({}, defaults, config || {});
+    $scope.rows = [];
+    $scope.loading = false;
+    $scope.error = "";
+    $scope.progress = {};
+    // Build Your Own Widget state of this box. Stays false until it is read
+    // as on; any failure to read it leaves the widget in explain-and-link mode.
+    $scope.byow = false;
+    $scope.counts = { installed: 0, updates: 0 };
+    $scope.connectorsOk = true;
+    $scope.catalogReadAt = "";
+    $scope.toneOf = function (slug) { return M.progressTone($scope.progress[slug]); };
+
+    var base = function () { return M.normalizeBase($scope.config.catalogBaseUrl); };
+
+    function members(resp) {
+      var d = resp && resp.data ? resp.data : resp || {};
+      return d["hydra:member"] || d.member || [];
+    }
+
+    // Box records reduced to {name, version, draft, uuid}. Widgets only for now;
+    // connectors use their catalog connector name.
+    function loadInstalledWidgets() {
+      return $http.get("/api/3/widgets?$limit=500").then(function (resp) {
+        return members(resp).map(function (w) {
+          return { name: w.name, version: w.version, draft: !!w.draft, uuid: w.uuid || w["@id"] };
+        });
+      });
+    }
+
+    // The box's installed connectors {name, version}, walked page by page as
+    // pyfsr's list_configured does. A failed page is retried twice, then the
+    // read is reported as not ok: connector rows are never shown as missing
+    // when the box simply could not be asked.
+    function loadInstalledConnectors(page, acc, retries) {
+      page = page || 1;
+      acc = acc || [];
+      retries = retries === undefined ? 2 : retries;
+      return $http.get("/api/integration/connectors/?page=" + page + "&page_size=100").then(function (resp) {
+        var d = resp.data || {};
+        var data = d.data || [];
+        data.forEach(function (c) { acc.push({ name: c.name, version: c.version }); });
+        if (d.nextPage && data.length) return loadInstalledConnectors(d.nextPage, acc, 2);
+        return { ok: true, list: acc };
+      }).catch(function () {
+        if (retries > 0) {
+          return $timeout(function () {}, 1000).then(function () { return loadInstalledConnectors(page, acc, retries - 1); });
+        }
+        return { ok: false, list: acc };
+      });
+    }
+
+    function loadByow() {
+      return $http.get("/api/3/system_settings?$relationships=true")
+        .then(function (resp) { return M.byowEnabled(resp); })
+        .catch(function () { return false; });
+    }
+
+    // The soarshelf catalog is a public, cross-origin site. It is read with the
+    // native fetch, never $http: the app's $http interceptor adds the box's
+    // Authorization header, and that makes the cross-origin request fail CORS.
+    function getCatalogJson(url) {
+      return fetch(url, { credentials: "omit", headers: { Accept: "application/json" } }).then(function (res) {
+        if (!res.ok) throw new Error("catalog HTTP " + res.status);
+        return res.json();
+      });
+    }
+
+    function loadDetail(slug) {
+      return getCatalogJson(base() + "/data/items/" + encodeURIComponent(slug) + ".json")
+        .catch(function () { return null; });
+    }
+
+    $scope.refresh = function () {
+      $scope.loading = true;
+      $scope.error = "";
+      return $q.all([
+        getCatalogJson(base() + "/data/index.json"),
+        loadInstalledWidgets(),
+        loadInstalledConnectors(),
+        loadByow()
+      ]).then(function (all) {
+        var index = all[0], installed = all[1], connectorRead = all[2] || { ok: false, list: [] };
+        var installedConnectors = connectorRead.list;
+        $scope.connectorsOk = connectorRead.ok === true;
+        $scope.byow = all[3] === true;
+        var rows = M.catalogRows(index, $scope.config.types);
+        return $q.all(rows.map(function (row) {
+          return loadDetail(row.slug).then(function (d) {
+            row.detail = d;
+            row.keyName = row.type === "widget" && d && d.widget ? d.widget.name : null;
+            row.installed = row.type === "widget"
+              ? M.findInstalled(row, installed, row.keyName)
+              : M.findInstalledConnector(d && d.connectors, installedConnectors);
+            row.status = M.statusFor(row.installed, row.version);
+            var view = M.statusView(row.status);
+            row.statusLabel = view.label;
+            row.statusTone = view.tone;
+            row.pageUrl = M.itemPageUrl(row.slug);
+            row.downloadUrl = d && d.download ? M.downloadUrl(base(), d.download) : "";
+            row.canUpdate = row.type === "widget" && row.status === "update-available";
+            return row;
+          });
+        })).then(function (done) {
+          $scope.rows = done.filter(function (r) { return $scope.config.showNotInstalled || r.installed; });
+          $scope.counts = M.summarize($scope.rows);
+          $scope.catalogReadAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        });
+      }).catch(function () {
+        $scope.error = "Could not reach the soarshelf catalog or read the box's widgets.";
+      }).finally(function () {
+        $scope.loading = false;
+      });
+    };
+
+    // One-click update for a widget: refuse unless BYOW is on, download from
+    // soarshelf, verify sha256 against the catalog, then install. Nothing is
+    // sent to the box before the checksum passes.
+    $scope.update = function (row) {
+      if (!row || !row.canUpdate || !row.detail || !row.detail.download) return;
+      if (!$scope.byow) {
+        $scope.progress[row.slug] = "Build Your Own Widget is off on this FortiSOAR. Nothing was installed.";
+        return;
+      }
+      var dl = row.detail.download;
+      $scope.progress[row.slug] = "Downloading " + dl.filename + " from soarshelf...";
+      return fetch(M.downloadUrl(base(), dl), { credentials: "omit" })
+        .then(function (res) {
+          if (!res.ok) throw new Error("Download failed (HTTP " + res.status + ").");
+          return res.arrayBuffer();
+        })
+        .then(function (buf) {
+          $scope.progress[row.slug] = "Checking sha256 against the catalog...";
+          return M.verifySha256(buf, dl.sha256, window.crypto.subtle);
+        })
+        .then(function (buf) {
+          $scope.progress[row.slug] = "Installing " + dl.filename + " on FortiSOAR...";
+          return installWidget(buf, dl.filename, row.keyName, row.version);
+        })
+        .then(function () {
+          $scope.progress[row.slug] = "Installed. Refreshing...";
+          return $scope.refresh();
+        })
+        .then(function () { $scope.progress[row.slug] = "Updated."; })
+        .catch(function (err) {
+          var forbidden = err && err.status === 403;
+          $scope.progress[row.slug] = forbidden
+            ? "Your account lacks permission to install widgets on this FortiSOAR."
+            : (err && err.message) || "Update failed.";
+        });
+    };
+
+    // Install a verified package the way pyfsr's JWT path does
+    // (pyfsr api/widgets.py upload + publish):
+    //   1. POST solutionpacks/install?$type=widget&$replace=true, multipart
+    //      "file" as application/gzip (the Content Hub upload). Lands as a draft.
+    //   2. GET widgets/development/<uuid>, then PUT widgets/<uuid> with that
+    //      manifest minus `tree` plus the publish flags (the Publish button).
+    //   3. Poll the box until name+version is live (installed, not a draft).
+    function installWidget(buf, filename, name, version) {
+      if (!$scope.byow) return $q.reject(new Error("Build Your Own Widget is off. Nothing was installed."));
+      var fd = new FormData();
+      fd.append("file", new Blob([buf], { type: "application/gzip" }), filename);
+      return $http.post(M.installUrl(), fd, { headers: { "Content-Type": undefined } })
+        .then(function (r) {
+          var uuid = r.data && r.data.uuid;
+          if (!uuid) throw new Error("The box did not return the uploaded widget's uuid.");
+          return $http.get("/api/3/widgets/development/" + encodeURIComponent(uuid)).then(function (dev) {
+            var manifest = M.publishManifest(dev.data, uuid, Math.floor(Date.now() / 1000));
+            return $http.put("/api/3/widgets/" + encodeURIComponent(uuid), manifest);
+          });
+        })
+        .then(function () { return waitForLive(name, version, 0); });
+    }
+
+    function waitForLive(name, version, tries) {
+      return loadInstalledWidgets().then(function (list) {
+        if (M.isPublished(list, name, version)) {
+          return true;
+        }
+        if (tries >= 10) throw new Error("The widget was uploaded but is not live yet. Check Content Hub.");
+        return $timeout(function () {}, 1000).then(function () { return waitForLive(name, version, tries + 1); });
+      });
+    }
+
+    $scope.refresh();
+  }
+})();

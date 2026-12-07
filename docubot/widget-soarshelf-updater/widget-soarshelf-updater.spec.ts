@@ -1,0 +1,171 @@
+// FEATURE TOUR for Soarshelf Updates (soarshelf content/widgets/soarshelf-updater, soarshelfUpdater 1.0.1), one picture
+// per feature. The table reads the box's installed widgets and connectors and the public soarshelf catalog. To show an
+// update, the arrange step puts ztpTemplateMap 1.0.0 on the box (pyfsr, from this repo's own history) and the Update
+// click leaves it at 1.0.1; the 1.0.1 package is restored at the end of the steps that need it. The scratch dashboard
+// is created through the API, tracked, and removed at teardown.
+//
+//   01-overview         (su01-01)  the header counts and the table: ZTPF Template Map at 1.0.0 with Update available
+//   02-updating-done    (su01-02)  the same row after Update: success message and Up to date
+//   04-byow-off         (su01-04)  Build Your Own Widget read as off (the settings read is answered by the route, the box is not changed)
+//   05-settings         (su01-05)  the widget's settings dialog
+//
+// Needs: DOCUBOT_PYFSR_PYTHON = a python with pyfsr installed (its own env file is the chapter's env file).
+// Run (from soarshelf, through the Makefile; never `docubot run`):
+//   make widget-pictures W=soarshelf-updater ENV=/path/to/.env.box [ONLY=su01-02-updating-done]
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { chapter, type ContentPolicy, type StepCtx } from 'docubot';
+import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
+import * as w from './driver';
+
+const WIDGET_TYPE = 'soarshelfUpdater-1.0.1';
+const DASHBOARD = 'docubot widget capture soarshelf-updater';
+const ROOT = process.env.WIDGET_ROOT || process.cwd();
+const HELPER = path.join(ROOT, 'docubot', 'widget-soarshelf-updater', 'pyfsr_widget.py');
+// ztpTemplateMap 1.0.0 is not in the tree any more: it comes from the repo's history (its last commit before 1.0.1).
+const ZTP_OLD_COMMIT = 'fef884e';
+const ZTP_OLD_PATH = 'content/widgets/ztpf-template-map/package/ztpTemplateMap-1.0.0';
+const ZTP_NEW_DIR = path.join(ROOT, 'content', 'widgets', 'ztpf-template-map', 'package', 'ztpTemplateMap-1.0.1');
+
+const IPV4 = /\b(?!(?:192\.0\.2|198\.51\.100|203\.0\.113)\.)\d{1,3}(?:\.\d{1,3}){3}\b/;
+const policy: ContentPolicy = {
+  name: 'soarshelf-widget',
+  redact: true,
+  scrubSkip: ['date-or-time'],
+  maskText: [IPV4, /[\w.+-]+@[\w.-]+\.\w+/],
+};
+
+const log = (m: string): void => console.log(`[soarshelf-updater ${new Date().toISOString().slice(11, 19)}] ${m}`);
+
+/** Run the pyfsr helper on the box; its last stdout line is JSON. Values of the env file are never printed. */
+function py(args: string[]): any {
+  const python = process.env.DOCUBOT_PYFSR_PYTHON;
+  if (!python) throw new Error('DOCUBOT_PYFSR_PYTHON must name a python with pyfsr installed');
+  const out = execFileSync(python, ['-I', HELPER, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  return JSON.parse(out.trim().split('\n').pop() || 'null');
+}
+
+/** Put ztpTemplateMap at `version` (live, not a draft), and confirm it. */
+function ensureZtp(version: '1.0.0' | '1.0.1'): void {
+  const liveVersions = (): string[] => py(['state', 'ztpTemplateMap']).filter((r: any) => !r.draft).map((r: any) => r.version);
+  const before = liveVersions();
+  if (before.length === 1 && before[0] === version) return;
+  if (version === '1.0.1') {
+    // pyfsr packs a folder into a .tgz beside it, so the tree is copied to a temp folder first.
+    const dir = mkdtempSync(path.join(tmpdir(), 'su-ztp-'));
+    try {
+      const target = path.join(dir, 'ztpTemplateMap-1.0.1');
+      execFileSync('sh', ['-c', `mkdir -p "${target}" && tar -c -C "${ZTP_NEW_DIR}" . | tar -x -C "${target}"`]);
+      py(['deploy', target]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  } else {
+    const dir = mkdtempSync(path.join(tmpdir(), 'su-ztp-'));
+    try {
+      const target = path.join(dir, 'ztpTemplateMap-1.0.0');
+      execFileSync('sh', ['-c', `git -C "${ROOT}" archive ${ZTP_OLD_COMMIT}:${ZTP_OLD_PATH} | (mkdir -p "${target}" && tar -x -C "${target}")`]);
+      py(['deploy', target]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  const after = liveVersions();
+  if (!(after.length === 1 && after[0] === version)) throw new Error(`ztpTemplateMap is ${after.join(',') || 'missing'} after arranging ${version}`);
+  log(`ztpTemplateMap is ${version} (live)`);
+}
+
+let seeding: Promise<void> | undefined;
+function needDashboard(ctx: StepCtx, soar: FortisoarSession): Promise<void> {
+  seeding ??= (async () => {
+    const body = {
+      displayName: DASHBOARD, type: 'rows', templateType: 'dashboard', isDefault: false, hidden: false,
+      config: {
+        wid: randomUUID(), metadata: { customTemplateTitle: DASHBOARD },
+        rows: [{ wid: randomUUID(), columns: [{ style: 'col-lg-12', widgets: [{ type: WIDGET_TYPE, config: { wid: randomUUID(), title: 'Soarshelf Updates', openInNewTab: true } }] }] }],
+      },
+    };
+    const made: any = await soar.api('POST', '/api/3/dashboard', body);
+    ctx.scratch.track({ kind: 'dashboard', id: String(made.uuid) });
+    log(`scratch dashboard ${made.uuid} carries ${WIDGET_TYPE}`);
+  })().catch((e) => { seeding = undefined; throw e; });
+  return seeding;
+}
+
+async function openUpdater(ctx: StepCtx): Promise<FortisoarSession> {
+  const soar = await ctx.open(fortisoar, 'soar');
+  await needDashboard(ctx, soar);
+  await soar.ui.dashboards.gotoDashboards();
+  await soar.ui.dashboards.selectDashboard(DASHBOARD);
+  await w.frame(soar.page);
+  await w.waitForRows(soar.page);
+  return soar;
+}
+
+export default chapter('widget-soarshelf-updater', {
+  devices: ['soar'],
+  scratch: ['dashboard'],
+  policy,
+  stepTimeoutMs: 360_000,
+  steps: {
+    'su01-01-overview': async (ctx) => {
+      ensureZtp('1.0.0');
+      const soar = await openUpdater(ctx);
+      await w.rowFor(soar.page, /ZTPF Template Map/).locator('[data-testid="su-update"]').waitFor({ timeout: 60_000 });
+      await soar.shot('01-overview', { target: w.root(soar.page) });
+    },
+
+    'su01-02-updating-done': async (ctx) => {
+      ensureZtp('1.0.0');
+      const soar = await openUpdater(ctx);
+      const row = w.rowFor(soar.page, /ZTPF Template Map/);
+      await row.locator('[data-testid="su-update"]').click();
+      await row.locator('[data-testid="su-progress"]').filter({ hasText: 'Updated.' }).waitFor({ timeout: 180_000 });
+      await row.locator('[data-testid="su-status"]').filter({ hasText: 'Up to date' }).waitFor({ timeout: 30_000 });
+      await w.settle(soar.page);
+      await soar.shot('02-updating-done', { target: w.table(soar.page) });
+      ensureZtp('1.0.1');
+    },
+
+    'su01-04-byow-off': async (ctx) => {
+      ensureZtp('1.0.0');
+      const soar = await openUpdater(ctx);
+      const page = soar.page;
+      // Answer the settings read with the Build Your Own Widget flag off: the box keeps its own setting.
+      await page.route(/\/api\/3\/system_settings/, async (route) => {
+        const res = await route.fetch();
+        const body: any = await res.json();
+        for (const m of body['hydra:member'] || body.member || []) {
+          const v = m?.privateValues?.values?.[0];
+          if (m?.name === 'Advanced Development Settings' && v) v.allowCustomWidget = false;
+        }
+        await route.fulfill({ response: res, json: body });
+      });
+      try {
+        await page.reload();
+        await soar.ui.dashboards.gotoDashboards();
+        await soar.ui.dashboards.selectDashboard(DASHBOARD);
+        await w.frame(page);
+        await w.waitForRows(page);
+        await page.locator('[data-testid="su-byow-off"]').first().waitFor({ timeout: 60_000 });
+        await w.settle(page);
+        await soar.shot('04-byow-off', { target: w.root(page) });
+      } finally {
+        await page.unroute(/\/api\/3\/system_settings/);
+        ensureZtp('1.0.1');
+      }
+    },
+
+    'su01-05-settings': async (ctx) => {
+      const soar = await openUpdater(ctx);
+      await soar.ui.dashboards.enterEditMode();
+      await soar.ui.dashboards.openWidgetEditDialog('Soarshelf Updates', w.SETTINGS_HEADER);
+      await soar.shot('05-settings', { target: w.dialog(soar.page) });
+      await soar.ui.dashboards.closeWidgetEditDialog(w.SETTINGS_HEADER);
+      await soar.ui.dashboards.gotoDashboards();   // discards the edit session; nothing was saved
+    },
+  },
+});
