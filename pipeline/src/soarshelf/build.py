@@ -25,7 +25,7 @@ import yaml
 
 from . import SITE_NAME, SITE_URL, config, refs
 from .hubindex import ICON_DIR, LOCAL_ICON_DIR, HubIndex, hub_index
-from .process import Processed, process
+from .process import Processed, changelog_problems, process
 
 TYPE_DIRS = {"playbooks": "playbook", "solution-packs": "solution-pack", "connectors": "connector", "widgets": "widget"}
 SUMMARY_KEYS = ("slug", "type", "title", "displayName", "summary", "useCases", "tags", "connectors", "triggers",
@@ -291,6 +291,11 @@ def build(content: Path, out: Path) -> int:
         if res.detail["type"] != kind:
             failures += 1
             print(f"✗ {item.relative_to(content)}: payload is a {res.detail['type']}, folder says {kind}")
+            continue
+        bad_log = changelog_problems(yaml.safe_load((item / "meta.yaml").read_text()) or {})
+        if bad_log:
+            failures += 1
+            print(f"✗ {item.relative_to(content)}: " + "; ".join(bad_log))
             continue
         detail = {k: v for k, v in res.detail.items() if not k.startswith("_")}
         # A widget's own icon (content/widgets/<slug>/icon.svg, made by

@@ -764,6 +764,22 @@ def _changelog(raw: Any) -> list[dict[str, str]]:
     return out[:50]
 
 
+def changelog_problems(meta: dict[str, Any]) -> list[str]:
+    """Why an item's meta.yaml changelog would break or mislead its page. The page keys the changelog by version, so a
+    repeated version crashes it; the newest entry must also be the version the item says it is."""
+    log = _changelog(meta.get("changelog"))
+    out = []
+    seen: set[str] = set()
+    for e in log:
+        if e["version"] in seen:
+            out.append(f"changelog lists version {e['version']} more than once")
+        seen.add(e["version"])
+    version = str(meta.get("version") or "")
+    if log and version and log[0]["version"] != version:
+        out.append(f"newest changelog entry is {log[0]['version']}, but version is {version}")
+    return out
+
+
 _VERSION_HEAD = re.compile(r"^#{1,3}\s*v?(\d+(?:\.\d+){1,3}[\w.-]*)\s*$", re.M)
 
 

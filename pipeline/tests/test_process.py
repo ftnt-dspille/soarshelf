@@ -196,3 +196,21 @@ def test_merged_changelog_fills_placeholder_notes_from_the_package():
     pkg = [{"version": "1.1.0", "date": "", "notes": "Added Execute API Request."}, {"version": "1.0.0", "date": "", "notes": "First release."}]
     assert merged_changelog(meta, pkg) == [{"version": "1.1.0", "date": "2026-10-13", "notes": "Added Execute API Request."}, meta[1]]
     assert merged_changelog([], pkg) == pkg
+
+
+def test_changelog_problems_flags_a_repeated_version():
+    from soarshelf.process import changelog_problems
+    meta = {"version": "1.2.9", "changelog": [{"version": "1.2.9", "notes": "b"}, {"version": "1.2.9", "notes": "a"}]}
+    assert changelog_problems(meta) == ["changelog lists version 1.2.9 more than once"]
+
+
+def test_changelog_problems_flags_a_newest_entry_that_is_not_the_version():
+    from soarshelf.process import changelog_problems
+    meta = {"version": "1.3.0", "changelog": [{"version": "1.2.9"}, {"version": "1.2.8"}]}
+    assert changelog_problems(meta) == ["newest changelog entry is 1.2.9, but version is 1.3.0"]
+
+
+def test_changelog_problems_accepts_a_clean_changelog_and_none():
+    from soarshelf.process import changelog_problems
+    assert changelog_problems({"version": "1.2.9", "changelog": [{"version": "1.2.9"}, {"version": "1.2.8"}]}) == []
+    assert changelog_problems({"version": "1.0.0"}) == []
