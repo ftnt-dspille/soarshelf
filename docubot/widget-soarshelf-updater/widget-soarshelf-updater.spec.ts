@@ -1,4 +1,4 @@
-// FEATURE TOUR for Soarshelf Updates (soarshelf content/widgets/soarshelf-updater, soarshelfUpdater 1.0.2), one picture
+// FEATURE TOUR for Soarshelf Updates (soarshelf content/widgets/soarshelf-updater, soarshelfUpdater 1.0.3), one picture
 // per feature. The table reads the box's installed widgets and connectors and the public soarshelf catalog. To show an
 // update, the arrange step puts ztpTemplateMap 1.0.0 on the box (pyfsr, from this repo's own history) and the Update
 // click leaves it at 1.0.1; the 1.0.1 package is restored at the end of the steps that need it. The scratch dashboard
@@ -11,6 +11,8 @@
 //   06-byow-enable      (su01-06)  Build Your Own Widget off: the notice with the Enable button (the flag is set off by pyfsr first)
 //   07-byow-confirm     (su01-07)  the confirm step: it turns on a system-wide setting
 //   08-byow-on          (su01-08)  after Turn it on: the widget reads the flag on, the notice is gone; the flag is left ON
+//   09-connector-update (su01-09)  a connector updated in one click: the Office 365 feed connector goes from 2.0.1 (from this
+//                                  repo's history, with a scratch configuration) to the current version, configurations kept
 //
 // Needs: DOCUBOT_PYFSR_PYTHON = a python with pyfsr installed (its own env file is the chapter's env file).
 // Run (from soarshelf, through the Makefile; never `docubot run`):
@@ -24,7 +26,7 @@ import { chapter, type ContentPolicy, type StepCtx } from 'docubot';
 import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
 import * as w from './driver';
 
-const WIDGET_TYPE = 'soarshelfUpdater-1.0.2';
+const WIDGET_TYPE = 'soarshelfUpdater-1.0.3';
 const DASHBOARD = 'docubot widget capture soarshelf-updater';
 const ROOT = process.env.WIDGET_ROOT || process.cwd();
 const HELPER = path.join(ROOT, 'docubot', 'widget-soarshelf-updater', 'pyfsr_widget.py');
@@ -79,6 +81,24 @@ function ensureZtp(version: '1.0.0' | '1.0.1'): void {
   const after = liveVersions();
   if (!(after.length === 1 && after[0] === version)) throw new Error(`ztpTemplateMap is ${after.join(',') || 'missing'} after arranging ${version}`);
   log(`ztpTemplateMap is ${version} (live)`);
+}
+
+// A connector at an older version: the Office 365 endpoint feed at 2.0.1, from this repo's history.
+const CONN = 'microsoft-office-365-feed-v2';
+const CONN_OLD = { commit: '6d58231', version: '2.0.1',
+  path: 'content/connectors/pull-office-365-endpoint-ips-and-urls-as-indicators/package/microsoft-office-365-feed-v2' };
+const CONN_CONFIG = 'docubot update proof';
+
+/** Put the connector at its old version with a scratch configuration; returns its state. */
+function ensureOldConnector(): any {
+  const dir = mkdtempSync(path.join(tmpdir(), 'su-conn-'));
+  try {
+    const tgz = path.join(dir, `${CONN}.tgz`);
+    execFileSync('sh', ['-c', `mkdir -p "${dir}/${CONN}" && git -C "${ROOT}" archive ${CONN_OLD.commit}:${CONN_OLD.path} | tar -x -C "${dir}/${CONN}" && COPYFILE_DISABLE=1 tar -czf "${tgz}" -C "${dir}" ${CONN}`]);
+    return py(['conn-arrange', tgz, CONN, CONN_OLD.version, CONN_CONFIG]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 let seeding: Promise<void> | undefined;
@@ -190,6 +210,25 @@ export default chapter('widget-soarshelf-updater', {
         // Leave it ON, as the proof requires, even when a step above failed.
         py(['byow', 'on']);
       }
+    },
+
+    'su01-09-connector-update': async (ctx) => {
+      const before = ensureOldConnector();
+      log(`${CONN} at ${before.version} with ${before.configs.length} configuration(s)`);
+      const soar = await openUpdater(ctx);
+      const row = w.rowFor(soar.page, /Office 365 endpoint/);
+      await row.locator('[data-testid="su-connector-update-btn"]').click();
+      await row.locator('[data-testid="su-progress"]').filter({ hasText: /Configurations kept: \d+/ }).waitFor({ timeout: 300_000 });
+      await w.settle(soar.page);
+      await soar.shot('09-connector-update', { target: w.table(soar.page) });
+      // The box is the proof: a newer version, and every configuration id from before is still there.
+      const after = py(['conn-state', CONN]);
+      const ids = new Set(after.configs.map((c: any) => c.config_id));
+      const lost = before.configs.filter((c: any) => !ids.has(c.config_id));
+      if (after.version === before.version || lost.length) {
+        throw new Error(`after Update: ${CONN} ${after.version}, lost configurations: ${lost.map((c: any) => c.name).join(', ') || 'none'}`);
+      }
+      log(`${CONN} now ${after.version}, configurations kept: ${before.configs.length}`);
     },
 
     'su01-05-settings': async (ctx) => {
