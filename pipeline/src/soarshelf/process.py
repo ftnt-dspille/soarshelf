@@ -62,6 +62,11 @@ def _meta_checks(meta: dict[str, Any], kind: str, packaged: bool = False) -> lis
     if kind in CODE_KINDS and not packaged and not str(meta.get("source") or "").startswith("https://"):
         out.append(CheckResult("meta.source", Severity.BLOCK, f"A {kind} manifest on its own needs a source URL",
                                f"Upload the {kind}'s .tgz instead, or set 'source' to its public repository."))
+    versions = [str(e.get("version")) for e in meta.get("changelog") or [] if isinstance(e, dict)]
+    dupes = sorted({v for v in versions if versions.count(v) > 1})
+    if dupes:
+        out.append(CheckResult("meta.changelog", Severity.BLOCK, "The changelog lists a version more than once",
+                               f"{', '.join(dupes)}: each entry needs its own version (the item page keys entries by it)."))
     out += _enhances_checks(meta, kind)
     return out + brand.listing(meta)
 
