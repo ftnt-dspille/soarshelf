@@ -143,3 +143,12 @@ def test_changelog_duplicate_version_blocks():
     assert hits and "1.2.9" in hits[0].detail
     meta["changelog"][1]["version"] = "1.2.8"
     assert not [c for c in _meta_checks(meta, "connector", packaged=True) if c.id == "meta.changelog"]
+
+
+def test_changelog_newest_entry_must_be_the_version():
+    meta = {"title": "t", "summary": "s", "use_cases": ["utility"], "version": "1.3.0",
+            "changelog": [{"version": "1.2.9", "notes": "a"}, {"version": "1.2.8", "notes": "b"}]}
+    hits = [c for c in _meta_checks(meta, "connector", packaged=True) if c.id == "meta.changelog"]
+    assert hits and "1.3.0" in hits[0].detail
+    meta["version"] = "1.2.9"
+    assert not [c for c in _meta_checks(meta, "connector", packaged=True) if c.id == "meta.changelog"]

@@ -67,6 +67,11 @@ def _meta_checks(meta: dict[str, Any], kind: str, packaged: bool = False) -> lis
     if dupes:
         out.append(CheckResult("meta.changelog", Severity.BLOCK, "The changelog lists a version more than once",
                                f"{', '.join(dupes)}: each entry needs its own version (the item page keys entries by it)."))
+    top = next((e for e in meta.get("changelog") or [] if isinstance(e, dict) and e.get("version")), None)
+    if top and meta.get("version") and str(top["version"]) != str(meta["version"]):
+        out.append(CheckResult("meta.changelog", Severity.BLOCK, "The newest changelog entry is not the item's version",
+                               f"version is {meta['version']} but the changelog starts at {top['version']}: "
+                               "add an entry for the new version at the top."))
     out += _enhances_checks(meta, kind)
     return out + brand.listing(meta)
 
@@ -762,22 +767,6 @@ def _changelog(raw: Any) -> list[dict[str, str]]:
             out.append({"version": str(e["version"])[:20], "date": str(e.get("date") or "")[:10],
                         "notes": str(e.get("notes") or "")[:500]})
     return out[:50]
-
-
-def changelog_problems(meta: dict[str, Any]) -> list[str]:
-    """Why an item's meta.yaml changelog would break or mislead its page. The page keys the changelog by version, so a
-    repeated version crashes it; the newest entry must also be the version the item says it is."""
-    log = _changelog(meta.get("changelog"))
-    out = []
-    seen: set[str] = set()
-    for e in log:
-        if e["version"] in seen:
-            out.append(f"changelog lists version {e['version']} more than once")
-        seen.add(e["version"])
-    version = str(meta.get("version") or "")
-    if log and version and log[0]["version"] != version:
-        out.append(f"newest changelog entry is {log[0]['version']}, but version is {version}")
-    return out
 
 
 _VERSION_HEAD = re.compile(r"^#{1,3}\s*v?(\d+(?:\.\d+){1,3}[\w.-]*)\s*$", re.M)
