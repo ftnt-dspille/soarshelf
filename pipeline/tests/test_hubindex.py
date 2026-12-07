@@ -125,3 +125,15 @@ def test_hub_icons_a_file_that_cannot_be_an_icon_is_rejected_not_stored(tmp_path
                                 fetch=lambda path: b"<svg><script>alert(1)</script></svg>", hub=icon_hub)
     assert report["failed"] == ["iconed"]
     assert not (tmp_path / "iconed.png").is_file()
+
+
+def test_hub_icons_no_prune_keeps_leftovers(tmp_path, icon_hub):
+    (tmp_path / "gone.png").write_bytes(b"x")
+    report = hubindex.hub_icons(["iconed"], out=tmp_path, fetch=lambda p: _png(), hub=icon_hub, prune=False)
+    assert report["removed"] == 0 and (tmp_path / "gone.png").is_file()
+
+
+def test_orphan_icons_lists_unreferenced(tmp_path):
+    for n in ("used", "gone"):
+        (tmp_path / f"{n}.png").write_bytes(b"x")
+    assert hubindex.orphan_icons({"used"}, out=tmp_path) == ["gone.png"]
