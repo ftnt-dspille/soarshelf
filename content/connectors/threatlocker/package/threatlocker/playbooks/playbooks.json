@@ -1,0 +1,3552 @@
+{
+  "type": "workflow_collections",
+  "macros": [],
+  "exported_tags": [
+    "threatlocker",
+    "dataingestion",
+    "fetch",
+    "create",
+    "ingest",
+    "usecase"
+  ],
+  "data": [
+    {
+      "@type": "WorkflowCollection",
+      "name": "Sample - ThreatLocker - 1.0.0",
+      "description": "Sample playbooks for the \"ThreatLocker\" connector: a Data Ingestion Wizard chain that pulls allowlist Action Log rows (true denies by default) into FortiSOAR alerts. If you are planning to use the sample playbooks in your environment, ensure that you clone those playbooks and move them to a different collection, since the sample playbook collection gets deleted during connector upgrade and delete.",
+      "visible": true,
+      "image": null,
+      "uuid": "82251342-9adb-58a0-baeb-5249f3b90b18",
+      "recordTags": [
+        "threatlocker",
+        "dataingestion"
+      ],
+      "workflows": [
+        {
+          "@type": "Workflow",
+          "name": ">> ThreatLocker > Init Macros",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [
+            "threatlocker",
+            "dataingestion"
+          ],
+          "description": "Creates the ThreatLocker last-pull-time macro if it does not already exist. Called by Fetch during the wizard's environment-setup pass, and by Fetch whenever the macro is missing.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [
+            "ThreatLockerMacroName",
+            "ThreatLockerMacroValue",
+            "overrideIfNoMatch"
+          ],
+          "synchronous": false,
+          "lastModifyDate": 1793736091.5626075,
+          "collection": "/api/3/workflow_collections/82251342-9adb-58a0-baeb-5249f3b90b18",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/165ae8c5-f0c0-55c7-bc29-6b2cf00409ce",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "step_variables": {
+                  "input": {
+                    "params": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/b348f017-9a94-471f-87f8-ce88b6a7ad62",
+              "group": null,
+              "uuid": "165ae8c5-f0c0-55c7-bc29-6b2cf00409ce"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get ThreatLocker Macros",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "make_cyops_request",
+                "config": "",
+                "params": {
+                  "iri": "/api/wf/api/dynamic-variable/?format=json&name={{vars.input.params.ThreatLockerMacroName}}",
+                  "body": "",
+                  "method": "GET"
+                },
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "FSR: Make FortiSOAR API Call",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "cfff77fe-5e29-5749-97f5-9ed607364017"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "ThreatLocker Macro Exists",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Not Exist",
+                    "condition": "{{ vars.steps.Get_ThreatLocker_Macros.data['hydra:totalItems'] == 0 }}",
+                    "step_iri": "/api/3/workflow_steps/bdd23fe7-11ab-50df-93cd-d4d922bf24cf",
+                    "step_name": "Create ThreatLocker Macro"
+                  },
+                  {
+                    "option": "Exist",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/5fa8d88f-1788-5610-8dd3-cec1c74373cd",
+                    "step_name": "Fetch Macro Current Value"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "3e429516-7400-5d82-a33a-9929286ebe0a"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Create ThreatLocker Macro",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "make_cyops_request",
+                "config": "",
+                "params": {
+                  "iri": "/api/wf/api/dynamic-variable/?format=json",
+                  "body": "{ 'name': '{{vars.input.params.ThreatLockerMacroName}}', 'value': '{{vars.input.params.ThreatLockerMacroValue}}' }",
+                  "method": "POST"
+                },
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "FSR: Make FortiSOAR API Call",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "bdd23fe7-11ab-50df-93cd-d4d922bf24cf"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Fetch Macro Current Value",
+              "description": null,
+              "arguments": {
+                "macroExistingRecord": "{{vars.steps.Get_ThreatLocker_Macros.data['hydra:member'][0]}}"
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "5fa8d88f-1788-5610-8dd3-cec1c74373cd"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Update Macro If Required",
+              "description": null,
+              "arguments": {
+                "when": "{{ (vars.input.params.overrideIfNoMatch == true) and (vars.macroExistingRecord.value != vars.input.params.ThreatLockerMacroValue) }}",
+                "connector": "cyops_utilities",
+                "operation": "make_cyops_request",
+                "config": "",
+                "params": {
+                  "iri": "/api/wf/api/dynamic-variable/{{ vars.macroExistingRecord.id }}/",
+                  "body": "{ 'name': '{{vars.input.params.ThreatLockerMacroName}}', 'value': '{{vars.input.params.ThreatLockerMacroValue}}' }",
+                  "method": "PUT"
+                },
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "FSR: Make FortiSOAR API Call",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "640",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "6daaaa07-2413-50e3-8af1-947cc5a73324"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Get ThreatLocker Macros",
+              "targetStep": "/api/3/workflow_steps/cfff77fe-5e29-5749-97f5-9ed607364017",
+              "sourceStep": "/api/3/workflow_steps/165ae8c5-f0c0-55c7-bc29-6b2cf00409ce",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "a03f3ea1-3a33-5371-932f-1aa5174491b4"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get ThreatLocker Macros -> ThreatLocker Macro Exists",
+              "targetStep": "/api/3/workflow_steps/3e429516-7400-5d82-a33a-9929286ebe0a",
+              "sourceStep": "/api/3/workflow_steps/cfff77fe-5e29-5749-97f5-9ed607364017",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d396caba-76b2-50ec-b84a-90102914848f"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "ThreatLocker Macro Exists -> Create ThreatLocker Macro",
+              "targetStep": "/api/3/workflow_steps/bdd23fe7-11ab-50df-93cd-d4d922bf24cf",
+              "sourceStep": "/api/3/workflow_steps/3e429516-7400-5d82-a33a-9929286ebe0a",
+              "label": "Not Exist",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "c4e316b1-e93e-5bcc-9158-bf4cac84639e"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "ThreatLocker Macro Exists -> Fetch Macro Current Value",
+              "targetStep": "/api/3/workflow_steps/5fa8d88f-1788-5610-8dd3-cec1c74373cd",
+              "sourceStep": "/api/3/workflow_steps/3e429516-7400-5d82-a33a-9929286ebe0a",
+              "label": "Exist",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "00f0bc77-9bbc-513b-bbcb-0c5bc07c1544"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Fetch Macro Current Value -> Update Macro If Required",
+              "targetStep": "/api/3/workflow_steps/6daaaa07-2413-50e3-8af1-947cc5a73324",
+              "sourceStep": "/api/3/workflow_steps/5fa8d88f-1788-5610-8dd3-cec1c74373cd",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "a770b785-409b-57e7-885a-2f65d58c660f"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "fd31f118-1981-5dbb-83b0-116da06a4389",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "> ThreatLocker > Fetch",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [
+            "threatlocker",
+            "fetch",
+            "dataingestion"
+          ],
+          "description": "Reads the last-pull-time watermark and reads the ThreatLocker Action Log rows whose datetime falls inside the window since it (true denies by default). The first run, and any run after the macro was lost, reads the Initial Backfill Range instead.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1793736091.5626075,
+          "collection": "/api/3/workflow_collections/82251342-9adb-58a0-baeb-5249f3b90b18",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/9c0e5830-222d-509e-ad78-24d469b183d3",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "step_variables": {
+                  "input": {
+                    "params": []
+                  },
+                  "_configuration_schema": "[{\"title\": \"Initial Backfill Range (minutes)\", \"required\": true, \"editable\": true, \"visible\": true, \"type\": \"select\", \"name\": \"fetch_last_minutes\", \"options\": [\"20\", \"60\", \"360\", \"1440\", \"10080\", \"43200\"], \"value\": \"60\", \"tooltip\": \"How many minutes back the first run reads, before a last-pull-time watermark exists. Later runs read from the watermark.\"}, {\"title\": \"Decisions To Pull\", \"required\": true, \"editable\": true, \"visible\": true, \"type\": \"select\", \"name\": \"only_true_denies\", \"options\": [\"True denies only\", \"All decisions\"], \"value\": \"True denies only\", \"tooltip\": \"True denies only (the default) excludes rows that were denied but already permitted elsewhere -- the Action Log's \\\"True Denies\\\" filter. All decisions ingests allows too, which doubles the volume and the noise.\"}, {\"title\": \"Hostname (optional)\", \"required\": false, \"editable\": true, \"visible\": true, \"type\": \"text\", \"name\": \"hostname\", \"value\": \"\", \"tooltip\": \"Pull only decisions recorded on this computer. Leave blank to pull the whole estate. IMPORTANT: the pull watermark advances past rows a filter excludes -- set filters before the first pull and keep them stable, or rows skipped by earlier pulls are never re-read.\"}, {\"title\": \"Maximum Rows Per Run\", \"required\": false, \"editable\": true, \"visible\": true, \"type\": \"text\", \"name\": \"max_rows\", \"value\": \"5000\", \"tooltip\": \"Safety cap on one run's window. The Action Log exposes no total count, so a window whose rows exceed the cap is silently truncated -- raise the cap or shorten the schedule rather than let it bind.\"}]"
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/b348f017-9a94-471f-87f8-ce88b6a7ad62",
+              "group": null,
+              "uuid": "9c0e5830-222d-509e-ad78-24d469b183d3"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Configuration",
+              "description": null,
+              "arguments": {
+                "fetch_last_minutes": "60",
+                "only_true_denies": "{% if vars.only_true_denies == 'All decisions' %}false{% else %}true{% endif %}",
+                "hostname": "",
+                "max_rows": "5000",
+                "ThreatLockerMacroName": "ThreatLockerLastDenyPullTime_{{vars['audit_info']['cyops_playbook_iri'].split('/')[-1].replace('-','_')}}"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "bb0af0c8-5dc6-57f0-80f8-a0e437446199"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Macro Value",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "make_cyops_request",
+                "config": "",
+                "params": {
+                  "iri": "/api/wf/api/dynamic-variable/?format=json&name={{vars.ThreatLockerMacroName}}",
+                  "body": "",
+                  "method": "GET"
+                },
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "FSR: Make FortiSOAR API Call",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "2b41731e-7767-5049-af28-c3111cc72666"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Environment Setup",
+              "description": null,
+              "arguments": {
+                "when": "{{ vars.request.env_setup or not vars.steps.Get_Macro_Value.data[\"hydra:member\"] }}",
+                "apply_async": false,
+                "pass_parent_env": false,
+                "pass_input_record": false,
+                "arguments": {
+                  "ThreatLockerMacroName": "{{vars.ThreatLockerMacroName}}",
+                  "ThreatLockerMacroValue": "0",
+                  "overrideIfNoMatch": "false"
+                },
+                "workflowReference": "/api/3/workflows/fd31f118-1981-5dbb-83b0-116da06a4389"
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
+              "group": null,
+              "uuid": "5609186c-461a-5fce-bb03-79689b12a21c"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Set Time Configuration",
+              "description": null,
+              "arguments": {
+                "curr_timestamp": "{{ arrow.utcnow().shift(seconds=-60).format('YYYY-MM-DDTHH:mm:ss') }}Z",
+                "last_pull_time": "{% if vars.request.env_setup or not vars.steps.Get_Macro_Value.data['hydra:member'] or vars.steps.Get_Macro_Value.data['hydra:member'][0].value == '0' %}{% else %}{{ vars.steps.Get_Macro_Value.data['hydra:member'][0].value }}{% endif %}",
+                "window_from": "{% if vars.last_pull_time %}{{ vars.last_pull_time }}{% else %}{{ arrow.utcnow().shift(minutes=-(vars.fetch_last_minutes|int)).format('YYYY-MM-DDTHH:mm:ss') }}Z{% endif %}"
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "2c98f11d-6c1e-5c72-b66b-5d7bc2356386"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Fetch Action Log",
+              "description": null,
+              "arguments": {
+                "connector": "threatlocker",
+                "operation": "fetch_action_log_findings",
+                "operationTitle": "Fetch Action Log Findings",
+                "config": "",
+                "params": {
+                  "start_date": "{{vars.window_from}}",
+                  "end_date": "{{vars.curr_timestamp}}",
+                  "only_true_denies": "{{vars.only_true_denies}}",
+                  "hostname": "{{vars.hostname}}",
+                  "max_records": "{{vars.max_rows}}"
+                },
+                "mock_result": "{\n  \"data\": {\n    \"count\": 2,\n    \"findings\": [\n      {\n        \"source_id\": \"actionlog:1000001\",\n        \"action_log_id\": 1000001,\n        \"action\": \"Deny\",\n        \"datetime\": \"2026-11-03T09:15:00+00:00\",\n        \"hostname\": \"lab-endpoint-01\",\n        \"computer_id\": \"11111111-2222-3333-4444-555555555555\",\n        \"username\": \"labuser\",\n        \"path\": \"C:/Users/labuser/Downloads/update.exe\",\n        \"hash\": \"aaaa1111bbbb2222cccc3333dddd4444eeee5555\",\n        \"policy_id\": \"77777777-6666-5555-4444-333333333333\",\n        \"organization_name\": \"Example Org\",\n        \"is_true_deny\": true,\n        \"raw\": {\n          \"actionLogId\": 1000001,\n          \"action\": \"Deny\"\n        }\n      },\n      {\n        \"source_id\": \"actionlog:1000002\",\n        \"action_log_id\": 1000002,\n        \"action\": \"Allow\",\n        \"datetime\": \"2026-11-03T09:16:30+00:00\",\n        \"hostname\": \"lab-endpoint-02\",\n        \"computer_id\": \"99999999-8888-7777-6666-555555555555\",\n        \"username\": \"labuser2\",\n        \"path\": \"C:/Program Files/Bin/tool.exe\",\n        \"hash\": \"ffff1111eeee2222dddd3333cccc4444bbbb5555\",\n        \"policy_id\": \"77777777-6666-5555-4444-333333333333\",\n        \"organization_name\": \"Example Org\",\n        \"is_true_deny\": false,\n        \"raw\": {\n          \"actionLogId\": 1000002,\n          \"action\": \"Allow\"\n        }\n      }\n    ]\n  }\n}",
+                "version": "1.0.0",
+                "name": "ThreatLocker",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "10fc4d27-3500-57a5-82ab-bc6072d97b8d"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Save Result",
+              "description": null,
+              "arguments": {
+                "data": "{{vars.steps.Fetch_Action_Log.data.findings}}",
+                "current_time": "{{vars.curr_timestamp}}",
+                "ThreatLockerMacroName": "{{vars.ThreatLockerMacroName}}"
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "099a18ac-de40-5f0e-8be7-352550b8546d"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Configuration",
+              "targetStep": "/api/3/workflow_steps/bb0af0c8-5dc6-57f0-80f8-a0e437446199",
+              "sourceStep": "/api/3/workflow_steps/9c0e5830-222d-509e-ad78-24d469b183d3",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "3e993445-54c1-5db7-a7ea-aef55e2b50b7"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Configuration -> Get Macro Value",
+              "targetStep": "/api/3/workflow_steps/2b41731e-7767-5049-af28-c3111cc72666",
+              "sourceStep": "/api/3/workflow_steps/bb0af0c8-5dc6-57f0-80f8-a0e437446199",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "bb597979-6aed-5887-83a8-c3662ea10fae"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Macro Value -> Environment Setup",
+              "targetStep": "/api/3/workflow_steps/5609186c-461a-5fce-bb03-79689b12a21c",
+              "sourceStep": "/api/3/workflow_steps/2b41731e-7767-5049-af28-c3111cc72666",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "949949a2-c57a-526d-94d7-55f9d008f434"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Environment Setup -> Set Time Configuration",
+              "targetStep": "/api/3/workflow_steps/2c98f11d-6c1e-5c72-b66b-5d7bc2356386",
+              "sourceStep": "/api/3/workflow_steps/5609186c-461a-5fce-bb03-79689b12a21c",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "31d73a1d-720f-53be-84a0-724b960612c6"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Set Time Configuration -> Fetch Action Log",
+              "targetStep": "/api/3/workflow_steps/10fc4d27-3500-57a5-82ab-bc6072d97b8d",
+              "sourceStep": "/api/3/workflow_steps/2c98f11d-6c1e-5c72-b66b-5d7bc2356386",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "2577c72a-06ad-5783-83fe-373cb908642d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Fetch Action Log -> Save Result",
+              "targetStep": "/api/3/workflow_steps/099a18ac-de40-5f0e-8be7-352550b8546d",
+              "sourceStep": "/api/3/workflow_steps/10fc4d27-3500-57a5-82ab-bc6072d97b8d",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0ce0fb10-9bbc-5522-9114-e6fa9aef9bc2"
+            }
+          ],
+          "groups": [
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Configuration",
+              "description": "Wizard-editable defaults. `fetch_last_minutes` is the backfill window\nused while the watermark is missing or '0'. The macro name is scoped\nto this playbook's UUID, so two ingestion configurations never share a\nwatermark. `max_rows` caps the run: rows beyond it are NOT read and\nthe watermark still advances, so the cap must sit above the worst\nwindow the schedule ever runs with (see the schema tooltip).\n\n`only_true_denies` arrives as the wizard select's plain label; the\nconnector operation takes the boolean, so the conversion happens here\nwhere the reviewer can see it.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "250",
+              "left": "540",
+              "height": "360",
+              "width": "440",
+              "uuid": "c5fb8362-d42d-5800-be64-68e44c52004e",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Environment Setup",
+              "description": "Runs when the watermark macro does not exist yet, not only on the\nwizard's `vars.request.env_setup` first pass. It must come AFTER Get\nMacro Value so its absence can be seen: Update Last Pull Time only\nupdates the macro, it does not create it, so a missing macro would\notherwise leave the watermark unwritten and every run would read the\nbackfill window again without any error.\nThe macro is primed to '0', which Set Time Configuration reads as a\ncold start.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "630",
+              "left": "540",
+              "height": "358",
+              "width": "440",
+              "uuid": "0a3ba54e-b11b-559d-9d42-4edab4c53f47",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Set Time Configuration",
+              "description": "`curr_timestamp` is the end of this run's window, 60 seconds behind\nthe clock (a decision still arriving from the agent belongs to the\nnext run, not this one), as ISO 8601 in UTC -- the date-time format\nthe connector passes straight through to ThreatLocker's date-time\nDTO fields. It is written back to the macro only after Ingest\nsucceeds, so a failed run reads its window again.\n`last_pull_time` is empty on a cold start (macro missing, or '0');\nthe run then computes `window_from` as now minus\n`fetch_last_minutes`.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "1008",
+              "left": "540",
+              "height": "360",
+              "width": "440",
+              "uuid": "ffe231ac-c620-56a2-813c-c49de024f810",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Fetch Action Log",
+              "description": "The connector op walks the pages itself (up to Maximum Rows Per Run)\nand returns every row already flattened into one finding shape:\nsource_id stable per Action Log row (the upsert key), the datetime\nnormalized to ISO 8601 UTC, and the raw row kept in `raw`.\n\nThe hostname filter rides the same op: a blank value is dropped by\nthe connector, so an unconfigured wizard's pull stays estate-wide.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "1388",
+              "left": "540",
+              "height": "336",
+              "width": "440",
+              "uuid": "37364e71-e358-5032-8c6f-fdc6dd047313",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Save Result",
+              "description": "The Fetch -> Ingest contract. Ingest reads every one of these back\noff the workflow_reference step (\"Fetch Denies\") as\n`vars.steps.Fetch_Denies.<key>`.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "1744",
+              "left": "540",
+              "height": "138",
+              "width": "440",
+              "uuid": "4571d964-2f73-5089-bde4-b4ece8972ec5",
+              "recordTags": []
+            }
+          ],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "82f64cc6-84e7-5612-ac3e-cfd691e85bb2",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "ThreatLocker > Ingest",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [
+            "threatlocker",
+            "ingest",
+            "dataingestion",
+            "create"
+          ],
+          "description": "Orchestrator: calls Fetch, then either returns a sample record for the wizard's Data Mapping preview (env_setup mode) or creates one alert per ThreatLocker Action Log row and advances the last-pull-time watermark.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1793736091.5626075,
+          "collection": "/api/3/workflow_collections/82251342-9adb-58a0-baeb-5249f3b90b18",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/10a13650-19ad-5398-aaad-6cfc2bf82c72",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "title": "ThreatLocker > Ingest",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "74c90568-8229-5e18-9aca-b8636268c526",
+                "inputVariables": [],
+                "step_variables": {
+                  "input": {
+                    "params": [],
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "10a13650-19ad-5398-aaad-6cfc2bf82c72"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Fetch Denies",
+              "description": null,
+              "arguments": {
+                "apply_async": false,
+                "pass_parent_env": false,
+                "pass_input_record": false,
+                "workflowReference": "/api/3/workflows/82f64cc6-84e7-5612-ac3e-cfd691e85bb2"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
+              "group": null,
+              "uuid": "9fac9093-0386-547a-9849-c9d39a385e5f"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Mapping Preview",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Mapping Preview",
+                    "condition": "{{ vars.request.env_setup | default(false) | bool }}",
+                    "step_iri": "/api/3/workflow_steps/d40a7ff6-b0da-5875-ae0e-c560097164d8",
+                    "step_name": "Return Sample"
+                  },
+                  {
+                    "option": "Ingest",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/d1d44209-6c81-51c1-a6fe-27374e4f846f",
+                    "step_name": "Configuration"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "3171a6a0-b2ad-5530-a866-ec3857486bd9"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Return Sample",
+              "description": null,
+              "arguments": {
+                "sample": "{% if vars.steps.Fetch_Denies.data | default([]) | length > 0 %} {{ vars.steps.Fetch_Denies.data[0] }} {% else %} {{ { 'source_id': 'actionlog:12345', 'action_log_id': 12345, 'action': 'Deny', 'datetime': '2026-11-03T09:15:00+00:00', 'hostname': 'lab-endpoint-01', 'computer_id': '11111111-2222-3333-4444-555555555555', 'username': 'labuser', 'path': 'C:/Users/labuser/Downloads/update.exe', 'hash': 'aaaabbbbccccdddd', 'policy_id': '77777777-6666-5555-4444-333333333333', 'organization_name': 'Example Org', 'is_true_deny': True, 'raw': { 'actionId': 12345, 'action': 'Deny' } } }} {% endif %}"
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "d40a7ff6-b0da-5875-ae0e-c560097164d8"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Configuration",
+              "description": null,
+              "arguments": {
+                "incident_source_data": "{{ vars.steps.Fetch_Denies.data }}",
+                "ThreatLockerMacroName": "{{ vars.steps.Fetch_Denies.ThreatLockerMacroName }}"
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "d1d44209-6c81-51c1-a6fe-27374e4f846f"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Create Record",
+              "description": null,
+              "arguments": {
+                "operation": "Overwrite",
+                "resource": {
+                  "name": "{{ 'ThreatLocker ' ~ (vars.item.action | default('decision', true) | lower) ~ ' on ' ~ (vars.item.hostname | default('unknown host', true) | truncate(140) | e) ~ ': ' ~ (vars.item.path | default('(file unknown)', true) | truncate(120) | e) }}",
+                  "source": "ThreatLocker",
+                  "sourceId": "{{ vars.item.source_id }}",
+                  "severity": "{{ \"Severity\" | picklist(vars.item.severity | default(\"Medium\")) }}",
+                  "alertType": "{{ \"AlertType\" | picklist(vars.item.alert_type | default(\"Other / Unknown\")) }}",
+                  "alertDetectionDate": "{{ vars.item.datetime | default(\"\", true) }}",
+                  "userName": "{{ vars.item.username | default(\"\", true) }}",
+                  "processName": "{{ vars.item.path | default(\"\", true) | truncate(250) }}",
+                  "description": "ThreatLocker {{ vars.item.action | default('decision', true) | e }} on {{ vars.item.hostname | default('unknown host', true) | e }} for user {{ vars.item.username | default('unknown', true) | e }} at {{ vars.item.datetime | default('', true) | e }}. File: {{ vars.item.path | default('', true) | e }}. Hash: {{ vars.item.hash | default('-', true) | e }}. Policy: {{ vars.item.policy_id | default('-', true) | e }}.",
+                  "sourcedata": "{{ vars.item | toJSON }}",
+                  "__replace": "true",
+                  "__fieldsToUpdate": "{{ ['name', 'source', 'sourceId', 'severity', 'alertType', 'alertDetectionDate', 'userName', 'processName', 'description', 'sourcedata'] }}"
+                },
+                "collection": "/api/3/upsert/alerts",
+                "for_each": {
+                  "item": "{{ vars.incident_source_data }}",
+                  "condition": "",
+                  "__bulk": true,
+                  "batch_size": 100
+                }
+              },
+              "status": null,
+              "top": "640",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
+              "group": null,
+              "uuid": "e746cb6e-e6ed-53e9-b522-574a061f5cc6"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Update Last Pull Time",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "updatemacro",
+                "operationTitle": "FSR: Update Global Variables",
+                "config": "",
+                "params": {
+                  "macro": "{{vars.ThreatLockerMacroName}}",
+                  "value": "{{vars.steps.Fetch_Denies.current_time}}"
+                },
+                "version": "3.7.2",
+                "name": "Utilities",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "8d105437-6fde-5f4e-8fb2-ecdf4aaf24f1"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Fetch Denies",
+              "targetStep": "/api/3/workflow_steps/9fac9093-0386-547a-9849-c9d39a385e5f",
+              "sourceStep": "/api/3/workflow_steps/10a13650-19ad-5398-aaad-6cfc2bf82c72",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "bb1b9eae-fbea-5a77-bc0b-fd5f920899f0"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Fetch Denies -> Mapping Preview",
+              "targetStep": "/api/3/workflow_steps/3171a6a0-b2ad-5530-a866-ec3857486bd9",
+              "sourceStep": "/api/3/workflow_steps/9fac9093-0386-547a-9849-c9d39a385e5f",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "a74abfbd-da9d-5321-ad74-82b3c7f00bb0"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Mapping Preview -> Return Sample",
+              "targetStep": "/api/3/workflow_steps/d40a7ff6-b0da-5875-ae0e-c560097164d8",
+              "sourceStep": "/api/3/workflow_steps/3171a6a0-b2ad-5530-a866-ec3857486bd9",
+              "label": "Mapping Preview",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "2bae393d-6bcf-5d56-b985-c607f4ecd58e"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Mapping Preview -> Configuration",
+              "targetStep": "/api/3/workflow_steps/d1d44209-6c81-51c1-a6fe-27374e4f846f",
+              "sourceStep": "/api/3/workflow_steps/3171a6a0-b2ad-5530-a866-ec3857486bd9",
+              "label": "Ingest",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "7de80f60-9581-51cf-8f08-2b9853d551ad"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Configuration -> Create Record",
+              "targetStep": "/api/3/workflow_steps/e746cb6e-e6ed-53e9-b522-574a061f5cc6",
+              "sourceStep": "/api/3/workflow_steps/d1d44209-6c81-51c1-a6fe-27374e4f846f",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "cee357ea-9c5d-55a9-bcc2-00bcea5b2bdf"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Create Record -> Update Last Pull Time",
+              "targetStep": "/api/3/workflow_steps/8d105437-6fde-5f4e-8fb2-ecdf4aaf24f1",
+              "sourceStep": "/api/3/workflow_steps/e746cb6e-e6ed-53e9-b522-574a061f5cc6",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "e550e67c-f324-5d7d-a20f-3f3f426d6d3c"
+            }
+          ],
+          "groups": [
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Mapping Preview",
+              "description": "The Data Ingestion Wizard runs the Ingest playbook with\n`vars.request.env_setup == true` while the analyst designs the field\nmapping in the UI. In that mode the first fetched row is returned so\nthe wizard can render the Data Mapping preview; no alerts are\nwritten. `false` (or missing) is the real ingestion path.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "380",
+              "left": "880",
+              "height": "226",
+              "width": "440",
+              "uuid": "388a7886-3742-5667-a5ea-17be30b1044c",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Return Sample",
+              "description": "The sample for the wizard's Data Mapping preview: the first finding\nof the window, whose keys are the fields `Create Record` maps.\nFalls back to a representative finding when the window is empty, so\nthe preview still renders.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "626",
+              "left": "880",
+              "height": "204",
+              "width": "440",
+              "uuid": "92bcf348-44c3-5c0d-8d9f-5dbc6a422903",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Configuration",
+              "description": "The values the alerts take from the fetch: the window's findings and\nthe macro holding its watermark.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "850",
+              "left": "880",
+              "height": "116",
+              "width": "440",
+              "uuid": "f7d47d7d-f148-5015-846f-579084178a1b",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Create Record",
+              "description": "The step is named \"Create Record\" because the Data Ingestion\nWizard's Data Mapping page is shown only for a create playbook with\na step of exactly that name, and it reads the target module off this\nstep.\n\n`is_upsert` routes this at /api/3/upsert/alerts, keyed on sourceId\n(the `actionlog:<id>` the connector guarantees stable). That is the\ndedup that makes re-reads safe: a window read twice, or a row the\nnext run's -60s overlap touches again, updates its existing alert\ninstead of duplicating it. Without it the plain insert path 409s on\nthe sourceId uniqueness constraint.\n\n`description` is plain text escaped with the | e filter per field:\npaths come from a deny and must never smuggle markup into the card.\nThe date is the row's decision datetime in ISO 8601.\n\nUnknown picklist shapes are not guessed: severity defaults to Medium\nand alertType to \"Other / Unknown\" -- a ThreatLocker deny carries\nno severity vocabulary to map. Edit the two picklist filters on a\ncloned collection if your deployment wants sharper triage.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "986",
+              "left": "880",
+              "height": "360",
+              "width": "440",
+              "uuid": "7766ee61-977e-517b-aa6b-c78d581217bd",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Update Last Pull Time",
+              "description": "Advances the watermark only after the alerts are written, so a failed\nCreate Record leaves the window to be read again.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "1366",
+              "left": "880",
+              "height": "116",
+              "width": "440",
+              "uuid": "be0a2de1-977b-583e-b807-94b2d84d54a7",
+              "recordTags": []
+            }
+          ],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "96848ac6-1f5c-5d4f-b322-c1ebe4ee2107",
+          "owners": [],
+          "isPrivate": false
+        }
+      ]
+    },
+    {
+      "@type": "WorkflowCollection",
+      "name": "Sample - ThreatLocker Use Cases - 1.0.0",
+      "description": "Operational use-case playbooks for the \"ThreatLocker\" connector: deciding elevation and permit requests on the file's own history, enriching an ingested deny alert with the evidence behind the block, opening and closing approved maintenance-mode windows, and a digest of the pending approval queue. Clone before use, like every sample collection: the connector upgrade deletes and re-imports sample collections, so local edits are lost on upgrade.",
+      "visible": true,
+      "image": null,
+      "uuid": "f01bb6b3-8cfe-5724-97ec-7052c702544d",
+      "recordTags": [
+        "threatlocker",
+        "usecase"
+      ],
+      "workflows": [
+        {
+          "@type": "Workflow",
+          "name": "ThreatLocker > Decide Elevation Request",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [
+            "threatlocker",
+            "usecase",
+            "approval"
+          ],
+          "description": "Execute-menu action: takes an approval request GUID, loads the request with its permit context and the file's decision history on the host, and puts the decision to the analyst -- approve, approve temporarily, reject, or ignore -- executing it through the connector with the analyst's note.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [
+            "approval_request_id"
+          ],
+          "synchronous": false,
+          "lastModifyDate": 1793736091.5626075,
+          "collection": "/api/3/workflow_collections/f01bb6b3-8cfe-5724-97ec-7052c702544d",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/24312a78-af81-59d6-af45-acd0ee7b68c0",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "title": "Approval Request ID",
+                    "name": "approval_request_id",
+                    "required": true,
+                    "editable": true,
+                    "visible": true,
+                    "type": "text",
+                    "value": "",
+                    "tooltip": "GUID of the ThreatLocker approval request to decide, as Get Approval Requests (or the portal URL) shows it. Get the pending GUIDs from the Approval Queue Digest or Get Approval Requests."
+                  }
+                ],
+                "title": "ThreatLocker > Decide Elevation Request",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "247e145e-110d-59b5-9290-9a6f03a5211f",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "approval_request_id": "{{vars.request.data[\"approval_request_id\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "24312a78-af81-59d6-af45-acd0ee7b68c0"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Resolve Inputs",
+              "description": null,
+              "arguments": {
+                "request_id": "{{ vars.input.params.approval_request_id | default('', true) }}"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "5fb94f95-eba6-5760-8957-bc3729355536"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Request Present",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Request GUID Present",
+                    "condition": "{{ (vars.request_id | default('', true) | string) | length > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/6ed417c4-b490-505b-a159-59f1d898b495",
+                    "step_name": "Load Request"
+                  },
+                  {
+                    "option": "No Request ID",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/6bc1b341-1098-526d-9c04-016e888633e3",
+                    "step_name": "No Request Audit"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "cca04d57-cbea-5a91-9410-7f8cab3f3f7b"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "No Request Audit",
+              "description": null,
+              "arguments": {
+                "outcome": "cancelled: no approval request id supplied."
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "6bc1b341-1098-526d-9c04-016e888633e3"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Load Request",
+              "description": null,
+              "arguments": {
+                "connector": "threatlocker",
+                "operation": "get_approval_request",
+                "config": "",
+                "params": {
+                  "approval_request_id": "{{ vars.request_id }}"
+                },
+                "version": "1.0.0",
+                "name": "ThreatLocker",
+                "operationTitle": "Get Approval Request",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "6ed417c4-b490-505b-a159-59f1d898b495"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Request Resolved",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Found",
+                    "condition": "{{ vars.steps.Load_Request.data | default(none, true) | length > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/e2caad25-ea24-52d3-a5de-2f315693acda",
+                    "step_name": "Load Permit Context"
+                  },
+                  {
+                    "option": "Missing Request",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/27daba4c-d6f8-5026-b6dc-045821f0c609",
+                    "step_name": "Missing Request Audit"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "01c9fca0-3909-5b24-a230-48a3f49d7d45"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Missing Request Audit",
+              "description": null,
+              "arguments": {
+                "outcome": "cancelled: no ThreatLocker approval request found for {{ vars.request_id }} (it may have been answered in the portal)."
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "27daba4c-d6f8-5026-b6dc-045821f0c609"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Load Permit Context",
+              "description": null,
+              "arguments": {
+                "connector": "threatlocker",
+                "operation": "get_permit_application",
+                "config": "",
+                "ignore_errors": true,
+                "params": {
+                  "approval_request_id": "{{ vars.request_id }}"
+                },
+                "version": "1.0.0",
+                "name": "ThreatLocker",
+                "operationTitle": "Get Permit Application Details",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "e2caad25-ea24-52d3-a5de-2f315693acda"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Resolve Request Fields",
+              "description": null,
+              "arguments": {
+                "hostname": "{{ vars.steps.Load_Request.data.hostname | default('', true) }}",
+                "computer_id": "{{ vars.steps.Load_Request.data.computerId | default('', true) }}",
+                "file_path": "{{ vars.steps.Load_Request.data.path | default('', true) }}",
+                "username": "{{ vars.steps.Load_Request.data.username | default(vars.steps.Load_Request.data.requestor, true) | default('', true) }}",
+                "requestor_reason": "{{ vars.steps.Load_Request.data.requestorReason | default('', true) }}",
+                "permit_context_loaded": "{{ vars.steps.Load_Permit_Context.data | default(none, true) | length > 0 }}"
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "698c54fe-8e83-5608-a5c5-4ff6ffef26a0"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Load Decision History",
+              "description": null,
+              "arguments": {
+                "connector": "threatlocker",
+                "operation": "get_action_log_file_history",
+                "config": "",
+                "when": "{{ (vars.file_path | default('', true) | length > 0) and ((vars.hostname | default('', true) | length > 0) or (vars.computer_id | default('', true) | length > 0)) }}",
+                "params": {
+                  "hostname": "{{ vars.hostname }}",
+                  "computer_id": "{{ vars.computer_id }}",
+                  "full_path": "{{ vars.file_path }}",
+                  "max_records": "100"
+                },
+                "version": "1.0.0",
+                "name": "ThreatLocker",
+                "operationTitle": "Get File History",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1030",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "5cf1bc46-bce6-5013-a0da-47cfaf105779"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Count History",
+              "description": null,
+              "arguments": {
+                "history_count": "{{ vars.steps.Load_Decision_History.data.history | default([], true) | length }}"
+              },
+              "status": null,
+              "top": "1160",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "71435362-8995-5f24-b49b-d3a1d5cd713f"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Decide",
+              "description": "Request {{ vars.request_id }} -- {{ vars.file_path | default('file unknown', true) }} on {{ vars.hostname | default('host unknown', true) }} for user {{ vars.username | default('unknown', true) }}; requestor reason: {{ vars.requestor_reason | default('(none given)', true) }}. Permit context loaded: {{ vars.permit_context_loaded | default(false) }}; {{ vars.history_count | default(0) }} decision(s) previously recorded for this file on this host.",
+              "arguments": {
+                "is_approval": true,
+                "type": "InputBased",
+                "input": {
+                  "schema": {
+                    "title": "Decide ThreatLocker approval request",
+                    "description": "Request {{ vars.request_id }} -- {{ vars.file_path | default('file unknown', true) }} on {{ vars.hostname | default('host unknown', true) }} for user {{ vars.username | default('unknown', true) }}; requestor reason: {{ vars.requestor_reason | default('(none given)', true) }}. Permit context loaded: {{ vars.permit_context_loaded | default(false) }}; {{ vars.history_count | default(0) }} decision(s) previously recorded for this file on this host.",
+                    "inputVariables": [
+                      {
+                        "name": "analyst_note",
+                        "type": "string",
+                        "label": "Note (recorded on the request and shown to the requestor)",
+                        "title": "Text Area",
+                        "usable": true,
+                        "tooltip": "",
+                        "dataType": "text",
+                        "formType": "textarea",
+                        "required": true,
+                        "_expanded": true,
+                        "templateUrl": "app/components/form/fields/textarea.html",
+                        "defaultValue": null,
+                        "_previousName": "",
+                        "playbookField": true,
+                        "jinjaExpressionView": true,
+                        "useRecordFieldDefault": false,
+                        "requiredCondition": "required",
+                        "_addRequiredConditions": true
+                      }
+                    ]
+                  }
+                },
+                "record": "",
+                "isRecordLinked": false,
+                "owner_detail": {
+                  "isAssigned": false
+                },
+                "step_variables": [],
+                "response_mapping": {
+                  "options": [
+                    {
+                      "option": "Approve (permit)",
+                      "primary": true,
+                      "step_iri": "/api/3/workflow_steps/8aa94d5b-812f-5cf4-b832-ef3526e784c7"
+                    },
+                    {
+                      "option": "Approve Temporarily",
+                      "step_iri": "/api/3/workflow_steps/901bdcf7-f7f1-54da-b95a-8d64a689e631"
+                    },
+                    {
+                      "option": "Reject",
+                      "step_iri": "/api/3/workflow_steps/87624ee6-be1d-5950-b8d0-d56dc06473f2"
+                    },
+                    {
+                      "option": "Ignore",
+                      "step_iri": "/api/3/workflow_steps/cf7e6ef9-c656-55aa-a4dd-cc5f0e21b911"
+                    }
+                  ],
+                  "duplicateOption": false,
+                  "customSuccessMessage": "Awaiting Playbook resumed successfully."
+                },
+                "email_notification": {
+                  "enabled": false,
+                  "smtpParameters": []
+                },
+                "inline_channel_list": [],
+                "external_channel_list": [],
+                "unauthenticated_input": false
+              },
+              "status": null,
+              "top": "1290",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/a19333c2-c822-11ed-afa1-0242ac120002",
+              "group": null,
+              "uuid": "0ad238f0-3f2a-5561-8ba2-6ebf3807ace2"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Approve Request",
+              "description": null,
+              "arguments": {
+                "connector": "threatlocker",
+                "operation": "authorize_permit_request",
+                "config": "",
+                "params": {
+                  "approval_request_id": "{{ vars.request_id }}",
+                  "message": "{{ vars.steps.Decide.input.analyst_note }}"
+                },
+                "version": "1.0.0",
+                "name": "ThreatLocker",
+                "operationTitle": "Approve Request (Authorize Permit)",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1420",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "8aa94d5b-812f-5cf4-b832-ef3526e784c7"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Approve Audit",
+              "description": null,
+              "arguments": {
+                "outcome": "approved: {{ vars.request_id }} -- {{ vars.steps.Decide.input.analyst_note }}"
+              },
+              "status": null,
+              "top": "1550",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "daa720be-1e0c-5ea7-9a02-32cbbba286cf"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Approve Temporarily",
+              "description": null,
+              "arguments": {
+                "connector": "threatlocker",
+                "operation": "approve_permit_temporary",
+                "config": "",
+                "params": {
+                  "approval_request_id": "{{ vars.request_id }}",
+                  "comment": "{{ vars.steps.Decide.input.analyst_note }}"
+                },
+                "version": "1.0.0",
+                "name": "ThreatLocker",
+                "operationTitle": "Approve Temporarily",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1420",
+              "left": "880",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "901bdcf7-f7f1-54da-b95a-8d64a689e631"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Temporary Audit",
+              "description": null,
+              "arguments": {
+                "outcome": "approved temporarily: {{ vars.request_id }} -- {{ vars.steps.Decide.input.analyst_note }}"
+              },
+              "status": null,
+              "top": "1550",
+              "left": "880",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "87f355bf-feb3-5abd-bf11-6dd6e1662cdf"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Reject Request",
+              "description": null,
+              "arguments": {
+                "connector": "threatlocker",
+                "operation": "reject_approval_requests",
+                "config": "",
+                "params": {
+                  "approval_request_ids": "{{ vars.request_id }}",
+                  "reject_reason": "{{ vars.steps.Decide.input.analyst_note }}",
+                  "notify_on_response": "true"
+                },
+                "version": "1.0.0",
+                "name": "ThreatLocker",
+                "operationTitle": "Reject Approval Requests",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1420",
+              "left": "1220",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "87624ee6-be1d-5950-b8d0-d56dc06473f2"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Reject Audit",
+              "description": null,
+              "arguments": {
+                "outcome": "rejected: {{ vars.request_id }} -- {{ vars.steps.Decide.input.analyst_note }}"
+              },
+              "status": null,
+              "top": "1550",
+              "left": "1220",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "7eac1c4c-9f03-51bc-b2f5-abdc653bf6fe"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Ignore Request",
+              "description": null,
+              "arguments": {
+                "connector": "threatlocker",
+                "operation": "ignore_approval_requests",
+                "config": "",
+                "params": {
+                  "approval_request_ids": "{{ vars.request_id }}",
+                  "ignore_reason": "{{ vars.steps.Decide.input.analyst_note }}",
+                  "notify_on_ignore": "false"
+                },
+                "version": "1.0.0",
+                "name": "ThreatLocker",
+                "operationTitle": "Ignore Approval Requests",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1420",
+              "left": "1560",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "cf7e6ef9-c656-55aa-a4dd-cc5f0e21b911"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Ignore Audit",
+              "description": null,
+              "arguments": {
+                "outcome": "ignored: {{ vars.request_id }} -- {{ vars.steps.Decide.input.analyst_note }}"
+              },
+              "status": null,
+              "top": "1550",
+              "left": "1560",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "80f5fc29-ecda-5a6d-9ec8-6dfab8d2909b"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1680",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "834ffe2e-c478-5183-a682-f84be7af30c8"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Resolve Inputs",
+              "targetStep": "/api/3/workflow_steps/5fb94f95-eba6-5760-8957-bc3729355536",
+              "sourceStep": "/api/3/workflow_steps/24312a78-af81-59d6-af45-acd0ee7b68c0",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "eea214bc-5663-500c-bf08-7ed1b69adcef"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Resolve Inputs -> Request Present",
+              "targetStep": "/api/3/workflow_steps/cca04d57-cbea-5a91-9410-7f8cab3f3f7b",
+              "sourceStep": "/api/3/workflow_steps/5fb94f95-eba6-5760-8957-bc3729355536",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "f2e0499d-ab8b-59df-87b4-52ecd57a65e2"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Request Present -> Load Request",
+              "targetStep": "/api/3/workflow_steps/6ed417c4-b490-505b-a159-59f1d898b495",
+              "sourceStep": "/api/3/workflow_steps/cca04d57-cbea-5a91-9410-7f8cab3f3f7b",
+              "label": "Request GUID Present",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "e639a945-ffed-51ce-9ae6-a295e464c0f9"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Request Present -> No Request Audit",
+              "targetStep": "/api/3/workflow_steps/6bc1b341-1098-526d-9c04-016e888633e3",
+              "sourceStep": "/api/3/workflow_steps/cca04d57-cbea-5a91-9410-7f8cab3f3f7b",
+              "label": "No Request ID",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "bc695a45-7042-51a7-b918-a70f9e136b33"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "No Request Audit -> End",
+              "targetStep": "/api/3/workflow_steps/834ffe2e-c478-5183-a682-f84be7af30c8",
+              "sourceStep": "/api/3/workflow_steps/6bc1b341-1098-526d-9c04-016e888633e3",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "c3cd4613-7ea2-568f-86d1-abcccb15d8f1"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Load Request -> Request Resolved",
+              "targetStep": "/api/3/workflow_steps/01c9fca0-3909-5b24-a230-48a3f49d7d45",
+              "sourceStep": "/api/3/workflow_steps/6ed417c4-b490-505b-a159-59f1d898b495",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "7bb42e11-bcf4-56c2-92e4-b3c5bdc99915"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Request Resolved -> Load Permit Context",
+              "targetStep": "/api/3/workflow_steps/e2caad25-ea24-52d3-a5de-2f315693acda",
+              "sourceStep": "/api/3/workflow_steps/01c9fca0-3909-5b24-a230-48a3f49d7d45",
+              "label": "Found",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "4a182226-298c-50a8-8095-63c0c7117d4f"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Request Resolved -> Missing Request Audit",
+              "targetStep": "/api/3/workflow_steps/27daba4c-d6f8-5026-b6dc-045821f0c609",
+              "sourceStep": "/api/3/workflow_steps/01c9fca0-3909-5b24-a230-48a3f49d7d45",
+              "label": "Missing Request",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "b7c2037a-e963-508c-b15e-864411ae36f8"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Missing Request Audit -> End",
+              "targetStep": "/api/3/workflow_steps/834ffe2e-c478-5183-a682-f84be7af30c8",
+              "sourceStep": "/api/3/workflow_steps/27daba4c-d6f8-5026-b6dc-045821f0c609",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "ce72127f-7700-5735-8b79-f366c9d4f661"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Load Permit Context -> Resolve Request Fields",
+              "targetStep": "/api/3/workflow_steps/698c54fe-8e83-5608-a5c5-4ff6ffef26a0",
+              "sourceStep": "/api/3/workflow_steps/e2caad25-ea24-52d3-a5de-2f315693acda",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "12b038eb-8284-54e1-8fd6-71ef05b7623d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Resolve Request Fields -> Load Decision History",
+              "targetStep": "/api/3/workflow_steps/5cf1bc46-bce6-5013-a0da-47cfaf105779",
+              "sourceStep": "/api/3/workflow_steps/698c54fe-8e83-5608-a5c5-4ff6ffef26a0",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "e43b69c7-f756-51da-9e8c-f3e9cb26d474"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Load Decision History -> Count History",
+              "targetStep": "/api/3/workflow_steps/71435362-8995-5f24-b49b-d3a1d5cd713f",
+              "sourceStep": "/api/3/workflow_steps/5cf1bc46-bce6-5013-a0da-47cfaf105779",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "ed6cd95e-3b56-5c2e-9ce3-074196e5264d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Count History -> Decide",
+              "targetStep": "/api/3/workflow_steps/0ad238f0-3f2a-5561-8ba2-6ebf3807ace2",
+              "sourceStep": "/api/3/workflow_steps/71435362-8995-5f24-b49b-d3a1d5cd713f",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "58d2147d-e000-5ff5-b96a-05df3cd5f662"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Decide -> Approve Request",
+              "targetStep": "/api/3/workflow_steps/8aa94d5b-812f-5cf4-b832-ef3526e784c7",
+              "sourceStep": "/api/3/workflow_steps/0ad238f0-3f2a-5561-8ba2-6ebf3807ace2",
+              "label": "Approve (permit)",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "f7e48e4b-4a13-5b55-9c9e-6766da1d36e8"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Decide -> Approve Temporarily",
+              "targetStep": "/api/3/workflow_steps/901bdcf7-f7f1-54da-b95a-8d64a689e631",
+              "sourceStep": "/api/3/workflow_steps/0ad238f0-3f2a-5561-8ba2-6ebf3807ace2",
+              "label": "Approve Temporarily",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "14093b1b-c944-57fb-adb0-c292e7220816"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Decide -> Reject Request",
+              "targetStep": "/api/3/workflow_steps/87624ee6-be1d-5950-b8d0-d56dc06473f2",
+              "sourceStep": "/api/3/workflow_steps/0ad238f0-3f2a-5561-8ba2-6ebf3807ace2",
+              "label": "Reject",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "8475f0cc-b248-530c-979c-816dbc9231da"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Decide -> Ignore Request",
+              "targetStep": "/api/3/workflow_steps/cf7e6ef9-c656-55aa-a4dd-cc5f0e21b911",
+              "sourceStep": "/api/3/workflow_steps/0ad238f0-3f2a-5561-8ba2-6ebf3807ace2",
+              "label": "Ignore",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "83f686a2-3b9c-534b-b541-4444bc6c3b93"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Approve Request -> Approve Audit",
+              "targetStep": "/api/3/workflow_steps/daa720be-1e0c-5ea7-9a02-32cbbba286cf",
+              "sourceStep": "/api/3/workflow_steps/8aa94d5b-812f-5cf4-b832-ef3526e784c7",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "e01b1b70-d25d-54a0-a4f9-2006e076336e"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Approve Audit -> End",
+              "targetStep": "/api/3/workflow_steps/834ffe2e-c478-5183-a682-f84be7af30c8",
+              "sourceStep": "/api/3/workflow_steps/daa720be-1e0c-5ea7-9a02-32cbbba286cf",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "26c24da3-d3c6-5536-9169-4cf866a7a52e"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Approve Temporarily -> Temporary Audit",
+              "targetStep": "/api/3/workflow_steps/87f355bf-feb3-5abd-bf11-6dd6e1662cdf",
+              "sourceStep": "/api/3/workflow_steps/901bdcf7-f7f1-54da-b95a-8d64a689e631",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "ac6d86a4-d800-517f-8641-0ff23b2997cd"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Temporary Audit -> End",
+              "targetStep": "/api/3/workflow_steps/834ffe2e-c478-5183-a682-f84be7af30c8",
+              "sourceStep": "/api/3/workflow_steps/87f355bf-feb3-5abd-bf11-6dd6e1662cdf",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "1dd44415-cb38-5625-9922-62f24a37e716"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Reject Request -> Reject Audit",
+              "targetStep": "/api/3/workflow_steps/7eac1c4c-9f03-51bc-b2f5-abdc653bf6fe",
+              "sourceStep": "/api/3/workflow_steps/87624ee6-be1d-5950-b8d0-d56dc06473f2",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "3ba1956d-198f-5fc6-9c57-a8ba96dcf8bf"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Reject Audit -> End",
+              "targetStep": "/api/3/workflow_steps/834ffe2e-c478-5183-a682-f84be7af30c8",
+              "sourceStep": "/api/3/workflow_steps/7eac1c4c-9f03-51bc-b2f5-abdc653bf6fe",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "bad734f6-c644-539f-8ff7-b5bcf737b54a"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Ignore Request -> Ignore Audit",
+              "targetStep": "/api/3/workflow_steps/80f5fc29-ecda-5a6d-9ec8-6dfab8d2909b",
+              "sourceStep": "/api/3/workflow_steps/cf7e6ef9-c656-55aa-a4dd-cc5f0e21b911",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "47877ae1-d4ec-5a21-8721-6575c9cb5ba2"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Ignore Audit -> End",
+              "targetStep": "/api/3/workflow_steps/834ffe2e-c478-5183-a682-f84be7af30c8",
+              "sourceStep": "/api/3/workflow_steps/80f5fc29-ecda-5a6d-9ec8-6dfab8d2909b",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "4f25358c-08ef-53e1-a071-48dfd13d9a29"
+            }
+          ],
+          "groups": [
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Resolve Inputs",
+              "description": "The Execute dialog requires the GUID, but a parent playbook (or an\napi-triggered run) can hand over other shapes; refuse a blank before\nit reaches the tenant.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "250",
+              "left": "880",
+              "height": "160",
+              "width": "440",
+              "uuid": "ddfc3a22-ed89-5b4b-af8a-dc6d103f7c8c",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: No Request Audit",
+              "description": "The wrong entry is a dead end the run reports, not an exception the\noperator has to dig out of a step record.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "510",
+              "left": "880",
+              "height": "116",
+              "width": "440",
+              "uuid": "8f0dc48b-1f07-5ee0-8792-562c08566af8",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Missing Request Audit",
+              "description": "Either the GUID is wrong or the request was resolved in the portal\nwhile this run was being started; either way there is nothing to\ndecide and the run says so instead of guessing at an identity.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "770",
+              "left": "880",
+              "height": "182",
+              "width": "440",
+              "uuid": "2f03cc02-b437-5f06-986f-08ecd323b0a0",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Load Permit Context",
+              "description": "The permit context ThreatLocker assembled: the file details and\nhash, the matching known applications, the policy conditions, and\nthe VirusTotal / System Lookup links when the license carries them.\nThis endpoint is documented to fail on request types with no permit\napplication (a pure elevation or storage request), so the failure is\nsoft: the decision then works off the request row alone.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "972",
+              "left": "540",
+              "height": "292",
+              "width": "440",
+              "uuid": "319d4f44-f88f-5d5f-b037-d3c02c51b8e7",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Resolve Request Fields",
+              "description": "The request row's own fields (ThreatLocker's ApprovalRequestDto):\nhost, computer, file path, requestor and their reason -- the anchors\nevery evidence call below and the decision form read. Field names are\nThreatLocker's own camelCase here because this is the ONE step that\ntouches the row directly; everything downstream reads the flat\nnames. Every read is defensive -- a request type that does not carry\na file (a pure storage request) must not kill the decision loop, it\nonly loses the file-anchored evidence.\n`permit_context_loaded` records whether the permit context actually\ncame back, so the decision form can say when it did not (the\nendpoint answers nothing for request types with no permit\napplication).\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "1284",
+              "left": "1900",
+              "height": "360",
+              "width": "440",
+              "uuid": "9bd613d8-9d0c-5212-bd68-4f9ef6ddbf26",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Load Decision History",
+              "description": "The host's own history with this exact file: every allow and deny\ndecision ThreatLocker has recorded for it. A file denied for months\nand requested by a user at 03:00 reads very differently from a\nfreshly-installed updater asking politely at 09:00. Anchors are the\nresolved request fields; a missing file path (or a request type with\nno file at all) skips the evidence call instead of calling with\nblanks.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "1664",
+              "left": "1900",
+              "height": "336",
+              "width": "440",
+              "uuid": "2810c7e4-7c7d-5a25-8045-53c0c849637b",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Count History",
+              "description": "How long this file's story is on this host: the count the decision\nform quotes. The history call can be skipped (no anchors), and the\ndefault-empty read makes that zero -- not a dead run.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "2020",
+              "left": "540",
+              "height": "160",
+              "width": "440",
+              "uuid": "24cd4ef1-353d-5acf-903c-80329022e4de",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Approve Request",
+              "description": "The portal's single-button approve: ThreatLocker applies its own\npermit path for the request (including any approve-for-organization\nor hash-only conditions the request configuration carries).\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "2200",
+              "left": "540",
+              "height": "182",
+              "width": "440",
+              "uuid": "1aebe166-e35d-557f-bc3a-49abc14adc47",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Approve Temporarily",
+              "description": "ThreatLocker's built-in temporary Permit handling: time-bound by its\nown temporary-policy settings. When the built-in window is not what\nthis tenant wants, the operator adjusts the temporary settings in\nthe portal; this playbook never guesses at appliesToType / mergeType\nintegers ThreatLocker does not publish.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "2402",
+              "left": "1220",
+              "height": "248",
+              "width": "440",
+              "uuid": "8e096071-ebb5-5df8-8a4f-3f349a9155bc",
+              "recordTags": []
+            }
+          ],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "b947adee-ab64-51c9-9d91-f398846cb527",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "ThreatLocker > Triage Deny Alert",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [
+            "threatlocker",
+            "usecase",
+            "triage"
+          ],
+          "description": "Record action on an ingested ThreatLocker alert: pulls the file's decision history on the host, the matching known applications, and the denying policy, and comments the evidence summary on the alert, with an optional follow-up task.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1793736091.5626075,
+          "collection": "/api/3/workflow_collections/f01bb6b3-8cfe-5724-97ec-7052c702544d",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/f2db5d47-a8f1-5886-bddd-14fd8e8351a0",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "title": "ThreatLocker > Triage Deny Alert",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "0e9b9014-8f1b-52c0-8256-f45eb690cb99",
+                "inputVariables": [],
+                "step_variables": {
+                  "input": {
+                    "params": [],
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": false,
+                "singleRecordExecution": true,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "f2db5d47-a8f1-5886-bddd-14fd8e8351a0"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Resolve Record",
+              "description": null,
+              "arguments": {
+                "record_id": "{{ vars.input.records[0]['@id'] }}",
+                "finding": "{% set sd = vars.input.records[0].sourcedata | default(none, true) %} {% if sd is string and sd | length > 0 %} {{ sd | from_json }} {% elif sd is mapping %} {{ sd }} {% else %} {{ {} }} {% endif %}"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "64672122-c858-5fb2-8440-9b419442e8f7"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Anchors Resolved",
+              "description": null,
+              "arguments": {
+                "hostname": "{{ vars.finding.hostname | default('', true) }}",
+                "computer_id": "{{ vars.finding.computer_id | default('', true) }}",
+                "file_path": "{{ vars.finding.path | default('', true) }}",
+                "file_hash": "{{ vars.finding.hash | default('', true) }}",
+                "policy_id": "{{ vars.finding.policy_id | default('', true) }}",
+                "action_log_id": "{{ vars.finding.action_log_id | default('', true) }}"
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "8831a79b-35e1-51f2-8252-f7c9aa35ea84"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Decision History",
+              "description": null,
+              "arguments": {
+                "connector": "threatlocker",
+                "operation": "get_action_log_file_history",
+                "config": "",
+                "when": "{{ (vars.hostname | length > 0) and (vars.file_path | length > 0) }}",
+                "ignore_errors": true,
+                "params": {
+                  "hostname": "{{ vars.hostname }}",
+                  "computer_id": "{{ vars.computer_id }}",
+                  "full_path": "{{ vars.file_path }}",
+                  "max_records": "200"
+                },
+                "version": "1.0.0",
+                "name": "ThreatLocker",
+                "operationTitle": "Get File History",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "020c3352-ef36-5383-bc81-9c5d201fb057"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Matching Applications",
+              "description": null,
+              "arguments": {
+                "connector": "threatlocker",
+                "operation": "get_matching_applications",
+                "config": "",
+                "when": "{{ vars.file_hash | length > 0 }}",
+                "ignore_errors": true,
+                "params": {
+                  "hash": "{{ vars.file_hash }}"
+                },
+                "version": "1.0.0",
+                "name": "ThreatLocker",
+                "operationTitle": "Get Matching Applications",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "b7e16447-b7ce-53be-ad1e-915945fd0d54"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Denying Policy",
+              "description": null,
+              "arguments": {
+                "connector": "threatlocker",
+                "operation": "get_policy",
+                "config": "",
+                "when": "{{ vars.policy_id | length > 0 }}",
+                "ignore_errors": true,
+                "params": {
+                  "policy_id": "{{ vars.policy_id }}"
+                },
+                "version": "1.0.0",
+                "name": "ThreatLocker",
+                "operationTitle": "Get Policy",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "b263bce7-11e6-561c-bc6e-7b5c60927bc3"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Count Evidence",
+              "description": null,
+              "arguments": {
+                "history_count": "{{ vars.steps.Get_Decision_History.data.history | default([], true) | length }}",
+                "history_denies": "{{ vars.steps.Get_Decision_History.data.history | default([], true)\n   | selectattr('action', 'in', ['Deny', 'Blocked', 'Denied']) | list | length }}",
+                "matching_count": "{{ vars.steps.Get_Matching_Applications.data | default([], true) | length }}",
+                "policy_name": "{{ vars.steps.Get_Denying_Policy.data.name | default(vars.policy_id, true) }}"
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "90d15a36-e312-520e-a12c-2a5c1699e9cf"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Evidence Comment",
+              "description": null,
+              "arguments": {
+                "message": {
+                  "tags": [],
+                  "type": "/api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b",
+                  "thread": false,
+                  "content": "<p>ThreatLocker triage -- {{ vars.file_path | default('file unknown', true) }} on {{ vars.hostname | default('host unknown', true) }}: {{ vars.history_count }} decision(s) previously recorded on this host ({{ vars.history_denies }} deny), {{ vars.matching_count }} matching known application(s) in the estate, denied by policy \"{{ vars.policy_name | default('unknown', true) }}\". Hash: {{ vars.file_hash | default('-', true) }}. If the block should be lifted, decide it through the ThreatLocker approval center (the Decide Elevation Request playbook) rather than editing the policy.</p>",
+                  "records": "{{ vars.input.records[0]['@id'] }}"
+                }
+              },
+              "status": null,
+              "top": "1030",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "c0ef57bc-cc34-5a3c-ae2b-58bc77396f51"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Follow Up",
+              "description": "Everything above is already on the alert as a comment.",
+              "arguments": {
+                "is_approval": false,
+                "type": "InputBased",
+                "input": {
+                  "schema": {
+                    "title": "Triage follow-up",
+                    "description": "Everything above is already on the alert as a comment.",
+                    "inputVariables": [
+                      {
+                        "name": "task_note",
+                        "type": "string",
+                        "label": "Task note (what the follow-up needs to do)",
+                        "title": "Text Area",
+                        "usable": true,
+                        "tooltip": "",
+                        "dataType": "text",
+                        "formType": "textarea",
+                        "required": false,
+                        "_expanded": true,
+                        "templateUrl": "app/components/form/fields/textarea.html",
+                        "defaultValue": null,
+                        "_previousName": "",
+                        "playbookField": true,
+                        "jinjaExpressionView": true,
+                        "useRecordFieldDefault": false,
+                        "requiredCondition": "notrequired",
+                        "_addRequiredConditions": true
+                      }
+                    ]
+                  }
+                },
+                "record": "",
+                "isRecordLinked": false,
+                "owner_detail": {
+                  "isAssigned": false
+                },
+                "step_variables": [],
+                "response_mapping": {
+                  "options": [
+                    {
+                      "option": "Done",
+                      "primary": true,
+                      "step_iri": "/api/3/workflow_steps/02efd77c-72b5-5612-b11d-d5760c81c1db"
+                    },
+                    {
+                      "option": "Create Follow-Up Task",
+                      "step_iri": "/api/3/workflow_steps/c5278585-fe3c-57c9-8af0-439cb9a04f40"
+                    }
+                  ],
+                  "duplicateOption": false,
+                  "customSuccessMessage": "Awaiting Playbook resumed successfully."
+                },
+                "email_notification": {
+                  "enabled": false,
+                  "smtpParameters": []
+                },
+                "inline_channel_list": [],
+                "external_channel_list": [],
+                "unauthenticated_input": false
+              },
+              "status": null,
+              "top": "1160",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/fc04082a-d7dc-4299-96fb-6837b1baa0fe",
+              "group": null,
+              "uuid": "495c598e-bc6a-5846-9711-55d1f5865571"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Follow Up Task",
+              "description": null,
+              "arguments": {
+                "resource": {
+                  "name": "ThreatLocker deny follow-up -- {{ vars.file_path | default(\"file\", true) | truncate(120) }} on {{ vars.hostname | default(\"host\", true) }}",
+                  "status": "Open",
+                  "priority": "Medium",
+                  "description": "{{ vars.steps.Follow_Up.input.task_note | default('Investigate the denied file and decide it in the ThreatLocker approval center.', true) }}"
+                },
+                "collection": "tasks"
+              },
+              "status": null,
+              "top": "1290",
+              "left": "880",
+              "stepType": "/api/3/workflow_step_types/dc6ac63d-c5a5-472f-9eb4-6b18473a98b8",
+              "group": null,
+              "uuid": "c5278585-fe3c-57c9-8af0-439cb9a04f40"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1420",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "02efd77c-72b5-5612-b11d-d5760c81c1db"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Resolve Record",
+              "targetStep": "/api/3/workflow_steps/64672122-c858-5fb2-8440-9b419442e8f7",
+              "sourceStep": "/api/3/workflow_steps/f2db5d47-a8f1-5886-bddd-14fd8e8351a0",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "def43db1-08c4-57ad-93e8-efae4d660dc9"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Resolve Record -> Anchors Resolved",
+              "targetStep": "/api/3/workflow_steps/8831a79b-35e1-51f2-8252-f7c9aa35ea84",
+              "sourceStep": "/api/3/workflow_steps/64672122-c858-5fb2-8440-9b419442e8f7",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "897dcc95-799f-53e8-9f2a-28482114b850"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Anchors Resolved -> Get Decision History",
+              "targetStep": "/api/3/workflow_steps/020c3352-ef36-5383-bc81-9c5d201fb057",
+              "sourceStep": "/api/3/workflow_steps/8831a79b-35e1-51f2-8252-f7c9aa35ea84",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "99b67bc4-d8b1-56c3-a7d4-4d7ae5ee7390"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Decision History -> Get Matching Applications",
+              "targetStep": "/api/3/workflow_steps/b7e16447-b7ce-53be-ad1e-915945fd0d54",
+              "sourceStep": "/api/3/workflow_steps/020c3352-ef36-5383-bc81-9c5d201fb057",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "f4da3cbd-1d3e-5f38-b60b-1818849ef8df"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Matching Applications -> Get Denying Policy",
+              "targetStep": "/api/3/workflow_steps/b263bce7-11e6-561c-bc6e-7b5c60927bc3",
+              "sourceStep": "/api/3/workflow_steps/b7e16447-b7ce-53be-ad1e-915945fd0d54",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "3af24050-ba72-5edc-ab5f-26fe299b65ff"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Denying Policy -> Count Evidence",
+              "targetStep": "/api/3/workflow_steps/90d15a36-e312-520e-a12c-2a5c1699e9cf",
+              "sourceStep": "/api/3/workflow_steps/b263bce7-11e6-561c-bc6e-7b5c60927bc3",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "b9686274-7a2a-5456-a19a-c23976274b78"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Count Evidence -> Evidence Comment",
+              "targetStep": "/api/3/workflow_steps/c0ef57bc-cc34-5a3c-ae2b-58bc77396f51",
+              "sourceStep": "/api/3/workflow_steps/90d15a36-e312-520e-a12c-2a5c1699e9cf",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "5528adc2-9af1-5c11-86dd-8494766aa4e8"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Evidence Comment -> Follow Up",
+              "targetStep": "/api/3/workflow_steps/495c598e-bc6a-5846-9711-55d1f5865571",
+              "sourceStep": "/api/3/workflow_steps/c0ef57bc-cc34-5a3c-ae2b-58bc77396f51",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "6ace3fc7-3d02-5e70-a6cf-f82d8703c42d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Follow Up -> End",
+              "targetStep": "/api/3/workflow_steps/02efd77c-72b5-5612-b11d-d5760c81c1db",
+              "sourceStep": "/api/3/workflow_steps/495c598e-bc6a-5846-9711-55d1f5865571",
+              "label": "Done",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "214a0bca-c10d-5892-985a-9198c5b8bed2"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Follow Up -> Follow Up Task",
+              "targetStep": "/api/3/workflow_steps/c5278585-fe3c-57c9-8af0-439cb9a04f40",
+              "sourceStep": "/api/3/workflow_steps/495c598e-bc6a-5846-9711-55d1f5865571",
+              "label": "Create Follow-Up Task",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "aa586877-1354-5ff4-b202-0081f6b190ef"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Follow Up Task -> End",
+              "targetStep": "/api/3/workflow_steps/02efd77c-72b5-5612-b11d-d5760c81c1db",
+              "sourceStep": "/api/3/workflow_steps/c5278585-fe3c-57c9-8af0-439cb9a04f40",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "fe3ebeea-f8a0-51bb-ae9a-9cd7c221f82b"
+            }
+          ],
+          "groups": [
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Resolve Record",
+              "description": "The ingested alert carries the finding in sourcedata (written by the\ningestion chain's Create Record as the finding's toJSON): hostname,\npath, hash, policy id, and the raw Action Log row. The stored value\ncan arrive as a string or as an object depending on the platform's\nfield storage, so the parse handles both shapes.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "250",
+              "left": "540",
+              "height": "248",
+              "width": "440",
+              "uuid": "91ce8314-e3fb-5260-b3d3-d6fc8315e2ce",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Anchors Resolved",
+              "description": "Defense first: every connector call below takes an anchor out of\nthese, and a call with a blank anchor against ThreatLocker answers\nan unhelpful 404 or, worse, a wrong record. computer_id rides along\nwith the hostname so the history pull can anchor on either.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "518",
+              "left": "540",
+              "height": "226",
+              "width": "440",
+              "uuid": "8bbf09e9-5bdf-5f7c-b08d-dd57c01d2676",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Get Decision History",
+              "description": "The file's whole recorded history on this host -- earlier denies,\nearlier allows, earlier requests. Runs only when the anchor pair is\nknown. Soft failure: an Action Log row whose host was decommissioned\nmust not kill the triage.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "764",
+              "left": "540",
+              "height": "204",
+              "width": "440",
+              "uuid": "3589db1e-b3d8-51a4-be00-2e3aaa57482c",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Get Matching Applications",
+              "description": "Is the file already known in the estate as part of a recognized\napplication? A match means the denial is probably a policy lag, not\nmalware -- the updator's binary was re-signed or re-versioned. Runs\nonly when the hash came through the finding.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "988",
+              "left": "1220",
+              "height": "204",
+              "width": "440",
+              "uuid": "ffeaa677-4b93-59f2-8f15-a566f976d60c",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Get Denying Policy",
+              "description": "The policy row that made the denial: its name and scope put the\ndecision in context (a hardened kiosk policy denies things a\ndeveloper policy does not). Runs only when the finding carries the\npolicy id. Soft failure for the same reason as the history pull.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "1212",
+              "left": "1220",
+              "height": "226",
+              "width": "440",
+              "uuid": "7f020de3-8177-5661-aaaa-74c256790922",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Count Evidence",
+              "description": "The summary the analyst reads: how often this file has been decided\nbefore on this host, whether the estate already knows the binary,\nand which policy denied it. All extractions are defensive: a shape\nThreatLocker changes surfaces as a zero, not as a dead run.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "1458",
+              "left": "540",
+              "height": "226",
+              "width": "440",
+              "uuid": "aafa7273-4f49-50f4-b0f1-c008389558ce",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Follow Up Task",
+              "description": "The queueable artifact for an uncertain deny: the task carries the\nevidence summary and lands in the SOC task view.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "1704",
+              "left": "1220",
+              "height": "116",
+              "width": "440",
+              "uuid": "ef2c43c9-6678-592a-983e-e006f5d93971",
+              "recordTags": []
+            }
+          ],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "c34f2eb1-1d78-5185-b841-44a1725c6045",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "ThreatLocker > Maintenance Window (Approved)",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [
+            "threatlocker",
+            "usecase",
+            "maintenance"
+          ],
+          "description": "Opens a ThreatLocker maintenance-mode window on one computer after an on-screen approval carrying the reason, duration and ticket, and creates a tracking task for the window's life.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [
+            "computer_id"
+          ],
+          "synchronous": false,
+          "lastModifyDate": 1793736091.5626075,
+          "collection": "/api/3/workflow_collections/f01bb6b3-8cfe-5724-97ec-7052c702544d",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/8b2f181f-6593-5742-96e0-14f0e15d9c24",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "title": "Computer ID",
+                    "name": "computer_id",
+                    "required": true,
+                    "editable": true,
+                    "visible": true,
+                    "type": "text",
+                    "value": "",
+                    "tooltip": "GUID of the ThreatLocker computer entering maintenance mode. Search Computers resolves a hostname to this GUID."
+                  }
+                ],
+                "title": "ThreatLocker > Maintenance Window (Approved)",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "7dc2ebd0-33e8-59a0-b0e7-09b4c93d9ed8",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "computer_id": "{{vars.request.data[\"computer_id\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "8b2f181f-6593-5742-96e0-14f0e15d9c24"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Resolve Inputs",
+              "description": null,
+              "arguments": {
+                "computer_id": "{{ vars.input.params.computer_id | default('', true) }}"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "589d6ded-f111-52c7-9457-584d71d2db7b"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Computer Present",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Computer GUID Present",
+                    "condition": "{{ (vars.computer_id | default('', true) | string) | length > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/2e9fb26c-66f2-5a2c-a76e-0c8bf6143230",
+                    "step_name": "Window Form"
+                  },
+                  {
+                    "option": "No Computer",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/5bdf5ee8-7cba-58c3-adb5-52f3b9af7c11",
+                    "step_name": "No Computer Audit"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "b396c089-ce72-503d-8fa8-d4d6ef5d9fcf"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "No Computer Audit",
+              "description": null,
+              "arguments": {
+                "outcome": "cancelled: no computer id supplied."
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "5bdf5ee8-7cba-58c3-adb5-52f3b9af7c11"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Window Form",
+              "description": "ThreatLocker stops denying on {{ vars.computer_id }} for the chosen duration. The window is tracked by a task, and End Maintenance closes it early.",
+              "arguments": {
+                "is_approval": true,
+                "type": "InputBased",
+                "input": {
+                  "schema": {
+                    "title": "Open maintenance window",
+                    "description": "ThreatLocker stops denying on {{ vars.computer_id }} for the chosen duration. The window is tracked by a task, and End Maintenance closes it early.",
+                    "inputVariables": [
+                      {
+                        "name": "duration",
+                        "type": "array",
+                        "label": "Window length",
+                        "title": "Dynamic List",
+                        "usable": true,
+                        "tooltip": "",
+                        "dataType": "dynamicList",
+                        "formType": "dynamicList",
+                        "required": true,
+                        "_expanded": true,
+                        "templateUrl": "app/components/form/fields/dynamicList.html",
+                        "defaultValue": "60",
+                        "_previousName": "",
+                        "playbookField": true,
+                        "jinjaExpressionView": true,
+                        "useRecordFieldDefault": false,
+                        "requiredCondition": "required",
+                        "_addRequiredConditions": true,
+                        "options": [
+                          "30",
+                          "60",
+                          "240",
+                          "480",
+                          "1440"
+                        ],
+                        "collection": false,
+                        "searchable": false,
+                        "mmdUpdate": true,
+                        "lengthConstraint": true,
+                        "allowedGridColumn": false
+                      },
+                      {
+                        "name": "ticket_number",
+                        "type": "string",
+                        "label": "Change ticket number (optional)",
+                        "title": "Text",
+                        "usable": true,
+                        "tooltip": "",
+                        "dataType": "text",
+                        "formType": "text",
+                        "required": false,
+                        "_expanded": true,
+                        "templateUrl": "app/components/form/fields/input.html",
+                        "defaultValue": null,
+                        "_previousName": "",
+                        "playbookField": true,
+                        "jinjaExpressionView": true,
+                        "useRecordFieldDefault": false,
+                        "requiredCondition": "notrequired",
+                        "_addRequiredConditions": true
+                      },
+                      {
+                        "name": "window_reason",
+                        "type": "string",
+                        "label": "Why the endpoint needs enforcement off",
+                        "title": "Text Area",
+                        "usable": true,
+                        "tooltip": "",
+                        "dataType": "text",
+                        "formType": "textarea",
+                        "required": true,
+                        "_expanded": true,
+                        "templateUrl": "app/components/form/fields/textarea.html",
+                        "defaultValue": null,
+                        "_previousName": "",
+                        "playbookField": true,
+                        "jinjaExpressionView": true,
+                        "useRecordFieldDefault": false,
+                        "requiredCondition": "required",
+                        "_addRequiredConditions": true
+                      }
+                    ]
+                  }
+                },
+                "record": "",
+                "isRecordLinked": false,
+                "owner_detail": {
+                  "isAssigned": false
+                },
+                "step_variables": [],
+                "response_mapping": {
+                  "options": [
+                    {
+                      "option": "Open Window",
+                      "primary": true,
+                      "step_iri": "/api/3/workflow_steps/58fcc2c3-5d0f-559f-85f8-6cd6b1f45927"
+                    },
+                    {
+                      "option": "Cancel",
+                      "step_iri": "/api/3/workflow_steps/73cfd340-3973-56de-8ddc-1e8fce60e976"
+                    }
+                  ],
+                  "duplicateOption": false,
+                  "customSuccessMessage": "Awaiting Playbook resumed successfully."
+                },
+                "email_notification": {
+                  "enabled": false,
+                  "smtpParameters": []
+                },
+                "inline_channel_list": [],
+                "external_channel_list": [],
+                "unauthenticated_input": false
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/a19333c2-c822-11ed-afa1-0242ac120002",
+              "group": null,
+              "uuid": "2e9fb26c-66f2-5a2c-a76e-0c8bf6143230"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Compute Window",
+              "description": null,
+              "arguments": {
+                "window_start": "{{ arrow.utcnow().format('YYYY-MM-DDTHH:mm:ss') }}Z",
+                "window_end": "{{ arrow.utcnow().shift(minutes=(vars.steps.Window_Form.input.duration | int)).format('YYYY-MM-DDTHH:mm:ss') }}Z",
+                "ticket_number": "{{ vars.steps.Window_Form.input.ticket_number | default('', true) }}"
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "58fcc2c3-5d0f-559f-85f8-6cd6b1f45927"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Open Window",
+              "description": null,
+              "arguments": {
+                "connector": "threatlocker",
+                "operation": "add_maintenance_schedule",
+                "config": "",
+                "params": {
+                  "computer_id": "{{ vars.computer_id }}",
+                  "start_date": "{{ vars.window_start }}",
+                  "end_date": "{{ vars.window_end }}",
+                  "ticket_number": "{{ vars.ticket_number }}",
+                  "notes": "{{ vars.steps.Window_Form.input.window_reason }}"
+                },
+                "version": "1.0.0",
+                "name": "ThreatLocker",
+                "operationTitle": "Schedule Maintenance Window",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "82b85493-20ae-5eda-9b4b-447e8fc61e53"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Window Task",
+              "description": null,
+              "arguments": {
+                "resource": {
+                  "name": "ThreatLocker maintenance window on {{ vars.computer_id }} ends {{ vars.window_end | truncate(19, True, \"\") }}",
+                  "status": "Open",
+                  "priority": "Low",
+                  "description": "Enforcement off from {{ vars.window_start }} to {{ vars.window_end }}. Reason: {{ vars.steps.Window_Form.input.window_reason }}. Ticket: {{ vars.ticket_number | default('(none)', true) }}. Close early with the End Maintenance playbook."
+                },
+                "collection": "tasks"
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/dc6ac63d-c5a5-472f-9eb4-6b18473a98b8",
+              "group": null,
+              "uuid": "78881ded-11d7-5e4f-aabd-a92ffe24fd16"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1030",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "4d154048-3f5d-539e-b8d6-41988f2893d3"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Cancelled",
+              "description": null,
+              "arguments": {
+                "outcome": "cancelled: analyst declined the maintenance window on {{ vars.computer_id }}."
+              },
+              "status": null,
+              "top": "640",
+              "left": "880",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "73cfd340-3973-56de-8ddc-1e8fce60e976"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Resolve Inputs",
+              "targetStep": "/api/3/workflow_steps/589d6ded-f111-52c7-9457-584d71d2db7b",
+              "sourceStep": "/api/3/workflow_steps/8b2f181f-6593-5742-96e0-14f0e15d9c24",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "9cdde0d8-1496-5c61-8b9c-b9a83e3c8548"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Resolve Inputs -> Computer Present",
+              "targetStep": "/api/3/workflow_steps/b396c089-ce72-503d-8fa8-d4d6ef5d9fcf",
+              "sourceStep": "/api/3/workflow_steps/589d6ded-f111-52c7-9457-584d71d2db7b",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "5b24fcda-54f3-5194-a724-5bd4afb2b51a"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Computer Present -> Window Form",
+              "targetStep": "/api/3/workflow_steps/2e9fb26c-66f2-5a2c-a76e-0c8bf6143230",
+              "sourceStep": "/api/3/workflow_steps/b396c089-ce72-503d-8fa8-d4d6ef5d9fcf",
+              "label": "Computer GUID Present",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d0143063-3a23-5a3b-ad88-c23c9778c0a7"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Computer Present -> No Computer Audit",
+              "targetStep": "/api/3/workflow_steps/5bdf5ee8-7cba-58c3-adb5-52f3b9af7c11",
+              "sourceStep": "/api/3/workflow_steps/b396c089-ce72-503d-8fa8-d4d6ef5d9fcf",
+              "label": "No Computer",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "407e6d22-9833-5328-98e8-7c10749f9041"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "No Computer Audit -> End",
+              "targetStep": "/api/3/workflow_steps/4d154048-3f5d-539e-b8d6-41988f2893d3",
+              "sourceStep": "/api/3/workflow_steps/5bdf5ee8-7cba-58c3-adb5-52f3b9af7c11",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "00cf72c7-76e8-5f1b-9dd8-ee3022df2575"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Window Form -> Compute Window",
+              "targetStep": "/api/3/workflow_steps/58fcc2c3-5d0f-559f-85f8-6cd6b1f45927",
+              "sourceStep": "/api/3/workflow_steps/2e9fb26c-66f2-5a2c-a76e-0c8bf6143230",
+              "label": "Open Window",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "1e9869e5-4f2d-57c3-9ee1-7d3b31acfdde"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Window Form -> Cancelled",
+              "targetStep": "/api/3/workflow_steps/73cfd340-3973-56de-8ddc-1e8fce60e976",
+              "sourceStep": "/api/3/workflow_steps/2e9fb26c-66f2-5a2c-a76e-0c8bf6143230",
+              "label": "Cancel",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0e59b5aa-33dc-5f9b-828c-684fd46120ed"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Compute Window -> Open Window",
+              "targetStep": "/api/3/workflow_steps/82b85493-20ae-5eda-9b4b-447e8fc61e53",
+              "sourceStep": "/api/3/workflow_steps/58fcc2c3-5d0f-559f-85f8-6cd6b1f45927",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "a5a1e593-21de-52f2-8e24-0f42e0220a65"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Open Window -> Window Task",
+              "targetStep": "/api/3/workflow_steps/78881ded-11d7-5e4f-aabd-a92ffe24fd16",
+              "sourceStep": "/api/3/workflow_steps/82b85493-20ae-5eda-9b4b-447e8fc61e53",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "569536d5-ec01-57ac-86c5-0a39bc1438cf"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Window Task -> End",
+              "targetStep": "/api/3/workflow_steps/4d154048-3f5d-539e-b8d6-41988f2893d3",
+              "sourceStep": "/api/3/workflow_steps/78881ded-11d7-5e4f-aabd-a92ffe24fd16",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "677fb720-ab72-530b-a757-fb81adc766d6"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Cancelled -> End",
+              "targetStep": "/api/3/workflow_steps/4d154048-3f5d-539e-b8d6-41988f2893d3",
+              "sourceStep": "/api/3/workflow_steps/73cfd340-3973-56de-8ddc-1e8fce60e976",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0dd529bf-01ab-53a5-8b90-ffec7fd70b53"
+            }
+          ],
+          "groups": [
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Compute Window",
+              "description": "Start is now; the end is the analyst-approved duration in minutes.\nThreatLocker refuses windows shorter than five minutes, so the\nsmallest offered duration is 30.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "640",
+              "left": "1220",
+              "height": "160",
+              "width": "440",
+              "uuid": "37e59426-b180-5789-aacd-24f75483f753",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Window Task",
+              "description": "The window's audit trail: a task in the SOC queue until it expires,\ncarrying the reason, the ticket and when enforcement resumes.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "900",
+              "left": "880",
+              "height": "138",
+              "width": "440",
+              "uuid": "c04a3045-eff9-5523-941d-6b193a71e2bb",
+              "recordTags": []
+            }
+          ],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "6918ecce-c634-5404-bd49-fbd0c7f6d74b",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "ThreatLocker > End Maintenance",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [
+            "threatlocker",
+            "usecase",
+            "maintenance"
+          ],
+          "description": "Ends the active maintenance-mode record on one computer immediately, resuming ThreatLocker enforcement.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [
+            "computer_id"
+          ],
+          "synchronous": false,
+          "lastModifyDate": 1793736091.5626075,
+          "collection": "/api/3/workflow_collections/f01bb6b3-8cfe-5724-97ec-7052c702544d",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/221eeeac-3e3b-54be-b931-e216d993f330",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "title": "Computer ID",
+                    "name": "computer_id",
+                    "required": true,
+                    "editable": true,
+                    "visible": true,
+                    "type": "text",
+                    "value": "",
+                    "tooltip": "GUID of the ThreatLocker computer whose maintenance window should end now."
+                  }
+                ],
+                "title": "ThreatLocker > End Maintenance",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "3d07a57f-6afe-513f-94e9-fc4e7caaed83",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "computer_id": "{{vars.request.data[\"computer_id\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "221eeeac-3e3b-54be-b931-e216d993f330"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Resolve Inputs",
+              "description": null,
+              "arguments": {
+                "computer_id": "{{ vars.input.params.computer_id | default('', true) }}"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "3523c5d6-e8ec-5e60-aea8-3aabbb505fda"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Computer Present",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Computer GUID Present",
+                    "condition": "{{ (vars.computer_id | default('', true) | string) | length > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/7523685b-0576-5a65-bca7-3272d5c0e73e",
+                    "step_name": "End Window"
+                  },
+                  {
+                    "option": "No Computer",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/155986a8-b86f-5062-a75e-90a6fbf2a8f6",
+                    "step_name": "End"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "c4deae79-c2e5-5160-94b8-f907718c97a5"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End Window",
+              "description": null,
+              "arguments": {
+                "connector": "threatlocker",
+                "operation": "end_maintenance_for_computer",
+                "config": "",
+                "params": {
+                  "computer_id": "{{ vars.computer_id }}"
+                },
+                "version": "1.0.0",
+                "name": "ThreatLocker",
+                "operationTitle": "End Computer Maintenance",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "7523685b-0576-5a65-bca7-3272d5c0e73e"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Closed Task",
+              "description": null,
+              "arguments": {
+                "resource": {
+                  "name": "ThreatLocker maintenance ended on {{ vars.computer_id }} at {{ arrow.utcnow().format(\"YYYY-MM-DD HH:mm\") }} UTC",
+                  "status": "Open",
+                  "priority": "Low",
+                  "description": "Enforcement resumed by the End Maintenance playbook; confirm the computer reports protected in the portal."
+                },
+                "collection": "tasks"
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/dc6ac63d-c5a5-472f-9eb4-6b18473a98b8",
+              "group": null,
+              "uuid": "26fa81fb-bbb6-503d-85da-791344bcc3f2"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "155986a8-b86f-5062-a75e-90a6fbf2a8f6"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Resolve Inputs",
+              "targetStep": "/api/3/workflow_steps/3523c5d6-e8ec-5e60-aea8-3aabbb505fda",
+              "sourceStep": "/api/3/workflow_steps/221eeeac-3e3b-54be-b931-e216d993f330",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "394896fb-5119-5c28-b3f4-31f9c61247d5"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Resolve Inputs -> Computer Present",
+              "targetStep": "/api/3/workflow_steps/c4deae79-c2e5-5160-94b8-f907718c97a5",
+              "sourceStep": "/api/3/workflow_steps/3523c5d6-e8ec-5e60-aea8-3aabbb505fda",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "6dcaf6c3-37c8-5992-9676-c0f1a4bd0039"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Computer Present -> End Window",
+              "targetStep": "/api/3/workflow_steps/7523685b-0576-5a65-bca7-3272d5c0e73e",
+              "sourceStep": "/api/3/workflow_steps/c4deae79-c2e5-5160-94b8-f907718c97a5",
+              "label": "Computer GUID Present",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "718b3204-d956-57ee-8ef2-1e919bd40469"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Computer Present -> End",
+              "targetStep": "/api/3/workflow_steps/155986a8-b86f-5062-a75e-90a6fbf2a8f6",
+              "sourceStep": "/api/3/workflow_steps/c4deae79-c2e5-5160-94b8-f907718c97a5",
+              "label": "No Computer",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "55446461-acb6-567d-bbf3-57a488b9b557"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "End Window -> Closed Task",
+              "targetStep": "/api/3/workflow_steps/26fa81fb-bbb6-503d-85da-791344bcc3f2",
+              "sourceStep": "/api/3/workflow_steps/7523685b-0576-5a65-bca7-3272d5c0e73e",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d8fabcdd-9f02-53ad-ba6d-eade991bab10"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Closed Task -> End",
+              "targetStep": "/api/3/workflow_steps/155986a8-b86f-5062-a75e-90a6fbf2a8f6",
+              "sourceStep": "/api/3/workflow_steps/26fa81fb-bbb6-503d-85da-791344bcc3f2",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d338dd9a-96e2-5140-8e72-134fc117b5ca"
+            }
+          ],
+          "groups": [
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: End Window",
+              "description": "Ends processed via computer GUID alone (the partial-body form the\nendpoint documents). When ThreatLocker demands the full maintenance\nrecord, the operator passes the end inputs Get Computer returns --\nsee COVERAGE.md's assumptions before relying on this op live.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "510",
+              "left": "880",
+              "height": "226",
+              "width": "440",
+              "uuid": "f333dca2-d4ff-5ab8-ba7d-8389014c154a",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Closed Task",
+              "description": "The closing half of the audit trail, next to the window task the\nopen created.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "756",
+              "left": "880",
+              "height": "116",
+              "width": "440",
+              "uuid": "32733050-e54b-5bcc-bd45-8f12b339f5f7",
+              "recordTags": []
+            }
+          ],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "179307b9-b006-510d-8ab5-993943611c0d",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "ThreatLocker > Approval Queue Digest",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [
+            "threatlocker",
+            "usecase",
+            "reporting"
+          ],
+          "description": "Builds a digest task of the ThreatLocker elevation / permit / storage requests still waiting on the approval center: how many, and the oldest first, each with its requestor and file.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1793736091.5626075,
+          "collection": "/api/3/workflow_collections/f01bb6b3-8cfe-5724-97ec-7052c702544d",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/ab1a7771-f24a-533a-9098-087a695ec89e",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "step_variables": {
+                  "input": {
+                    "params": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/b348f017-9a94-471f-87f8-ce88b6a7ad62",
+              "group": null,
+              "uuid": "ab1a7771-f24a-533a-9098-087a695ec89e"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Pending Count",
+              "description": null,
+              "arguments": {
+                "connector": "threatlocker",
+                "operation": "get_pending_approval_count",
+                "config": "",
+                "params": {
+                  "include_child_organizations": "true"
+                },
+                "version": "1.0.0",
+                "name": "ThreatLocker",
+                "operationTitle": "Get Pending Approval Count",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "a70e9eab-8abc-5836-9048-d87e03b0ac71"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "List Pending Requests",
+              "description": null,
+              "arguments": {
+                "connector": "threatlocker",
+                "operation": "get_approval_requests",
+                "config": "",
+                "params": {
+                  "max_records": "50",
+                  "include_child_organizations": "true"
+                },
+                "version": "1.0.0",
+                "name": "ThreatLocker",
+                "operationTitle": "Get Approval Requests",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "03d278a2-e749-5b53-94b8-26adccd43ca0"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Rank Requests",
+              "description": null,
+              "arguments": {
+                "connector": "code-snippet",
+                "operation": "python_inline_code_editor",
+                "operationTitle": "Execute Python Code",
+                "version": "2.1.4",
+                "step_variables": [],
+                "params": {
+                  "python_function": "pending = {{ vars.steps.Get_Pending_Count.data.count | default(0) | int }}\nrows = {{ vars.steps.List_Pending_Requests.data.approval_requests | default([]) | list | tojson }}\nknown = []\nwaiting = 0\ni = 0\nwhile i < len(rows):\n    r = rows[i]\n    # The FortiSOAR sandbox forbids isinstance -- attribute access with\n    # AttributeError as the non-mapping probe is the sanctioned shape.\n    try:\n        actioned = r.get('actionDate')\n    except AttributeError:\n        actioned = 'not a request row'\n    if actioned:\n        i = i + 1\n        continue\n    known.append((str(r.get('dateTime', '')),\n                  str(r.get('username') or r.get('requestor') or 'unknown'),\n                  str(r.get('hostname') or 'unknown host'),\n                  str(r.get('path') or '(no path)'),\n                  str(r.get('approvalRequestId') or '?')))\n    waiting = waiting + 1\n    i = i + 1\nknown.sort()\nhtml = '<table class=\"table\" border=\"1\" style=\"border-collapse:collapse;\">'\nhtml = html + '<tr><th style=\"text-align:left;padding:4px 10px;\">Requested</th>'\nhtml = html + '<th style=\"text-align:left;padding:4px 10px;\">User</th>'\nhtml = html + '<th style=\"text-align:left;padding:4px 10px;\">Host</th>'\nhtml = html + '<th style=\"text-align:left;padding:4px 10px;\">File</th>'\nhtml = html + '<th style=\"text-align:left;padding:4px 10px;\">Request Id</th></tr>'\ni = 0\nwhile i < len(known):\n    tone = ' style=\"padding:4px 10px;\"'\n    if i < 5:\n        tone = ' style=\"padding:4px 10px;background:rgba(229,72,77,.12);\"'\n    r = known[i]\n    html = html + '<tr><td' + tone + '>' + r[0] + '</td><td' + tone + '>' + r[1] + '</td><td' + tone + '>' + r[2] + '</td><td' + tone + '>' + r[3] + '</td><td' + tone + '>' + r[4] + '</td></tr>'\n    i = i + 1\nhtml = html + '</table>'\noldest = ''\nif known:\n    oldest = known[0][0]\nprint({'digest_html': html, 'request_count': waiting, 'pending_total': pending, 'oldest_request': oldest})\n"
+                },
+                "config": "3cb67838-5fca-4d3b-9197-f4bbb29659a6"
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/1fdd14cc-d6b4-4335-a3af-ab49c8ed2fd8",
+              "group": null,
+              "uuid": "1ee0ade0-7de1-586f-b670-136cb7b69448"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Digest Task",
+              "description": null,
+              "arguments": {
+                "resource": {
+                  "name": "ThreatLocker approval queue -- {{ vars.steps.Rank_Requests.data.code_output.pending_total }} pending ({{ vars.steps.Rank_Requests.data.code_output.request_count }} shown)",
+                  "status": "Open",
+                  "priority": "{{ 'High' if vars.steps.Rank_Requests.data.code_output.pending_total | int > 20 else 'Medium' }}",
+                  "description": "{{ vars.steps.Rank_Requests.data.code_output.digest_html }}"
+                },
+                "collection": "tasks"
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/dc6ac63d-c5a5-472f-9eb4-6b18473a98b8",
+              "group": null,
+              "uuid": "57fa6ff3-53b5-5874-8976-2f4d23b3ed03"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "f292c3f6-7686-5562-b0ee-81d18bb19051"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Get Pending Count",
+              "targetStep": "/api/3/workflow_steps/a70e9eab-8abc-5836-9048-d87e03b0ac71",
+              "sourceStep": "/api/3/workflow_steps/ab1a7771-f24a-533a-9098-087a695ec89e",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "012baa17-40d3-515d-98f5-0289544b842d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Pending Count -> List Pending Requests",
+              "targetStep": "/api/3/workflow_steps/03d278a2-e749-5b53-94b8-26adccd43ca0",
+              "sourceStep": "/api/3/workflow_steps/a70e9eab-8abc-5836-9048-d87e03b0ac71",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "4f17a69f-daad-542b-aa1c-22327fa5a9ad"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "List Pending Requests -> Rank Requests",
+              "targetStep": "/api/3/workflow_steps/1ee0ade0-7de1-586f-b670-136cb7b69448",
+              "sourceStep": "/api/3/workflow_steps/03d278a2-e749-5b53-94b8-26adccd43ca0",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "b893036f-2dde-5403-a75c-480f22d543fe"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Rank Requests -> Digest Task",
+              "targetStep": "/api/3/workflow_steps/57fa6ff3-53b5-5874-8976-2f4d23b3ed03",
+              "sourceStep": "/api/3/workflow_steps/1ee0ade0-7de1-586f-b670-136cb7b69448",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "9864bb3b-0982-5847-9960-9483ea23611d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Digest Task -> End",
+              "targetStep": "/api/3/workflow_steps/f292c3f6-7686-5562-b0ee-81d18bb19051",
+              "sourceStep": "/api/3/workflow_steps/57fa6ff3-53b5-5874-8976-2f4d23b3ed03",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "1d726047-3fe3-5caf-b3ff-fb0bec25d313"
+            }
+          ],
+          "groups": [
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: List Pending Requests",
+              "description": "Capped, default order (the endpoint's own newest-first default):\nthe digest highlights the backlog, not the whole estate. The\norderBy and statusId dropdown vocabularies are not published by\nThreatLocker, so no sort token or status integer is guessed here --\nthe snippet below reads \"still waiting\" off each row's own fields.\nThe request rows carry ThreatLocker's own field names, so the\nsnippet reads them defensively -- a renamed key renders as a blank\ncell, not a dead run.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "380",
+              "left": "540",
+              "height": "360",
+              "width": "440",
+              "uuid": "95ea4e29-0806-5100-bee9-ede0fbc2746d",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Rank Requests",
+              "description": "Strings only across the sandbox boundary; every field is read with a\nfalling-off default. A row still waiting on the approval center is\none ThreatLocker has not actioned -- `actionDate` empty -- which is\nread off the row itself instead of guessing an unpublished statusId.\nWaiting rows are sorted oldest first (the queue view: the requests\nabout to age out of their SLA first) and the top five carry the\nqueue's attention styling. `pending_total` is the count endpoint's\nheadline -- the backlog's true size even when the capped listing\nshows only part of it.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "760",
+              "left": "540",
+              "height": "360",
+              "width": "440",
+              "uuid": "118f4cd5-3854-5cf6-94ba-54aaf3217259",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Digest Task",
+              "description": "A task is the queueable artifact on a box without a mail relay: it\nlands in the SOC's task view with the digest as its description.\nPriority escalates the moment a real backlog exists.\n",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "1140",
+              "left": "540",
+              "height": "160",
+              "width": "440",
+              "uuid": "3026311a-474b-5a51-b6a0-07bf744a3ca5",
+              "recordTags": []
+            }
+          ],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "00b65715-aceb-5e25-bd0f-f045aa58e56f",
+          "owners": [],
+          "isPrivate": false
+        }
+      ]
+    }
+  ]
+}
