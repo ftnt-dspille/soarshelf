@@ -186,8 +186,18 @@ def _fetch_icon(path: str) -> bytes:
         return r.read(256 * 1024)          # icons are tiny; refuse anything large
 
 
+def orphan_icons(names: list[str] | set[str], out: Path = ICON_DIR) -> list[str]:
+    """Icon files in ``out`` for connectors not in ``names`` (what the site references).
+
+    A content change that drops the last item using a connector must drop its icon in
+    the same commit; CI runs this so the leftover never waits for the weekly refresh.
+    """
+    wanted = {f"{n}.png" for n in names}
+    return sorted(p.name for p in out.glob("*.png") if _ICON_FILE.fullmatch(p.name) and p.name not in wanted)
+
+
 def hub_icons(names: list[str] | set[str], out: Path = ICON_DIR,
-              fetch=_fetch_icon, hub: HubIndex | None = None) -> dict[str, Any]:
+              fetch=_fetch_icon, hub: HubIndex | None = None, prune: bool = True) -> dict[str, Any]:
     """Download and clean a hub connector icon for every name in ``names``.
 
     The snapshot records where each connector's icon lives; this fetches it there and
@@ -226,7 +236,7 @@ def hub_icons(names: list[str] | set[str], out: Path = ICON_DIR,
             written += 1
     # The directory mirrors the names asked for; anything else is a leftover.
     removed = sorted(p.name for p in out.glob("*.png")
-                    if _ICON_FILE.fullmatch(p.name) and p.name not in keep)
+                    if prune and _ICON_FILE.fullmatch(p.name) and p.name not in keep)
     for name in removed:
         (out / name).unlink()
     return {"kept": len(keep), "written": written, "removed": len(removed),

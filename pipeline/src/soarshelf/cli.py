@@ -145,8 +145,20 @@ def _hub_index(args: argparse.Namespace) -> int:
 
 
 def _hub_icons(args: argparse.Namespace) -> int:
-    from .hubindex import ICON_DIR, hub_icons
+    from .hubindex import ICON_DIR, hub_icons, orphan_icons
 
+    if args.check and not args.index:
+        print("--check needs --index", file=sys.stderr)
+        return 2
+    if args.check:                        # no network: only compare the folder with the site
+        names = {c["name"] for c in json.loads(args.index.read_text())["connectors"]}
+        left = orphan_icons(names)
+        if left:
+            print(f"error: icons no item uses any more (delete them with the change that dropped the item): "
+                  f"{', '.join(f'{ICON_DIR.name}/{n}' for n in left)}", file=sys.stderr)
+            return 1
+        print("hub icons: none left over")
+        return 0
     if args.index:
         names = {c["name"] for c in json.loads(args.index.read_text())["connectors"]}
     else:                                 # --all: every connector the snapshot knows
@@ -155,7 +167,7 @@ def _hub_icons(args: argparse.Namespace) -> int:
     if not names:
         print("no connectors to fetch icons for", file=sys.stderr)
         return 2
-    report = hub_icons(names)
+    report = hub_icons(names, prune=not args.no_prune)
     parts = [f"{report['kept']} kept", f"{report['written']} written", f"{report['removed']} removed"]
     if report["failed"]:
         parts.append(f"{len(report['failed'])} failed: {', '.join(report['failed'][:10])}")
@@ -283,6 +295,10 @@ def main(argv: list[str] | None = None) -> int:
     mode.add_argument("--index", type=Path,
                       help="a built site index.json: fetch icons for the connectors it references")
     mode.add_argument("--all", action="store_true", help="every connector in the snapshot")
+    gi.add_argument("--check", action="store_true",
+                    help="with --index: fail if the icon folder holds icons no item uses (no download)")
+    gi.add_argument("--no-prune", action="store_true",
+                    help="never delete icons (the weekly refresh: removals belong with the content change)")
     gi.set_defaults(fn=_hub_icons)
 
     t = sub.add_parser("test-live", help="import (and run) an item on a live FortiSOAR; --record saves the result")
