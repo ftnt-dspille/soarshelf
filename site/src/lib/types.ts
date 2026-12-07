@@ -36,6 +36,8 @@ export interface ItemSummary {
   title: string;
   /** Connectors and widgets: their own name from the manifest ("AWS EC2 (Extended)"). */
   displayName?: string | null;
+  /** Widgets: their own icon (content/widgets/<slug>/icon.svg). Connectors use the icons map. */
+  icon?: string | null;
   summary: string;
   useCases: string[];
   tags: string[];

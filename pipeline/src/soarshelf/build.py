@@ -293,6 +293,11 @@ def build(content: Path, out: Path) -> int:
             print(f"✗ {item.relative_to(content)}: payload is a {res.detail['type']}, folder says {kind}")
             continue
         detail = {k: v for k, v in res.detail.items() if not k.startswith("_")}
+        # A widget's own icon (content/widgets/<slug>/icon.svg, made by
+        # scripts/widget_icons.py) sits where a connector card shows its logo.
+        if detail["type"] == "widget" and (item / "icon.svg").is_file():
+            shutil.copyfile(item / "icon.svg", icon_dir / f"widget-{item.name}.svg")
+            detail["icon"] = f"/icons/widget-{item.name}.svg"
         (data_dir / "items" / f"{item.name}.json").write_text(json.dumps(detail, indent=1, ensure_ascii=False))
         (dl_dir / item.name).mkdir(parents=True)
         base = (dl_dir / item.name).resolve()
@@ -318,6 +323,8 @@ def build(content: Path, out: Path) -> int:
         if detail["type"] == "connector" and detail.get("displayName") and res.detail.get("_name"):
             labels[res.detail["_name"]] = detail["displayName"]
         summary = {k: detail[k] for k in SUMMARY_KEYS}
+        if detail["type"] == "widget" and detail.get("icon"):
+            summary["icon"] = detail["icon"]
         # Browse cards need a badge, not the whole panel: an enhanced fork's
         # summary carries the locator and the size of the delta, nothing else.
         if isinstance(summary.get("enhanced"), dict) and summary["enhanced"]:
