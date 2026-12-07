@@ -95,6 +95,9 @@
   function progressTone(message) {
     if (!message) return "";
     if (message === "Updated.") return "ok";
+    // A connector update: "Updated to 2.0.4. Configurations kept: 2." (or "No configurations to keep.").
+    // "Updated to 2.0.4, but 1 configuration(s) are missing: ..." stays an error.
+    if (/^Updated to [^,]+\. (Configurations kept: \d+|No configurations to keep)\.$/.test(message)) return "ok";
     if (/\.\.\.$/.test(message)) return "busy";
     return "error";
   }
