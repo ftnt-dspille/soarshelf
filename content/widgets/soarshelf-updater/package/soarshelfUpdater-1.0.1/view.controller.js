@@ -14,11 +14,11 @@
 (function () {
   angular
     .module("cybersponse")
-    .controller("soarshelfUpdater100Ctrl", soarshelfUpdater100Ctrl);
+    .controller("soarshelfUpdater101Ctrl", soarshelfUpdater101Ctrl);
 
-  soarshelfUpdater100Ctrl.$inject = ["$scope", "$http", "$q", "$timeout", "config"];
+  soarshelfUpdater101Ctrl.$inject = ["$scope", "$http", "$q", "$timeout", "config"];
 
-  function soarshelfUpdater100Ctrl($scope, $http, $q, $timeout, config) {
+  function soarshelfUpdater101Ctrl($scope, $http, $q, $timeout, config) {
     var M = (typeof window !== "undefined" && window.soarshelfModel) || {};
     var defaults = { catalogBaseUrl: M.DEFAULT_CATALOG_BASE, types: ["widget", "connector"], showNotInstalled: false };
     $scope.config = angular.extend({}, defaults, config || {});
@@ -29,6 +29,10 @@
     // Build Your Own Widget state of this box. Stays false until it is read
     // as on; any failure to read it leaves the widget in explain-and-link mode.
     $scope.byow = false;
+    $scope.counts = { installed: 0, updates: 0 };
+    $scope.connectorsOk = true;
+    $scope.catalogReadAt = "";
+    $scope.toneOf = function (slug) { return M.progressTone($scope.progress[slug]); };
 
     var base = function () { return M.normalizeBase($scope.config.catalogBaseUrl); };
 
@@ -48,17 +52,25 @@
     }
 
     // The box's installed connectors {name, version}, walked page by page as
-    // pyfsr's list_configured does. A failed page keeps what was read so far.
-    function loadInstalledConnectors(page, acc) {
+    // pyfsr's list_configured does. A failed page is retried twice, then the
+    // read is reported as not ok: connector rows are never shown as missing
+    // when the box simply could not be asked.
+    function loadInstalledConnectors(page, acc, retries) {
       page = page || 1;
       acc = acc || [];
+      retries = retries === undefined ? 2 : retries;
       return $http.get("/api/integration/connectors/?page=" + page + "&page_size=100").then(function (resp) {
         var d = resp.data || {};
         var data = d.data || [];
         data.forEach(function (c) { acc.push({ name: c.name, version: c.version }); });
-        if (d.nextPage && data.length) return loadInstalledConnectors(d.nextPage, acc);
-        return acc;
-      }).catch(function () { return acc; });
+        if (d.nextPage && data.length) return loadInstalledConnectors(d.nextPage, acc, 2);
+        return { ok: true, list: acc };
+      }).catch(function () {
+        if (retries > 0) {
+          return $timeout(function () {}, 1000).then(function () { return loadInstalledConnectors(page, acc, retries - 1); });
+        }
+        return { ok: false, list: acc };
+      });
     }
 
     function loadByow() {
@@ -91,7 +103,9 @@
         loadInstalledConnectors(),
         loadByow()
       ]).then(function (all) {
-        var index = all[0], installed = all[1], installedConnectors = all[2];
+        var index = all[0], installed = all[1], connectorRead = all[2] || { ok: false, list: [] };
+        var installedConnectors = connectorRead.list;
+        $scope.connectorsOk = connectorRead.ok === true;
         $scope.byow = all[3] === true;
         var rows = M.catalogRows(index, $scope.config.types);
         return $q.all(rows.map(function (row) {
@@ -102,6 +116,9 @@
               ? M.findInstalled(row, installed, row.keyName)
               : M.findInstalledConnector(d && d.connectors, installedConnectors);
             row.status = M.statusFor(row.installed, row.version);
+            var view = M.statusView(row.status);
+            row.statusLabel = view.label;
+            row.statusTone = view.tone;
             row.pageUrl = M.itemPageUrl(row.slug);
             row.downloadUrl = d && d.download ? M.downloadUrl(base(), d.download) : "";
             row.canUpdate = row.type === "widget" && row.status === "update-available";
@@ -109,6 +126,8 @@
           });
         })).then(function (done) {
           $scope.rows = done.filter(function (r) { return $scope.config.showNotInstalled || r.installed; });
+          $scope.counts = M.summarize($scope.rows);
+          $scope.catalogReadAt = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
         });
       }).catch(function () {
         $scope.error = "Could not reach the soarshelf catalog or read the box's widgets.";

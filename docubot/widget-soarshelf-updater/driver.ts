@@ -1,19 +1,35 @@
-// Widget-specific UI for the Soarshelf Updates pictures: the updater table and the connector row. data-testid values
-// come from the widget's view.html. Generic dashboard moves (select a dashboard, a tile) live in the kit's fsr-ui library.
+// Widget-specific UI for the Soarshelf Updates pictures: the updater table, its rows, status badges and action buttons,
+// and the settings dialog. data-testid values come from the widget's view.html. Generic dashboard moves (select a
+// dashboard, edit mode, a tile's settings dialog) live in the kit's fsr-ui library.
 import type { Locator, Page } from '@playwright/test';
+
+// The edit dialog's own heading (edit.html), which the widget settings modal shows.
+export const SETTINGS_HEADER = 'Soarshelf Updates settings';
 
 export function root(page: Page): Locator {
   return page.locator('[data-testid="soarshelf-updater-root"]').first();
 }
+export function table(page: Page): Locator {
+  return root(page).locator('[data-testid="su-table"]').first();
+}
 export function rows(page: Page): Locator {
   return root(page).locator('[data-testid="su-row"]');
 }
+/** The row for one catalog item, by its title text. */
+export function rowFor(page: Page, title: RegExp): Locator {
+  return rows(page).filter({ hasText: title }).first();
+}
+/** Every connector row (the Type column reads "connector"). */
+export function connectorRows(page: Page): Locator {
+  return rows(page).filter({ has: page.locator('td').filter({ hasText: /^connector$/ }) });
+}
 
-/** The table is drawn: at least one catalog row with a status. The arrival proof for every picture. */
+/** The table is drawn with a status badge: the arrival proof for every picture. */
 export async function waitForRows(page: Page): Promise<void> {
   await root(page).waitFor({ state: 'visible', timeout: 90_000 });
   await rows(page).first().waitFor({ state: 'visible', timeout: 90_000 });
   await root(page).locator('[data-testid="su-status"]').first().waitFor({ state: 'visible', timeout: 30_000 });
+  await root(page).locator('[data-testid="su-summary"]').waitFor({ state: 'visible', timeout: 30_000 });
   await settle(page);
 }
 
@@ -29,12 +45,6 @@ export async function frame(page: Page, width = 1600, height = 1150): Promise<vo
   await settle(page);
 }
 
-/** The table of rows: the picture of a connector shows the whole table with its link-only row in view. */
-export function table(page: Page): Locator {
-  return root(page).locator('[data-testid="su-table"]').first();
-}
-
-/** A connector row (its catalog title names the FortiFlex connector): the link-only update path. */
-export function connectorRow(page: Page): Locator {
-  return rows(page).filter({ hasText: /FortiFlex/i }).first();
+export function dialog(page: Page): Locator {
+  return page.locator('.modal-content').filter({ hasText: SETTINGS_HEADER }).last();
 }
