@@ -6,7 +6,6 @@
 //
 //   01-overview         (su01-01)  the header counts and the table: ZTPF Template Map at 1.0.0 with Update available
 //   02-updating-done    (su01-02)  the same row after Update: success message and Up to date
-//   03-connector        (su01-03)  the connector rows, cropped: Update in FortiSOAR with the soarshelf download link
 //   04-byow-off         (su01-04)  Build Your Own Widget read as off (the settings read is answered by the route, the box is not changed)
 //   05-settings         (su01-05)  the widget's settings dialog
 //
@@ -129,13 +128,6 @@ export default chapter('widget-soarshelf-updater', {
       await w.settle(soar.page);
       await soar.shot('02-updating-done', { target: w.table(soar.page) });
       ensureZtp('1.0.1');
-    },
-
-    'su01-03-connector': async (ctx) => {
-      const soar = await openUpdater(ctx);
-      await w.connectorRows(soar.page).first().waitFor({ state: 'visible', timeout: 90_000 });
-      await w.settle(soar.page);
-      await soar.shot('03-connector', { crop: [w.connectorRows(soar.page)], cropPadding: 110 });
     },
 
     'su01-04-byow-off': async (ctx) => {
