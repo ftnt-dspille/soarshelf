@@ -4,6 +4,7 @@ Usage (the spec calls it with DOCUBOT_PYFSR_PYTHON; never run by hand against an
     python -I pyfsr_widget.py state <widget-name>      -> JSON list of {version, draft, uuid}
     python -I pyfsr_widget.py deploy <package-folder>  -> JSON of the deployed record
     python -I pyfsr_widget.py byow on|off             -> JSON of the development flags after the write (only widgets changes)
+    python -I pyfsr_widget.py connectors on|off       -> JSON of the development flags after the write (only connectors changes)
     python -I pyfsr_widget.py conn-state <name>        -> JSON {version, configs: [{config_id, name}]} (null when not installed)
     python -I pyfsr_widget.py conn-arrange <tgz> <name> <version> <config-name>
                                                        -> install the .tgz unless <name> is at <version>, then make sure a
@@ -46,6 +47,10 @@ def main(argv: list[str]) -> int:
         return 0
     if len(argv) == 2 and argv[0] == "byow" and argv[1] in ("on", "off"):
         client.system_settings.set_development_mode(widgets=(argv[1] == "on"))
+        print(json.dumps(client.system_settings.get_development_mode().model_dump()))
+        return 0
+    if len(argv) == 2 and argv[0] == "connectors" and argv[1] in ("on", "off"):
+        client.system_settings.set_development_mode(connectors=(argv[1] == "on"))
         print(json.dumps(client.system_settings.get_development_mode().model_dump()))
         return 0
     if len(argv) == 2 and argv[0] == "conn-state":
