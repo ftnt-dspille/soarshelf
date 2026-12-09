@@ -1,0 +1,424 @@
+collection: ServiceNow NOC Use Cases
+description: Device-down incident handling, change window guard and standard change automation against ServiceNow.
+visible: true
+
+playbooks:
+  - name: NOC - Device down incident
+    description: Raise a ServiceNow incident for a device that is down, or resolve it when the device is back.
+    parameters: [device, action]
+    steps:
+      - name: Start
+        type: start
+        module: alerts
+        button_label: Raise or resolve ServiceNow device-down incident
+        requires_record: false
+        inputVariables:
+          - {name: device}
+          - {name: action}
+        next: Settings
+
+      - name: Settings
+        type: set_variable
+        vars:
+          device: "{{ vars.input.params.device | default('', true) | trim }}"
+          action: "{{ vars.input.params.action | default('raise', true) | lower | trim }}"
+          short_desc: "Device down: {{ vars.input.params.device | default('', true) | trim }}"
+        next: Raise or resolve
+
+      - name: Raise or resolve
+        type: decision
+        conditions:
+          - display: Resolve
+            when: "{{ vars.action == 'resolve' }}"
+            next: Find open incident to resolve
+        default: Find open incident
+
+      - name: Find open incident
+        type: connector
+        connector: servicenow
+        operation: search_record
+        params:
+          table_name: incident
+          column_name: short_description
+          value: "{{ vars.short_desc }}"
+          active: "true"
+        next: Open incident exists
+
+      - name: Open incident exists
+        type: decision
+        conditions:
+          - display: Already open
+            when: "{{ (vars.steps.Find_open_incident.data.result | default([], true) | length) > 0 }}"
+            next: Add work note to open incident
+        default: Look up device in CMDB
+
+      - name: Add work note to open incident
+        type: connector
+        connector: servicenow
+        operation: update_servicenow_incident
+        params:
+          sys_id: "{{ vars.steps.Find_open_incident.data.result[0].sys_id }}"
+          work_notes: "FortiSOAR: device {{ vars.device }} is still reported down. Existing incident kept, no duplicate raised."
+        next: Duplicate
+
+      - name: Duplicate
+        type: set_variable
+        vars:
+          outcome: duplicate
+          incident: "{{ vars.steps.Find_open_incident.data.result[0].number }}"
+        next: End
+
+      - name: Look up device in CMDB
+        type: connector
+        connector: servicenow-cmdb
+        operation: get_configuration_items
+        params:
+          class_name: cmdb_ci_netgear
+          sysparm_query: "name={{ vars.device }}"
+        next: Device in CMDB
+
+      - name: Device in CMDB
+        type: decision
+        conditions:
+          - display: In CMDB
+            when: "{{ (vars.steps.Look_up_device_in_CMDB.data.result.list | default([], true) | length) > 0 }}"
+            next: Create linked incident
+        default: Create unlinked incident
+
+      - name: Create linked incident
+        type: connector
+        connector: servicenow
+        operation: create_incident
+        params:
+          caller_id: NOC Automation
+          short_description: "{{ vars.short_desc }}"
+          description: "Raised by FortiSOAR. Device {{ vars.device }} is reported down."
+          urgency: "2"
+          impact: "2"
+          category: Network
+          work_notes: "Raised by FortiSOAR device-down playbook."
+          other_fields:
+            cmdb_ci: "{{ vars.steps.Look_up_device_in_CMDB.data.result.list[0].sys_id }}"
+        next: Raised linked
+
+      - name: Create unlinked incident
+        type: connector
+        connector: servicenow
+        operation: create_incident
+        params:
+          caller_id: NOC Automation
+          short_description: "{{ vars.short_desc }}"
+          description: "Raised by FortiSOAR. Device {{ vars.device }} is reported down and is not in the CMDB."
+          urgency: "2"
+          impact: "2"
+          category: Network
+          work_notes: "Raised by FortiSOAR device-down playbook. Device not found in CMDB."
+        next: Raised unlinked
+
+      - name: Raised linked
+        type: set_variable
+        vars:
+          outcome: raised
+          incident: "{{ vars.steps.Create_linked_incident.data.result.number }}"
+        next: End
+
+      - name: Raised unlinked
+        type: set_variable
+        vars:
+          outcome: raised
+          incident: "{{ vars.steps.Create_unlinked_incident.data.result.number }}"
+        next: End
+
+      - name: Find open incident to resolve
+        type: connector
+        connector: servicenow
+        operation: search_record
+        params:
+          table_name: incident
+          column_name: short_description
+          value: "{{ vars.short_desc }}"
+          active: "true"
+        next: Open incident to resolve
+
+      - name: Open incident to resolve
+        type: decision
+        conditions:
+          - display: Found
+            when: "{{ (vars.steps.Find_open_incident_to_resolve.data.result | default([], true) | length) > 0 }}"
+            next: Resolve incident
+        default: Nothing to resolve
+
+      - name: Resolve incident
+        type: connector
+        connector: servicenow
+        operation: update_servicenow_incident
+        params:
+          sys_id: "{{ vars.steps.Find_open_incident_to_resolve.data.result[0].sys_id }}"
+          state: "6"
+          work_notes: "FortiSOAR: device {{ vars.device }} is back up. Incident resolved by the device-down playbook."
+          other_fields:
+            close_code: "Resolved by caller"
+            close_notes: "Device {{ vars.device }} is back up (FortiSOAR device-down playbook)."
+        next: Resolved
+
+      - name: Resolved
+        type: set_variable
+        vars:
+          outcome: resolved
+          incident: "{{ vars.steps.Find_open_incident_to_resolve.data.result[0].number }}"
+        next: End
+
+      - name: Nothing to resolve
+        type: set_variable
+        vars:
+          outcome: nothing to resolve
+          incident: ""
+        next: End
+
+      - name: End
+        type: end
+
+  - name: NOC - Change window guard
+    description: Called by the standard change playbook. Returns allow when an approved change covers this CI now, deny when none does, and manual approval when the CI is not in the CMDB.
+    parameters: [ci_name]
+    steps:
+      - name: Start
+        type: start
+        requires_record: false
+        inputVariables:
+          - {name: ci_name}
+        next: Settings
+
+      - name: Settings
+        type: set_variable
+        vars:
+          ci: "{{ vars.input.params.ci_name | default('', true) | trim }}"
+        next: Find CI in network class
+
+      - name: Find CI in network class
+        type: connector
+        connector: servicenow-cmdb
+        operation: get_configuration_items
+        params:
+          class_name: cmdb_ci_netgear
+          sysparm_query: "name={{ vars.ci }}"
+        next: Found in network class
+
+      - name: Found in network class
+        type: decision
+        conditions:
+          - display: Found
+            when: "{{ (vars.steps.Find_CI_in_network_class.data.result.list | default([], true) | length) > 0 }}"
+            next: Use network CI
+        default: Find CI in appliance class
+
+      - name: Use network CI
+        type: set_variable
+        vars:
+          ci_sys_id: "{{ vars.steps.Find_CI_in_network_class.data.result.list[0].sys_id }}"
+        next: Find approved changes
+
+      - name: Find CI in appliance class
+        type: connector
+        connector: servicenow-cmdb
+        operation: get_configuration_items
+        params:
+          class_name: cmdb_ci_appliance
+          sysparm_query: "name={{ vars.ci }}"
+        next: Found in appliance class
+
+      - name: Found in appliance class
+        type: decision
+        conditions:
+          - display: Found
+            when: "{{ (vars.steps.Find_CI_in_appliance_class.data.result.list | default([], true) | length) > 0 }}"
+            next: Use appliance CI
+        default: Manual approval
+
+      - name: Use appliance CI
+        type: set_variable
+        vars:
+          ci_sys_id: "{{ vars.steps.Find_CI_in_appliance_class.data.result.list[0].sys_id }}"
+        next: Find approved changes
+
+      - name: Find approved changes
+        type: connector
+        connector: servicenow
+        operation: advance_search
+        params:
+          table_name: change_request
+          adv_query: "sysparm_query=cmdb_ci={{ vars.ci_sys_id }}^state=-2^approval=approved^active=true"
+          sysparm_limit: 20
+        next: Check window
+
+      - name: Check window
+        type: code_snippet
+        code: |
+          import time
+          changes = {{ vars.steps.Find_approved_changes.data.result | default([], true) | tojson }}
+          now = time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())
+          hits = [c.get('number', '') for c in changes if c.get('start_date', '') <= now <= c.get('end_date', '')]
+          print({'outcome': 'allow' if hits else 'deny', 'change': hits[0] if hits else ''})
+        next: Window open
+
+      - name: Window open
+        type: decision
+        conditions:
+          - display: Allow
+            when: "{{ vars.steps.Check_window.data.code_output.outcome == 'allow' }}"
+            next: Allow result
+        default: Deny result
+
+      - name: Allow result
+        type: set_variable
+        vars:
+          outcome: allow
+          note: "Change window open: approved change {{ vars.steps.Check_window.data.code_output.change }} covers {{ vars.ci }} now."
+          ci_sys_id: "{{ vars.ci_sys_id }}"
+          change_number: "{{ vars.steps.Check_window.data.code_output.change }}"
+
+      - name: Deny result
+        type: set_variable
+        vars:
+          outcome: deny
+          note: "No approved change covers {{ vars.ci }} in the current window."
+          ci_sys_id: "{{ vars.ci_sys_id }}"
+          change_number: ""
+
+      - name: Manual approval
+        type: set_variable
+        vars:
+          outcome: manual approval
+          note: "{{ vars.ci }} is not in the CMDB. Manual approval required."
+          ci_sys_id: ""
+          change_number: ""
+
+  - name: NOC - Standard change automation
+    description: Opens a change for a CI, asks the change window guard, then runs a simulated push when the window is open. Denied or manual outcomes are written to the change as work notes.
+    parameters: [ci_name]
+    steps:
+      - name: Start
+        type: start
+        module: alerts
+        button_label: Run standard change for a CI
+        requires_record: false
+        inputVariables:
+          - {name: ci_name}
+        next: Settings
+
+      - name: Settings
+        type: set_variable
+        vars:
+          ci: "{{ vars.input.params.ci_name | default('', true) | trim }}"
+        next: Create change
+
+      - name: Create change
+        type: connector
+        connector: servicenow
+        operation: create_change_request
+        params:
+          change_type: "Normal Change"
+        next: Describe change
+
+      - name: Describe change
+        type: connector
+        connector: servicenow
+        operation: update_change_request
+        params:
+          change_request_type: "Normal Change"
+          sys_id: "{{ vars.steps.Create_change.data.result.sys_id }}"
+          other_params:
+            short_description: "Standard change: {{ vars.ci }}"
+            description: "Standard change opened by the FortiSOAR standard change playbook for {{ vars.ci }}."
+        next: Run window guard
+
+      - name: Run window guard
+        type: workflow_reference
+        target: NOC - Change window guard
+        ci_name: "{{ vars.ci }}"
+        next: Read guard outcome
+
+      - name: Read guard outcome
+        type: decision
+        conditions:
+          - display: Allow
+            when: "{{ vars.steps.Run_window_guard.outcome == 'allow' }}"
+            next: Simulated push task
+          - display: Deny
+            when: "{{ vars.steps.Run_window_guard.outcome == 'deny' }}"
+            next: Record denial
+        default: Record manual approval
+
+      - name: Simulated push task
+        type: connector
+        connector: servicenow
+        operation: create_change_request_task
+        params:
+          change_sys_id: "{{ vars.steps.Create_change.data.result.sys_id }}"
+          short_description: "SIMULATED firmware push to {{ vars.ci }}"
+          description: "SIMULATED step. This lab has no FortiManager or FortiGate to push to, so nothing was changed on a device."
+        next: Close change
+
+      - name: Close change
+        type: connector
+        connector: servicenow
+        operation: update_change_request
+        params:
+          change_request_type: "Normal Change"
+          sys_id: "{{ vars.steps.Create_change.data.result.sys_id }}"
+          other_params:
+            state: "3"
+            close_code: successful
+            close_notes: "SIMULATED push completed. The change window guard allowed it: {{ vars.steps.Run_window_guard.note }}"
+            work_notes: "FortiSOAR: change window open, simulated push recorded."
+        next: Executed result
+
+      - name: Executed result
+        type: set_variable
+        vars:
+          outcome: executed (simulated)
+          change_number: "{{ vars.steps.Create_change.data.result.number }}"
+          simulated: true
+        next: End
+
+      - name: Record denial
+        type: connector
+        connector: servicenow
+        operation: update_change_request
+        params:
+          change_request_type: "Normal Change"
+          sys_id: "{{ vars.steps.Create_change.data.result.sys_id }}"
+          other_params:
+            work_notes: "FortiSOAR: denied by the change window guard. {{ vars.steps.Run_window_guard.note }}"
+        next: Denied result
+
+      - name: Denied result
+        type: set_variable
+        vars:
+          outcome: denied
+          change_number: "{{ vars.steps.Create_change.data.result.number }}"
+          simulated: false
+        next: End
+
+      - name: Record manual approval
+        type: connector
+        connector: servicenow
+        operation: update_change_request
+        params:
+          change_request_type: "Normal Change"
+          sys_id: "{{ vars.steps.Create_change.data.result.sys_id }}"
+          other_params:
+            approval: requested
+            work_notes: "FortiSOAR: manual approval required. {{ vars.steps.Run_window_guard.note }}"
+        next: Manual result
+
+      - name: Manual result
+        type: set_variable
+        vars:
+          outcome: manual approval
+          change_number: "{{ vars.steps.Create_change.data.result.number }}"
+          simulated: false
+        next: End
+
+      - name: End
+        type: end
