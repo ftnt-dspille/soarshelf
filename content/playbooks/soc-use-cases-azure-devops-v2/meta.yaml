@@ -1,19 +1,26 @@
 title: SOC use cases - Azure DevOps v2
-summary: Turn an incident into a work item, gate a pull request on review, and revoke a service connection's pipeline access, using the Azure DevOps v2 connector.
+summary: Turn an incident into a work item, gate a pull request on review, and revoke a service connection's
+  pipeline access, using the Azure DevOps v2 connector.
 description: 'Three use cases for the Azure DevOps v2 connector (azure-devops-v2, 3.1.0).
 
 
-  Needs the connector "Manage Azure DevOps repositories, pipelines and work items" (azure-devops-v2, 3.1.0), which is in this catalogue. Configure it with a Microsoft Entra ID service principal that is a member of the organization, or with a personal access token.
+  Needs the connector "Manage Azure DevOps repositories, pipelines and work items" (azure-devops-v2, 3.1.0),
+  which is in this catalogue. Configure it with a Microsoft Entra ID service principal that is a member
+  of the organization, or with a personal access token.
 
 
-  - ADO Incident To Work Item: creates an Issue from a FortiSOAR incident, comments on it and reads it back. Outcomes: created, not_created.
+  - ADO Incident To Work Item: creates an Issue from a FortiSOAR incident, comments on it and reads it
+  back. Outcomes: created, not_created.
 
-  - ADO PR Review Gate: lists the reviewers of a pull request. Outcomes: approved (a reviewer voted approve), awaiting_review (a review comment is added).
+  - ADO PR Review Gate: lists the reviewers of a pull request. Outcomes: approved (a reviewer voted approve),
+  awaiting_review (a review comment is added).
 
-  - ADO Revoke Service Access: stops every pipeline from using a service connection (the connection is kept). Outcomes: revoked, not_found.
+  - ADO Revoke Service Access: stops every pipeline from using a service connection (the connection is
+  kept). Outcomes: revoked, not_found.
 
 
-  Live-tested on FortiSOAR 8.0.1 against an Azure DevOps organization: every branch ran live except the approved branch of the review gate, which needs a human reviewer to vote.'
+  Live-tested on FortiSOAR 8.0.1 against an Azure DevOps organization: every branch ran live except the
+  approved branch of the review gate, which needs a human reviewer to vote.'
 use_cases:
 - case-management
 - containment
@@ -24,3 +31,16 @@ min_version: 8.0.1
 license: MIT
 published: '2026-11-29'
 author_id: 99558074
+tested:
+- platform: 8.0.1
+  version: 1.1.0
+  sha256: 7dad084da907308c5b1ed3ee11323860ac5da0911cf3e68b9283902b9daebaa6
+  result: ran
+  playbooks:
+  - ADO Incident To Work Item
+  - ADO PR Review Gate
+  - ADO Revoke Service Access
+  notes: 'Live on FortiSOAR 8.0.1 with azure-devops-v2 3.1.0 (lab organization). All three playbooks ran
+    to an end step: work item created, review gate awaiting_review (it adds a review thread to a lab pull
+    request), and revoke not_found. The created work item and the review thread are left on the lab. Not
+    proven live: the approved branch (needs a human reviewer vote), the not_created and revoked branches.'

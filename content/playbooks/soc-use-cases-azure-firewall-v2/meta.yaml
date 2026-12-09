@@ -1,25 +1,26 @@
 title: SOC use cases - Azure Firewall v2
-summary: Block an attacker IP at an Azure Firewall and verify it, roll the block back, and inspect a firewall, using
-  the Azure Firewall v2 connector.
-description: 'Three use cases for the Azure Firewall v2 connector (azure-firewall-v2, 3.0.1): block an attacker IP
-  through a firewall IP group and read it back, roll the block back, and inspect a firewall.
+summary: Block an attacker IP at an Azure Firewall and verify it, roll the block back, and inspect a firewall,
+  using the Azure Firewall v2 connector.
+description: 'Three use cases for the Azure Firewall v2 connector (azure-firewall-v2, 3.0.1): block an
+  attacker IP through a firewall IP group and read it back, roll the block back, and inspect a firewall.
 
-  Needs the connector "Manage Azure Firewall policies and IP groups" (azure-firewall-v2, 3.0.1), which is in this
-  catalogue. Install it and configure it with an Entra ID app registration that has Network Contributor on the
-  resource group. The firewall policy must reference the IP group from a deny rule for the block to take effect.
+  Needs the connector "Manage Azure Firewall policies and IP groups" (azure-firewall-v2, 3.0.1), which
+  is in this catalogue. Install it and configure it with an Entra ID app registration that has Network
+  Contributor on the resource group. The firewall policy must reference the IP group from a deny rule
+  for the block to take effect.
 
   - Block Attacker IP at Azure Firewall: adds the address to the IP group and reads the group back. Outcomes:
   blocked, already_blocked, block_failed, verify_failed.
 
-  - Roll Back Attacker IP Block: removes the address and reads the group back. Outcomes: unblocked,
-  already_clear, unblock_failed, verify_failed.
+  - Roll Back Attacker IP Block: removes the address and reads the group back. Outcomes: unblocked, already_clear,
+  unblock_failed, verify_failed.
 
   - Inspect Azure Firewall: reads one firewall. Outcomes: healthy, not_ready, not_found.
 
 
-  Live-tested on FortiSOAR 8.0.1 against a Basic-tier Azure Firewall in a lab resource group. Every branch ran to
-  its outcome except the two verify_failed branches, which need a read-back that disagrees with the write and
-  cannot be produced on demand.'
+  Live-tested on FortiSOAR 8.0.1 against a Basic-tier Azure Firewall in a lab resource group. Every branch
+  ran to its outcome except the two verify_failed branches, which need a read-back that disagrees with
+  the write and cannot be produced on demand.'
 use_cases:
 - containment
 - triage
@@ -30,3 +31,16 @@ min_version: 8.0.1
 license: MIT
 published: '2026-11-29'
 author_id: 99558074
+tested:
+- platform: 8.0.1
+  version: 1.0.0
+  sha256: 884e69ac624d624cc165869432af4c2438be56123c5012dee67cf1ac20e48a70
+  result: ran
+  playbooks:
+  - Block Attacker IP at Azure Firewall
+  - Roll Back Attacker IP Block
+  - Inspect Azure Firewall
+  notes: Live on FortiSOAR 8.0.1 with azure-firewall-v2 3.0.1. All three playbooks ran to an end step.
+    The lab has no IP groups, so Block ended block_failed and Roll Back unblock_failed (their refused
+    calls are ignore_errors steps); Inspect ended not_found. The blocked, already_blocked, unblocked,
+    already_clear and healthy branches are not proven live.

@@ -192,7 +192,7 @@ def _trigger(w: dict[str, Any]) -> str:
 
 def _platform(client: Any) -> str:
     raw = client.system.version()
-    v = raw.get("version") if isinstance(raw, dict) else str(raw)
+    v = raw.get("version") if isinstance(raw, dict) else getattr(raw, "version", raw)
     m = re.match(r"\d+\.\d+\.\d+", str(v or ""))
     if not m:
         raise VerifyError(f"could not read the platform version: {raw!r}")
@@ -248,6 +248,7 @@ def run(item: Path, *, instance: str | None, playbooks: list[str], calls: list[s
                 raise VerifyError("the import is missing playbooks or steps")
         ran = []
         on = {"record_uuid": record_uuid, "module": module} if module else {}
+        tolerated = _tolerated_errors(copy)
         for name in playbooks:
             # Values go as top-level trigger body keys (pyfsr ``env=``): that is
             # the shape that populates ``vars.input.params.<name>`` for a start
@@ -256,14 +257,14 @@ def run(item: Path, *, instance: str | None, playbooks: list[str], calls: list[s
             r = client.playbooks.run_and_wait(playbook_uuid=uuids[name], env=inputs.get(name) or None,
                                               answers=answers or None, timeout=timeout, **on)
             print(f"  ran {name}: {r.status}")
-            if not r.succeeded:
+            if not r.succeeded and not _only_ignored_errors(client, r.pk, r.status, tolerated.get(name, set())):
                 raise VerifyError(f"{name} ended {r.status}: {_why(client, r)}")
             if expect:
-                _finish(client, r, name, "ran", expect)
+                _finish(client, r, name, "ran", expect, tolerated)
             ran.append(name)
         for name, h in harnesses.items():
             r = client.playbooks.run_and_wait(playbook_uuid=h["uuid"], answers=answers or None, timeout=timeout, **on)
-            _finish(client, r, name, "called", expect or {})
+            _finish(client, r, name, "called", expect or {}, tolerated)
             ran.append(name)
     finally:
         if keep:
@@ -278,13 +279,45 @@ def run(item: Path, *, instance: str | None, playbooks: list[str], calls: list[s
             "result": "ran" if ran else "imported", "playbooks": ran}
 
 
-def _finish(client: Any, r: Any, name: str, verb: str, expect: dict[str, str]) -> None:
+def _tolerated_errors(copy: list[dict[str, Any]]) -> dict[str, set[str]]:
+    """Per playbook, the steps whose errors the playbook itself allows (``ignore_errors``):
+    the box then reports the run ``finished with error`` even when the flow took the
+    branch the step was written for, e.g. a refused connector call that ends in a
+    ``*_failed`` outcome."""
+    out: dict[str, set[str]] = {}
+    for c in copy:
+        for w in c.get("workflows") or []:
+            out[w["name"]] = {str(s.get("name")) for s in w.get("steps") or []
+                              if isinstance(s, dict) and (s.get("arguments") or {}).get("ignore_errors")}
+    return out
+
+
+def _run_pk(x: Any) -> str | None:
+    m = re.search(r"/(\d+)/?$", str(x.get("@id") or "")) if isinstance(x, dict) else None
+    return m.group(1) if m else (str(x) if x is not None else None)
+
+
+def _only_ignored_errors(client: Any, pk: Any, status: Any, ignored: set[str]) -> bool:
+    """True when the run ended ``finished with error`` and every step that errored is one the
+    playbook marks ``ignore_errors``. Any other failure still fails the test."""
+    if status != "finished with error" or not ignored or not pk:
+        return False
+    steps = client.playbooks.run_env(str(pk)).steps or {}
+    bad = [n for n, st in steps.items() if st.status not in ("finished", "skipped")]
+    return bool(bad) and all(n in ignored for n in bad)
+
+
+def _finish(client: Any, r: Any, name: str, verb: str, expect: dict[str, str],
+            tolerated: dict[str, set[str]] | None = None) -> None:
     """Every run under the task finished, and `name`'s last step has the expected values.
 
     A caller and everything it calls share one task id, and pyfsr may hand back
     any of those runs, so each run is read from the log by playbook name."""
     runs = client.playbooks.log_list(task_id=r.task_id, limit=100).get("hydra:member") or []
-    unfinished = [f"{x.get('name')}: {x.get('status')}" for x in runs if x.get("status") != "finished"]
+    tolerated = tolerated or {}
+    unfinished = [f"{x.get('name')}: {x.get('status')}" for x in runs
+                  if x.get("status") != "finished"
+                  and not _only_ignored_errors(client, _run_pk(x), x.get("status"), tolerated.get(x.get("name"), set()))]
     print(f"  {verb} {name}: {len(runs) - len(unfinished)}/{len(runs)} runs finished")
     if unfinished or not runs:
         raise VerifyError(f"{name}: {'; '.join(unfinished) or 'no runs logged'}; {_why(client, r)}")
