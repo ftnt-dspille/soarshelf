@@ -1,0 +1,56 @@
+# Open a pull request as the soarshelf GitHub App instead of as yourself.
+# GitHub never lets a PR's author approve it, and main's ruleset needs one approval, so a PR you open
+# yourself can't be approved by you. Opened by the App, you are a reviewer and can approve it.
+#
+#   gh workflow run open-pr.yml -f branch=my-branch -f title="..." [-f body="..."]
+#
+# Only people who can run workflows (write access) can use it, and it only opens a PR from a branch
+# that already exists in this repository; it never pushes, merges or changes code.
+name: Open PR as the app
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch in this repository to open the PR from
+        required: true
+      title:
+        description: PR title
+        required: true
+      body:
+        description: PR description
+        required: false
+        default: ""
+      base:
+        description: Base branch
+        required: false
+        default: main
+
+permissions: {}
+
+jobs:
+  open:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        id: app
+        with:
+          app-id: ${{ vars.SUBMISSION_APP_ID }}
+          private-key: ${{ secrets.SUBMISSION_APP_KEY }}
+      - name: Open the PR
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ inputs.branch }}
+          BASE: ${{ inputs.base }}
+          TITLE: ${{ inputs.title }}
+          BODY: ${{ inputs.body }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$REPO/branches/$BRANCH" --silent || { echo "::error::branch $BRANCH not found"; exit 1; }
+          existing=$(gh pr list -R "$REPO" --head "$BRANCH" --state open --json url -q '.[0].url')
+          if [ -n "$existing" ]; then echo "Already open: $existing"; exit 0; fi
+          url=$(gh pr create -R "$REPO" --head "$BRANCH" --base "$BASE" --title "$TITLE" \
+                --body "$BODY"$'\n\n'"Opened for @$ACTOR.")
+          echo "Opened: $url" | tee -a "$GITHUB_STEP_SUMMARY"
