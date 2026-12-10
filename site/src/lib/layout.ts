@@ -286,27 +286,49 @@ export function clutter(l: Layout, edges: PlaybookEdge[]): number {
  * top-down, left-to-right, or top-down wrapped into columns. Top-down wins
  * ties because it reads most naturally.
  */
-export function autoLayout(nodes: PlaybookNode[], edges: PlaybookEdge[], frameW = 960, frameH = 600, { spread = true } = {}): Layout {
+/** Knobs for trying other layouts (the dev graph lab). The defaults are what the site ships. */
+export interface LayoutOpts {
+  spread?: boolean;
+  /** auto: split into columns when it shows the steps larger. strict: only where each break
+   *  carries one line and the columns tangle no more than one column. off: never split. */
+  wrap?: 'auto' | 'strict' | 'off';
+  maxCols?: number;
+  /** How much larger a split must show the steps before it is used (1.25 = 25%). */
+  wrapBar?: number;
+  /** Allow breaks that two lines cross. */
+  loose?: boolean;
+  /** Allow a left-to-right layout. */
+  sideways?: boolean;
+}
+
+export function autoLayout(
+  nodes: PlaybookNode[],
+  edges: PlaybookEdge[],
+  frameW = 960,
+  frameH = 600,
+  { spread = true, wrap: wrapMode = 'auto', maxCols = 6, wrapBar = 1.25, loose: allowLoose = true, sideways = true }: LayoutOpts = {}
+): Layout {
   const tb = run(nodes, edges, 'TB');
   if (nodes.length < 3) return routeSkips(tb, edges);
   const zoom = (l: Layout) => fitZoom(l, frameW, frameH);
   let best = tb;
   const lr = run(nodes, edges, 'LR');
-  if (zoom(lr) > zoom(best) * 1.1) best = lr;
+  if (sideways && zoom(lr) > zoom(best) * 1.1) best = lr;
   // Wrapping costs some readability (edges jump between columns), so it has
   // to show the steps clearly larger than an unwrapped layout. Once wrapped,
   // another column costs little more, so it only has to be a bit larger.
   const ranks = new Set([...tb.positions.values()].map((p) => p.y)).size;
-  for (const loose of [false, true]) {
-    for (let cols = 2; cols <= Math.min(6, Math.floor(ranks / 2)); cols++) {
+  for (const loose of wrapMode === 'off' ? [] : allowLoose ? [false, true] : [false]) {
+    for (let cols = 2; cols <= Math.min(maxCols, Math.floor(ranks / 2)); cols++) {
       const w = wrap(tb, edges, cols, loose);
       if (!w) continue;
+      if (wrapMode === 'strict' && (w.wrapped.size > cols - 1 || clutter(w, edges) > clutter(tb, edges))) continue;
       // A split is only worth it when each break carries a single line and the
       // columns tangle no more than the plain layout does. Otherwise the jump
       // lines and branches that cross the breaks turn into a web of long dashes.
       if (w.wrapped.size > cols - 1 || clutter(w, edges) > clutter(tb, edges)) continue;
       // Loose cuts send two lines across a gap, so they have to win clearly.
-      const bar = (best.wrapped.size ? 1.05 : 1.25) * (loose ? 1.15 : 1);
+      const bar = (best.wrapped.size ? 1.05 : wrapBar) * (loose ? 1.15 : 1);
       if (zoom(w) > zoom(best) * bar) best = w;
     }
   }

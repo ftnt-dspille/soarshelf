@@ -14,6 +14,7 @@
   import JumpEdge from './JumpEdge.svelte';
   import BranchEdge from './BranchEdge.svelte';
   import { BRANCH_VARIANTS, branchStyle, type BranchVariant } from '#lib/branchStyle.svelte';
+  import { DETAIL_PRESETS } from '#lib/graphPresets';
   import StepInspector from './StepInspector.svelte';
 import MinimapNav from './MinimapNav.svelte';
   import Zap from '@lucide/svelte/icons/zap';
@@ -104,7 +105,7 @@ import MinimapNav from './MinimapNav.svelte';
 
   function buildNodes(): Node[] {
     if (!playbook) return [];
-    layout = autoLayout(playbook.nodes, playbook.edges, frameW(), frameH(), { spread: branchStyle.spread });
+    layout = autoLayout(playbook.nodes, playbook.edges, frameW(), frameH(), { ...branchStyle.layout, spread: branchStyle.spread });
     extras = null;
     const l = layout;
     return [...groupNodes(), ...playbook.nodes.map((n) => ({
@@ -161,6 +162,7 @@ import MinimapNav from './MinimapNav.svelte';
       target: e.target,
       type: jump ? 'jump' : branching.has(e.source) && l?.dir === 'TB' ? 'branch' : 'smoothstep',
       data: jump ? { gx } : undefined,
+      class: jump && branchStyle.quietJumps ? 'quiet-jump' : undefined,
       label: e.label ?? undefined,
       markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16, ...(branching.has(e.source) && !jump && branchStyle.variant !== 'plain' && branchStyle.color ? { color: 'color-mix(in srgb, var(--fam-decision) 75%, var(--faint))' } : {}) },
       deletable: false,
@@ -173,7 +175,7 @@ import MinimapNav from './MinimapNav.svelte';
   // canvas is first measured, not on selection changes.
   let nodes = $state.raw<Node[]>([]);
   let edges = $state.raw<Edge[]>([]);
-  const viewKey = $derived(`${selectedKey}|${boxW > 0}|${tall}|${branchStyle.variant}|${branchStyle.spread}|${branchStyle.color}`);
+  const viewKey = $derived(`${selectedKey}|${boxW > 0}|${tall}|${branchStyle.variant}|${branchStyle.spread}|${branchStyle.color}|${branchStyle.preset}`);
   // The canvas is re-created via renderKey only after nodes are rebuilt, so its
   // initial viewport is computed from the new playbook rather than the previous one.
   let renderKey = $state(0);
@@ -416,6 +418,18 @@ import MinimapNav from './MinimapNav.svelte';
         {#if import.meta.env.DEV}
           <!-- Dev only: compare ways of drawing decision branches. -->
           <div class="branch-picker">
+            <select
+              aria-label="Look preset"
+              value={branchStyle.preset}
+              onchange={(e) => {
+                const k = e.currentTarget.value;
+                const p = DETAIL_PRESETS[k];
+                Object.assign(branchStyle, { preset: k, layout: p.layout, variant: p.variant, spread: p.spread, color: p.color, glow: p.glow, sweep: p.sweep, speed: p.speed, quietJumps: p.quietJumps });
+              }}
+            >
+              {#each Object.entries(DETAIL_PRESETS) as [k, p] (k)}<option value={k}>{p.title}</option>{/each}
+            </select>
+            <span class="sep"></span>
             <span>Branches</span>
             {#each Object.entries(BRANCH_VARIANTS) as [key, title] (key)}
               <button type="button" {title} class:on={branchStyle.variant === key} onclick={() => (branchStyle.variant = key as BranchVariant)}>{key}</button>
@@ -508,6 +522,9 @@ import MinimapNav from './MinimapNav.svelte';
 
 <style>
   /* Every arrow is drawn at one weight; the dashed lines to designer notes stay hairlines. */
+  .playbook-canvas :global(.quiet-jump) {
+    opacity: 0.35;
+  }
   .playbook-canvas :global(.svelte-flow__edge-path) {
     stroke-width: 1.6px;
   }
