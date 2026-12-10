@@ -1,0 +1,189 @@
+name: release-widget
+
+# Reusable release for a FortiSOAR widget repo. A widget repo calls it from a workflow that runs when a
+# v<major>.<minor>.<patch> tag is pushed. The tag is the release: it sets the version, so nobody bumps
+# info.json by hand.
+#
+#   on:
+#     push:
+#       tags: ["v*.*.*"]
+#   jobs:
+#     release:
+#       uses: ftnt-dspille/soarshelf/.github/workflows/release-widget.yml@main
+#       with:
+#         item: ztpf-run-report          # the soarshelf item slug
+#       secrets:
+#         SOARSHELF_TOKEN: ${{ secrets.SOARSHELF_TOKEN }}
+#
+# Steps: set the version from the tag (info.json, the `<name><digits>DevCtrl` controller names, README),
+# run the widget's jest tests, commit the version to the default branch, publish a GitHub release with the
+# package, then upload it to soarshelf as an update of `item`. The tag message (or the commit subjects since
+# the previous tag) becomes the soarshelf changelog entry. With no SOARSHELF_TOKEN secret the soarshelf
+# upload is skipped and everything else still runs.
+
+on:
+  workflow_call:
+    inputs:
+      item:
+        description: soarshelf item slug this widget updates (content/widgets/<slug>)
+        required: true
+        type: string
+      site:
+        description: soarshelf site
+        required: false
+        type: string
+        default: https://soarshelf.cse-fortisoar.com
+    secrets:
+      SOARSHELF_TOKEN:
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Version from the tag
+        id: ver
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          case "$TAG" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "::error::tag $TAG is not v<major>.<minor>.<patch>"; exit 1;; esac
+          NEW="${TAG#v}"
+          node - "$NEW" <<'EOF'
+          const fs = require("fs"), path = require("path");
+          const next = process.argv[2];
+          const infoPath = "widget/info.json";
+          const info = JSON.parse(fs.readFileSync(infoPath, "utf8"));
+          const old = info.version, name = info.name;
+          const digits = (v) => v.replace(/\./g, "");
+          // Angular controllers are named <name><digits>DevCtrl (and edit<Name><digits>DevCtrl); they must
+          // match info.json's version or FortiSOAR loads the wrong controller.
+          const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+            e.name === "node_modules" || e.name.startsWith(".") ? [] :
+            e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+          const files = walk(".").filter((f) => /\.(js|ts|html|json|md)$/.test(f) && !/lock/.test(f));
+          const ctrl = new RegExp("(\\w)" + digits(old) + "DevCtrl", "g");
+          let touched = 0;
+          for (const f of files) {
+            let s = fs.readFileSync(f, "utf8"), t = s.replace(ctrl, "$1" + digits(next) + "DevCtrl");
+            if (f === "README.md") t = t.split("`" + name + "` " + old).join("`" + name + "` " + next);
+            if (t !== s) { fs.writeFileSync(f, t); touched++; }
+          }
+          info.version = next;
+          fs.writeFileSync(infoPath, JSON.stringify(info, null, 2) + "\n");
+          console.log(`${name}: ${old} -> ${next} (${touched} files renamed)`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `name=${name}\nversion=${next}\nold=${old}\n`);
+          EOF
+
+      - name: Version is newer than soarshelf's
+        env:
+          ITEM: ${{ inputs.item }}
+          V: ${{ steps.ver.outputs.version }}
+        run: |
+          cur=$(curl -fsSL "https://raw.githubusercontent.com/ftnt-dspille/soarshelf/main/content/widgets/$ITEM/meta.yaml" | sed -n 's/^version: *//p' | tr -d "'\"")
+          [ -n "$cur" ] || { echo "::error::no soarshelf item '$ITEM' (content/widgets/$ITEM)"; exit 1; }
+          if [ "$(printf '%s\n%s\n' "$cur" "$V" | sort -V | tail -1)" != "$V" ] || [ "$cur" = "$V" ]; then
+            echo "::error::soarshelf already has $ITEM $cur; tag a newer version (for example v$(echo "$cur" | awk -F. '{print $1"."$2"."$3+1}'))"
+            exit 1
+          fi
+          echo "soarshelf has $cur; releasing $V"
+
+      - name: Test
+        run: |
+          if [ -f package.json ]; then npm install --no-audit --no-fund; else npm install --no-save --no-audit --no-fund jest jest-environment-jsdom angular angular-mocks; fi
+          if [ -f jest.config.js ] || [ -f jest.config.cjs ]; then npx jest --ci; else echo "no jest config: no tests to run"; fi
+
+      - name: Commit the version
+        env:
+          V: ${{ steps.ver.outputs.version }}
+          BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          git checkout -- package-lock.json 2>/dev/null || true
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add widget README.md tests 2>/dev/null || true
+          if git diff --cached --quiet; then echo "version already $V"; else
+            git commit -m "Release $V [skip ci]"
+            git push origin "HEAD:$BRANCH"
+          fi
+
+      - name: Package
+        id: pkg
+        env:
+          NAME: ${{ steps.ver.outputs.name }}
+          V: ${{ steps.ver.outputs.version }}
+        run: |
+          dir="$NAME-$V"
+          mkdir -p "dist/$dir"
+          cp -R widget/. "dist/$dir/"
+          (cd dist && tar -czf "$dir.tgz" "$dir")
+          echo "tgz=dist/$dir.tgz" >> "$GITHUB_OUTPUT"
+
+      - name: Release notes
+        id: notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          msg=$(git tag -l --format='%(contents)' "$TAG" | sed '/^-----BEGIN PGP/,$d' | sed '/^$/d')
+          if [ -z "$msg" ] || [ "$msg" = "$(git log -1 --format=%s "$TAG")" ]; then
+            prev=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
+            msg=$(git log --no-merges --format='- %s' ${prev:+$prev..}"$TAG" | grep -v '\[skip ci\]' | head -15)
+          fi
+          [ -n "$msg" ] || msg="Release ${TAG#v}"
+          printf '%s\n' "$msg" > notes.md
+          cat notes.md
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 && gh release upload "$TAG" "${{ steps.pkg.outputs.tgz }}" --clobber \
+            || gh release create "$TAG" "${{ steps.pkg.outputs.tgz }}" --title "$TAG" --notes-file notes.md
+
+      - name: Upload to soarshelf
+        env:
+          SOARSHELF_TOKEN: ${{ secrets.SOARSHELF_TOKEN }}
+          SOARSHELF_SITE: ${{ inputs.site }}
+          ITEM: ${{ inputs.item }}
+          V: ${{ steps.ver.outputs.version }}
+        run: |
+          if [ -z "$SOARSHELF_TOKEN" ]; then
+            echo "::warning::no SOARSHELF_TOKEN secret: skipped the soarshelf upload (the GitHub release is done)"
+            exit 0
+          fi
+          pip install -q "soarshelf @ git+https://github.com/ftnt-dspille/soarshelf.git#subdirectory=pipeline"
+          # The listing text comes from the item already on soarshelf; only the version and changelog change.
+          curl -fsSL "https://raw.githubusercontent.com/ftnt-dspille/soarshelf/main/content/widgets/$ITEM/meta.yaml" -o current.yaml
+          python3 - <<'EOF'
+          import json, os, yaml
+          m = yaml.safe_load(open("current.yaml")) or {}
+          meta = {
+              "title": m.get("title", ""),
+              "summary": m.get("summary", ""),
+              "description": m.get("description", "") or m.get("summary", ""),
+              "useCases": (m.get("use_cases") or [])[:3],
+              "tags": (m.get("tags") or [])[:8],
+              "version": os.environ["V"],
+              "changes": open("notes.md").read().strip()[:500],
+              "minVersion": m.get("min_version"),
+              "source": m.get("source"),
+              "enhances": None,
+              "rightsConfirmed": True,
+          }
+          json.dump(meta, open("meta.json", "w"))
+          print(json.dumps({k: meta[k] for k in ("title", "version", "changes")}, indent=1))
+          EOF
+          soarshelf whoami
+          soarshelf submit "${{ steps.pkg.outputs.tgz }}" --meta meta.json

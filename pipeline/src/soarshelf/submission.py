@@ -16,7 +16,7 @@ from typing import Any
 
 import yaml
 
-from . import maintainers
+from . import maintainers, policy
 from .build import load_trust, tier_for
 from .hubindex import hub_index
 from .model import CheckResult, ParsedCollection, Severity
@@ -212,6 +212,8 @@ def intake(file: Path, form: dict[str, Any], author: str, content: Path,
     strike = any(r.severity is Severity.BLOCK and r.id.startswith(STRIKE_PREFIXES)
                  and r.id not in _NO_STRIKE for r in results)
     update = target is not None and not blocks
+    res.decision, res.reasons = policy.own_update(res.decision, res.reasons, trust=trust, kind=kind or "",
+                                                  update=update)
 
     written = None
     if res.decision != "reject" and res.download is not None and kind in TYPE_DIRS:

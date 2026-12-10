@@ -8,7 +8,9 @@
 | maintainer  | runs the site                          | no blocking findings                                 |
 
 Whatever the tier: blocking findings reject; connectors and anything that
-runs code always go to a human.
+runs code go to a human. One exception (``own_update``): a new version of an
+existing widget or connector, uploaded by its author or a listed maintainer at
+trusted tier or above, publishes when review was asked for only because of its kind.
 
 ``trust`` must come from an authenticated identity (the uploader's GitHub
 login, or the pull request author), never from the item's own meta.yaml.
@@ -44,3 +46,14 @@ def decide(results: list[CheckResult], *, trust: str, kind: str, has_code: bool)
         reasons += [r.title for r in warns if r.id.startswith(("secrets.", "provenance."))]
     reasons = list(dict.fromkeys(reasons))
     return ("review", reasons) if reasons else ("publish", [])
+
+
+def own_update(decision: str, reasons: list[str], *, trust: str, kind: str, update: bool) -> tuple[str, list[str]]:
+    """A widget or connector update from the item's own author or maintainer, at trusted tier or above,
+    publishes when the only reason for review is "<Kind>s are always reviewed". New items, other
+    uploaders, lower tiers and any other reason (warnings, code steps) still go to a human."""
+    if (decision == "review" and update and kind in ("connector", "widget")
+            and trust in ("trusted", "maintainer")
+            and reasons == [f"{kind.capitalize()}s are always reviewed"]):
+        return "publish", []
+    return decision, reasons

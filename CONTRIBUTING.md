@@ -116,6 +116,35 @@ and a changelog entry from "What changed". Updates go through the same checks
 and review as new items. Items a maintainer added for you are updated by a
 maintainer.
 
+Widgets and connectors are always reviewed, with one exception: a new version of an existing widget or
+connector, uploaded by its author or a listed maintainer at trusted tier or above, publishes on its own
+when the automatic checks find nothing (no warnings about secrets, environment details or provenance, and
+no blocking findings). Anything they flag still goes to a maintainer.
+
+### Release a widget from its GitHub repo with a tag
+
+A widget repo can release by tag: push `v1.2.3` and the reusable workflow
+`.github/workflows/release-widget.yml` sets that version everywhere (info.json and the controller names),
+runs the tests, commits the version, publishes a GitHub release with the package, and uploads it here as
+an update of your item. Add this to the widget repo as `.github/workflows/release.yml`:
+
+```yaml
+on:
+  push:
+    tags: ["v*.*.*"]
+jobs:
+  release:
+    uses: ftnt-dspille/soarshelf/.github/workflows/release-widget.yml@main
+    with:
+      item: <your-item-slug>
+    secrets:
+      SOARSHELF_TOKEN: ${{ secrets.SOARSHELF_TOKEN }}
+```
+
+`SOARSHELF_TOKEN` is a repository secret holding a token from `soarshelf login` (the account the release
+is credited to; it lasts 90 days). The tag must be newer than the version on the site. The tag message, or
+the commit subjects since the previous tag, becomes the changelog entry.
+
 ## Maintainers and bundled packs
 
 An item can list other GitHub accounts that may update it in place, with their numeric ids,
