@@ -5,6 +5,8 @@
 interface Env {
   ASSETS: { fetch(request: Request): Promise<Response> };
   DB?: { prepare(sql: string): { bind(...v: unknown[]): { run(): Promise<unknown> } } };
+  /** Kill switch (docs/cost.md): "false" stops the D1 write per download. Files are still served. */
+  COUNT_DOWNLOADS?: string;
 }
 
 const PACKAGE_FILE = /\.(json|zip|tgz|tar\.gz)$/i;
@@ -18,6 +20,9 @@ export function countedSlug(pathname: string): string | null {
   return slug;
 }
 
+/** Counting is on unless COUNT_DOWNLOADS is "false" (set in the Pages project's variables). */
+export const countingOn = (env: Env): boolean => env.COUNT_DOWNLOADS?.trim().toLowerCase() !== 'false';
+
 export const onRequest = async ({
   request,
   env,
@@ -28,7 +33,7 @@ export const onRequest = async ({
   waitUntil: (p: Promise<unknown>) => void;
 }): Promise<Response> => {
   const res = await env.ASSETS.fetch(request);
-  const slug = request.method === 'GET' && res.status === 200 && env.DB ? countedSlug(new URL(request.url).pathname) : null;
+  const slug = request.method === 'GET' && res.status === 200 && env.DB && countingOn(env) ? countedSlug(new URL(request.url).pathname) : null;
   if (slug && env.DB) {
     const day = new Date().toISOString().slice(0, 10);
     waitUntil(

@@ -181,8 +181,8 @@ from browsers (no CORS, token never leaves Worker secrets / Actions secrets).
 | GitHub account age | ≥ 30 days |
 | Turnstile | every browser upload and CLI approval (CLI uploads use the token, see CLI sign-in) |
 | CLI tokens | 90-day expiry, revocable, hash-only storage, same gate as the browser |
-| CLI rate limits | device start 10/h, lookup 30/min, poll 120/min, per client address (D1 fixed window `rate_limits`) |
+| CLI rate limits | device start 10/h per address and 200/day in total, lookup 30/min, poll 120/min, per client address (D1 fixed window `rate_limits`) |
 | Daily uploads | `new` 3, others 20 |
 | Duplicate file (sha256) | rejected with the existing id |
 | Strikes | +1 for a reject on secrets or copyright; 2 strikes = uploads suspended |
-| Quarantine | R2 objects deleted after 30 days (bucket lifecycle rule) |
+| Quarantine | Deleted when intake reports a result, by a daily sweep after 24 h, and by a 30-day bucket lifecycle rule. At most 1 GiB held at once; 10 submissions a day in total (`docs/cost.md`) |
