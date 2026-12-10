@@ -238,7 +238,18 @@ def base_grades(content: Path, base: str, slugs: set[str]) -> dict:
 
 def run(content: Path, out: Path | None = None, as_json: bool = False,
         gate: bool = False, min_quality: int = 0, min_use_case: int = 0,
-        base: str | None = None) -> int:
+        base: str | None = None, widgets: bool = False) -> int:
+    if widgets:
+        if gate:
+            raise SystemExit("the grade gate covers connectors only; drop --gate with --widgets")
+        wgrades = grade_widgets(content)
+        if as_json:
+            print(json.dumps([g.to_dict() for g in wgrades], indent=1))
+        else:
+            print(widget_report_markdown(wgrades))
+        if out is not None:
+            out.write_text(widget_report_markdown(wgrades))
+        return 0
     grades = grade_all(content)
     if gate:
         checked = grades
@@ -282,3 +293,202 @@ def run(content: Path, out: Path | None = None, as_json: bool = False,
     if out is not None:
         out.write_text(report_markdown(grades))
     return 0
+
+
+# --- widgets -----------------------------------------------------------------------
+# One quality grade per widget, 0-100, built from its committed package (content/widgets/<slug>/package/).
+# Same letters and gate-free reporting as connectors; the weights are in docs/RUBRIC.md ("Widgets").
+
+_WIDGET_TEXT = (".js", ".html", ".htm", ".ts")
+_REGISTER = re.compile(r"addEventListener\s*\(|\bsetInterval\s*\(|\$interval\s*\(|"
+                       r"new\s+(?:Mutation|Resize|Intersection)Observer\s*\(|\.subscribe\s*\(")
+_UNREGISTER = re.compile(r"removeEventListener\s*\(|clearInterval\s*\(|\$interval\.cancel\s*\(|"
+                         r"\.disconnect\s*\(|\.unobserve\s*\(|\.unsubscribe\s*\(")
+_DESTROY = re.compile(r"""\$on\s*\(\s*['"]\$destroy['"]""")
+_CONTROLLER_DEF = re.compile(r"""\.controller\s*\(\s*['"]([^'"]+)['"]""")
+_CONTROLLER_USE = re.compile(r"""ng-controller\s*=\s*["']([^"'{}]+)["']""")
+_ASSET = re.compile(r"""["'(](widgetAssets/[^"'\s)?#]+)""")
+_CONFIG_FIELD = re.compile(r"\bconfig\.([A-Za-z_]\w*)")
+_PLACEHOLDER = re.compile(
+    r"one-line description|your (?:team|name|company|org)\b|lorem ipsum|\bTODO\b|\bTBD\b|"
+    r"description goes here|changeme|placeholder", re.I)
+_LOCAL_HOST = re.compile(r"""(?:https?://)?(?:localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|"""
+                         r"""172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+)(?::\d+)?""")
+_ABS_URL = re.compile(r"""https?://([A-Za-z0-9.-]+\.[A-Za-z]{2,})""")
+_BENIGN = re.compile(r"(^|\.)(w3\.org|fortinet\.com|fortisoar\.com|github\.com|githubusercontent\.com|"
+                     r"fontawesome\.com|cdnjs\.cloudflare\.com|jsdelivr\.net|unpkg\.com|googleapis\.com|"
+                     r"gstatic\.com|example\.(?:com|net|org))$", re.I)
+_TEST_NAME = re.compile(r"(^|[._-])(test|spec)s?([._-]|\.)|\.(test|spec)\.", re.I)
+
+
+@dataclass
+class WidgetGrade:
+    slug: str
+    name: str
+    version: str
+    quality: int
+    quality_grade: str
+    dimensions: dict            # label -> (points earned, points possible)
+    lint: dict | None           # {"errors": n, "warnings": n} when the devkit linter ran, else None
+
+    def to_dict(self) -> dict:
+        return {**asdict(self), "dimensions": {k: list(v) for k, v in self.dimensions.items()}}
+
+    @property
+    def gaps(self) -> list[str]:
+        """Dimensions that lost points, most expensive first, as short phrases."""
+        short = [(k, v) for k, v in self.dimensions.items() if v[0] < v[1]]
+        short.sort(key=lambda kv: kv[1][0] - kv[1][1])
+        return [f"{k} {v[0]:g}/{v[1]}" for k, v in short]
+
+
+def _texts(pkg: Path, suffixes: tuple[str, ...]) -> dict[str, str]:
+    out = {}
+    for f in sorted(pkg.rglob("*")):
+        if f.is_file() and f.suffix.lower() in suffixes and "/node_modules/" not in f.as_posix():
+            if _vendored_path(f):
+                continue
+            out[f.relative_to(pkg).as_posix()] = f.read_text(encoding="utf-8", errors="replace")
+    return out
+
+
+def _vendored_path(f: Path) -> bool:
+    name = f.name.lower()
+    return ".min." in name or "/vendor/" in f.as_posix() or "graph-bundle" in name
+
+
+def _widget_top(pkg: Path) -> Path | None:
+    infos = sorted(pkg.glob("*/info.json"))
+    return infos[0].parent if infos else None
+
+
+def grade_widget(widget_dir: Path, lint: list[tuple[str, str, str, str]] | None = None) -> WidgetGrade | None:
+    """Grade a single ``content/widgets/<slug>/`` directory. ``lint`` are the devkit linter's findings
+    (see package.lint_findings); None leaves the lint dimension unscored and flagged."""
+    pkg = widget_dir / "package"
+    top = _widget_top(pkg) if pkg.is_dir() else None
+    if top is None:
+        return None
+    try:
+        info = json.loads((top / "info.json").read_text(encoding="utf-8", errors="replace"))
+    except (OSError, ValueError):
+        info = {}
+    name, version = str(info.get("name") or ""), str(info.get("version") or "")
+    js = _texts(top, (".js", ".ts"))
+    html = _texts(top, (".html", ".htm"))
+    files_all = {**js, **html}
+    blob_js = "\n".join(js.values())
+    blob_html = "\n".join(html.values())
+    rel = lambda p: p  # noqa: E731 - keys are already relative to the widget folder
+
+    # A. Identity: folder, controllers and asset paths agree with the manifest.
+    folder_ok = top.name == name or top.name == f"{name}-{version}"
+    defined = set(_CONTROLLER_DEF.findall(blob_js))
+    used = set(_CONTROLLER_USE.findall(blob_html))
+    controllers_ok = bool(defined) and used <= defined if used else bool(defined) or not used
+    refs = {a for text in files_all.values() for a in _ASSET.findall(text)}
+    resolved = sum(1 for a in refs if (top / a).is_file())
+    assets = resolved / len(refs) if refs else 1.0
+    a_pts = 5 * folder_ok + 5 * controllers_ok + 10 * assets
+
+    # B. Lifecycle: every registered listener, timer or observer has a cleanup, and $destroy exists.
+    registrations = sum(len(_REGISTER.findall("\n".join(l for l in t.splitlines() if "$destroy" not in l)))
+                        for t in files_all.values())
+    cleanups = sum(len(_UNREGISTER.findall(t)) for t in files_all.values())
+    destroy = any(_DESTROY.search(t) for t in files_all.values())
+    if registrations == 0:
+        b_pts = 15.0
+    else:
+        b_pts = 15 * min(cleanups / registrations, 1) * (1 if destroy else 0.5)
+
+    # C. Edit config defaults: every config field the editor shows has a default in its controller.
+    edit_html = html.get("edit.html", "")
+    edit_js = js.get("edit.controller.js", "")
+    fields = sorted(set(_CONFIG_FIELD.findall(edit_html)))
+    if not (top / "edit.html").is_file() or not fields:
+        c_pts = 10.0
+    else:
+        # A default is a `config.<field>` assignment, or the field named as a key of the defaults object.
+        c_pts = 10 * sum(1 for f in fields if re.search(
+            rf"\bconfig\.{re.escape(f)}\b|\b{re.escape(f)}\s*:|['\"]{re.escape(f)}['\"]", edit_js)) / len(fields)
+
+    # D. Tests: a suite shipped with the widget (coverage can't be measured from the package).
+    names = [p.name for p in top.rglob("*") if p.is_file()]
+    has_tests = any(_TEST_NAME.search(n) for n in names) or any(
+        p.is_dir() and p.name.lower() in ("test", "tests", "__tests__", "spec") for p in top.rglob("*"))
+    has_fixtures = any("fixture" in p.as_posix().lower() for p in top.rglob("*.json"))
+    d_pts = 6 * has_tests + 4 * has_fixtures
+
+    # E. Documentation with screenshots.
+    readme = next((top / n for n in ("README.md", "readme.md", "Readme.md") if (top / n).is_file()), None)
+    images = [p for p in top.rglob("*") if p.is_file() and p.suffix.lower() in (".png", ".jpg", ".jpeg", ".gif")]
+    shown = False
+    if readme:
+        text = readme.read_text(encoding="utf-8", errors="replace")
+        shown = any((readme.parent / m).is_file() for m in re.findall(r"!\[[^\]]*\]\(([^)\s]+)", text)) or \
+            any((readme.parent / m).is_file() for m in re.findall(r"""<img[^>]+src=["']([^"']+)""", text))
+    e_pts = (7 if readme else 0) + (8 if shown else 4 if images else 0)
+
+    # F. Manifest text: no template placeholders left in what the picker and the card show.
+    meta_block = info.get("metadata") if isinstance(info.get("metadata"), dict) else {}
+    texts = [str(info.get("title") or ""), str(info.get("subTitle") or ""), str(meta_block.get("description") or ""),
+             str(meta_block.get("publisher") or "")]
+    hits = sum(1 for t in texts if _PLACEHOLDER.search(t))
+    empty = sum(1 for t in texts[:2] if not t.strip())
+    f_pts = max(0.0, 10 - 5 * min(hits, 2) - 2 * empty)
+
+    # G. Data access: no hard-coded hosts or addresses in the code; data comes through FortiSOAR's own APIs.
+    code = "\n".join(files_all.values())
+    external = {m.group(1).lower() for m in _ABS_URL.finditer(code) if not _BENIGN.search(m.group(1))}
+    local = len(_LOCAL_HOST.findall(code))
+    g_pts = max(0.0, 10 - 3 * min(len(external), 2) - 4 * min(local, 1))
+
+    # H. Devkit lint: errors cost 3, warnings 1.
+    if lint is None:
+        h_pts, lint_counts = 0.0, None
+    else:
+        errors = sum(1 for sev, *_ in lint if sev == "error")
+        warnings = sum(1 for sev, *_ in lint if sev != "error")
+        h_pts, lint_counts = max(0.0, 10 - 3 * errors - warnings), {"errors": errors, "warnings": warnings}
+
+    dims = {
+        "identity": (a_pts, 20), "lifecycle": (b_pts, 15), "edit defaults": (c_pts, 10),
+        "tests": (d_pts, 10), "docs and screenshots": (e_pts, 15), "manifest text": (f_pts, 10),
+        "data access": (g_pts, 10), "devkit lint": (h_pts, 10),
+    }
+    quality = round(sum(p for p, _ in dims.values()))
+    return WidgetGrade(slug=widget_dir.name, name=name, version=version, quality=quality,
+                       quality_grade=_letter(quality),
+                       dimensions={k: (round(p, 1), w) for k, (p, w) in dims.items()}, lint=lint_counts)
+
+
+def grade_widgets(content: Path, lint: bool = True) -> list[WidgetGrade]:
+    """Grade every widget. The devkit linter runs when it is available (SOARSHELF_WIDGET_LINT); else lint is not run."""
+    from .package import lint_findings, read_dir
+
+    out = []
+    for d in sorted((content / "widgets").glob("*/")):
+        pkg = d / "package"
+        findings = None
+        if lint and pkg.is_dir() and (top := _widget_top(pkg)) is not None:
+            findings = lint_findings(read_dir(pkg), top.name)
+        g = grade_widget(d, findings)
+        if g is not None:
+            out.append(g)
+    out.sort(key=lambda g: (-g.quality, g.slug))
+    return out
+
+
+def widget_report_markdown(grades: list[WidgetGrade]) -> str:
+    lines = [
+        "# Widget grades", "",
+        "Generated by `soarshelf grade --widgets --out docs/widget-grades.md`. One quality grade per widget, "
+        "0-100, from its committed package and the devkit's AngularJS linter. The dimensions and weights are in "
+        "[RUBRIC.md](RUBRIC.md#widgets). Gaps list the dimensions that lost points.", "",
+        "| Widget | Version | Quality | Lint (errors / warnings) | Gaps |", "|---|---|:--:|:--:|---|",
+    ]
+    for g in grades:
+        lint = "not run" if g.lint is None else f"{g.lint['errors']} / {g.lint['warnings']}"
+        lines.append(f"| {g.slug} | {g.version} | {g.quality} ({g.quality_grade}) | {lint} | "
+                     f"{'; '.join(g.gaps) or 'none'} |")
+    return "\n".join(lines) + "\n"

@@ -25,7 +25,7 @@ LUCIDE = ROOT / "site" / "node_modules" / "@lucide" / "svelte" / "dist" / "icons
 FAMILY = {
     "assistant": ("#7c3aed", "#5b21b6"),
     "fortiguard": ("#e11d48", "#9f1239"),
-    "ztp": ("#2563eb", "#1e40af"),
+    "ztpf": ("#2563eb", "#1e40af"),
     "dashboard": ("#0d9488", "#115e59"),
     "authoring": ("#475569", "#1e293b"),
 }
@@ -44,11 +44,12 @@ GLYPHS = {
     "live-global-cyber-attack-map-demo-data": ("earth", "fortiguard"),
     "multi-module-count": ("sigma", "dashboard"),
     "soc-report": ("file-chart-column", "dashboard"),
+    "soarshelf-updater": ("download", "authoring"),
     "threat-analytics-dashboard-demo-data": ("chart-pie", "fortiguard"),
-    "ztp-automation-graph": ("workflow", "ztp"),
-    "ztp-group-timer": ("timer", "ztp"),
-    "ztp-run-report": ("clipboard-list", "ztp"),
-    "ztpf-template-map": ("table-2", "ztp"),
+    "ztpf-automation-graph": ("workflow", "ztpf"),
+    "ztpf-group-timer": ("timer", "ztpf"),
+    "ztpf-run-report": ("clipboard-list", "ztpf"),
+    "ztpf-template-map": ("table-2", "ztpf"),
 }
 
 

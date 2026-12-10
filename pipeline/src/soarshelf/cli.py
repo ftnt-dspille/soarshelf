@@ -50,7 +50,28 @@ def _loadcheck(args: argparse.Namespace) -> int:
 def _grade(args: argparse.Namespace) -> int:
     from .grade import run
     return run(args.content, args.out, as_json=args.json, gate=args.gate,
-               min_quality=args.min_quality, min_use_case=args.min_use_case, base=args.base)
+               min_quality=args.min_quality, min_use_case=args.min_use_case, base=args.base,
+               widgets=args.widgets)
+
+
+def _follow(args: argparse.Namespace) -> int:
+    """Bring solution packs' bundled widgets and connectors up to their items' current versions."""
+    from .hubindex import hub_index
+    from .packs import follow
+
+    changes, problems = follow(args.content, hub_index())
+    for p in problems:
+        print(f"✗ {p}")
+    for c in changes:
+        mark = "auto" if c.decision == "publish" else "review"
+        was = f" (was {c.previous})" if c.previous else " (newly bundled)"
+        print(f"· {c.pack}: {c.item} {c.version}{was} [{mark}]")
+    if args.report:
+        args.report.write_text(json.dumps({"changes": [c.to_dict() for c in changes],
+                                           "problems": problems}, indent=1))
+    if not changes and not problems:
+        print("✓ solution packs are up to date")
+    return 1 if problems else 0
 
 
 def _intake_submission(args: argparse.Namespace) -> int:
@@ -99,16 +120,19 @@ def _pr_body(args: argparse.Namespace) -> int:
 
 
 def _owns(args: argparse.Namespace) -> int:
-    """Exit 0 when the item exists and was uploaded from this GitHub account."""
+    """Exit 0 when the item exists and this GitHub account may update it: it uploaded the item,
+    or it is one of the item's maintainers (login and id both listed)."""
     import yaml
+
+    from .maintainers import is_maintainer
 
     meta_path = args.item / "meta.yaml"
     if not meta_path.is_file():
         return 1
     meta = yaml.safe_load(meta_path.read_text()) or {}
-    same = (str(meta.get("author") or "").lower() == args.login.lower()
-            and isinstance(meta.get("author_id"), int) and meta["author_id"] == args.id)
-    return 0 if same else 1
+    uploader = (str(meta.get("author") or "").lower() == args.login.lower()
+                and isinstance(meta.get("author_id"), int) and meta["author_id"] == args.id)
+    return 0 if uploader or is_maintainer(meta, args.login, args.id) else 1
 
 
 def _verify_authors(args: argparse.Namespace) -> int:
@@ -281,7 +305,7 @@ def main(argv: list[str] | None = None) -> int:
     b2.add_argument("--id", required=True)
     b2.set_defaults(fn=_pr_body)
 
-    o = sub.add_parser("owns", help="exit 0 if the item was uploaded by this account (submission Action)")
+    o = sub.add_parser("owns", help="exit 0 if this account uploaded the item or maintains it (submission Action)")
     o.add_argument("--item", type=Path, required=True)
     o.add_argument("--login", required=True)
     o.add_argument("--id", type=int, required=True)
@@ -331,7 +355,7 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("--content", type=Path, default=Path("content"))
     t.set_defaults(fn=_test_live)
 
-    g = sub.add_parser("grade", help="grade published connectors on quality + use-case fitness (see docs/RUBRIC.md)")
+    g = sub.add_parser("grade", help="grade published connectors (quality + use-case fitness) or, with --widgets, widgets (see docs/RUBRIC.md)")
     g.add_argument("--content", type=Path, default=Path("content"))
     g.add_argument("--out", type=Path, default=None, help="write the markdown report here (e.g. docs/connector-grades.md)")
     g.add_argument("--json", action="store_true", help="emit JSON instead of the markdown table")
@@ -339,7 +363,13 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--min-quality", type=int, default=70, help="minimum Quality score to pass the gate (default 70 = B)")
     g.add_argument("--min-use-case", type=int, default=70, help="minimum Use-case score to pass the gate (default 70 = B)")
     g.add_argument("--base", default=None, help="git ref: gate only connectors changed since it (e.g. origin/main). Omit to gate every connector.")
+    g.add_argument("--widgets", action="store_true", help="grade widgets (quality, see docs/RUBRIC.md#widgets) instead of connectors; reports only, no gate")
     g.set_defaults(fn=_grade)
+
+    fo = sub.add_parser("follow", help="bring solution packs' bundled widgets/connectors to their latest version (writes pack.zip, bumps the pack)")
+    fo.add_argument("--content", type=Path, default=Path("content"))
+    fo.add_argument("--report", type=Path, default=None, help="write what changed as JSON (for the pull request)")
+    fo.set_defaults(fn=_follow)
 
     lc = sub.add_parser("loadcheck", help="static connector check: lint errors, byte-compile, and import in a FortiSOAR-like environment")
     lc.add_argument("--content", type=Path, default=Path("content"))

@@ -16,6 +16,7 @@ from typing import Any
 
 import yaml
 
+from . import maintainers
 from .build import load_trust, tier_for
 from .hubindex import hub_index
 from .model import CheckResult, ParsedCollection, Severity
@@ -156,6 +157,13 @@ def intake(file: Path, form: dict[str, Any], author: str, content: Path,
         if problem:
             blocks = [problem]
         else:
+            if str(old.get("author") or "").lower() != author.lower():
+                # A maintainer's update: the item stays credited to its author, and to its maintainers.
+                for key in ("author", "author_id"):
+                    if key in old:
+                        meta[key] = old[key]
+                    else:
+                        meta.pop(key, None)
             slug = meta["slug"] = target.name
             res = process(meta, file, trust, hub)   # again, so download paths use the item's slug
     results = res.detail["_results"]
@@ -228,7 +236,16 @@ def _existing(detail: dict[str, Any], kind: str | None, content: Path, author: s
     own: list[Path] = []
     for item, k in sorted(hits.items()):
         meta = yaml.safe_load((item / "meta.yaml").read_text()) or {}
-        if str(meta.get("author") or "").lower() != author.lower():
+        mine = str(meta.get("author") or "").lower() == author.lower()
+        if not mine and maintainers.is_maintainer(meta, author, author_id):
+            # A maintainer updates the item in place; it keeps its author of record.
+            if k != kind:
+                out.append(_block("provenance.update", "Already published",
+                                  f"Part of this is already on the site as {k} '{item.name}'. "
+                                  f"Upload a new version of that {k} instead."))
+            else:
+                own.append(item)
+        elif not mine:
             out.append(_block("provenance.duplicate-item", "Already published",
                               f"This is already on the site as '{item.name}' by another contributor."))
         elif not (isinstance(meta.get("author_id"), int) and meta["author_id"] == author_id):
@@ -331,7 +348,7 @@ def pr_body(report: dict[str, Any], login: str, submission_id: str) -> str:
         "",
     ]
     if report.get("update"):
-        lines[1:1] = ["", f"**Update** of the uploader's own item: version {_inert(report.get('previousVersion') or '?', 20)}"
+        lines[1:1] = ["", f"**Update** of an existing item (by its uploader or a maintainer): version {_inert(report.get('previousVersion') or '?', 20)}"
                           f" → {_inert(report.get('version') or '?', 20)}. Changes: {_inert(report.get('changes') or '')}"]
     for r in report.get("reasons") or []:
         lines.append(f"- {_inert(r)}")

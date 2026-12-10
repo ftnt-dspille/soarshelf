@@ -1,0 +1,76 @@
+name: pack-follow
+
+# A widget or connector changed on main: bring the solution packs that bundle it up to date
+# (`soarshelf follow`, see pipeline/src/soarshelf/packs.py). The change goes in a pull request.
+# It merges by itself when the item's publisher is trusted or a maintainer of the pack; otherwise
+# it is labelled needs-review and waits for the pack's maintainer.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "content/widgets/**"
+      - "content/connectors/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: pack-follow
+  cancel-in-progress: false
+
+jobs:
+  follow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+      - name: Install pipeline
+        working-directory: pipeline
+        run: |
+          uv venv
+          uv pip install -e .
+
+      - name: Bring bundling solution packs up to date
+        id: follow
+        run: |
+          pipeline/.venv/bin/soarshelf follow --content content --report /tmp/follow.json
+          if git diff --quiet -- content/solution-packs; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The packs as they now stand must still build before anything is merged.
+      - name: Build check
+        if: steps.follow.outputs.changed == 'true'
+        run: pipeline/.venv/bin/soarshelf build --content content --out /tmp/pack-follow-site >/dev/null
+
+      - name: Open the pull request
+        if: steps.follow.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          branch="pack-follow/${GITHUB_SHA::12}"
+          items=$(jq -r '[.changes[].item] | unique | join(", ")' /tmp/follow.json)
+          review=$(jq -r '[.changes[] | select(.decision != "publish")] | length' /tmp/follow.json)
+          {
+            echo "Brings the solution packs that bundle these items up to date:"
+            echo
+            jq -r '.changes[] | "- \(.pack): \(.item) \(.version) (\(.previous // "newly bundled")) — \(.decision)"' /tmp/follow.json
+            echo
+            jq -r '.changes[] | select(.decision != "publish") | "Needs the pack maintainer'\''s review: \(.reasons[0])"' /tmp/follow.json
+          } > /tmp/follow-body.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add -A content/solution-packs
+          git commit -m "packs: follow $items"
+          git push -u origin "$branch"
+          if [ "$review" = 0 ]; then label=auto-publish; else label=needs-review; fi
+          pr=$(gh pr create --base main --head "$branch" --title "Packs: follow $items" \
+            --body-file /tmp/follow-body.md --label "$label")
+          # Auto-merge only the changes the publisher was allowed to ship without a review.
+          if [ "$label" = auto-publish ]; then gh pr merge --auto --squash "$pr"; fi
