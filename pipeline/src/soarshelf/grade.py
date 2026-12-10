@@ -72,7 +72,7 @@ def _func_bodies(src: str, name: str) -> list[str]:
     """Every definition of `name` in `src` (a connector may define a health check
     both as a connector method and as a module-level helper of the same name)."""
     return [m.group(1) for m in re.finditer(
-        r"\n[ \t]*def\s+" + re.escape(name) + r"\s*\(.*?\)\s*:(.*?)(?=\n[ \t]*def |\nclass |\Z)",
+        r"\n[ \t]*def\s+" + re.escape(name) + r"\s*\(.*?\)\s*(?:->[^\n:]+)?:(.*?)(?=\n[ \t]*def |\nclass |\Z)",
         src, re.S)]
 
 
