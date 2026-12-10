@@ -1,0 +1,31 @@
+title: IOC Auto-Block (FortiGate TAXII + FortiSASE)
+summary: Critical IOC alerts auto-block on FortiGate (STIX/TAXII) and FortiSASE for 2h, with an emailed
+  approve/deny link that extends to 30 days or removes the block.
+description: "# IOC Auto-Block with FortiGate (STIX/TAXII) and FortiSASE\n\nAn end-to-end containment\
+  \ use case: when a critical IOC alert lands, FortiSOAR\nchecks the IP's reputation, enriches the alert,\
+  \ and — if it is critical — blocks\nthe IP on **both** the FortiGate (via a native STIX/TAXII threat\
+  \ feed) and\n**FortiSASE** (a blocklist address group on a deny policy), for two hours.\n\nIt then emails\
+  \ the SOC admins an **Approve / Deny** link that needs no login:\n**Approve** extends the block to 30\
+  \ days, **Deny** removes it immediately from\nboth enforcement points. Duplicate alerts never shorten\
+  \ an approved block, and a\ndeny on a duplicate never undoes an approval.\n\n## Collection contents\n\
+  - **Reputation, Block, Approve** — automatic (on create of an `IOC-POC%` alert):\n  FortiGuard + VirusTotal\
+  \ reputation, enrich, block on FortiGate + FortiSASE,\n  external approval email, approve/deny handling.\n\
+  - **Generate Test Alert** — a manual button that raises a realistic FortiGate\n  IPS-style alert (ssh\
+  \ / rdp / web / scan scenarios) to drive the flow.\n- **Unblock IP** — a manual \"Unblock IOC\" button\
+  \ on an alert that removes the IP\n  from the FortiGate feed and the FortiSASE group.\n\n## What you\
+  \ provide\n- A FortiSOAR native TAXII collection (block group) that the FortiGate pulls as\n  an external\
+  \ resource on a deny policy.\n- A FortiSASE blocklist address group on a deny outbound policy.\n- FortiGuard\
+  \ IOC, VirusTotal and FortiSASE connector configurations, and an SMTP\n  config for the approval email.\n\
+  \nBlocks are time-bound (`validUntil` on the feed; `SOAR-BLK-<ip>-<date>` naming on\nFortiSASE), so\
+  \ they lapse on their own if no one answers."
+use_cases:
+- containment
+- enrichment
+- notification
+tags: []
+author: ftnt-dspille
+version: 1.0.0
+min_version: null
+license: MIT
+published: '2026-12-09'
+author_id: 99558074
