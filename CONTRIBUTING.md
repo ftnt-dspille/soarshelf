@@ -1,6 +1,22 @@
 # Contributing
 
-The easiest way is the upload page (`/submit` on the site): drop the file, pick a use case, submit. You can also open a pull request as below.
+The easiest way is the upload page (`/submit` on the site): drop the file, pick a use case, submit. You can also submit from a terminal or an AI agent (next section), or open a pull request as below.
+
+## Submit from a terminal or an AI agent
+
+Sign in once, the way `gh auth login` works:
+
+```
+pip install "soarshelf @ git+https://github.com/ftnt-dspille/soarshelf.git#subdirectory=pipeline"
+soarshelf login      # opens /cli with a code filled in: sign in with GitHub, check the code, Approve
+soarshelf whoami     # who you are, uploads left today
+soarshelf submit <file> --meta meta.json
+soarshelf logout     # revokes the token on the site
+```
+
+The token lasts 90 days. `/cli` on the site lists your tokens and revokes them. Uploads go through the same checks, review rules and daily limit as the upload page.
+
+With the FortiSOAR agentic toolkit (fsr-agentic-toolkit), ask the agent to share an item: `soarshelf_login` signs in the same way, and `share_to_soarshelf` exports a playbook collection, solution pack, connector or widget from your box, runs these checks, and uploads it. See the toolkit's `docs/share-to-soarshelf.md`.
 
 ## 1. Export
 
