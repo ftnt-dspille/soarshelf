@@ -67,6 +67,9 @@ jobs:
           const info = JSON.parse(fs.readFileSync(infoPath, "utf8"));
           const old = info.version, name = info.name;
           const digits = (v) => v.replace(/\./g, "");
+          const cmp = (a, b) => { const x = a.split(".").map(Number), y = b.split(".").map(Number);
+            for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+          if (cmp(next, old) < 0) { console.error(`::error::the repo is already at ${old}; tag v${next} would go backwards`); process.exit(1); }
           // Angular controllers are named <name><digits>DevCtrl (and edit<Name><digits>DevCtrl); they must
           // match info.json's version or FortiSOAR loads the wrong controller.
           const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
@@ -78,6 +81,11 @@ jobs:
           for (const f of files) {
             let s = fs.readFileSync(f, "utf8"), t = s.replace(ctrl, "$1" + digits(next) + "DevCtrl");
             if (f === "README.md") t = t.split("`" + name + "` " + old).join("`" + name + "` " + next);
+            if (f.startsWith("widget/")) {
+              // Versioned asset paths (<name>-<version>/widgetAssets/...) and a VERSION constant kept in step.
+              t = t.split(name + "-" + old + "/").join(name + "-" + next + "/");
+              t = t.replace(new RegExp("(VERSION\\s*=\\s*[\"'])" + old.replace(/\./g, "\\.") + "([\"'])", "g"), "$1" + next + "$2");
+            }
             if (t !== s) { fs.writeFileSync(f, t); touched++; }
           }
           info.version = next;
