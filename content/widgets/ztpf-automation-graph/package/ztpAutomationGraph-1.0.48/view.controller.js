@@ -3,9 +3,9 @@
    Copyright (c) 2026 Dylan Spille
    Copyright end */
 // @ts-check
-// VIEW controller, published form: the name is `<name><ver>Ctrl` (ztpAutomationGraph1047Ctrl) with
-// development false, as 1.0.46 shipped. A DevCtrl name on a development:false package is never instantiated
-// (the view stays uncompiled), so keep the two in step. See KNOWLEDGEBASE.md + plans/sorted-foraging-clarke.md.
+// VIEW controller. Harness/SOAR resolves the name as `<name><ver>DevCtrl`
+// (ztpAutomationGraph1048Ctrl); `widget bump` rewrites that suffix -- never
+// hand-edit it. See KNOWLEDGEBASE.md + plans/sorted-foraging-clarke.md.
 //
 // Mapping rules + the data model live in the typed module widgetAssets/js/
 // ztpGraph.ts (compiled to ztpGraph.js, loaded via <script> as window.ztpGraph).
@@ -23,9 +23,9 @@
   "use strict";
   angular
     .module("cybersponse")
-    .controller("ztpAutomationGraph1047Ctrl", ztpAutomationGraph1047Ctrl);
+    .controller("ztpAutomationGraph1048Ctrl", ztpAutomationGraph1048Ctrl);
 
-  ztpAutomationGraph1047Ctrl.$inject = [
+  ztpAutomationGraph1048Ctrl.$inject = [
     "$scope", "config", "$state", "FormEntityService",
     "$http", "$window", "$timeout", "$q",
   ];
@@ -33,15 +33,11 @@
   /** @param {object} $scope @param {object} config @param {object} $state
    *  @param {object} FormEntityService @param {object} $http
    *  @param {object} $window @param {object} $timeout @param {object} $q */
-  function ztpAutomationGraph1047Ctrl($scope, config, $state, FormEntityService,
+  function ztpAutomationGraph1048Ctrl($scope, config, $state, FormEntityService,
                                         $http, $window, $timeout, $q) {
     var zg = $window.ztpGraph;
     var STEP_MODULE = "ztpf_device_automation_steps";
     var DEVICE_MODULE = "ztpf_devices";
-    // Per-instance id for this widget's cytoscape container. A fixed id ("ztp-cy") let a second graph on the same
-    // page look up the first one's container and draw nothing; each instance gets its own, and the template binds it.
-    var cyId = "ztp-cy-" + Math.random().toString(36).slice(2, 10);
-    $scope.cyId = cyId;
     var DEVICE_TIMEOUT_MS = 5000;
     var GROUP_TIMEOUT_MS = 5000;
     // Well past any real run history: 22 steps x many runs, and the filter runs
@@ -49,7 +45,7 @@
     var STEP_PAGE = 500;
 
     $scope.config = angular.extend(
-      {}, { title: "ZTP Automation Step Graph", pollSeconds: 6, idlePollSeconds: 20,
+      {}, { title: "ZTPF Automation Step Graph", pollSeconds: 6, idlePollSeconds: 20,
             openInNewTab: true,
             orientation: "LR", graphHeight: 380, graphWidth: 0, align: "center",
             blinkCurrent: true, nodeStyle: "chip" },
@@ -113,7 +109,7 @@
     // Set on $destroy. The platform can rebuild this widget while a poll is in
     // flight (the record re-renders when a run group claims pending steps);
     // the old controller's pass then resolved, found cy null, and built a new
-    // graph on the NEW widget's container (cyId) -- and cytoscape destroys whatever
+    // graph on the NEW widget's #ztp-cy -- and cytoscape destroys whatever
     // instance a container already holds, so the live widget's next render
     // hit a dead instance ("can't access property notify, t is null").
     var torn = false;
@@ -185,7 +181,7 @@
     // Drives $scope.dark (CSS) + the cytoscape label/edge/fill colors.
     function detectDark() {
       try {
-        // Start at .ztp-ag's PARENT, not the cytoscape container: the canvas has its own
+        // Start at .ztp-ag's PARENT, not #ztp-cy: the canvas has its own
         // hardcoded opaque background (#fbfcfd light / dark when already
         // toggled), so starting there always reads the widget's own paint
         // instead of the host panel and can never detect a dark host.
@@ -436,7 +432,7 @@
     // the box width from a hardcoded per-step stride, so on a col-lg-12 row
     // with 2265px available the graph pinned itself to 211px.
     function availWidth() {
-      var inner = document.getElementById(cyId);
+      var inner = document.getElementById("ztp-cy");
       var box = inner && inner.parentElement;
       var host = box && box.parentElement;
       return (host && host.clientWidth) || (box && box.clientWidth) || 0;
@@ -512,7 +508,7 @@
     // (long run) instead of running off-screen or shrinking nodes to dots.
     // Horizontal flows grow in width; vertical flows grow in height; grid both.
     function sizeGraph(nodeCount) {
-      var inner = document.getElementById(cyId);
+      var inner = document.getElementById("ztp-cy");
       var box = inner && inner.parentElement; // .ztp-ag__cy viewport
       if (!inner || !box) return;
       var orient = orientation();
@@ -567,7 +563,7 @@
       if (torn) return;
       retries = retries || 0;
       var els = zg.toElements(steps, { mode: mode, stepModule: STEP_MODULE, noCurrent: !!noCurrent });
-      var container = document.getElementById(cyId);
+      var container = document.getElementById("ztp-cy");
       if (!container) {  // view not linked yet -- retry briefly
         if (retries < 40) { $timeout(function () { renderGraph(steps, mode, noCurrent, retries + 1); }, 50); }
         return;
@@ -582,7 +578,7 @@
       if (forceRedraw) { lastLayoutSig = null; forceRedraw = false; }
       syncSelectedStep(els);
       // Our instance can die without us: cytoscape's constructor destroys the
-      // instance already registered on a container, and the container (cyId) is looked up
+      // instance already registered on a container, and #ztp-cy is looked up
       // by id. Drop a dead (or re-homed) instance and build a fresh one rather
       // than drive it into a null renderer.
       if (cy && (cy.destroyed() || cy.container() !== container)) {
@@ -703,7 +699,7 @@
     var FIT_MIN_H = 140;
     function fitGraphTop() {
       if (!cy) return;
-      var inner = document.getElementById(cyId);
+      var inner = document.getElementById("ztp-cy");
       var box = inner && inner.parentElement;   // .ztp-ag__cy viewport
       if (!inner || !box) return;
       var bb = cy.elements().boundingBox();
