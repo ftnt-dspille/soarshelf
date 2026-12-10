@@ -29,7 +29,10 @@ _ACTION = re.compile(r"\b(block|unblock|isolat|quarantin|remediat|contain|disabl
 _CRUD = re.compile(r"\b(create|update|delete|add|set|move|assign|post|patch|send|approve|share)\b")
 _INGEST = re.compile(r"(fetch|ingest|pull|poll).*?(incident|alert|event|detection|case|ticket|feed|log|message|article)|get_.*(incidents|alerts|events|detections)")
 # a check_health body that actually touches the network (vs. a stub that returns True)
-_HEALTH_REAL = re.compile(r"make_rest_call|make_api_call|make_request|requests\.|\.get\(|\.post\(|operations\[|invoke|supported_operations|make_call|healthcheck|health_check|login|authenticate|get_token|connect")
+_HEALTH_REAL = re.compile(
+    r"make_rest_call|make_api_call|make_request|make_call|requests?\b|httpx|urlopen|session|"
+    r"\.get\(|\.post\(|\.head\(|\.request\(|\.health\(|_client|client\.|_request|_call\b|api_call|"
+    r"operations\[|invoke|supported_operations|healthcheck|health_check|login|authenticate|get_token|connect")
 _SECRET_FIELDS = {"password", "api_key", "apikey", "secret", "token", "client_secret", "secret_key"}
 
 
@@ -65,12 +68,32 @@ def _latin1_clean(pkgdir: Path) -> bool:
     return True
 
 
+def _func_bodies(src: str, name: str) -> list[str]:
+    """Every definition of `name` in `src` (a connector may define a health check
+    both as a connector method and as a module-level helper of the same name)."""
+    return [m.group(1) for m in re.finditer(
+        r"\n[ \t]*def\s+" + re.escape(name) + r"\s*\(.*?\)\s*:(.*?)(?=\n[ \t]*def |\nclass |\Z)",
+        src, re.S)]
+
+
 def _health_is_real(pkgdir: Path) -> bool:
-    for cf in pkgdir.rglob("connector.py"):
-        src = cf.read_text(encoding="latin-1", errors="replace")
-        m = re.search(r"def\s+check_health\s*\(.*?\)\s*:(.*?)(\n    def |\nclass |\Z)", src, re.S)
-        if m and _HEALTH_REAL.search(m.group(1)):
+    """A real health check makes a network call. FortiSOAR connectors define
+    check_health in connector.py or operations.py, and it usually delegates to a
+    module-level helper (check_health/_check_health/health_check, often in
+    connections.py/client.py) that holds the actual request -- so follow one level
+    of delegation across those files, testing every definition of a delegated name
+    (the connector method and a module helper can share a name), before deciding it
+    is only a stub."""
+    files = (list(pkgdir.rglob("connector.py")) + list(pkgdir.rglob("operations.py"))
+             + list(pkgdir.rglob("connections.py")) + list(pkgdir.rglob("client.py")))
+    blob = "\n".join(f.read_text(encoding="latin-1", errors="replace") for f in files)
+    for body in _func_bodies(blob, "check_health"):
+        if _HEALTH_REAL.search(body):
             return True
+        # Delegation: check_health(config) / _check_health(...) / self._health(...)
+        for callee in re.findall(r"(?:self\.)?([A-Za-z_][A-Za-z0-9_]*(?:health|check)[A-Za-z0-9_]*)\s*\(", body):
+            if any(_HEALTH_REAL.search(h) for h in _func_bodies(blob, callee)):
+                return True
     return False
 
 
