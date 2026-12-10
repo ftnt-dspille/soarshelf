@@ -5,6 +5,7 @@ import * as submissions from './submissions';
 import * as internal from './internal';
 import { report } from './reports';
 import * as cli from './cli';
+import { sweepQuarantine } from './guards';
 
 type Handler = (req: Request, env: Env, ...params: string[]) => Promise<Response>;
 
@@ -32,6 +33,12 @@ const routes: [string, RegExp, Handler][] = [
 ];
 
 export default {
+  /** Daily cron (wrangler.toml [triggers]): delete quarantine objects that outlived intake. */
+  async scheduled(_controller, env): Promise<void> {
+    const released = await sweepQuarantine(env);
+    if (released) console.log(`quarantine sweep released ${released} object(s)`);
+  },
+
   async fetch(req: Request, env: Env): Promise<Response> {
     const path = new URL(req.url).pathname;
     try {

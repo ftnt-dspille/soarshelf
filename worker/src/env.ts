@@ -15,6 +15,12 @@ export interface Env {
   TURNSTILE_SECRET: string;
   INTERNAL_TOKEN: string;
 
+  /** Cost guards (docs/cost.md). Plain strings from wrangler.toml [vars]. */
+  UPLOADS_ENABLED?: string; // kill switch: anything but "true" pauses uploads and sign-in
+  DAILY_SUBMISSION_CAP?: string; // global submissions per UTC day
+  QUARANTINE_MAX_BYTES?: string; // total bytes held in R2 quarantine at once
+  QUARANTINE_STALE_HOURS?: string; // the cron deletes quarantine objects older than this
+
   /** "1" only in local .dev.vars: sign in as a fixed user without GitHub, on localhost only. */
   DEV_LOGIN?: string;
 }

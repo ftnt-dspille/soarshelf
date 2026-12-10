@@ -6,6 +6,7 @@ import { verifyTurnstile } from './turnstile';
 import { dailyLimit, gate, trustOf } from './trust';
 import { MAX_ZIP, checkFile, cleanFilename, validateMeta } from './validate';
 import { dispatchSubmission } from './github';
+import { assertUploadCapacity, releaseQuarantine, requireUploadsEnabled, quarantineKey, reserveQuarantine } from './guards';
 
 export const ID = /^[0-9a-f]{32}$/;
 export const STATUSES = ['checking', 'rejected', 'in-review', 'publishing', 'published', 'error'] as const;
@@ -41,6 +42,7 @@ function summary(r: Row) {
 }
 
 export async function create(req: Request, env: Env): Promise<Response> {
+  requireUploadsEnabled(env);
   // A CLI token replaces the browser's cookie + Origin + bot check. Everything
   // else (account age, strikes, daily limit, quarantine) is identical.
   const bearer = await bearerSession(req, env);
@@ -54,6 +56,7 @@ export async function create(req: Request, env: Env): Promise<Response> {
   // Cheapest refusals first: who you are, then how big, then the bot check.
   const g = await gate(env, s);
   if (!g.canUpload) throw new HttpError(g.reason?.startsWith('Daily') ? 429 : 403, g.reason ?? 'Uploads not allowed');
+  await assertUploadCapacity(env);
   // Without a declared length formData() would buffer the whole body before
   // any size check. Browsers always send one for a multipart upload.
   const declared = Number(req.headers.get('content-length'));
@@ -93,6 +96,9 @@ export async function create(req: Request, env: Env): Promise<Response> {
   const id = randomHex();
   const filename = cleanFilename(file.name);
   const now = nowIso();
+  // Global caps (daily count, quarantine bytes) are reserved before anything is
+  // written. Every failure below hands the reservation back.
+  const undo = await reserveQuarantine(env, id, bytes.byteLength, now);
   // Reserve the row first, in one statement that also counts today's uploads:
   // D1 runs each statement atomically, so parallel requests can't all slip
   // under the limit between gate() and here.
@@ -107,19 +113,25 @@ export async function create(req: Request, env: Env): Promise<Response> {
             now.slice(0, 10), dailyLimit(g.trust))
       .run();
   } catch (e) {
+    await undo();
     // The same file uploaded twice at once: the UNIQUE(sha256) loser lands here.
     if (/UNIQUE/i.test(String(e))) throw new HttpError(409, 'This exact file has already been submitted');
     throw e;
   }
-  if (!ins.meta.changes) throw new HttpError(429, `Daily limit reached (${dailyLimit(g.trust)} uploads). Try again tomorrow.`);
+  if (!ins.meta.changes) {
+    await undo();
+    throw new HttpError(429, `Daily limit reached (${dailyLimit(g.trust)} uploads). Try again tomorrow.`);
+  }
 
-  // Private bucket, never served. A lifecycle rule deletes objects after 30 days.
+  // Private bucket, never served. The intake result deletes the object; a daily
+  // cron sweeps any that outlive it, and a lifecycle rule is the backstop (docs/cost.md).
   try {
-    await env.QUARANTINE.put(`q/${id}`, bytes, {
+    await env.QUARANTINE.put(quarantineKey(id), bytes, {
       httpMetadata: { contentType: 'application/octet-stream' },
       customMetadata: { filename, login: s.login, sha256: sha }
     });
   } catch (e) {
+    await undo();
     await env.DB.prepare('DELETE FROM submissions WHERE id = ?').bind(id).run();
     throw e;
   }
@@ -130,6 +142,7 @@ export async function create(req: Request, env: Env): Promise<Response> {
   } catch (e) {
     console.error('dispatch failed', id, e);
     await env.DB.prepare(`UPDATE submissions SET status = 'error', updated_at = ? WHERE id = ?`).bind(nowIso(), id).run();
+    await releaseQuarantine(env, id).catch((err) => console.error('quarantine release failed', id, err));
   }
   return json({ id }, 201);
 }

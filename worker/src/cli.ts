@@ -4,6 +4,7 @@ import { requireSession } from './session';
 import { accountBlock, gate, trustOf } from './trust';
 import { clientKey, hit } from './ratelimit';
 import { verifyTurnstile } from './turnstile';
+import { requireUploadsEnabled } from './guards';
 
 /**
  * CLI sign-in: an RFC 8628 device grant, approved in the browser by a
@@ -13,6 +14,8 @@ import { verifyTurnstile } from './turnstile';
  * only as SHA-256 hashes. Nothing here logs a secret.
  */
 export const DEVICE_TTL_S = 600;
+/** Global cap on sign-ins started per UTC day: a per-address limit alone can't bound D1 writes. */
+export const DEVICE_STARTS_PER_DAY = 200;
 export const DEVICE_INTERVAL_S = 5;
 export const TOKEN_TTL_DAYS = 90;
 const TOKEN_PREFIX = 'sst_';
@@ -20,6 +23,13 @@ const TOKEN_SHAPE = /^sst_[A-Za-z0-9_-]{43}$/;
 // No vowels or look-alikes (0/O, 1/I/L), so a code read aloud is unambiguous.
 const CODE_ALPHABET = 'BCDFGHJKLMNPQRSTVWXZ23456789';
 const CODE_SHAPE = /^[A-Z0-9-]{4,12}$/;
+const SIGNIN_PAUSED = 'Sign-in is paused. Try again later.';
+/**
+ * A poll that is recorded (last_poll_at written) at most this often. Polls in
+ * between are answered from the row already read: no write. The per-address
+ * limit above is the authoritative slow_down; this is the device-level check.
+ */
+export const POLL_RECORD_MS = 60_000;
 
 interface Device {
   device_hash: string;
@@ -75,7 +85,9 @@ async function findDeviceByCode(env: Env, code: string): Promise<Device | null> 
 
 /** POST /api/cli/device: start a sign-in. The CLI gets the device code, the user gets the code. */
 export async function deviceStart(req: Request, env: Env): Promise<Response> {
+  requireUploadsEnabled(env, SIGNIN_PAUSED);
   await hit(env, `cli-device:${clientKey(req)}`, 10, 3600, 'Too many sign-in attempts. Wait a while and try again.');
+  await hit(env, 'global:cli-device', DEVICE_STARTS_PER_DAY, 86_400, 'Too many sign-ins today. Try again tomorrow.');
   const body = await readJson(req);
   const client = cleanClient(body?.client);
   const deviceCode = secret();
@@ -111,6 +123,7 @@ export async function deviceStart(req: Request, env: Env): Promise<Response> {
 
 /** GET /api/cli/device/:code: what the approve page shows (no secrets). */
 export async function deviceLookup(req: Request, env: Env, raw: string): Promise<Response> {
+  requireUploadsEnabled(env, SIGNIN_PAUSED);
   await hit(env, `cli-lookup:${clientKey(req)}`, 30, 60, 'Too many lookups. Wait a minute and try again.');
   const code = normalizeCode(raw);
   const d = code ? await findDeviceByCode(env, code) : null;
@@ -136,6 +149,7 @@ async function decide(req: Request, env: Env, raw: string, status: 'approved' | 
 
 /** POST /api/cli/device/:code/approve: a signed-in user confirms the CLI. Bot check, as on upload. */
 export async function approve(req: Request, env: Env, raw: string): Promise<Response> {
+  requireUploadsEnabled(env, SIGNIN_PAUSED);
   requireSameOrigin(req, env);
   const s = await requireSession(req, env);
   const blocked = await accountBlock(env, s, await trustOf(env, s));
@@ -150,6 +164,7 @@ export async function approve(req: Request, env: Env, raw: string): Promise<Resp
 
 /** POST /api/cli/device/:code/deny: the CLI's next poll gets access_denied. */
 export async function deny(req: Request, env: Env, raw: string): Promise<Response> {
+  requireUploadsEnabled(env, SIGNIN_PAUSED);
   requireSameOrigin(req, env);
   const s = await requireSession(req, env);
   return decide(req, env, raw, 'denied', s);
@@ -157,6 +172,7 @@ export async function deny(req: Request, env: Env, raw: string): Promise<Respons
 
 /** POST /api/cli/token: the CLI polls with its device code (RFC 8628 section 3.5). */
 export async function tokenPoll(req: Request, env: Env): Promise<Response> {
+  requireUploadsEnabled(env, SIGNIN_PAUSED);
   await hit(env, `cli-token:${clientKey(req)}`, 120, 60, 'slow_down');
   const b = await readJson(req);
   const deviceCode = typeof b?.deviceCode === 'string' ? b.deviceCode : '';
@@ -169,15 +185,19 @@ export async function tokenPoll(req: Request, env: Env): Promise<Response> {
   if (d.status === 'consumed') throw new HttpError(400, 'invalid_grant');
   if (d.expires_at <= now) throw new HttpError(400, 'expired_token');
 
-  // Polling faster than the interval (minus a second of jitter) is slow_down;
-  // the CLI adds 5 s to its interval. Every poll is recorded either way.
+  // Polling faster than the interval (minus a second of jitter) is slow_down.
+  // The CLI adds 5 s to its own interval on slow_down (RFC 8628 section 3.5), so
+  // the server keeps no interval state and writes nothing for a too-fast poll.
   const tooFast = d.last_poll_at > 0 && now - d.last_poll_at < d.interval_s * 1000 - 1000;
-  await env.DB.prepare('UPDATE cli_devices SET last_poll_at = ?1, interval_s = ?2 WHERE device_hash = ?3')
-    .bind(now, tooFast ? d.interval_s + 5 : d.interval_s, d.device_hash)
-    .run();
   if (tooFast) throw new HttpError(400, 'slow_down');
 
-  if (d.status === 'pending') throw new HttpError(400, 'authorization_pending');
+  if (d.status === 'pending') {
+    // Most pending polls cost no write: last_poll_at is refreshed at most once a minute.
+    if (now - d.last_poll_at >= POLL_RECORD_MS) {
+      await env.DB.prepare('UPDATE cli_devices SET last_poll_at = ?1 WHERE device_hash = ?2').bind(now, d.device_hash).run();
+    }
+    throw new HttpError(400, 'authorization_pending');
+  }
   if (d.status === 'denied') throw new HttpError(400, 'access_denied');
 
   // Approved: consume the device code in the same statement that proves it was approved,

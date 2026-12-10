@@ -33,7 +33,10 @@ export default defineConfig(async () => ({
           TURNSTILE_SECRET: 'test',
           INTERNAL_TOKEN: 'i'.repeat(40),
           GITHUB_APP_ID: '',
-          DEV_LOGIN: '1'
+          DEV_LOGIN: '1',
+          // Storage persists across a file's tests, so the global daily cap is lifted here;
+          // guards.test.ts sets its own caps.
+          DAILY_SUBMISSION_CAP: '1000'
         },
         outboundService: outbound
       }
