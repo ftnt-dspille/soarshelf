@@ -17,7 +17,7 @@ import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
 import * as c from './driver';
 
 const LABEL = 'Fortinet FortiNDR Cloud v2';   // the connector's display label (the Content Hub tile title)
-const VERSION = '1.2.5';                     // the release these pictures document
+const VERSION = '1.2.6';                     // the release these pictures document
 const SOURCE = 'Fortinet FortiNDR Cloud v2'; // the alert source the ingestion mapping writes
 
 // Content policy for a PUBLIC repo: dates are UI content; e-mail addresses and internal 10.x addresses are masked.
@@ -55,9 +55,8 @@ export default chapter('connector-fortindr-cloudv2', {   // pictures stage under
 
     'fndr01-03-ingestion': async (ctx) => {
       const soar = await open_(ctx);
-      await soar.ui.dataIngestion.openWizard({ label: LABEL, version: VERSION });
-      await soar.shot('03-ingestion', { target: soar.page.locator('.modal-content, .modal-dialog').first() });
-      await c.closeModal(soar.page);
+      await c.openIngestionWizard(soar, LABEL, VERSION);
+      await soar.shot('03-ingestion');
     },
 
     'fndr01-04-ingested-alerts': async (ctx) => {
