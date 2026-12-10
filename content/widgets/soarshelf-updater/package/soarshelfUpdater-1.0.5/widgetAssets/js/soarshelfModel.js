@@ -7,7 +7,7 @@
 // comparison, installed-vs-catalog status, and the sha256 gate that every
 // downloaded package must pass before it is installed. No DOM, no $http.
 (function (root) {
-  var DEFAULT_CATALOG_BASE = "https://soarshelf.pages.dev";
+  var DEFAULT_CATALOG_BASE = "https://soarshelf.cse-fortisoar.com";
   var TYPES = ["widget", "connector", "solution-pack", "playbook"];
 
   // "1.10.0" > "1.9.2"; missing parts count as 0; non-numeric parts compare as 0.
@@ -74,7 +74,8 @@
     "up-to-date": { label: "Up to date", tone: "ok" },
     "update-available": { label: "Update available", tone: "warn" },
     "installed-newer": { label: "Newer than soarshelf", tone: "info" },
-    "draft": { label: "Draft", tone: "draft" }
+    "draft": { label: "Draft", tone: "draft" },
+    "installed": { label: "Installed", tone: "ok" }
   };
   function statusView(status) {
     return STATUS_LABELS[status] || { label: String(status || ""), tone: "muted" };
