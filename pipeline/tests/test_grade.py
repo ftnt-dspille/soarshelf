@@ -1,0 +1,28 @@
+from pathlib import Path
+from soarshelf.grade import grade_all, grade_connector, _letter
+
+CONTENT = Path(__file__).resolve().parents[2] / "content"
+
+
+def test_letter_boundaries():
+    assert _letter(85) == "A" and _letter(84.9) == "B"
+    assert _letter(40) == "D" and _letter(39) == "F"
+
+
+def test_grade_all_covers_every_connector():
+    grades = grade_all(CONTENT)
+    on_disk = {p.parent.name for p in CONTENT.glob("connectors/*/meta.yaml")}
+    graded = {g.slug for g in grades}
+    # every connector with an info.json is graded; grades sorted high-to-low quality
+    assert graded <= on_disk and len(graded) >= 40
+    qs = [g.quality for g in grades]
+    assert qs == sorted(qs, reverse=True)
+    for g in grades:
+        assert 0 <= g.quality <= 100 and 0 <= g.use_case <= 100
+        assert g.quality_grade in "ABCDF" and g.use_case_grade in "ABCDF"
+
+
+def test_signals_present():
+    g = grade_connector(CONTENT / "connectors" / "smtp-ng")
+    assert g is not None
+    assert set(g.signals) >= {"out_schema_frac", "real_health_check", "verified", "action"}

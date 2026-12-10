@@ -1,0 +1,170 @@
+"""Grade published connectors on two orthogonal axes.
+
+Quality (Q) = how well-built the connector is: output contracts, breadth, a real
+health check, documentation, usability, config hygiene, packaging, and whether it
+has been live-verified.
+
+Use-case fitness (U) = how much orchestration it enables: enrichment reads, actions
+(containment or CRUD), scheduled ingestion, and the curated use-case tags on its listing.
+
+The two are independent on purpose: a connector can enable rich use cases yet ship
+thin (no output schemas), and a polished connector can be read-only. A letter grade
+is attached to each score. See docs/RUBRIC.md for the rationale and weights.
+
+Signals are read from each connector's own package (``info.json`` + ``connector.py``)
+and its ``meta.yaml`` -- nothing external, so ``grade`` runs offline in CI.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, asdict
+from pathlib import Path
+
+import yaml
+
+_ENRICH = re.compile(r"\b(get|list|query|lookup|search|fetch|retrieve|enrich|scan|check|detail|download|read)\b")
+_ACTION = re.compile(r"\b(block|unblock|isolat|quarantin|remediat|contain|disable|revoke|suspend|reset|terminate|ban|mute|resolve)\b")
+_CRUD = re.compile(r"\b(create|update|delete|add|set|move|assign|post|patch|send|approve|share)\b")
+_INGEST = re.compile(r"(fetch|ingest|pull|poll).*?(incident|alert|event|detection|case|ticket|feed|log|message|article)|get_.*(incidents|alerts|events|detections)")
+# a check_health body that actually touches the network (vs. a stub that returns True)
+_HEALTH_REAL = re.compile(r"make_rest_call|make_api_call|make_request|requests\.|\.get\(|\.post\(|operations\[|invoke|supported_operations|make_call|healthcheck|health_check|login|authenticate|get_token|connect")
+_SECRET_FIELDS = {"password", "api_key", "apikey", "secret", "token", "client_secret", "secret_key"}
+
+
+def _letter(score: float) -> str:
+    return "A" if score >= 85 else "B" if score >= 70 else "C" if score >= 55 else "D" if score >= 40 else "F"
+
+
+@dataclass
+class Grade:
+    slug: str
+    n_ops: int
+    quality: int
+    quality_grade: str
+    use_case: int
+    use_case_grade: str
+    signals: dict
+
+    def to_dict(self) -> dict:
+        return asdict(self)
+
+
+def _info_path(conn_dir: Path) -> Path | None:
+    hits = list(conn_dir.glob("package/**/info.json"))
+    return hits[0] if hits else None
+
+
+def _latin1_clean(pkgdir: Path) -> bool:
+    for f in list(pkgdir.rglob("*.py")) + list(pkgdir.glob("*.json")):
+        try:
+            f.read_text(encoding="latin-1")
+        except (UnicodeDecodeError, OSError):
+            return False
+    return True
+
+
+def _health_is_real(pkgdir: Path) -> bool:
+    for cf in pkgdir.rglob("connector.py"):
+        src = cf.read_text(encoding="latin-1", errors="replace")
+        m = re.search(r"def\s+check_health\s*\(.*?\)\s*:(.*?)(\n    def |\nclass |\Z)", src, re.S)
+        if m and _HEALTH_REAL.search(m.group(1)):
+            return True
+    return False
+
+
+def grade_connector(conn_dir: Path) -> Grade | None:
+    """Grade a single ``content/connectors/<slug>/`` directory."""
+    meta_f = conn_dir / "meta.yaml"
+    meta = yaml.safe_load(meta_f.read_text()) if meta_f.exists() else {}
+    info_f = _info_path(conn_dir)
+    if info_f is None:
+        return None
+    info = json.loads(info_f.read_text())
+    pkgdir = info_f.parent
+    ops = info.get("operations", []) or []
+    n = max(len(ops), 1)
+    params = [p for o in ops for p in (o.get("parameters") or [])]
+    opnames = " ".join((o.get("operation", "") + " " + o.get("title", "")).lower() for o in ops)
+
+    out_frac = sum(1 for o in ops if o.get("output_schema")) / n
+    op_desc = sum(1 for o in ops if (o.get("description") or "").strip()) / n
+    p_doc = sum(1 for p in params if (p.get("tooltip") or p.get("description"))) / max(len(params), 1)
+    health = _health_is_real(pkgdir)
+    pickers = sum(1 for p in params if p.get("apiOperation") or p.get("dynamicValues"))
+    cfg = (info.get("configuration", {}) or {}).get("fields", []) if isinstance(info.get("configuration"), dict) else []
+    secret_fields = [c for c in cfg if c.get("name", "").lower() in _SECRET_FIELDS]
+    pw_ok = (not secret_fields) or all(c.get("type") == "password" for c in secret_fields)
+    icons = any(pkgdir.glob("images/*"))
+    reqs = (pkgdir / "requirements.txt").exists()
+    source = bool(meta.get("source"))
+    verified = bool(meta.get("tested") or meta.get("verified"))
+    latin = _latin1_clean(pkgdir)
+    use_cases = len(meta.get("use_cases") or [])
+
+    enrich = bool(_ENRICH.search(opnames))
+    action = bool(_ACTION.search(opnames) or _CRUD.search(opnames))
+    ingest = bool(_INGEST.search(opnames))
+
+    quality = (
+        25 * out_frac                                   # contracts & chainability
+        + 15 * min(len(ops) / 12, 1)                    # capability breadth
+        + 10 * (1 if health else 0)                     # real health check
+        + (6 * op_desc + 3 * bool(info.get("description")) + 3 * bool(info.get("help_online")) + 3 * p_doc)  # docs (15)
+        + (5 * p_doc + (5 if pickers else 0))           # usability (10)
+        + (3 if cfg else 0) + (2 if pw_ok else 0)       # config hygiene (5)
+        + (3 if reqs else 0) + (3 if icons else 0) + (2 if latin else 0) + (2 if source else 0)  # packaging (10)
+        + 10 * (1 if verified else 0)                   # live-verified
+    )
+    use_case = (
+        25 * (1 if enrich else 0)
+        + 30 * (1 if action else 0)
+        + 25 * (1 if ingest else 0)
+        + 20 * min(use_cases / 2, 1)
+    )
+    return Grade(
+        slug=conn_dir.name,
+        n_ops=len(ops),
+        quality=round(quality),
+        quality_grade=_letter(quality),
+        use_case=round(use_case),
+        use_case_grade=_letter(use_case),
+        signals=dict(
+            out_schema_frac=round(out_frac, 2), op_desc_frac=round(op_desc, 2),
+            param_doc_frac=round(p_doc, 2), real_health_check=health, dynamic_pickers=pickers,
+            config_fields=len(cfg), secrets_typed=pw_ok, icons=icons, requirements=reqs,
+            latin1_clean=latin, source_link=source, verified=verified, use_case_tags=use_cases,
+            enrichment=enrich, action=action, ingestion=ingest,
+        ),
+    )
+
+
+def grade_all(content: Path) -> list[Grade]:
+    grades = [g for d in sorted((content / "connectors").glob("*/"))
+              if (g := grade_connector(d)) is not None]
+    grades.sort(key=lambda g: (-g.quality, -g.use_case))
+    return grades
+
+
+def report_markdown(grades: list[Grade]) -> str:
+    lines = [
+        "# Connector grades", "",
+        "Generated by `soarshelf grade`. Two axes: **Quality** (how well-built) and "
+        "**Use-case fitness** (how much orchestration it enables). See [RUBRIC.md](RUBRIC.md).", "",
+        "| Connector | Ops | Quality | Use-case |", "|---|--:|:--:|:--:|",
+    ]
+    for g in grades:
+        lines.append(f"| {g.slug} | {g.n_ops} | {g.quality} ({g.quality_grade}) | {g.use_case} ({g.use_case_grade}) |")
+    return "\n".join(lines) + "\n"
+
+
+def run(content: Path, out: Path | None = None, as_json: bool = False) -> int:
+    grades = grade_all(content)
+    if as_json:
+        print(json.dumps([g.to_dict() for g in grades], indent=1))
+    else:
+        print(report_markdown(grades))
+    if out is not None:
+        out.write_text(report_markdown(grades))
+    return 0

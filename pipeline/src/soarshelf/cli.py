@@ -42,6 +42,11 @@ def _build(args: argparse.Namespace) -> int:
     return build(args.content, args.out)
 
 
+def _grade(args: argparse.Namespace) -> int:
+    from .grade import run
+    return run(args.content, args.out, as_json=args.json)
+
+
 def _intake_submission(args: argparse.Namespace) -> int:
     from .submission import intake
 
@@ -129,7 +134,7 @@ def _hub_index(args: argparse.Namespace) -> int:
     DATA_DIR.mkdir(parents=True, exist_ok=True)
     hub = build_hub_index(fetch_catalog(args.catalog) if args.catalog else fetch_catalog())
     HUB_INDEX.write_text(json.dumps(hub, indent=1, ensure_ascii=False) + "\n")
-    print(f"hub index: {len(hub['connectors'])} connectors, {len(hub['solutionPacks'])} packs, {len(hub['widgets'])} widgets → {HUB_INDEX}")
+    print(f"hub index: {len(hub['connectors'])} connectors, {len(hub['solutionPacks'])} packs, {len(hub['widgets'])} widgets -> {HUB_INDEX}")
     if args.packs_dir:
         # Only packs the Content Hub catalog lists: a local packs folder also
         # holds your own and modified packs, which must not count as official.
@@ -173,7 +178,7 @@ def _hub_icons(args: argparse.Namespace) -> int:
         parts.append(f"{len(report['failed'])} failed: {', '.join(report['failed'][:10])}")
         if len(report["failed"]) > 10:
             parts.append(f"and {len(report['failed']) - 10} more")
-    print(f"hub icons: {', '.join(parts)} → {ICON_DIR}")
+    print(f"hub icons: {', '.join(parts)} -> {ICON_DIR}")
     if report["no-icon"]:
         missing = ", ".join(report["no-icon"][:10])
         if len(report["no-icon"]) > 10:
@@ -319,6 +324,12 @@ def main(argv: list[str] | None = None) -> int:
     t.add_argument("--notes", help="short public note for the record (no hosts or dates)")
     t.add_argument("--content", type=Path, default=Path("content"))
     t.set_defaults(fn=_test_live)
+
+    g = sub.add_parser("grade", help="grade published connectors on quality + use-case fitness (see docs/RUBRIC.md)")
+    g.add_argument("--content", type=Path, default=Path("content"))
+    g.add_argument("--out", type=Path, default=None, help="write the markdown report here (e.g. docs/connector-grades.md)")
+    g.add_argument("--json", action="store_true", help="emit JSON instead of the markdown table")
+    g.set_defaults(fn=_grade)
 
     args = p.parse_args(argv)
     return args.fn(args)
