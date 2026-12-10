@@ -1,6 +1,8 @@
 import type { Env, Session } from './env';
 import { HttpError, json, nowIso, randomHex, requireSameOrigin, sha256Hex } from './http';
 import { requireSession } from './session';
+import { bearerSession } from './cli';
+import { verifyTurnstile } from './turnstile';
 import { dailyLimit, gate, trustOf } from './trust';
 import { MAX_ZIP, checkFile, cleanFilename, validateMeta } from './validate';
 import { dispatchSubmission } from './github';
@@ -38,25 +40,16 @@ function summary(r: Row) {
   };
 }
 
-/** Null when the token is good, otherwise the message to show. An expired or
- * reused token is the common case (the form sat open too long), so it gets
- * its own wording instead of reading like a bot verdict. */
-async function verifyTurnstile(env: Env, token: string, ip: string | null): Promise<string | null> {
-  const body = new FormData();
-  body.set('secret', env.TURNSTILE_SECRET);
-  body.set('response', token);
-  if (ip) body.set('remoteip', ip);
-  const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body });
-  const out = res.ok ? ((await res.json()) as { success?: boolean; 'error-codes'?: string[] }) : {};
-  if (out.success === true) return null;
-  if (out['error-codes']?.includes('timeout-or-duplicate'))
-    return 'The bot check expired. Run it again and resubmit.';
-  return 'Bot check failed. Reload the page and try again.';
-}
-
 export async function create(req: Request, env: Env): Promise<Response> {
-  requireSameOrigin(req, env);
-  const s = await requireSession(req, env);
+  // A CLI token replaces the browser's cookie + Origin + bot check. Everything
+  // else (account age, strikes, daily limit, quarantine) is identical.
+  const bearer = await bearerSession(req, env);
+  let s: Session;
+  if (bearer) s = bearer;
+  else {
+    requireSameOrigin(req, env);
+    s = await requireSession(req, env);
+  }
 
   // Cheapest refusals first: who you are, then how big, then the bot check.
   const g = await gate(env, s);
@@ -72,11 +65,13 @@ export async function create(req: Request, env: Env): Promise<Response> {
   const file = form.get('file');
   const metaRaw = form.get('meta');
   const token = form.get('turnstile');
-  if (!(file instanceof File) || typeof metaRaw !== 'string' || typeof token !== 'string')
+  if (!(file instanceof File) || typeof metaRaw !== 'string' || (!bearer && typeof token !== 'string'))
     throw new HttpError(400, 'Missing file, details or bot check');
 
-  const botError = await verifyTurnstile(env, token, req.headers.get('cf-connecting-ip'));
-  if (botError) throw new HttpError(403, botError);
+  if (!bearer) {
+    const botError = await verifyTurnstile(env, token as string, req.headers.get('cf-connecting-ip'));
+    if (botError) throw new HttpError(403, botError);
+  }
 
   let parsed: unknown;
   try {

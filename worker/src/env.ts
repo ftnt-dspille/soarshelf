@@ -29,4 +29,6 @@ export interface Session {
   created: string;
   /** Expiry, seconds since epoch. */
   exp: number;
+  /** Set when the caller authenticated with a CLI token (not a browser session). */
+  tokenId?: string;
 }

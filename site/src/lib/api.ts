@@ -161,3 +161,40 @@ export const STATUS_LABEL: Record<SubmissionStatus, string> = {
   published: 'Published',
   error: 'Error'
 };
+
+// --- CLI sign-in (docs/api.md "CLI") --------------------------------------------
+
+export interface CliDevice {
+  userCode: string;
+  /** What the CLI calls itself, e.g. "soarshelf-cli". */
+  client: string;
+  /** Always "submissions:create" for now: the token can upload and nothing else. */
+  scope: string;
+  status: 'pending' | 'approved' | 'denied' | 'consumed';
+  expiresAt: string;
+}
+
+export interface CliToken {
+  id: string;
+  client: string;
+  createdAt: string;
+  expiresAt: string;
+  lastUsedAt: string | null;
+  revokedAt: string | null;
+}
+
+/** The approve page's view of a code the user typed or followed a link to. */
+export const getCliDevice = (code: string) => call<CliDevice>(`/api/cli/device/${encodeURIComponent(code)}`);
+
+export const approveCliDevice = (code: string, turnstile: string) =>
+  call<{ ok: true }>(`/api/cli/device/${encodeURIComponent(code)}/approve`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ turnstile })
+  });
+
+export const denyCliDevice = (code: string) =>
+  call<{ ok: true }>(`/api/cli/device/${encodeURIComponent(code)}/deny`, { method: 'POST' });
+
+export const listCliTokens = () => call<CliToken[]>('/api/cli/tokens');
+export const revokeCliToken = (id: string) => call<{ ok: true }>(`/api/cli/tokens/${encodeURIComponent(id)}/revoke`, { method: 'POST' });
