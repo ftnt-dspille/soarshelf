@@ -44,12 +44,8 @@ playbooks:
       parallel: false
       condition: ''
     next: done
-  - type: connector
+  - type: end
     name: Done
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: Per Alert Triage
   uuid: 50a31c08-9966-57bc-9cfa-a470306d44d4
   description: 'For one forwarding-rule alert: create a tracking alert, extract the
@@ -177,9 +173,6 @@ playbooks:
   - type: set_variable
     name: Comment Verdict
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
       content: '<p>Forwarding-rule alert <strong>{{ vars.steps.Extract_Affected_User.data.code_output.alert_id
         }}</strong> for <strong>{{ vars.steps.Extract_Affected_User.data.code_output.upn
         }}</strong>: {{ vars.steps.Apply_Priority.data.code_output.count }} destination(s),
@@ -187,14 +180,10 @@ playbooks:
         }}</strong>.</p>
 
         '
-      records: '{{ vars.steps.Create_Tracking_Alert[''@id''] }}'
+      record: '{{ vars.steps.Create_Tracking_Alert[''@id''] }}'
     next: done
-  - type: connector
+  - type: end
     name: Done
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: Classify Destination
   uuid: b306b28d-50bd-5b0e-a954-1fcfd846fac8
   description: 'Resolve one forwarding destination in Active Directory and return

@@ -140,19 +140,13 @@ playbooks:
     select_fields:
     - attachments
     next: check_alert_has_attachments
-  - type: connector
+  - type: end
     name: No Operation
     ignore_errors: true
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
       tenant: ''
-      thread: false
-      content: <p>This alert has no attachments available for IoC processing.</p>
-      records: '{{vars.input.records[0][''@id'']}}'
-    params: []
-    connector: cyops_utilities
-    operation: no_op
+      content: This alert has no attachments available for IoC processing.
+      record: '{{vars.input.records[0][''@id'']}}'
   - type: workflow_reference
     name: Process IoCs
     apply_async: false
@@ -359,11 +353,8 @@ playbooks:
       item: '{{vars.fetched_indicators.keys() | list}}'
       parallel: false
       condition: ''
-  - type: connector
+  - type: end
     name: Do Not Block
-    params: []
-    connector: cyops_utilities
-    operation: no_op
   - type: connector
     name: Extract IoCs From File
     pickFromTenant: false

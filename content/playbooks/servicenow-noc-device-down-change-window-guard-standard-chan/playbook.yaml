@@ -69,8 +69,6 @@ playbooks:
       column_name: short_description
       value: '{{ vars.short_desc }}'
       active: 'true'
-    operationTitle: Search Table Record
-    display_name: ServiceNow
     next: open_incident_exists
   - type: decision
     name: Open incident exists
@@ -91,8 +89,6 @@ playbooks:
       sys_id: '{{ vars.steps.Find_open_incident.data.result[0].sys_id }}'
       work_notes: 'FortiSOAR: device {{ vars.device }} is still reported down. Existing
         incident kept, no duplicate raised.'
-    operationTitle: Update ServiceNow Incident
-    display_name: ServiceNow
     next: duplicate
   - type: set_variable
     name: Duplicate
@@ -137,8 +133,6 @@ playbooks:
       other_fields:
         cmdb_ci: '{{ vars.steps.Look_up_device_in_CMDB.data.result.list[0].sys_id
           }}'
-    operationTitle: Create Incident
-    display_name: ServiceNow
     next: raised_linked
   - type: connector
     name: Create unlinked incident
@@ -154,8 +148,6 @@ playbooks:
       impact: '2'
       category: Network
       work_notes: Raised by FortiSOAR device-down playbook. Device not found in CMDB.
-    operationTitle: Create Incident
-    display_name: ServiceNow
     next: raised_unlinked
   - type: set_variable
     name: Raised linked
@@ -179,8 +171,6 @@ playbooks:
       column_name: short_description
       value: '{{ vars.short_desc }}'
       active: 'true'
-    operationTitle: Search Table Record
-    display_name: ServiceNow
     next: open_incident_to_resolve
   - type: decision
     name: Open incident to resolve
@@ -205,8 +195,6 @@ playbooks:
       other_fields:
         close_code: Resolved by caller
         close_notes: Device {{ vars.device }} is back up (FortiSOAR device-down playbook).
-    operationTitle: Update ServiceNow Incident
-    display_name: ServiceNow
     next: resolved
   - type: set_variable
     name: Resolved
@@ -221,12 +209,8 @@ playbooks:
       outcome: nothing to resolve
       incident: ''
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: NOC - Change window guard
   uuid: 4e0437e0-06e9-51ec-b9da-358aa1ae8bf7
   description: Called by the standard change playbook. Returns allow when an approved
@@ -311,8 +295,6 @@ playbooks:
       table_name: change_request
       adv_query: sysparm_query=cmdb_ci={{ vars.ci_sys_id }}^state=-2^approval=approved^active=true
       sysparm_limit: 20
-    operationTitle: Advanced Search
-    display_name: ServiceNow
     next: check_window
   - type: code_snippet
     name: Check window
@@ -402,8 +384,6 @@ playbooks:
     operation: create_change_request
     params:
       change_type: Normal Change
-    operationTitle: Create Change Request
-    display_name: ServiceNow
     next: describe_change
   - type: connector
     name: Describe change
@@ -417,8 +397,6 @@ playbooks:
         short_description: 'Standard change: {{ vars.ci }}'
         description: Standard change opened by the FortiSOAR standard change playbook
           for {{ vars.ci }}.
-    operationTitle: Update Change Request
-    display_name: ServiceNow
     next: run_window_guard
   - type: workflow_reference
     name: Run window guard
@@ -448,8 +426,6 @@ playbooks:
       short_description: SIMULATED firmware push to {{ vars.ci }}
       description: SIMULATED step. This lab has no FortiManager or FortiGate to push
         to, so nothing was changed on a device.
-    operationTitle: Create Change Request Task
-    display_name: ServiceNow
     next: close_change
   - type: connector
     name: Close change
@@ -465,8 +441,6 @@ playbooks:
         close_notes: 'SIMULATED push completed. The change window guard allowed it:
           {{ vars.steps.Run_window_guard.note }}'
         work_notes: 'FortiSOAR: change window open, simulated push recorded.'
-    operationTitle: Update Change Request
-    display_name: ServiceNow
     next: executed_result
   - type: set_variable
     name: Executed result
@@ -486,8 +460,6 @@ playbooks:
       other_params:
         work_notes: 'FortiSOAR: denied by the change window guard. {{ vars.steps.Run_window_guard.note
           }}'
-    operationTitle: Update Change Request
-    display_name: ServiceNow
     next: denied_result
   - type: set_variable
     name: Denied result
@@ -508,8 +480,6 @@ playbooks:
         approval: requested
         work_notes: 'FortiSOAR: manual approval required. {{ vars.steps.Run_window_guard.note
           }}'
-    operationTitle: Update Change Request
-    display_name: ServiceNow
     next: manual_result
   - type: set_variable
     name: Manual result
@@ -518,9 +488,5 @@ playbooks:
       change_number: '{{ vars.steps.Create_change.data.result.number }}'
       simulated: false
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}

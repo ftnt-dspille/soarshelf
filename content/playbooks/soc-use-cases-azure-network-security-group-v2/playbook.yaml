@@ -103,12 +103,8 @@ playbooks:
       nsg_count: '{{ vars.steps.List_NSG_Names.data.count }}'
       rule_count: 0
     next: end_inventory
-  - type: connector
+  - type: end
     name: End Inventory
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: NSG Block Source IP
   uuid: 0b50248f-4c4c-5ef5-8b1e-40661bb1240b
   description: 'Adds a deny rule for one source address to a Network Security Group.
@@ -226,12 +222,8 @@ playbooks:
       rule_name: '{{ vars.rule_name }}'
       priority: '{{ vars.priority }}'
     next: end_block
-  - type: connector
+  - type: end
     name: End Block
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: NSG Roll Back IP Block
   uuid: fd25004c-c61f-5965-8f2b-075d7aac4bc6
   description: 'Removes the deny rule that NSG Block Source IP added for one source
@@ -327,12 +319,8 @@ playbooks:
       outcome: not_blocked
       rule_name: '{{ vars.rule_name }}'
     next: end_roll_back
-  - type: connector
+  - type: end
     name: End Roll Back
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: NSG Provision and Retire
   uuid: 36ca9a3b-49cb-59ff-be5b-35a9f9705837
   description: 'Creates a test Network Security Group, reads it back, and deletes
@@ -443,9 +431,5 @@ playbooks:
       outcome: already_present
       nsg_name: '{{ vars.nsg_name }}'
     next: end_provision
-  - type: connector
+  - type: end
     name: End Provision
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}

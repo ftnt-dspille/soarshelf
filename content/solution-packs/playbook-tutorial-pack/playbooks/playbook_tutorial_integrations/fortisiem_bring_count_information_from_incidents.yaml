@@ -53,11 +53,8 @@ playbooks:
     vars:
       incidentId: '{{vars.input.records[0].sourceId}}'
     next: clear_manually_an_incident_with_a_reason
-  - type: connector
+  - type: end
     name: End
-    params: []
-    connector: cyops_utilities
-    operation: no_op
   - type: set_variable
     name: Incident Output
     vars:
@@ -68,6 +65,7 @@ playbooks:
     next: add_comment_about_the_count
   - type: start_on_create
     name: Start
+    module: alerts
     trigger_filter:
       sort: []
       limit: 30

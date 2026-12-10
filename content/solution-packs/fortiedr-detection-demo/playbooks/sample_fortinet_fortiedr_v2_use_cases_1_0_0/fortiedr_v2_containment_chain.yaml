@@ -43,13 +43,10 @@ playbooks:
   - type: set_variable
     name: Block Only Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Containment Chain: FortiGate block of {{ vars.steps.Extract_Targets.data.code_output.block_ip
+      content: 'Containment Chain: FortiGate block of {{ vars.steps.Extract_Targets.data.code_output.block_ip
         }} requested for event {{ vars.event_id }} (device outcome in the block comment
-        above). Reason: {{ vars.steps.Containment_Approval.input.decision_note }}</p>'
-      records: '{{ vars.record_id }}'
+        above). Reason: {{ vars.steps.Containment_Approval.input.decision_note }}'
+      record: '{{ vars.record_id }}'
   - type: workflow_reference
     name: Block Then Isolate
     apply_async: false
@@ -129,12 +126,9 @@ playbooks:
   - type: set_variable
     name: Declined
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Containment Chain: containment declined for event {{ vars.event_id
-        }}. Reason: {{ vars.steps.Containment_Approval.input.decision_note }}</p>'
-      records: '{{ vars.record_id }}'
+      content: 'Containment Chain: containment declined for event {{ vars.event_id
+        }}. Reason: {{ vars.steps.Containment_Approval.input.decision_note }}'
+      record: '{{ vars.record_id }}'
   - type: workflow_reference
     name: Directory Lookup
     apply_async: false
@@ -259,23 +253,17 @@ playbooks:
   - type: set_variable
     name: Isolation Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Containment Chain: isolated collector {{ vars.device }} for event
+      content: 'Containment Chain: isolated collector {{ vars.device }} for event
         {{ vars.event_id }} ({{ vars.process }}, {{ vars.severity }}). Reason: {{
-        vars.steps.Containment_Approval.input.decision_note }}</p>'
-      records: '{{ vars.record_id }}'
+        vars.steps.Containment_Approval.input.decision_note }}'
+      record: '{{ vars.record_id }}'
   - type: set_variable
     name: Isolation Failed Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Containment Chain: the isolation call for {{ vars.device }} did
-        not return success (the collector may already be isolated or unreachable).
-        Reason on file: {{ vars.steps.Containment_Approval.input.decision_note }}</p>'
-      records: '{{ vars.record_id }}'
+      content: 'Containment Chain: the isolation call for {{ vars.device }} did not
+        return success (the collector may already be isolated or unreachable). Reason
+        on file: {{ vars.steps.Containment_Approval.input.decision_note }}'
+      record: '{{ vars.record_id }}'
   - type: decision
     name: Isolation Outcome
     conditions:
@@ -289,12 +277,9 @@ playbooks:
   - type: set_variable
     name: Missing Event Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Containment Chain: no FortiEDR event found for sourceId {{ vars.event_id
-        }} -- investigate manually; the console may have archived or pruned this event.</p>'
-      records: '{{ vars.record_id }}'
+      content: 'Containment Chain: no FortiEDR event found for sourceId {{ vars.event_id
+        }} -- investigate manually; the console may have archived or pruned this event.'
+      record: '{{ vars.record_id }}'
   - type: set_variable
     name: Resolve Event
     vars:
