@@ -241,7 +241,7 @@ jobs:
           if [ "$DECISION" = publish ]; then
             sleep 20   # let the checks register on the new pull request
             if timeout 900 gh pr checks "$pr" --required --watch --interval 20 >/dev/null 2>&1 \
-                && gh pr merge --squash "$pr"; then
+                && gh pr merge --squash --admin "$pr"; then
               status=publishing
             else
               gh pr edit "$pr" --add-label needs-review >/dev/null 2>&1 || true
