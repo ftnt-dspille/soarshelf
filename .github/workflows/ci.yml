@@ -41,6 +41,21 @@ jobs:
           SOARSHELF_HUB_LIVE: "1"
         run: pipeline/.venv/bin/soarshelf build --content content --out site/static
 
+      # A new or changed connector must meet the quality bar (docs/RUBRIC.md).
+      # Scoped to connectors touched in this change, so the existing catalog's
+      # lower-graded connectors never block an unrelated PR.
+      - name: Connector grade gate
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          # First push to a new branch has no "before"; fall back to origin/main.
+          if [ -z "$BASE" ] || ! git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null; then
+            git fetch --depth=1 origin main >/dev/null 2>&1 || true
+            BASE=origin/main
+          fi
+          pipeline/.venv/bin/soarshelf grade --content content --gate \
+            --min-quality 70 --min-use-case 70 --base "$BASE"
+
       # An item removal must remove the hub icons only it used, in the same change.
       - name: No leftover hub icons
         run: pipeline/.venv/bin/soarshelf hub-icons --check --index site/static/data/index.json
