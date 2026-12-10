@@ -1,0 +1,488 @@
+{
+  "name": "fortinet-fortisase",
+  "version": "1.0.1",
+  "label": "Fortinet FortiSASE",
+  "description": "FortiSASE is a cloud-delivered security service edge (SSE) solution that provides always-on secure access to private applications. This connector facilitates automated operations to manage services, hosts, host groups, and policies.",
+  "publisher": "Fortinet CSE",
+  "contributor": "Dylan Spille",
+  "cs_approved": true,
+  "cs_compatible": true,
+  "category": "Network Security",
+  "help_online": "",
+  "icon_small_name": "small.png",
+  "icon_large_name": "large.png",
+  "configuration": {
+    "fields": [
+      {
+        "name": "server",
+        "title": "Server URL",
+        "type": "text",
+        "editable": true,
+        "visible": true,
+        "required": true,
+        "value": "https://portal.prod.fortisase.com",
+        "tooltip": "Specify the URL of the FortiSASE server to connect and perform automated operations. To find the url of the FortiSASE server, navigate to the FortiSASE portal and copy the URL from the address bar of the browser.",
+        "description": "Specify the URL of the FortiSASE server to connect and perform automated operations."
+      },
+      {
+        "title": "Authentication Method",
+        "required": true,
+        "editable": true,
+        "visible": true,
+        "type": "select",
+        "name": "auth_method",
+        "description": "Select the authentication method. You can choose from the following options: Username/Password (Default), Token.",
+        "options": [
+          "Username/Password",
+          "Token"
+        ],
+        "value": "Username/Password",
+        "onchange": {
+          "Username/Password": [
+            {
+              "title": "Username",
+              "required": true,
+              "editable": true,
+              "visible": true,
+              "type": "text",
+              "name": "username",
+              "description": "Username to access the Fortinet FortiSASE server to which you will connect and perform the automated operations.",
+              "tooltip": "Username to access the Fortinet FortiSASE server to which you will connect and perform the automated operations."
+            },
+            {
+              "title": "Password",
+              "required": true,
+              "editable": true,
+              "visible": true,
+              "type": "password",
+              "name": "password",
+              "description": "Password to access the Fortinet FortiSASE server to which you will connect and perform the automated operations.",
+              "tooltip": "Password to access the Fortinet FortiSASE server to which you will connect and perform the automated operations."
+            },
+            {
+              "title": "Client ID",
+              "required": true,
+              "editable": true,
+              "visible": true,
+              "type": "text",
+              "name": "client_id",
+              "description": "Client to access the Fortinet FortiSASE server to which you will connect and perform the automated operations.",
+              "tooltip": "Client ID to access the Fortinet FortiSASE server to which you will connect and perform the automated operations."
+            }
+          ],
+          "Token": [
+            {
+              "title": "Token",
+              "required": true,
+              "editable": true,
+              "visible": true,
+              "type": "password",
+              "name": "token",
+              "description": "Authorization token to access the Fortinet FortiSASE server to which you will connect and perform the automated operations.",
+              "tooltip": "Authorization token to access the Fortinet FortiSASE server to which you will connect and perform the automated operations."
+            }
+          ]
+        }
+      },
+      {
+        "name": "verify_ssl",
+        "title": "Verify SSL",
+        "type": "checkbox",
+        "editable": true,
+        "visible": true,
+        "required": false,
+        "value": true,
+        "description": "Specifies whether the SSL certificate for the server is to be verified.\nBy default, this option is selected, i.e., set to true."
+      }
+    ]
+  },
+  "operations": [
+    {
+      "operation": "get_service",
+      "title": "Get Service",
+      "description": "Retrieves a service based on the service name you have specified.",
+      "category": "investigation",
+      "annotation": "get_service",
+      "parameters": [
+        {
+          "name": "service_name",
+          "title": "Service Name",
+          "description": "Specify the name of the service to retrieve.",
+          "tooltip": "Specify the name of the service to retrieve.",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "primaryKey": "",
+        "category": "",
+        "protocol": "",
+        "tcpPortrange": ""
+      }
+    },
+    {
+      "operation": "get_services",
+      "title": "Get Services List",
+      "description": "Retrieves a list of all services.",
+      "category": "investigation",
+      "annotation": "get_services",
+      "parameters": [],
+      "enabled": true,
+      "output_schema": {
+        "services": []
+      }
+    },
+    {
+      "operation": "create_service",
+      "title": "Create Service",
+      "description": "Creates a new service based on the primary key, category, protocol and TCP port range you have specified.",
+      "category": "investigation",
+      "annotation": "create_service",
+      "parameters": [
+        {
+          "title": "Primary Key",
+          "description": "Specify the unique identifier for the service that you want to create.",
+          "tooltip": "Specify the unique identifier for the service that you want to create.",
+          "type": "text",
+          "name": "primaryKey",
+          "required": true,
+          "visible": true,
+          "editable": true
+        },
+        {
+          "title": "Category",
+          "description": "Specify the category that you want to assign to the service you want to create.",
+          "tooltip": "Specify the category that you want to assign to the service you want to create.",
+          "type": "text",
+          "name": "category",
+          "required": true,
+          "visible": true,
+          "editable": true
+        },
+        {
+          "title": "Protocol",
+          "description": "Specify the protocol used by the service you want to create.",
+          "tooltip": "Specify the protocol used by the service you want to create.",
+          "type": "text",
+          "name": "protocol",
+          "required": true,
+          "visible": true,
+          "editable": true
+        },
+        {
+          "title": "TCP Port Range",
+          "description": "Specify the TCP port range that you want to assign to the service you want to create.",
+          "tooltip": "Specify the TCP port range that you want to assign to the service you want to create.",
+          "type": "json",
+          "name": "tcpPortrange",
+          "required": true,
+          "visible": true,
+          "editable": true
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "service": {}
+      }
+    },
+    {
+      "operation": "delete_service",
+      "title": "Delete Service",
+      "description": "Deletes a service based on the primary key you have specified.",
+      "category": "investigation",
+      "annotation": "delete_service",
+      "parameters": [
+        {
+          "title": "Primary Key",
+          "description": "Unique identifier of the service to delete.",
+          "tooltip": "Unique identifier of the service to delete.",
+          "type": "text",
+          "name": "primaryKey",
+          "required": true,
+          "visible": true,
+          "editable": true
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "result": ""
+      }
+    },
+    {
+      "operation": "get_host",
+      "title": "Get Host",
+      "description": "Retrieves a host based on the host name you have specified.",
+      "category": "investigation",
+      "annotation": "get_host",
+      "parameters": [
+        {
+          "title": "Host Name",
+          "type": "text",
+          "name": "host_name",
+          "description": "Specify the name of the host to retrieve.",
+          "tooltip": "Specify the name of the host to retrieve.",
+          "visible": true,
+          "editable": true,
+          "required": true
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "primaryKey": "",
+        "type": "",
+        "location": "",
+        "subnet": ""
+      }
+    },
+    {
+      "operation": "create_host",
+      "title": "Create Host",
+      "description": "Creates a new host based on the host name, type and location you have specified.",
+      "category": "investigation",
+      "annotation": "create_host",
+      "parameters": [
+        {
+          "title": "Host Name",
+          "description": "Specify the unique identifier for the host that you want to create.",
+          "type": "text",
+          "name": "primaryKey",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "validation": {
+            "pattern": "^({{.*}}|[\\w<>()#\"\\]\\s\\.-]{1,79})$",
+            "patternError": "Host name must be 1-79 characters and match the pattern: ^[\\w<>()#\"\\]\\s-]{1,79}$"
+          }
+        },
+        {
+          "title": "Host Type",
+          "description": "Select the type of the host that you want to create. You can choose from the following options: \"IP Mask\" (Default), \"IP Range\", \"FQDN\", \"Geography\"",
+          "type": "select",
+          "name": "type",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "options": [
+            "IP Mask",
+            "IP Range",
+            "FQDN",
+            "Geography"
+          ],
+          "value": "IP Mask",
+          "onchange": {
+            "IP Mask": [
+              {
+                "title": "Subnet",
+                "description": "Subnet of the host (required for ipmask type)",
+                "type": "text",
+                "name": "subnet",
+                "required": true,
+                "visible": true,
+                "editable": true,
+                "validation": {
+                  "pattern": "^(\\{\\{.*?\\}\\}|(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d))/(0|[1-9]|[1-2]\\d|3[0-2])$",
+                  "patternError": "Subnet must be a valid IPv4 CIDR notation"
+                }
+              }
+            ],
+            "IP Range": [
+              {
+                "title": "Start IP",
+                "description": "Start IP address (required for iprange type)",
+                "type": "text",
+                "name": "startIp",
+                "required": true,
+                "visible": true,
+                "editable": true,
+                "validation": {
+                  "pattern": "^({{.*}}|(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\\\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?))$",
+                  "patternError": "Start IP must be a valid IPv4 address"
+                }
+              },
+              {
+                "title": "End IP",
+                "description": "End IP address (required for iprange type)",
+                "type": "text",
+                "name": "endIp",
+                "required": true,
+                "visible": true,
+                "editable": true,
+                "validation": {
+                  "pattern": "^({{.*}}|(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\\\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?))$",
+                  "patternError": "End IP must be a valid IPv4 address"
+                }
+              }
+            ],
+            "FQDN": [
+              {
+                "title": "FQDN",
+                "description": "Fully Qualified Domain Name (required for fqdn type)",
+                "type": "text",
+                "name": "fqdn",
+                "required": true,
+                "visible": true,
+                "editable": true,
+                "validation": {
+                  "pattern": "^({{.*}}|([a-zA-Z0-9_\\-]{1,63}\\.)+[a-zA-Z]{2,63})$",
+                  "patternError": "FQDN must be a valid domain name (1-255 characters)"
+                }
+              }
+            ],
+            "Geography": [
+              {
+                "title": "Country ID",
+                "description": "Two-letter country code (required for geography type)",
+                "type": "text",
+                "name": "countryId",
+                "required": true,
+                "visible": true,
+                "editable": true,
+                "validation": {
+                  "pattern": "^({{.*}}|[a-zA-Z]{2})$",
+                  "patternError": "Country ID must be a two-letter country code"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "title": "Location",
+          "description": "Select the location of the host that you want to create. You can choose from the following options: \"Internal\", \"External\", \"Private Access\", \"Unspecified\" (Default)",
+          "type": "select",
+          "name": "location",
+          "required": true,
+          "visible": true,
+          "editable": true,
+          "value": "Unspecified",
+          "options": [
+            "Internal",
+            "External",
+            "Private Access",
+            "Unspecified"
+          ]
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "host": {}
+      }
+    },
+    {
+      "operation": "delete_host",
+      "title": "Delete Host",
+      "description": "Deletes a host based on the primary key you have specified.",
+      "category": "investigation",
+      "annotation": "delete_host",
+      "parameters": [
+        {
+          "title": "Primary Key",
+          "description": "Unique identifier of the service to delete.",
+          "tooltip": "Unique identifier of the service to delete.",
+          "type": "text",
+          "name": "primaryKey",
+          "required": true,
+          "visible": true,
+          "editable": true
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "result": ""
+      }
+    },
+    {
+      "operation": "create_to_hub_policy",
+      "title": "Create To Hub Policy",
+      "description": "Creates a new To Hub policy based on the policy configuration you have specified.",
+      "category": "investigation",
+      "annotation": "create_to_hub_policy",
+      "parameters": [
+        {
+          "title": "Policy Configuration",
+          "description": "Specify the full configuration of the To Hub policy that you want to create.",
+          "tooltip": "Specify the full configuration of the To Hub policy that you want to create.",
+          "type": "json",
+          "name": "policy_config",
+          "required": true,
+          "visible": true,
+          "editable": true
+        }
+      ],
+      "enabled": false,
+      "output_schema": {
+        "policy": {}
+      }
+    },
+    {
+      "operation": "create_from_hub_policy",
+      "title": "Create From Hub Policy",
+      "description": "Creates a new From Hub policy based on the policy configuration you have specified.",
+      "category": "investigation",
+      "annotation": "create_from_hub_policy",
+      "parameters": [
+        {
+          "title": "Policy Configuration",
+          "description": "Specify the full configuration of the From Hub policy that you want to create.",
+          "type": "json",
+          "name": "policy_config",
+          "required": true,
+          "visible": true,
+          "editable": true
+        }
+      ],
+      "enabled": false,
+      "output_schema": {
+        "policy": {}
+      }
+    },
+    {
+      "operation": "generic_api_call",
+      "title": "Generic API Call",
+      "description": "Make a generic API call to Fortinet FortiSASE",
+      "category": "investigation",
+      "annotation": "generic_api_call",
+      "parameters": [
+        {
+          "name": "method",
+          "title": "HTTP Method",
+          "description": "The HTTP method for the API call (e.g., GET, POST, PUT, DELETE)",
+          "type": "select",
+          "options": [
+            "GET",
+            "POST",
+            "PUT",
+            "DELETE"
+          ],
+          "required": true,
+          "visible": true,
+          "editable": true
+        },
+        {
+          "name": "endpoint",
+          "title": "API Endpoint",
+          "description": "The API endpoint to call (e.g., /resource-api/v2/security/services)",
+          "type": "text",
+          "required": true,
+          "visible": true,
+          "editable": true
+        },
+        {
+          "name": "data",
+          "title": "Request Data",
+          "description": "JSON data to send with the request (for POST, PUT methods)",
+          "type": "json",
+          "required": false,
+          "visible": true,
+          "editable": true
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "result": {}
+      }
+    }
+  ]
+}

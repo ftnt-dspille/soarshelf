@@ -1,0 +1,3498 @@
+{
+  "name": "threatlocker",
+  "label": "ThreatLocker",
+  "version": "1.0.0",
+  "description": "ThreatLocker connector for application allowlisting (Default Deny) and ringfencing. Search computers and groups, page the Action Log of allow/deny decisions, enrich and decide elevation / permit / storage approval requests (authorize, temporary approve or reject, ignore, take ownership), run maintenance-mode windows, manage agent versions, channels and scheduled fleet actions, call any other portalapi endpoint with <b>Invoke ThreatLocker REST API</b>, and ingest Action Log rows as normalized findings for scheduled runs. Authenticate with a static API token or OAuth 2.0.",
+  "publisher": "Community",
+  "cs_approved": false,
+  "cs_compatible": true,
+  "category": "Endpoint Security",
+  "help_online": "https://threatlocker.kb.help/getting-started-with-threatlocker-portalapis",
+  "icon_small_name": "small_icon.png",
+  "icon_large_name": "large_icon.png",
+  "ingestion_supported": true,
+  "ingestion_modes": [
+    "scheduled"
+  ],
+  "tags": [
+    "EndpointSecurity",
+    "ApplicationControl",
+    "Allowlisting",
+    "ZeroTrust"
+  ],
+  "configuration": {
+    "fields": [
+      {
+        "title": "Instance",
+        "name": "instance",
+        "type": "text",
+        "required": false,
+        "editable": true,
+        "visible": true,
+        "placeholder": "g",
+        "tooltip": "Single instance letter from the portal's Help popover.",
+        "description": "The single instance letter shown in the ThreatLocker portal's Help popover (for example \"g\" or \"b\"). ThreatLocker assigns the letter your organization lives on; there is no published list. Leave blank when a Server URL is set."
+      },
+      {
+        "title": "Custom Server URL",
+        "name": "server_url",
+        "type": "text",
+        "required": false,
+        "editable": true,
+        "visible": true,
+        "placeholder": "https://portalapi.g.threatlocker.com",
+        "tooltip": "Full PortalAPI host URL; overrides the Instance.",
+        "description": "Overrides the Instance: a full URL of a ThreatLocker PortalAPI host. Leave blank to derive the host from the Instance letter."
+      },
+      {
+        "title": "Authentication Type",
+        "name": "auth_type",
+        "type": "select",
+        "required": true,
+        "editable": true,
+        "visible": true,
+        "options": [
+          "API Token (Static)",
+          "OAuth 2.0 (Client ID + Client Secret)"
+        ],
+        "value": "API Token (Static)",
+        "tooltip": "How this configuration authenticates: a static API user token, or an OAuth 2.0 client (short-lived tokens are minted and refreshed automatically).",
+        "description": "How this configuration authenticates: a static API user token, or an OAuth 2.0 client (short-lived tokens are minted and refreshed automatically).",
+        "onchange": {
+          "API Token (Static)": [
+            {
+              "title": "API Token",
+              "name": "api_token",
+              "type": "password",
+              "required": true,
+              "editable": true,
+              "visible": true,
+              "tooltip": "The static token of a ThreatLocker API user. In ThreatLocker go to Settings > API Users, create the user with Basic Authentication (API Token), and copy the token. It is shown only once.",
+              "description": "The static token of a ThreatLocker API user. In ThreatLocker go to Settings > API Users, create the user with Basic Authentication (API Token), and copy the token. It is shown only once."
+            }
+          ],
+          "OAuth 2.0 (Client ID + Client Secret)": [
+            {
+              "title": "Client ID",
+              "name": "client_id",
+              "type": "password",
+              "required": true,
+              "editable": true,
+              "visible": true,
+              "tooltip": "OAuth client id of a ThreatLocker API user created with OAuth 2.0. Shown only when the API user is created or when its OAuth credentials are regenerated.",
+              "description": "OAuth client id of a ThreatLocker API user created with OAuth 2.0. Shown only when the API user is created or when its OAuth credentials are regenerated."
+            },
+            {
+              "title": "Client Secret",
+              "name": "client_secret",
+              "type": "password",
+              "required": true,
+              "editable": true,
+              "visible": true,
+              "tooltip": "OAuth client secret of the same ThreatLocker API user.",
+              "description": "OAuth client secret of the same ThreatLocker API user."
+            }
+          ]
+        }
+      },
+      {
+        "title": "Organization ID",
+        "name": "managed_organization_id",
+        "type": "text",
+        "required": true,
+        "editable": true,
+        "visible": true,
+        "tooltip": "GUID of the managed organization; every request carries it.",
+        "description": "GUID of the organization every request acts on (the managedOrganizationId the API requires). ThreatLocker portal: Manage > Organizations > <organization> > Organization ID. See https://threatlocker.kb.help/ (API Documentation) for the permission each endpoint needs; ThreatLocker assigns them per API user role."
+      },
+      {
+        "title": "Verify SSL",
+        "name": "verify_ssl",
+        "type": "checkbox",
+        "required": false,
+        "editable": true,
+        "visible": true,
+        "value": true,
+        "tooltip": "Verify the TLS certificate of the ThreatLocker server. Default on.",
+        "description": "Verify the TLS certificate of the ThreatLocker server. Default on."
+      }
+    ]
+  },
+  "operations": [
+    {
+      "operation": "get_computers",
+      "title": "Search Computers",
+      "description": "Search the computers managed by (or children of) the configured organization: hostnames, GUIDs, last check-in and agent details.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Search Text",
+          "name": "search_text",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Host fragment, computer name, or username to filter on. Leave blank for the whole estate.",
+          "description": "Host fragment, computer name, or username to filter on. Leave blank for the whole estate."
+        },
+        {
+          "title": "Computer Group Filter",
+          "name": "computer_group_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a computer group to restrict the search to.",
+          "description": "GUID of a computer group to restrict the search to."
+        },
+        {
+          "title": "Action Filter",
+          "name": "action",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker action filter, as exposed by the portal computer grid (for example blocked actions).",
+          "description": "ThreatLocker action filter, as exposed by the portal computer grid (for example blocked actions)."
+        },
+        {
+          "title": "Action Kind",
+          "name": "kind_of_action",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Kind-of-action filter used with Action Filter.",
+          "description": "Kind-of-action filter used with Action Filter."
+        },
+        {
+          "title": "Include Child Organizations",
+          "name": "include_child_organizations",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Also read results from child organizations.",
+          "description": "Also read results from organizations below the managed one in the organizational tree."
+        },
+        {
+          "title": "Show Last Check-In",
+          "name": "show_last_check_in",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Include the last check-in time in each row.",
+          "description": "Include the last check-in time in each row."
+        },
+        {
+          "title": "Include Deleted",
+          "name": "show_deleted",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Also return computers that were removed from the estate.",
+          "description": "Also return computers that were removed from the estate."
+        },
+        {
+          "title": "Order By",
+          "name": "order_by",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Column name ThreatLocker sorts the page on. Leave blank for the endpoint default (usually date).",
+          "description": "Column name ThreatLocker sorts the page on. Leave blank for the endpoint default (usually date)."
+        },
+        {
+          "title": "Ascending",
+          "name": "is_ascending",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": true,
+          "tooltip": "Sort lowest-first instead of highest-first.",
+          "description": "Sort lowest-first instead of highest-first."
+        },
+        {
+          "title": "Maximum Records",
+          "name": "max_records",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": 100,
+          "tooltip": "Hard stop on records returned; the connector pages up to this many.",
+          "description": "Hard stop on the number of records returned. The connector pages until it reaches this many."
+        }
+      ],
+      "output_schema": {
+        "count": 0,
+        "computers": [
+          {}
+        ]
+      }
+    },
+    {
+      "operation": "get_computer",
+      "title": "Get Computer",
+      "description": "Details of one computer record, exactly as the portal edit dialog loads it.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Computer ID",
+          "name": "computer_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker computer GUID. Get Computers resolves a hostname to it.",
+          "description": "ThreatLocker computer GUID, as Get Computers/Get Computer return. Not a hostname: resolve the hostname with Get Computers first."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_computer_checkins",
+      "title": "Get Check-In History",
+      "description": "When (and from where) one computer checked into the ThreatLocker cloud.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Computer ID",
+          "name": "computer_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker computer GUID. Get Computers resolves a hostname to it.",
+          "description": "ThreatLocker computer GUID, as Get Computers/Get Computer return. Not a hostname: resolve the hostname with Get Computers first."
+        },
+        {
+          "title": "Hide Heartbeats",
+          "name": "hide_heartbeat",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Only real check-ins, not the heartbeat keepalive records.",
+          "description": "Only real check-ins, not the heartbeat keepalive records."
+        },
+        {
+          "title": "Maximum Records",
+          "name": "max_records",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": 100,
+          "tooltip": "Hard stop on records returned; the connector pages up to this many.",
+          "description": "Hard stop on the number of records returned. The connector pages until it reaches this many."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {
+        "count": 0,
+        "checkins": [
+          {}
+        ]
+      }
+    },
+    {
+      "operation": "get_online_devices",
+      "title": "Get Online Devices",
+      "description": "The devices currently connected to the ThreatLocker cloud.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Order By",
+          "name": "order_by",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Column name ThreatLocker sorts the page on. Leave blank for the endpoint default (usually date).",
+          "description": "Column name ThreatLocker sorts the page on. Leave blank for the endpoint default (usually date)."
+        },
+        {
+          "title": "Ascending",
+          "name": "is_ascending",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": true,
+          "tooltip": "Sort lowest-first instead of highest-first.",
+          "description": "Sort lowest-first instead of highest-first."
+        },
+        {
+          "title": "Maximum Records",
+          "name": "max_records",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": 100,
+          "tooltip": "Hard stop on records returned; the connector pages up to this many.",
+          "description": "Hard stop on the number of records returned. The connector pages until it reaches this many."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {
+        "count": 0,
+        "devices": [
+          {}
+        ]
+      }
+    },
+    {
+      "operation": "get_agent_versions",
+      "title": "Get Agent Versions",
+      "description": "The ThreatLocker agent versions available to (and installed in) the managed organization: the version strings that Update Agent Version takes.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Include Child Organizations",
+          "name": "include_child_organizations",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Also read results from child organizations.",
+          "description": "Also read results from organizations below the managed one in the organizational tree."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "update_computer",
+      "title": "Update Computer",
+      "description": "Change a computer record: rename it, move it to a different group, or edit its proxy settings. Only set fields are sent.",
+      "category": "miscellaneous",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Computer ID",
+          "name": "computer_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker computer GUID. Get Computers resolves a hostname to it.",
+          "description": "ThreatLocker computer GUID, as Get Computers/Get Computer return. Not a hostname: resolve the hostname with Get Computers first."
+        },
+        {
+          "title": "Name",
+          "name": "name",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "New display name for the computer.",
+          "description": "New display name for the computer."
+        },
+        {
+          "title": "Computer Group ID",
+          "name": "computer_group_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of the group the computer moves into.",
+          "description": "GUID of the group the computer moves into."
+        },
+        {
+          "title": "Use Proxy Server",
+          "name": "use_proxy_server",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Route the agent through a proxy.",
+          "description": "Route the agent through a proxy."
+        },
+        {
+          "title": "Proxy Server Option",
+          "name": "proxy_server_option",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker proxy option id, from the computer edit dialog.",
+          "description": "ThreatLocker proxy option id, from the computer edit dialog."
+        },
+        {
+          "title": "Proxy URL Entry",
+          "name": "proxy_url_entry",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Free-form proxy URL entry, as the portal edit dialog writes it.",
+          "description": "Free-form proxy URL entry, as the portal edit dialog writes it."
+        },
+        {
+          "title": "Proxy URL",
+          "name": "proxy_url",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "The proxy URL, in scheme://host:port form.",
+          "description": "The proxy URL, in scheme://host:port form."
+        },
+        {
+          "title": "Aliases",
+          "name": "aliases",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma-separated aliases recorded on the computer.",
+          "description": "Comma-separated aliases recorded on the computer."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "restart_agents",
+      "title": "Restart Agent Service",
+      "description": "Restart the ThreatLocker agent service on the listed computers. This is the portal's Restart Service action -- the machine's operating system is not restarted.",
+      "category": "remediation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Computer IDs",
+          "name": "computer_ids",
+          "type": "textarea",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma-separated ThreatLocker computer GUIDs.",
+          "description": "Comma-separated ThreatLocker computer GUIDs, as Get Computers returns. Newlines are also accepted."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "restart_agents_organization",
+      "title": "Restart Agent Service (Organization)",
+      "description": "Restart the ThreatLocker agent service on every computer in the managed organization. The action is submitted for the whole organization at once: plan the impact before calling.",
+      "category": "remediation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "disable_protection",
+      "title": "Enter Maintenance Mode (Disable Protection)",
+      "description": "Stop allowlisting enforcement for the listed computers between two datetimes. ThreatLocker refuses windows shorter than five minutes.",
+      "category": "remediation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Computer IDs",
+          "name": "computer_ids",
+          "type": "textarea",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma-separated ThreatLocker computer GUIDs.",
+          "description": "Comma-separated ThreatLocker computer GUIDs, as Get Computers returns. Newlines are also accepted."
+        },
+        {
+          "title": "Start Date",
+          "name": "start_date",
+          "type": "datetime",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Maintenance window start. ThreatLocker refuses windows shorter than five minutes.",
+          "description": "Maintenance window start. ThreatLocker refuses windows shorter than five minutes."
+        },
+        {
+          "title": "End Date",
+          "name": "end_date",
+          "type": "datetime",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Maintenance window end; enforcement resumes at this time.",
+          "description": "Maintenance window end; enforcement resumes at this time."
+        },
+        {
+          "title": "Maintenance Mode Type",
+          "name": "maintenance_mode_type",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker dropdown id for the maintenance type. Leave blank for the default.",
+          "description": "ThreatLocker dropdown id for the maintenance type. Leave blank for the default."
+        },
+        {
+          "title": "Application ID",
+          "name": "application_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of an application that ends the window early when it exits (the automatic-application option).",
+          "description": "GUID of an application that ends the window early when it exits (the automatic-application option)."
+        },
+        {
+          "title": "Permit On Exit",
+          "name": "permit_end",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "End maintenance when the named application exits.",
+          "description": "End maintenance when the named application exits."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "enable_protection",
+      "title": "End Maintenance Mode (Enable Protection)",
+      "description": "Resume allowlisting enforcement on the listed computers immediately.",
+      "category": "remediation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Computer IDs",
+          "name": "computer_ids",
+          "type": "textarea",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma-separated ThreatLocker computer GUIDs.",
+          "description": "Comma-separated ThreatLocker computer GUIDs, as Get Computers returns. Newlines are also accepted."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "rescan_baseline",
+      "title": "Rescan Baseline",
+      "description": "Trigger a baseline rescan for the listed computers, optionally in learning mode (where discovered files join the policy).",
+      "category": "remediation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Computer IDs",
+          "name": "computer_ids",
+          "type": "textarea",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma-separated ThreatLocker computer GUIDs.",
+          "description": "Comma-separated ThreatLocker computer GUIDs, as Get Computers returns. Newlines are also accepted."
+        },
+        {
+          "title": "Learning Mode",
+          "name": "enable_learning",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Discover files into learning mode rather than merely reporting them.",
+          "description": "Discover files into learning mode rather than merely reporting them."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "update_agent_channel",
+      "title": "Set Agent Update Channel",
+      "description": "Move the listed computers to another agent update channel (ThreatLocker dropdown id, for example Stable or Beta).",
+      "category": "miscellaneous",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Computer IDs",
+          "name": "computer_ids",
+          "type": "textarea",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma-separated ThreatLocker computer GUIDs.",
+          "description": "Comma-separated ThreatLocker computer GUIDs, as Get Computers returns. Newlines are also accepted."
+        },
+        {
+          "title": "Update Channel",
+          "name": "update_channel",
+          "type": "integer",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker update channel id.",
+          "description": "ThreatLocker update channel id."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "update_agent_version",
+      "title": "Upgrade Agent Version",
+      "description": "Upgrade the ThreatLocker agent on the listed computers to a version from Get Agent Versions.",
+      "category": "remediation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Computer IDs",
+          "name": "computer_ids",
+          "type": "textarea",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma-separated ThreatLocker computer GUIDs.",
+          "description": "Comma-separated ThreatLocker computer GUIDs, as Get Computers returns. Newlines are also accepted."
+        },
+        {
+          "title": "ThreatLocker Version",
+          "name": "threatlocker_version",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Version string exactly as Get Agent Versions returns it.",
+          "description": "Version string exactly as Get Agent Versions returns it."
+        },
+        {
+          "title": "Version ID",
+          "name": "threatlocker_version_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "The version GUID, when Get Agent Versions returned one.",
+          "description": "The version GUID, when Get Agent Versions returned one."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "move_computer",
+      "title": "Move Computers",
+      "description": "Move computers into a different organization (and optionally group), with an optional learning rescan after the move.",
+      "category": "miscellaneous",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Computer IDs",
+          "name": "computer_ids",
+          "type": "textarea",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma-separated ThreatLocker computer GUIDs.",
+          "description": "Comma-separated ThreatLocker computer GUIDs, as Get Computers returns. Newlines are also accepted."
+        },
+        {
+          "title": "Target Organization ID",
+          "name": "target_organization_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of the organization receiving the computers.",
+          "description": "GUID of the organization receiving the computers."
+        },
+        {
+          "title": "Target Computer Group ID",
+          "name": "target_computer_group_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of the computer group in the target organization.",
+          "description": "GUID of the computer group in the target organization."
+        },
+        {
+          "title": "Learning Rescan After Move",
+          "name": "enable_learning_rescan",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Trigger a learning-mode rescan on the computers once they have moved.",
+          "description": "Trigger a learning-mode rescan on the computers once they have moved."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "remove_duplicate_computers",
+      "title": "Remove Duplicate Computers",
+      "description": "Delete the duplicate computer records ThreatLocker has flagged (typically endpoints re-imaged without first removing their old record). Active records are kept.",
+      "category": "remediation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_computer_groups",
+      "title": "Get Computer Groups",
+      "description": "The computer group dropdown for the organization: group GUIDs for the other operations.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "OS Type",
+          "name": "os_type",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Restrict the dropdown to one OS type (ThreatLocker dropdown id).",
+          "description": "Restrict the dropdown to one OS type (ThreatLocker dropdown id)."
+        },
+        {
+          "title": "Hide Global Groups",
+          "name": "hide_globals",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Exclude groups inherited from the parent organization.",
+          "description": "Exclude groups inherited from the parent organization."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_groups_and_computers",
+      "title": "Get Groups and Computers",
+      "description": "Group/computer/policy tree used by the permit dialog: which groups exist, which computers sit in them, and which policies apply.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Computer Group ID",
+          "name": "computer_group_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of one group to expand (blank loads the roots).",
+          "description": "GUID of one group to expand (blank loads the roots)."
+        },
+        {
+          "title": "OS Type",
+          "name": "os_type",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker OS dropdown id filter.",
+          "description": "ThreatLocker OS dropdown id filter."
+        },
+        {
+          "title": "Include All Computers",
+          "name": "include_all_computers",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Also return the computer rows sitting inside each group.",
+          "description": "Also return the computer rows sitting inside each group."
+        },
+        {
+          "title": "Include All Policies",
+          "name": "include_all_policies",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Also return the policy rows that apply to each group.",
+          "description": "Also return the policy rows that apply to each group."
+        },
+        {
+          "title": "Include Organizations",
+          "name": "include_organizations",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Also return the organization rows of the tree view.",
+          "description": "Also return the organization rows of the tree view."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_group_installers",
+      "title": "Get Group Installers",
+      "description": "Per-group installer download URLs, keyed by the group's install key.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Install Key",
+          "name": "install_key",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "The group's install key, from the group record.",
+          "description": "The group's install key, from the group record."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_maintenance_schedule",
+      "title": "Get Maintenance Schedule",
+      "description": "The maintenance-mode schedules recorded for one computer.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Computer ID",
+          "name": "computer_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker computer GUID. Get Computers resolves a hostname to it.",
+          "description": "ThreatLocker computer GUID, as Get Computers/Get Computer return. Not a hostname: resolve the hostname with Get Computers first."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "add_maintenance_schedule",
+      "title": "Schedule Maintenance Window",
+      "description": "Schedule one computer into maintenance mode for a window, with ticket number and notes for the audit trail, and (optionally) the automatic end when a named application quits.",
+      "category": "remediation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Computer ID",
+          "name": "computer_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker computer GUID. Get Computers resolves a hostname to it.",
+          "description": "ThreatLocker computer GUID, as Get Computers/Get Computer return. Not a hostname: resolve the hostname with Get Computers first."
+        },
+        {
+          "title": "Start Date",
+          "name": "start_date",
+          "type": "datetime",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Window start. ThreatLocker refuses windows shorter than five minutes.",
+          "description": "Window start. ThreatLocker refuses windows shorter than five minutes."
+        },
+        {
+          "title": "End Date",
+          "name": "end_date",
+          "type": "datetime",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Window end; enforcement resumes at this time.",
+          "description": "Window end; enforcement resumes at this time."
+        },
+        {
+          "title": "Maintenance Type",
+          "name": "maintenance_type_id",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker maintenance-type dropdown id.",
+          "description": "ThreatLocker maintenance-type dropdown id."
+        },
+        {
+          "title": "Permit On Application Exit",
+          "name": "permit_end",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "End the window when the application exits.",
+          "description": "End the window when the application exits."
+        },
+        {
+          "title": "All Users",
+          "name": "all_users",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": true,
+          "tooltip": "Apply the window for every user on the computer (the default) rather than a user list.",
+          "description": "Apply the window for every user on the computer (the default) rather than a user list."
+        },
+        {
+          "title": "Users",
+          "name": "users",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma-separated usernames for a per-user window.",
+          "description": "Comma-separated usernames for a per-user window."
+        },
+        {
+          "title": "Automatic Application",
+          "name": "automatic_application",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "ThreatLocker application automation: pick the application automatically.",
+          "description": "ThreatLocker application automation: pick the application automatically."
+        },
+        {
+          "title": "Application Automation Type",
+          "name": "automatic_application_type",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker dropdown id selecting how the application is chosen for the automation.",
+          "description": "ThreatLocker dropdown id selecting how the application is chosen for the automation."
+        },
+        {
+          "title": "Ticket Number",
+          "name": "ticket_number",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Service-desk ticket this window is tied to.",
+          "description": "Service-desk ticket this window is tied to."
+        },
+        {
+          "title": "Notes",
+          "name": "notes",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Free-form notes recorded with the schedule.",
+          "description": "Free-form notes recorded with the schedule."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "end_maintenance_for_computer",
+      "title": "End Computer Maintenance",
+      "description": "End the active maintenance-mode record on one computer (the portal's End Maintenance button). When ThreatLocker needs the full record, pass the optional fields exactly as Get Computer returned them.",
+      "category": "remediation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Computer ID",
+          "name": "computer_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker computer GUID. Get Computers resolves a hostname to it.",
+          "description": "ThreatLocker computer GUID, as Get Computers/Get Computer return. Not a hostname: resolve the hostname with Get Computers first."
+        },
+        {
+          "title": "Hostname",
+          "name": "hostname",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Hostname, when Get Computer returned one.",
+          "description": "Hostname, when Get Computer returned one."
+        },
+        {
+          "title": "Maintenance Type",
+          "name": "maintenance_type_id",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker maintenance-type dropdown id.",
+          "description": "ThreatLocker maintenance-type dropdown id."
+        },
+        {
+          "title": "Maintenance End Date",
+          "name": "maintenance_end_date",
+          "type": "datetime",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "The record's end date time, as Get Computer has it.",
+          "description": "The record's end date time, as Get Computer has it."
+        },
+        {
+          "title": "Monitor-Only Date",
+          "name": "monitor_only_date_time",
+          "type": "datetime",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "The record's monitor-only timestamp, if any.",
+          "description": "The record's monitor-only timestamp, if any."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "update_maintenance_end_date",
+      "title": "Update Maintenance End Date",
+      "description": "Move a computer's maintenance window end to a new datetime: extend an in-progress window without resetting it.",
+      "category": "miscellaneous",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Computer ID",
+          "name": "computer_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker computer GUID. Get Computers resolves a hostname to it.",
+          "description": "ThreatLocker computer GUID, as Get Computers/Get Computer return. Not a hostname: resolve the hostname with Get Computers first."
+        },
+        {
+          "title": "Maintenance End Date",
+          "name": "maintenance_end_date",
+          "type": "datetime",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "The new datetime at which the maintenance window ends.",
+          "description": "The new datetime at which the maintenance window ends."
+        },
+        {
+          "title": "Maintenance Type",
+          "name": "maintenance_type_id",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker maintenance-type dropdown id.",
+          "description": "ThreatLocker maintenance-type dropdown id."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_approval_requests",
+      "title": "Get Approval Requests",
+      "description": "List elevation, permit and storage requests: what users asked to run. THE SOAR starting point for \"user wants an unapproved application\" workflows.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Search Text",
+          "name": "search_text",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Path, hash or username fragment to filter on.",
+          "description": "Path, hash or username fragment to filter on."
+        },
+        {
+          "title": "Status",
+          "name": "status_id",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker status dropdown id. Leave blank for all.",
+          "description": "ThreatLocker status dropdown id. Leave blank for all."
+        },
+        {
+          "title": "Request Type",
+          "name": "request_type_id",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker request-type dropdown id (permit, elevation, storage). Leave blank for all.",
+          "description": "ThreatLocker request-type dropdown id (permit, elevation, storage). Leave blank for all."
+        },
+        {
+          "title": "Approval Tier Level",
+          "name": "user_approval_tier_level",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Only requests at this tier when multi-level approvals are configured.",
+          "description": "Only requests at this tier when multi-level approvals are configured."
+        },
+        {
+          "title": "Current Tier Only",
+          "name": "show_current_tier_only",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Only the approval tier this API user is empowered to answer.",
+          "description": "Only the approval tier this API user is empowered to answer."
+        },
+        {
+          "title": "Include Child Organizations",
+          "name": "include_child_organizations",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Also read results from child organizations.",
+          "description": "Also read results from organizations below the managed one in the organizational tree."
+        },
+        {
+          "title": "Order By",
+          "name": "order_by",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Column name ThreatLocker sorts the page on. Leave blank for the endpoint default (usually date).",
+          "description": "Column name ThreatLocker sorts the page on. Leave blank for the endpoint default (usually date)."
+        },
+        {
+          "title": "Ascending",
+          "name": "is_ascending",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": true,
+          "tooltip": "Sort lowest-first instead of highest-first.",
+          "description": "Sort lowest-first instead of highest-first."
+        },
+        {
+          "title": "Maximum Records",
+          "name": "max_records",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": 100,
+          "tooltip": "Hard stop on records returned; the connector pages up to this many.",
+          "description": "Hard stop on the number of records returned. The connector pages until it reaches this many."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {
+        "count": 0,
+        "approval_requests": [
+          {}
+        ]
+      }
+    },
+    {
+      "operation": "get_approval_request",
+      "title": "Get Approval Request",
+      "description": "One approval request, with the requestor reason and the file context ThreatLocker recorded.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Approval Request ID",
+          "name": "approval_request_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker approval request GUID.",
+          "description": "ThreatLocker approval request GUID, as Get Approval Requests returns."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_pending_approval_count",
+      "title": "Get Pending Approval Count",
+      "description": "How many approval requests are unanswered. The cheapest authenticated read this connector makes, which is what the health check uses.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Include Child Organizations",
+          "name": "include_child_organizations",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Also read results from child organizations.",
+          "description": "Also read results from organizations below the managed one in the organizational tree."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {
+        "count": 0,
+        "raw": ""
+      }
+    },
+    {
+      "operation": "get_permit_application",
+      "title": "Get Permit Application Details",
+      "description": "The full permit context for a request: file details and hash, VirusTotal / System Lookup deep links (with the license for them), existing matching applications and the policy conditions.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Approval Request ID",
+          "name": "approval_request_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker approval request GUID.",
+          "description": "ThreatLocker approval request GUID, as Get Approval Requests returns."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "authorize_permit_request",
+      "title": "Approve Request (Authorize Permit)",
+      "description": "Authorize an approval request for permit: the portal's single-button approve for a request an analyst has reviewed.",
+      "category": "remediation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Approval Request ID",
+          "name": "approval_request_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker approval request GUID.",
+          "description": "ThreatLocker approval request GUID, as Get Approval Requests returns."
+        },
+        {
+          "title": "Message",
+          "name": "message",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Response note recorded on the request and shown to the requestor.",
+          "description": "Response note recorded on the request and shown to the requestor."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "approve_permit_temporary",
+      "title": "Approve Temporarily",
+      "description": "Approve a request as a temporary permit (time-bound elevation handling), with a comment for the trail.",
+      "category": "remediation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Approval Request ID",
+          "name": "approval_request_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker approval request GUID.",
+          "description": "ThreatLocker approval request GUID, as Get Approval Requests returns."
+        },
+        {
+          "title": "Comment",
+          "name": "comment",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Why the temporary permit is being granted.",
+          "description": "Why the temporary permit is being granted."
+        },
+        {
+          "title": "Use Built-In Policy",
+          "name": "use_builtin",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Apply the built-in temporary policy rather than creating one.",
+          "description": "Apply the built-in temporary policy rather than creating one."
+        },
+        {
+          "title": "Applies To Type",
+          "name": "applies_to_type",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker dropdown id: what scope the temporary permit applies to.",
+          "description": "ThreatLocker dropdown id: what scope the temporary permit applies to."
+        },
+        {
+          "title": "Merge Type",
+          "name": "merge_type",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker dropdown id for how the permit merges with existing policies.",
+          "description": "ThreatLocker dropdown id for how the permit merges with existing policies."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "reject_permit_temporary",
+      "title": "Reject Temporarily",
+      "description": "Close a request through the temporary-permit endpoint as refused, with a comment for the requestor.",
+      "category": "remediation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Approval Request ID",
+          "name": "approval_request_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker approval request GUID.",
+          "description": "ThreatLocker approval request GUID, as Get Approval Requests returns."
+        },
+        {
+          "title": "Comment",
+          "name": "comment",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Why the request is refused.",
+          "description": "Why the request is refused."
+        },
+        {
+          "title": "Use Built-In Policy",
+          "name": "use_builtin",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Apply the built-in handling flags when refusing this request.",
+          "description": "Apply the built-in handling flags when refusing this request."
+        },
+        {
+          "title": "Applies To Type",
+          "name": "applies_to_type",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker dropdown id for the scope.",
+          "description": "ThreatLocker dropdown id for the scope."
+        },
+        {
+          "title": "Merge Type",
+          "name": "merge_type",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker dropdown id for the merge behaviour.",
+          "description": "ThreatLocker dropdown id for the merge behaviour."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "reject_approval_requests",
+      "title": "Reject Approval Requests",
+      "description": "Refuse the listed requests, with a reason for the requestor.",
+      "category": "remediation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Approval Request IDs",
+          "name": "approval_request_ids",
+          "type": "textarea",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma-separated approval request GUIDs, as Get Approval Requests returns them.",
+          "description": "Comma-separated approval request GUIDs, as Get Approval Requests returns them."
+        },
+        {
+          "title": "Rejection Reason",
+          "name": "reject_reason",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Why the request is refused.",
+          "description": "Why the request is refused."
+        },
+        {
+          "title": "Response Subject",
+          "name": "response_subject",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Email subject for the response notification.",
+          "description": "Email subject for the response notification."
+        },
+        {
+          "title": "Response Reason",
+          "name": "response_reason",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Email body for the response notification.",
+          "description": "Email body for the response notification."
+        },
+        {
+          "title": "Notify Requestor",
+          "name": "notify_on_response",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": true,
+          "tooltip": "Send the requestor the rejection response by email.",
+          "description": "Send the requestor the rejection response by email."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "ignore_approval_requests",
+      "title": "Ignore Approval Requests",
+      "description": "Dismiss the listed requests without a decision: they leave the pending queue but the ask is not refused.",
+      "category": "remediation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Approval Request IDs",
+          "name": "approval_request_ids",
+          "type": "textarea",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma-separated approval request GUIDs, as Get Approval Requests returns them.",
+          "description": "Comma-separated approval request GUIDs, as Get Approval Requests returns them."
+        },
+        {
+          "title": "Ignore Subject",
+          "name": "ignore_subject",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Subject line of the ignore note recorded on the requests.",
+          "description": "Subject line of the ignore note recorded on the requests."
+        },
+        {
+          "title": "Ignore Reason",
+          "name": "ignore_reason",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Why the requests are ignored.",
+          "description": "Why the requests are ignored."
+        },
+        {
+          "title": "Notify Requestor",
+          "name": "notify_on_ignore",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": true,
+          "tooltip": "Send the requestor the ignore note.",
+          "description": "Send the requestor the ignore note."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "take_ownership_of_approval_requests",
+      "title": "Assign Requests to API User",
+      "description": "Take ownership of the listed requests so the API user's name shows as the assignee in the portal.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Approval Request IDs",
+          "name": "approval_request_ids",
+          "type": "textarea",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma-separated approval request GUIDs, as Get Approval Requests returns them.",
+          "description": "Comma-separated approval request GUIDs, as Get Approval Requests returns them."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_action_logs",
+      "title": "Get Action Logs",
+      "description": "Page through the allowlist Action Log: every allow and deny decision with policy, path and file hash. The evidence half of \"was this block legitimate?\"",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Action Type",
+          "name": "action_type",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Single ThreatLocker action type filter.",
+          "description": "Single ThreatLocker action type filter."
+        },
+        {
+          "title": "Action Types",
+          "name": "action_types",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma-separated ThreatLocker action type filters.",
+          "description": "Comma-separated ThreatLocker action type filters."
+        },
+        {
+          "title": "Hostname",
+          "name": "hostname",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Only decisions on this computer.",
+          "description": "Only decisions on this computer."
+        },
+        {
+          "title": "Username",
+          "name": "username",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Only decisions for this user.",
+          "description": "Only decisions for this user."
+        },
+        {
+          "title": "Full Path",
+          "name": "full_path",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Only decisions for this file path.",
+          "description": "Only decisions for this file path."
+        },
+        {
+          "title": "Device Type",
+          "name": "device_type",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker device-type filter.",
+          "description": "ThreatLocker device-type filter."
+        },
+        {
+          "title": "Policy ID",
+          "name": "policy_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of one policy to see the decisions for.",
+          "description": "GUID of one policy to see the decisions for."
+        },
+        {
+          "title": "Start Date",
+          "name": "start_date",
+          "type": "datetime",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ISO 8601 datetime; only records at or after this time are returned.",
+          "description": "ISO 8601 datetime; only records at or after this time are returned."
+        },
+        {
+          "title": "End Date",
+          "name": "end_date",
+          "type": "datetime",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ISO 8601 datetime; only records at or before this time are returned.",
+          "description": "ISO 8601 datetime; only records at or before this time are returned."
+        },
+        {
+          "title": "True Denies Only",
+          "name": "only_true_denies",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Exclude denies that are permitted elsewhere, like the portal's True Denies filter.",
+          "description": "Exclude denies that are permitted elsewhere, like the portal's True Denies filter."
+        },
+        {
+          "title": "Include Child Organizations",
+          "name": "include_child_organizations",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Also read results from child organizations.",
+          "description": "Also read results from organizations below the managed one in the organizational tree."
+        },
+        {
+          "title": "Known Threats Only",
+          "name": "known_threats_only",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Only rows ThreatLocker has classified as known threats.",
+          "description": "Only rows ThreatLocker has classified as known threats."
+        },
+        {
+          "title": "Require Policy",
+          "name": "require_policy",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Only rows tied to a defined policy (a policy id is present).",
+          "description": "Only rows tied to a defined policy (a policy id is present)."
+        },
+        {
+          "title": "Simulate Deny",
+          "name": "simulate_deny",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Include simulated-deny rows from policy simulation.",
+          "description": "Include simulated-deny rows from policy simulation."
+        },
+        {
+          "title": "Sort By",
+          "name": "sort_by",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Column name ThreatLocker sorts on.",
+          "description": "Column name ThreatLocker sorts on."
+        },
+        {
+          "title": "Descending",
+          "name": "sort_descending",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Newest first rather than oldest first.",
+          "description": "Newest first rather than oldest first."
+        },
+        {
+          "title": "Maximum Records",
+          "name": "max_records",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": 200,
+          "tooltip": "Hard stop on records returned; the connector pages up to this many.",
+          "description": "Hard stop on the number of records returned. The connector pages until it reaches this many."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {
+        "count": 0,
+        "action_logs": [
+          {}
+        ]
+      }
+    },
+    {
+      "operation": "get_action_log_by_id",
+      "title": "Get Action Log Entry",
+      "description": "One Action Log row in full: the decision, the policy that made it, and the file details.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Action Log ID",
+          "name": "action_log_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "The Action Log id. Get Action Logs or Get File History show it.",
+          "description": "The Action Log id. Get Action Logs or Get File History show it."
+        },
+        {
+          "title": "Source Table ID",
+          "name": "source_table_id",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker source-table discriminator shown with the log id.",
+          "description": "ThreatLocker source-table discriminator shown with the log id."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_action_log_file_history",
+      "title": "Get File History",
+      "description": "Every allowlist decision recorded for one file on one host: the timeline to read before approving a permit request for it.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Hostname",
+          "name": "hostname",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "The computer the file ran on.",
+          "description": "The computer the file ran on."
+        },
+        {
+          "title": "Full Path",
+          "name": "full_path",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "The file's full path on the host, as the Action Log records it.",
+          "description": "The file's full path on the host, as the Action Log records it."
+        },
+        {
+          "title": "Computer ID",
+          "name": "computer_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of the computer, to disambiguate hosts.",
+          "description": "GUID of the computer, to disambiguate hosts."
+        },
+        {
+          "title": "Source Table ID",
+          "name": "source_table_id",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker source-table discriminator.",
+          "description": "ThreatLocker source-table discriminator."
+        },
+        {
+          "title": "Maximum Records",
+          "name": "max_records",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": 100,
+          "tooltip": "Hard stop on records returned; the connector pages up to this many.",
+          "description": "Hard stop on the number of records returned. The connector pages until it reaches this many."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {
+        "count": 0,
+        "history": [
+          {}
+        ]
+      }
+    },
+    {
+      "operation": "get_application",
+      "title": "Get Application",
+      "description": "One application record from ThreatLocker's application catalog: the identified file set and its versions.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Application ID",
+          "name": "application_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker application GUID.",
+          "description": "ThreatLocker application GUID."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "list_applications",
+      "title": "List Applications",
+      "description": "The application picker data for a policy editor: known applications for the organization, filterable.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Search Text",
+          "name": "search_text",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name fragment to filter on.",
+          "description": "Name fragment to filter on."
+        },
+        {
+          "title": "OS Type",
+          "name": "os_type",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker OS dropdown id.",
+          "description": "ThreatLocker OS dropdown id."
+        },
+        {
+          "title": "Include Built-Ins",
+          "name": "include_built_in",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Also list ThreatLocker's built-in applications.",
+          "description": "Also list ThreatLocker's built-in applications."
+        },
+        {
+          "title": "Host Name",
+          "name": "host_name",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Restrict to applications seen on this host.",
+          "description": "Restrict to applications seen on this host."
+        },
+        {
+          "title": "Permitted Only",
+          "name": "only_permitted",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Only already-permitted applications.",
+          "description": "Only already-permitted applications."
+        },
+        {
+          "title": "Organization ID",
+          "name": "organization_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Read from this organization instead of the managed one.",
+          "description": "Read from this organization instead of the managed one."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_matching_applications",
+      "title": "Get Matching Applications",
+      "description": "Applications already known in the estate that match a file: the pre-check before permitting, when a request may belong to an existing application entry.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Hash",
+          "name": "hash",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "File hash (MD5/SHA1/SHA256) to match on.",
+          "description": "File hash (MD5/SHA1/SHA256) to match on."
+        },
+        {
+          "title": "SHA 256",
+          "name": "sha256",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "SHA256 hash when the file is hashed separately.",
+          "description": "SHA256 hash when the file is hashed separately."
+        },
+        {
+          "title": "Path",
+          "name": "path",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Path component to match on.",
+          "description": "Path component to match on."
+        },
+        {
+          "title": "Process Path",
+          "name": "process_path",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Parent process path component.",
+          "description": "Parent process path component."
+        },
+        {
+          "title": "Filename",
+          "name": "filename",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Filename component to match on.",
+          "description": "Filename component to match on."
+        },
+        {
+          "title": "Folder",
+          "name": "folder",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Folder component to match on.",
+          "description": "Folder component to match on."
+        },
+        {
+          "title": "Command Line",
+          "name": "cmd_line",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Command-line fragment to match on.",
+          "description": "Command-line fragment to match on."
+        },
+        {
+          "title": "OS Type",
+          "name": "os_type",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker OS dropdown id.",
+          "description": "ThreatLocker OS dropdown id."
+        },
+        {
+          "title": "Approval Request ID",
+          "name": "approval_request_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "When matching in the context of a request.",
+          "description": "When matching in the context of a request."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_application_research",
+      "title": "Get Application Research",
+      "description": "ThreatLocker's research data for a known application: what the file is, publisher, and what the research determined.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Application ID",
+          "name": "application_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker application GUID.",
+          "description": "ThreatLocker application GUID."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "list_child_organizations",
+      "title": "List Child Organizations",
+      "description": "The organizations below the managed one in the tree: targets for the Organization Override parameter.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Search Text",
+          "name": "search_text",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name fragment to filter on.",
+          "description": "Name fragment to filter on."
+        },
+        {
+          "title": "Include Removed",
+          "name": "include_removed",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Also list removed organizations.",
+          "description": "Also list removed organizations."
+        },
+        {
+          "title": "Include Product Bundles",
+          "name": "include_product_bundles",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Also list organizations that are product bundles.",
+          "description": "Also list organizations that are product bundles."
+        },
+        {
+          "title": "Include All Descendants",
+          "name": "include_all_children",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "The whole subtree, not only direct children.",
+          "description": "The whole subtree, not only direct children."
+        },
+        {
+          "title": "Order By",
+          "name": "order_by",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Column name ThreatLocker sorts the page on. Leave blank for the endpoint default (usually date).",
+          "description": "Column name ThreatLocker sorts the page on. Leave blank for the endpoint default (usually date)."
+        },
+        {
+          "title": "Ascending",
+          "name": "is_ascending",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": true,
+          "tooltip": "Sort lowest-first instead of highest-first.",
+          "description": "Sort lowest-first instead of highest-first."
+        },
+        {
+          "title": "Maximum Records",
+          "name": "max_records",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": 100,
+          "tooltip": "Hard stop on records returned; the connector pages up to this many.",
+          "description": "Hard stop on the number of records returned. The connector pages until it reaches this many."
+        }
+      ],
+      "output_schema": {
+        "count": 0,
+        "organizations": [
+          {}
+        ]
+      }
+    },
+    {
+      "operation": "list_move_target_organizations",
+      "title": "List Move Target Organizations",
+      "description": "The organizations a computer could be moved into (the receivers in Move Computers).",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Search Text",
+          "name": "search_text",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name fragment to filter on.",
+          "description": "Name fragment to filter on."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_policy",
+      "title": "Get Policy",
+      "description": "One allow/deny policy in full: what it permits or blocks, and at what scope it applies.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Policy ID",
+          "name": "policy_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker policy GUID (from an Action Log row, an application, or the permit details).",
+          "description": "ThreatLocker policy GUID (from an Action Log row, an application, or the permit details)."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_ringfence_policy",
+      "title": "Get Ringfence Policy",
+      "description": "One ringfencing policy: which network/storage resources an application is walled off from.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Ringfence Policy ID",
+          "name": "ringfence_policy_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker ringfence policy GUID to read the ringfence definition of.",
+          "description": "ThreatLocker ringfence policy GUID to read the ringfence definition of."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_system_audit",
+      "title": "Get System Audit Records",
+      "description": "The portal's System Audit: administrative actions and logins, filterable by account, IP and window.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Search Text",
+          "name": "search_text",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Free-text filter over the audit records.",
+          "description": "Free-text filter over the audit records."
+        },
+        {
+          "title": "Email Address",
+          "name": "email_address",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Only this administrator's actions.",
+          "description": "Only this administrator's actions."
+        },
+        {
+          "title": "Action",
+          "name": "action",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Single administrative action to filter the audit on.",
+          "description": "Single administrative action to filter the audit on."
+        },
+        {
+          "title": "IP Address",
+          "name": "ip_address",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Only audit records originating from this source address.",
+          "description": "Only audit records originating from this source address."
+        },
+        {
+          "title": "Start Date",
+          "name": "start_date",
+          "type": "datetime",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ISO 8601 datetime; only records at or after this time are returned.",
+          "description": "ISO 8601 datetime; only records at or after this time are returned."
+        },
+        {
+          "title": "End Date",
+          "name": "end_date",
+          "type": "datetime",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ISO 8601 datetime; only records at or before this time are returned.",
+          "description": "ISO 8601 datetime; only records at or before this time are returned."
+        },
+        {
+          "title": "Include Child Organizations",
+          "name": "include_child_organizations",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Also read results from child organizations.",
+          "description": "Also read results from organizations below the managed one in the organizational tree."
+        },
+        {
+          "title": "Maximum Records",
+          "name": "max_records",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": 100,
+          "tooltip": "Hard stop on records returned; the connector pages up to this many.",
+          "description": "Hard stop on the number of records returned. The connector pages until it reaches this many."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {
+        "count": 0,
+        "audit_records": [
+          {}
+        ]
+      }
+    },
+    {
+      "operation": "list_tags",
+      "title": "List Tag Options",
+      "description": "Tag dropdown options for the organization. (The operation name keeps ThreatLocker's own spelling of the endpoint: TagGetDowndownOptionsByOrganizationId.)",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Include Built-In Tags",
+          "name": "include_built_ins",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Also list ThreatLocker's built-in tags.",
+          "description": "Also list ThreatLocker's built-in tags."
+        },
+        {
+          "title": "Tag Type",
+          "name": "tag_type",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker tag-type dropdown id.",
+          "description": "ThreatLocker tag-type dropdown id."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_tag",
+      "title": "Get Tag",
+      "description": "One tag and the item lists it carries.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Tag ID",
+          "name": "tag_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker tag GUID, as List Tag Options returns it.",
+          "description": "ThreatLocker tag GUID, as List Tag Options returns it."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "update_tag",
+      "title": "Update Tag",
+      "description": "Rename a tag, retarget its type, or activate/deactivate it.",
+      "category": "miscellaneous",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Tag ID",
+          "name": "tag_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker tag GUID, as List Tag Options returns it.",
+          "description": "ThreatLocker tag GUID, as List Tag Options returns it."
+        },
+        {
+          "title": "Name",
+          "name": "name",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "The tag's new name in the portal and in reports.",
+          "description": "The tag's new name in the portal and in reports."
+        },
+        {
+          "title": "Active",
+          "name": "active",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": true,
+          "tooltip": "Whether the tag stays active.",
+          "description": "Whether the tag stays active."
+        },
+        {
+          "title": "Tag Type",
+          "name": "tag_type",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker tag-type dropdown id.",
+          "description": "ThreatLocker tag-type dropdown id."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "list_scheduled_actions",
+      "title": "List Scheduled Agent Actions",
+      "description": "The fleet-wide agent actions queued in ThreatLocker (agent upgrades, rescans) and their rollout state.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Search Text",
+          "name": "search_text",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Fragment of the action or target name.",
+          "description": "Fragment of the action or target name."
+        },
+        {
+          "title": "Organization IDs",
+          "name": "organization_ids",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma-separated organization GUID filter.",
+          "description": "Comma-separated organization GUID filter."
+        },
+        {
+          "title": "Computer Group IDs",
+          "name": "computer_group_ids",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma-separated computer group GUID filter to narrow the schedule list.",
+          "description": "Comma-separated computer group GUID filter to narrow the schedule list."
+        },
+        {
+          "title": "Order By",
+          "name": "order_by",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Column name ThreatLocker sorts the page on. Leave blank for the endpoint default (usually date).",
+          "description": "Column name ThreatLocker sorts the page on. Leave blank for the endpoint default (usually date)."
+        },
+        {
+          "title": "Ascending",
+          "name": "is_ascending",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": true,
+          "tooltip": "Sort lowest-first instead of highest-first.",
+          "description": "Sort lowest-first instead of highest-first."
+        },
+        {
+          "title": "Maximum Records",
+          "name": "max_records",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": 100,
+          "tooltip": "Hard stop on records returned; the connector pages up to this many.",
+          "description": "Hard stop on the number of records returned. The connector pages until it reaches this many."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {
+        "count": 0,
+        "scheduled_actions": [
+          {}
+        ]
+      }
+    },
+    {
+      "operation": "create_scheduled_action",
+      "title": "Schedule Agent Action",
+      "description": "Queue a fleet-wide ThreatLocker agent action (an upgrade or rescan), with a batch size and rollout window so the estate is not touched at once.",
+      "category": "remediation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Scheduled Type",
+          "name": "scheduled_type",
+          "type": "integer",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker's integer id of the action to schedule.",
+          "description": "ThreatLocker's integer id of the action to schedule."
+        },
+        {
+          "title": "Action Payload",
+          "name": "scheduled_type_payload",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Payload ThreatLocker associates with the action (for example the version for an upgrade).",
+          "description": "Payload ThreatLocker associates with the action (for example the version for an upgrade)."
+        },
+        {
+          "title": "Applies To",
+          "name": "applies_to",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma-separated target ids. Get Scheduled Action Applies To lists what a target can be.",
+          "description": "Comma-separated target ids. Get Scheduled Action Applies To lists what a target can be."
+        },
+        {
+          "title": "Batch Amount",
+          "name": "batch_amount",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "How many endpoints change per batch.",
+          "description": "How many endpoints change per batch."
+        },
+        {
+          "title": "Start Date",
+          "name": "start_date",
+          "type": "datetime",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "When the rollout begins; leave blank for as soon as possible.",
+          "description": "When the rollout begins; leave blank for as soon as possible."
+        },
+        {
+          "title": "Window Start",
+          "name": "window_start_time",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Time-of-day the nightly window opens.",
+          "description": "Time-of-day the nightly window opens."
+        },
+        {
+          "title": "Window End",
+          "name": "window_end_time",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Time-of-day the nightly window closes.",
+          "description": "Time-of-day the nightly window closes."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "abort_scheduled_actions",
+      "title": "Abort Scheduled Actions",
+      "description": "Abort a scheduled action, either the whole schedule or the listed target subset.",
+      "category": "remediation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Scheduled ID",
+          "name": "scheduled_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of the scheduled action, as List Scheduled Agent Actions returns.",
+          "description": "GUID of the scheduled action, as List Scheduled Agent Actions returns."
+        },
+        {
+          "title": "Applies To",
+          "name": "applies_to",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma-separated target ids to abort; blank with abort-all aborts everything under this schedule.",
+          "description": "Comma-separated target ids to abort; blank with abort-all aborts everything under this schedule."
+        },
+        {
+          "title": "Abort All",
+          "name": "abort_all",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": true,
+          "tooltip": "Abort every target under the schedule.",
+          "description": "Abort every target under the schedule."
+        },
+        {
+          "title": "Apply All",
+          "name": "apply_all",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Also abort actions that are already applying.",
+          "description": "Also abort actions that are already applying."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "run_scheduled_actions_now",
+      "title": "Run Scheduled Actions Now",
+      "description": "Bring a scheduled action's run date forward to the current time: run it now.",
+      "category": "remediation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Scheduled ID",
+          "name": "scheduled_id",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of the scheduled action.",
+          "description": "GUID of the scheduled action."
+        },
+        {
+          "title": "Applies To",
+          "name": "applies_to",
+          "type": "textarea",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma-separated target ids; blank with apply-all applies to everything under this schedule.",
+          "description": "Comma-separated target ids; blank with apply-all applies to everything under this schedule."
+        },
+        {
+          "title": "Apply All",
+          "name": "apply_all",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": true,
+          "tooltip": "Bring every target under the schedule forward.",
+          "description": "Bring every target under the schedule forward."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "get_scheduled_action_applies_to",
+      "title": "Get Scheduled Action Applies To",
+      "description": "The target sets a scheduled action can apply to: the ids the Applies To parameters take.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "OS Type",
+          "name": "os_type",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ThreatLocker OS dropdown id filter.",
+          "description": "ThreatLocker OS dropdown id filter."
+        },
+        {
+          "title": "Include Children",
+          "name": "include_children",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Also list the child targets of each target set, not only the top-level ones.",
+          "description": "Also list the child targets of each target set, not only the top-level ones."
+        },
+        {
+          "title": "Search Text",
+          "name": "search_text",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name fragment to filter the target sets down to.",
+          "description": "Name fragment to filter the target sets down to."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "invoke_api",
+      "title": "Invoke ThreatLocker REST API",
+      "description": "Call any portalapi endpoint on the configured ThreatLocker server. The request is authenticated with this configuration's token and organization headers; a full URL is refused, so credentials only ever go to the configured server.",
+      "category": "miscellaneous",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Endpoint",
+          "name": "endpoint",
+          "type": "text",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "placeholder": "/portalapi/Computer/ComputerGetForEditById",
+          "tooltip": "Path on the server; query string may follow the path.",
+          "description": "Path and optional query string on the server, for example /portalapi/Computer/ComputerGetForEditById?computerId=<guid>."
+        },
+        {
+          "title": "Method",
+          "name": "method",
+          "type": "select",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "options": [
+            "GET",
+            "POST",
+            "PUT",
+            "PATCH",
+            "DELETE"
+          ],
+          "value": "GET",
+          "tooltip": "HTTP method. Defaults to GET.",
+          "description": "HTTP method. Defaults to GET."
+        },
+        {
+          "title": "Request Body",
+          "name": "request_body",
+          "type": "json",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "JSON object sent with POST/PUT/PATCH.",
+          "description": "JSON object sent with POST/PUT/PATCH."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        }
+      ],
+      "output_schema": {}
+    },
+    {
+      "operation": "fetch_action_log_findings",
+      "title": "Fetch Action Log Findings",
+      "description": "Pull allowlist Action Log rows (true denies by default) as normalized findings, for scheduled ingestion into FortiSOAR Alerts or a custom module.",
+      "category": "investigation",
+      "enabled": true,
+      "visible": true,
+      "parameters": [
+        {
+          "title": "Lookback (minutes)",
+          "name": "lookback_minutes",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": 60,
+          "tooltip": "Pull events from (now - this many minutes) to now. A recurring schedule using this reads every event exactly once.",
+          "description": "Pull events from (now - this many minutes) to now. A recurring schedule using this reads every event exactly once."
+        },
+        {
+          "title": "Start Date",
+          "name": "start_date",
+          "type": "datetime",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ISO 8601 datetime; only records at or after this time are returned.",
+          "description": "ISO 8601 datetime; only records at or after this time are returned."
+        },
+        {
+          "title": "End Date",
+          "name": "end_date",
+          "type": "datetime",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ISO 8601 datetime; only records at or before this time are returned.",
+          "description": "ISO 8601 datetime; only records at or before this time are returned."
+        },
+        {
+          "title": "Hostname Filter",
+          "name": "hostname",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Only findings for this computer.",
+          "description": "Only findings for this computer."
+        },
+        {
+          "title": "Username Filter",
+          "name": "username",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Only findings for this user.",
+          "description": "Only findings for this user."
+        },
+        {
+          "title": "Full Path Filter",
+          "name": "full_path",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Only findings for this file path.",
+          "description": "Only findings for this file path."
+        },
+        {
+          "title": "True Denies Only",
+          "name": "only_true_denies",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": true,
+          "tooltip": "Exclude denies that are permitted elsewhere. Default on: the feed is noise without it.",
+          "description": "Exclude denies that are permitted elsewhere. Default on: the feed is noise without it."
+        },
+        {
+          "title": "Include Child Organizations",
+          "name": "include_child_organizations",
+          "type": "checkbox",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": false,
+          "tooltip": "Also read results from child organizations.",
+          "description": "Also read results from organizations below the managed one in the organizational tree."
+        },
+        {
+          "title": "Maximum Records",
+          "name": "max_records",
+          "type": "integer",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "value": 500,
+          "tooltip": "Hard stop on the number of findings pulled per run, across every page.",
+          "description": "Hard stop on the number of findings pulled per run, across every page."
+        },
+        {
+          "title": "Organization Override (Child Organization)",
+          "name": "org_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "GUID of a child organization to act on instead of the configured one.",
+          "description": "GUID of a child organization to act on instead of the configured organization. Sent as OverrideManagedOrganizationId, like the portal organization picker."
+        },
+        {
+          "title": "Ingestion Playbook ID",
+          "name": "create_pb_id",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "When set, findings are delivered to this ingestion playbook (its GUID) instead of returned.",
+          "description": "When set, findings are delivered to this ingestion playbook (its GUID) instead of returned."
+        },
+        {
+          "title": "Deduplication Field",
+          "name": "dedup_field",
+          "type": "text",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Finding field the dedup runs on. Defaults to source_id, which is stable per event.",
+          "description": "Finding field the dedup runs on. Defaults to source_id, which is stable per event."
+        }
+      ],
+      "output_schema": {}
+    }
+  ],
+  "ingestion_config_schema": [
+    {
+      "title": "Lookback (minutes)",
+      "name": "lookback_minutes",
+      "type": "integer",
+      "required": false,
+      "editable": true,
+      "visible": true,
+      "value": 60,
+      "tooltip": "Each run pulls events from (now - lookback) to now, so every event is ingested exactly once. The scheduler advances this cursor after each run.",
+      "description": "Each run pulls events from (now - lookback) to now, so every event is ingested exactly once. The scheduler advances this cursor after each run."
+    },
+    {
+      "title": "True Denies Only",
+      "name": "only_true_denies",
+      "type": "checkbox",
+      "required": false,
+      "editable": true,
+      "visible": true,
+      "value": true,
+      "tooltip": "Exclude denies that are permitted elsewhere. Default on.",
+      "description": "Exclude denies that are permitted elsewhere. Default on."
+    },
+    {
+      "title": "Hostname Filter",
+      "name": "hostname",
+      "type": "text",
+      "required": false,
+      "editable": true,
+      "visible": true,
+      "tooltip": "Ingest only events for this computer.",
+      "description": "Ingest only events for this computer."
+    },
+    {
+      "title": "Per-Run Limit",
+      "name": "max_records",
+      "type": "integer",
+      "required": false,
+      "editable": true,
+      "visible": true,
+      "value": 500,
+      "tooltip": "Cap findings ingested per run. Leave blank for the default (500).",
+      "description": "Cap findings ingested per run. Leave blank for the default (500)."
+    }
+  ]
+}
