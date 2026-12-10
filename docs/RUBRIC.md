@@ -15,14 +15,14 @@ high on one and low on the other  -  a thin read-only connector can be beautiful
 
 | Dimension | Pts | Signal | Why it matters |
 |---|--:|---|---|
-| Output contracts | 25 | fraction of operations with a non-empty `output_schema` | Without a declared output, a playbook author can't map a step's result into the next step or a record. This is the single biggest driver of whether a connector is pleasant to orchestrate. |
-| Capability breadth | 15 | `min(n_ops / 12, 1)` | More operations = more you can do, with diminishing returns past ~12. |
+| Output contracts | 22 | fraction of operations with a non-empty `output_schema` | Without a declared output, a playbook author can't map a step's result into the next step or a record. This is the single biggest driver of whether a connector is pleasant to orchestrate. |
+| Capability breadth | 13 | `min(n_ops / 12, 1)` | More operations = more you can do, with diminishing returns past ~12. |
 | Real health check | 10 | `check_health()` in `connector.py` actually makes a network call (not a stub that returns `True`) | A health check that only returns success hides misconfiguration until a playbook fails mid-run. |
-| Documentation | 15 | op descriptions (6) + top-level description (3) + `help_online` link (3) + parameter tooltips/descriptions (3) | An analyst configures from these strings; blanks mean guesswork. |
+| Documentation | 13 | op descriptions (5) + top-level description (3) + `help_online` link (3) + parameter tooltips/descriptions (2) | An analyst configures from these strings; blanks mean guesswork. |
 | Usability | 10 | parameter docs (5) + any dynamic/`apiOperation` dropdown pickers (5) | Dynamic dropdowns (pick a group/policy/mailbox) prevent fat-finger errors and make steps editable with Jinja. |
 | Config hygiene | 5 | config has fields (3) + secret fields typed `password` (2) | Secrets rendered in plain text are a real leak; a config with zero fields usually means an under-modelled connector. |
 | Packaging & provenance | 10 | `requirements.txt` (3) + icons (3) + latin-1 clean (2) + a `source` repo link (2) | FortiSOAR loads sources latin-1, so an en/em dash breaks install; icons and a source repo are table stakes for a published item. |
-| Live-verified | 10 | `meta.tested`/`verified` set by `soarshelf test-live` | A connector proven to import and run on a real box is categorically more trustworthy than one that only parses. |
+| Testing | 17 | offline suite present (4) + live/e2e suite present (4) + line coverage `9 * min(coverage / 80, 1)` (9) | Measured from the source repo into `meta.tests` by `scripts/populate_test_signals.py`. A connector with a real offline suite, a live suite, and high coverage is far more trustworthy than one that only parses. Replaces the old self-declared "live-verified" flag with measured evidence. |
 
 ## Axis 2  -  Use-case fitness (how much it enables), 100 pts
 
@@ -47,9 +47,14 @@ high on one and low on the other  -  a thin read-only connector can be beautiful
 
 - **Operation count alone** is capped at 12 ops  -  a 67-op connector isn't 5x better
   than a 13-op one.
-- **Verified** is weighted but not required; most published connectors aren't verified
-  yet, so it lifts the proven ones rather than punishing the rest.
-- The rubric never reads a live box or the network, so it runs as a PR check.
+- **Testing** rewards an offline suite, a live/e2e suite, and coverage, but a connector
+  with none still keeps the other 83 pts; testing lifts the well-tested ones rather than
+  punishing the rest. Coverage saturates at 80% (line coverage), so chasing 100% buys
+  nothing here.
+- The rubric never reads a live box or the network, so it runs as a PR check. Test
+  signals are measured out-of-band (from the source repo, by
+  `scripts/populate_test_signals.py`) and cached in `meta.tests`; the grader only reads
+  that block.
 
 ## Extending it
 

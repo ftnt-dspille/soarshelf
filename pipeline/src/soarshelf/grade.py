@@ -1,8 +1,8 @@
 """Grade published connectors on two orthogonal axes.
 
 Quality (Q) = how well-built the connector is: output contracts, breadth, a real
-health check, documentation, usability, config hygiene, packaging, and whether it
-has been live-verified.
+health check, documentation, usability, config hygiene, packaging, and its measured
+testing (an offline suite, a live/e2e suite, and line coverage).
 
 Use-case fitness (U) = how much orchestration it enables: enrichment reads, actions
 (containment or CRUD), scheduled ingestion, and the curated use-case tags on its listing.
@@ -126,19 +126,28 @@ def grade_connector(conn_dir: Path) -> Grade | None:
     latin = _latin1_clean(pkgdir)
     use_cases = len(meta.get("use_cases") or [])
 
+    # Measured test signals, written into meta.yaml from the source repo by
+    # scripts/populate_test_signals.py (offline/e2e suites present, line
+    # coverage %). Absent block -> no evidence -> scores zero on this axis.
+    tests = meta.get("tests") or {}
+    has_offline = bool(tests.get("offline"))
+    has_e2e = bool(tests.get("e2e"))
+    coverage = float(tests.get("coverage") or 0)
+    _COVERAGE_TARGET = 80.0  # coverage at/above this earns the full coverage weight
+
     enrich = bool(_ENRICH.search(opnames))
     action = bool(_ACTION.search(opnames) or _CRUD.search(opnames))
     ingest = bool(_INGEST.search(opnames))
 
     quality = (
-        25 * out_frac                                   # contracts & chainability
-        + 15 * min(len(ops) / 12, 1)                    # capability breadth
+        22 * out_frac                                   # contracts & chainability
+        + 13 * min(len(ops) / 12, 1)                    # capability breadth
         + 10 * (1 if health else 0)                     # real health check
-        + (6 * op_desc + 3 * bool(info.get("description")) + 3 * bool(info.get("help_online")) + 3 * p_doc)  # docs (15)
+        + (5 * op_desc + 3 * bool(info.get("description")) + 3 * bool(info.get("help_online")) + 2 * p_doc)  # docs (13)
         + (5 * p_doc + (5 if pickers else 0))           # usability (10)
         + (3 if cfg else 0) + (2 if pw_ok else 0)       # config hygiene (5)
         + (3 if reqs else 0) + (3 if icons else 0) + (2 if latin else 0) + (2 if source else 0)  # packaging (10)
-        + 10 * (1 if verified else 0)                   # live-verified
+        + (4 * has_offline + 4 * has_e2e + 9 * min(coverage / _COVERAGE_TARGET, 1))  # testing (17)
     )
     use_case = (
         25 * (1 if enrich else 0)
@@ -158,6 +167,7 @@ def grade_connector(conn_dir: Path) -> Grade | None:
             param_doc_frac=round(p_doc, 2), real_health_check=health, dynamic_pickers=pickers,
             config_fields=len(cfg), secrets_typed=pw_ok, icons=icons, requirements=reqs,
             latin1_clean=latin, source_link=source, verified=verified, use_case_tags=use_cases,
+            tests_offline=has_offline, tests_e2e=has_e2e, coverage=coverage,
             enrichment=enrich, action=action, ingestion=ingest,
         ),
     )

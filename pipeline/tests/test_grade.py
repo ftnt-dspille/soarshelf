@@ -25,7 +25,10 @@ def test_grade_all_covers_every_connector():
 def test_signals_present():
     g = grade_connector(CONTENT / "connectors" / "smtp-ng")
     assert g is not None
-    assert set(g.signals) >= {"out_schema_frac", "real_health_check", "verified", "action"}
+    assert set(g.signals) >= {
+        "out_schema_frac", "real_health_check", "verified", "action",
+        "tests_offline", "tests_e2e", "coverage",
+    }
 
 
 def test_gate_flags_weak_connectors(capsys):
