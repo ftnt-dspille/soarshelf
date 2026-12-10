@@ -1,6 +1,8 @@
 <script lang="ts">
   import { FAMILY_ICON } from '#lib/icons';
   import { PV_H, PV_W, previewLayout, type PreviewEdge, type PreviewNode } from '#lib/previewLayout';
+  import type { LayoutOpts } from '#lib/layout';
+  import { DEFAULT_LOOK, type PreviewLook } from '#lib/previewLook';
   import { fitText, fitWidth } from '#lib/textfit';
 
   // Read-only SVG drawing of a playbook. No canvas library, so it is cheap
@@ -12,7 +14,9 @@
     labels = {},
     icons = {},
     aspect = 16 / 10,
-    stepHref
+    stepHref,
+    layout = {},
+    look = DEFAULT_LOOK
   }: {
     nodes: PreviewNode[];
     edges: PreviewEdge[];
@@ -20,9 +24,11 @@
     icons?: Record<string, string>;
     aspect?: number;
     stepHref?: (id: string) => string;
+    layout?: LayoutOpts;
+    look?: PreviewLook;
   } = $props();
 
-  const g = $derived(previewLayout(nodes, edges, aspect));
+  const g = $derived(previewLayout(nodes, edges, aspect, layout));
   const uid = $props.id();
 
   // Text column inside a step card: from after the icon chip to the right padding.
@@ -53,10 +59,15 @@
   </defs>
 
   {#each g.edges as e (e.id)}
-    <g class="edge" style="--d: {e.rank * 90}ms">
-      <path d={e.d} class="wire" marker-end="url(#{uid}-arrow)" />
-      <path d={e.d} class="flow" />
-      {#if e.label}
+    {@const quiet = e.routed && look.routed !== 'same'}
+    <g
+      class="edge"
+      class:quiet
+      style="--d: {e.rank * 90}ms; --wire-w: {look.wireWidth}; --quiet-op: {look.routed === 'hidden' ? 0 : look.quietOpacity}"
+    >
+      <path d={e.d} class="wire" class:dashed={quiet && look.routed === 'dashed'} marker-end="url(#{uid}-arrow)" />
+      {#if look.flow !== 'off' && !(quiet && look.flow === 'main')}<path d={e.d} class="flow" />{/if}
+      {#if e.label && look.labels}
         <g transform="translate({e.mid.x} {e.mid.y})">
           <rect x={-(fit(e.label, 18).length * 3.9 + 10)} y="-11" width={fit(e.label, 18).length * 7.8 + 20} height="22" rx="11" class="pill" />
           <text text-anchor="middle" dy="4" class="pill-text">{fit(e.label, 18)}</text>
@@ -126,7 +137,14 @@
   .wire {
     fill: none;
     stroke: var(--border-strong);
-    stroke-width: 2;
+    stroke-width: var(--wire-w, 2);
+  }
+  .quiet .wire,
+  .quiet .flow {
+    opacity: var(--quiet-op);
+  }
+  .wire.dashed {
+    stroke-dasharray: 6 6;
   }
   .flow {
     fill: none;

@@ -4,6 +4,7 @@
   import type { Featured, NodeFamily, UseCase } from '#lib/types';
   import { BUILTIN_CONNECTORS, FAMILY_KEY, triggerPlain } from '#lib/format';
   import GraphPreview from './GraphPreview.svelte';
+  import { HOME_PREVIEW } from '#lib/graphPresets';
   import HubBadge from './HubBadge.svelte';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
   import Zap from '@lucide/svelte/icons/zap';
@@ -181,13 +182,16 @@
                   {/if}
                 </div>
               </div>
-              <div class="relative aspect-[16/10] w-full p-4 sm:p-6">
+              <div class="relative aspect-square w-full p-4 sm:p-6">
                 <GraphPreview
                   nodes={current.playbook.nodes}
                   edges={current.playbook.edges}
                   labels={featured.connectorLabels}
                   icons={featured.connectorIcons}
                   {stepHref}
+                  aspect={HOME_PREVIEW.aspect}
+                  layout={HOME_PREVIEW.layout}
+                  look={HOME_PREVIEW.look}
                 />
                 <ul class="pointer-events-none absolute bottom-2 left-3 hidden flex-wrap gap-x-3 gap-y-1 text-[11px] text-faint sm:flex" aria-label="Step colours">
                   {#each families as f (f)}
