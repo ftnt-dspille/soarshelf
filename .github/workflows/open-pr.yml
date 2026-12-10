@@ -48,7 +48,6 @@ jobs:
           ACTOR: ${{ github.actor }}
         run: |
           set -euo pipefail
-          gh api "repos/$REPO/branches/$BRANCH" --silent || { echo "::error::branch $BRANCH not found"; exit 1; }
           existing=$(gh pr list -R "$REPO" --head "$BRANCH" --state open --json url -q '.[0].url')
           if [ -n "$existing" ]; then echo "Already open: $existing"; exit 0; fi
           url=$(gh pr create -R "$REPO" --head "$BRANCH" --base "$BASE" --title "$TITLE" \
