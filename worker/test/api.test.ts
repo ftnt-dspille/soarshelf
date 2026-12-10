@@ -225,6 +225,24 @@ describe('pure helpers', () => {
     expect(validateMeta({ ...META, enhances: null }).ok && validateMeta({ ...META }).ok).toBe(true);
   });
 
+  it('passes declared solution packs and official forks through, shape-checked', () => {
+    const ok = validateMeta({
+      ...META,
+      solutionPacks: [{ name: ' Splunk Pack ', minVersion: '7.4.0' }, { name: 'bare' }],
+      officialFork: [{ playbook: 'My copy', of: 'Official', reason: 'Adds a retry.' }]
+    });
+    expect(ok.ok && ok.value.solutionPacks).toEqual([{ name: 'Splunk Pack', minVersion: '7.4.0' }, { name: 'bare' }]);
+    expect(ok.ok && ok.value.officialFork).toEqual([{ playbook: 'My copy', of: 'Official', reason: 'Adds a retry.' }]);
+    const plain = validateMeta(META);
+    expect(plain.ok && plain.value.solutionPacks).toEqual([]);
+    expect(validateMeta({ ...META, solutionPacks: 'splunk' }).ok).toBe(false);
+    expect(validateMeta({ ...META, solutionPacks: [{ name: '' }] }).ok).toBe(false);
+    expect(validateMeta({ ...META, solutionPacks: [{ name: 'x', minVersion: 'latest' }] }).ok).toBe(false);
+    expect(validateMeta({ ...META, solutionPacks: Array(11).fill({ name: 'x' }) }).ok).toBe(false);
+    expect(validateMeta({ ...META, officialFork: [{ playbook: 'p', of: 'o', reason: 'x'.repeat(501) }] }).ok).toBe(false);
+    expect(validateMeta({ ...META, officialFork: ['copy'] }).ok).toBe(false);
+  });
+
   it('checks file type by extension and content', () => {
     expect(checkFile('a.json', new TextEncoder().encode('{}').buffer as ArrayBuffer)).toEqual({ ok: true, value: 'json' });
     expect(checkFile('a.zip', new Uint8Array([0x50, 0x4b, 3, 4, 0]).buffer).ok).toBe(true);

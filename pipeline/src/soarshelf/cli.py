@@ -270,6 +270,26 @@ def _yaml(args: argparse.Namespace) -> int:
     return 0
 
 
+def _login(args: argparse.Namespace) -> int:
+    from .upload_client import run_login
+    return run_login(args.site, open_browser=not args.no_browser)
+
+
+def _whoami(args: argparse.Namespace) -> int:
+    from .upload_client import run_whoami
+    return run_whoami(args.site)
+
+
+def _logout(args: argparse.Namespace) -> int:
+    from .upload_client import run_logout
+    return run_logout(args.site)
+
+
+def _submit(args: argparse.Namespace) -> int:
+    from .upload_client import run_submit
+    return run_submit(args.file, args.meta, args.site)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="soarshelf", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -403,6 +423,25 @@ def main(argv: list[str] | None = None) -> int:
     lc.add_argument("--slug", action="append", default=None, help="check only this connector slug (repeatable)")
     lc.add_argument("--no-lint", action="store_true", help="skip the fsr-playbooks connector lint")
     lc.set_defaults(fn=_loadcheck)
+
+    lg = sub.add_parser("login", help="sign in with GitHub on the site (browser) and store an upload token")
+    lg.add_argument("--site", help="site URL (default: $SOARSHELF_SITE or the public site)")
+    lg.add_argument("--no-browser", action="store_true", help="print the sign-in link instead of opening a browser")
+    lg.set_defaults(fn=_login)
+
+    wh = sub.add_parser("whoami", help="show the signed-in account, its upload limits and token expiry")
+    wh.add_argument("--site", help="site URL (default: $SOARSHELF_SITE or the public site)")
+    wh.set_defaults(fn=_whoami)
+
+    lo = sub.add_parser("logout", help="revoke the stored token on the site and forget it on this machine")
+    lo.add_argument("--site", help="site URL (default: $SOARSHELF_SITE or the public site)")
+    lo.set_defaults(fn=_logout)
+
+    sb = sub.add_parser("submit", help="upload a playbook .json or solution pack .zip to the site")
+    sb.add_argument("file", type=Path, help="the playbook .json or solution-pack .zip")
+    sb.add_argument("--meta", type=Path, required=True, help="submission form as a JSON object")
+    sb.add_argument("--site", help="site URL (default: $SOARSHELF_SITE or the public site)")
+    sb.set_defaults(fn=_submit)
 
     args = p.parse_args(argv)
     return args.fn(args)

@@ -44,7 +44,7 @@ interface Me {
 
 ## Submissions
 
-`POST /api/submissions`: `multipart/form-data`, same-origin only (checked via `Origin`).
+`POST /api/submissions`: `multipart/form-data`. From the browser: same-origin only (checked via `Origin`), with the cookie and a `turnstile` token. From the CLI: `Authorization: Bearer <token>` instead (see CLI below), no cookie, no `Origin`, no `turnstile`. The same account, strike, daily-limit and duplicate checks apply to both.
 
 | Field | |
 |---|---|
@@ -102,6 +102,62 @@ interface Submission extends SubmissionSummary {
 }
 ```
 
+## CLI sign-in
+
+`soarshelf login` works like `gh auth login`: the browser opens, the user
+signs in with GitHub and approves, and the CLI stores a token. It is an RFC 8628
+device grant with the site's own sign-in in place of the device page.
+
+```
+CLI ──POST /api/cli/device──────────► code pair (device code, ABCD-EFGH)
+CLI opens <site>/cli?code=ABCD-EFGH
+browser ──GitHub OAuth (if needed)──► /cli shows code, client, scope
+browser ──POST /api/cli/device/ABCD-EFGH/approve (cookie, Origin, Turnstile)
+CLI ──POST /api/cli/token {deviceCode} (every `interval` s)──► accessToken (once)
+CLI ──POST /api/submissions  Authorization: Bearer ...
+```
+
+| Route | Auth | |
+|---|---|---|
+| `POST /api/cli/device` `{client?}` | none, 10/h per address | `201 { deviceCode, userCode, verificationUri, verificationUriComplete, expiresIn: 600, interval: 5 }` |
+| `GET /api/cli/device/:code` | none, 30/min per address | `{ userCode, client, scope, status, expiresAt }` or `404`. No secrets. |
+| `POST /api/cli/device/:code/approve` `{turnstile}` | cookie + `Origin` + bot check; account must not be suspended | `200`; `409` if already decided; `404` unknown or expired |
+| `POST /api/cli/device/:code/deny` | cookie + `Origin` | `200` |
+| `POST /api/cli/token` `{deviceCode}` | device code, 120/min per address | `200 { accessToken, tokenType: "Bearer", expiresAt, login }` once, then `400 { error }` |
+| `GET /api/cli/whoami` | Bearer | `{ login, trust, canUpload, reason, uploadsToday, dailyLimit, expiresAt }` |
+| `POST /api/cli/logout` | Bearer | revokes that token, `200 { ok }` |
+| `GET /api/cli/tokens` | cookie | your tokens: `{ id, client, createdAt, expiresAt, lastUsedAt, revokedAt }`, never the secret |
+| `POST /api/cli/tokens/:id/revoke` | cookie + `Origin` | owner only; another user's id is `404` |
+
+Poll errors follow RFC 8628: `authorization_pending` (keep polling), `slow_down`
+(poll less often; the CLI adds 5 s to its interval), `access_denied` (the user
+clicked Deny), `expired_token` (the code ran out after 10 minutes), and
+`invalid_grant` (unknown code, or the token was already issued). A rate-limited
+poll is `429 { error: "slow_down" }`.
+
+**Token model**
+
+- The token is `sst_` plus 256 random bits. It is returned once, by the poll
+  that wins the approval, and the device code is consumed in the same statement,
+  so two parallel polls can't mint two tokens.
+- Only SHA-256 hashes are stored: of the device code (`cli_devices`) and of the
+  token (`cli_tokens`). A database leak yields no usable credential.
+- A token belongs to a GitHub account (`github_id`). It is never a broader
+  credential: it can upload, check `whoami`, and revoke itself. It can't read
+  other submissions or call internal routes.
+- Expiry is 90 days from issue. Revocation (site list, or `logout`) is immediate.
+- An `Authorization` header that is present but not a live token is `401`. It
+  never falls back to a browser cookie.
+- Bearer requests bypass the bot check and `Origin` only because a browser can't
+  attach an `Authorization` header cross-site. The gate still applies: account
+  age, strikes, daily limit, duplicate file.
+- Secrets are never logged. Error responses name the reason (`Token revoked`,
+  `Token expired`) and never echo the token.
+
+The CLI keeps the token in `SOARSHELF_TOKEN` (wins, never written), the OS
+keyring when the optional `keyring` package is installed, or a `0600` file under
+`~/.config/soarshelf/`.
+
 ## Reports
 
 `POST /api/reports` `{ slug, reason }` (signed in). One report per user per
@@ -123,8 +179,10 @@ from browsers (no CORS, token never leaves Worker secrets / Actions secrets).
 | Control | Value |
 |---|---|
 | GitHub account age | ≥ 30 days |
-| Turnstile | every upload |
+| Turnstile | every browser upload and CLI approval (CLI uploads use the token, see CLI sign-in) |
+| CLI tokens | 90-day expiry, revocable, hash-only storage, same gate as the browser |
+| CLI rate limits | device start 10/h per address and 200/day in total, lookup 30/min, poll 120/min, per client address (D1 fixed window `rate_limits`) |
 | Daily uploads | `new` 3, others 20 |
 | Duplicate file (sha256) | rejected with the existing id |
 | Strikes | +1 for a reject on secrets or copyright; 2 strikes = uploads suspended |
-| Quarantine | R2 objects deleted after 30 days (bucket lifecycle rule) |
+| Quarantine | Deleted when intake reports a result, by a daily sweep after 24 h, and by a 30-day bucket lifecycle rule. At most 1 GiB held at once; 10 submissions a day in total (`docs/cost.md`) |

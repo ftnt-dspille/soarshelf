@@ -1,6 +1,7 @@
 import type { Env } from './env';
 import { HttpError, json, nowIso, safeEqual } from './http';
 import { ID, STATUSES } from './submissions';
+import { releaseQuarantine } from './guards';
 
 /** Action → Worker. Bearer INTERNAL_TOKEN; never reachable with a browser session. */
 function requireInternal(req: Request, env: Env): void {
@@ -80,5 +81,8 @@ export async function result(req: Request, env: Env, id: string): Promise<Respon
   if (b.strike === true && r.status === 'checking') {
     await env.DB.prepare('UPDATE users SET strikes = strikes + 1 WHERE github_id = ?').bind(r.github_id).run();
   }
+  // Intake is over for this upload (rejected, or handed to a PR, which carries its own copy).
+  // Free the quarantine object and its byte budget now; a failure here is swept later.
+  await releaseQuarantine(env, id).catch((e) => console.error('quarantine release failed', id, e));
   return json({ ok: true });
 }

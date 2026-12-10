@@ -21,6 +21,10 @@ export interface SubmissionMeta {
    * `connector` is the hub original's machine name ("aws", not "AWS EC2"); the
    * listing then links the original and renders the operation-level diff. */
   enhances: { connector: string; version?: string; changes?: string } | null;
+  /** Other packs this item needs installed first; soarshelf checks them against the Content Hub. */
+  solutionPacks: { name: string; minVersion?: string }[];
+  /** Playbooks that are deliberate copies of an official one, and why; soarshelf decides what they excuse. */
+  officialFork: { playbook: string; of: string; reason: string }[];
   rightsConfirmed: true;
 }
 
@@ -75,10 +79,50 @@ export function validateMeta(raw: unknown): Result<SubmissionMeta> {
   }
   if (m.rightsConfirmed !== true) return { ok: false, error: 'Confirm you have the right to share this' };
 
+  const packs = parseSolutionPacks(m.solutionPacks);
+  if (!packs.ok) return packs;
+  const forks = parseOfficialFork(m.officialFork);
+  if (!forks.ok) return forks;
+
   return {
     ok: true,
-    value: { title, summary, description, useCases, tags, version, changes, minVersion, source, enhances, rightsConfirmed: true }
+    value: {
+      title, summary, description, useCases, tags, version, changes, minVersion, source, enhances,
+      solutionPacks: packs.value, officialFork: forks.value, rightsConfirmed: true
+    }
   };
+}
+
+/** Shape only: the pipeline decides what a declared pack or fork means. */
+function parseSolutionPacks(raw: unknown): Result<SubmissionMeta['solutionPacks']> {
+  if (raw == null) return { ok: true, value: [] };
+  if (!Array.isArray(raw) || raw.length > 10) return { ok: false, error: 'Solution packs: a list of up to 10 entries' };
+  const out: SubmissionMeta['solutionPacks'] = [];
+  for (const e of raw) {
+    if (!e || typeof e !== 'object' || Array.isArray(e)) return { ok: false, error: 'Each solution pack needs a name' };
+    const p = e as Record<string, unknown>;
+    const name = str(p.name);
+    const minVersion = str(p.minVersion);
+    if (!name || name.length > 80) return { ok: false, error: 'Each solution pack needs a name of up to 80 characters' };
+    if (minVersion && !/^\d+(\.\d+){0,3}$/.test(minVersion)) return { ok: false, error: 'Solution pack minimum version must look like 7.4.0' };
+    out.push(minVersion ? { name, minVersion } : { name });
+  }
+  return { ok: true, value: out };
+}
+
+function parseOfficialFork(raw: unknown): Result<SubmissionMeta['officialFork']> {
+  if (raw == null) return { ok: true, value: [] };
+  if (!Array.isArray(raw) || raw.length > 20) return { ok: false, error: 'Official forks: a list of up to 20 entries' };
+  const out: SubmissionMeta['officialFork'] = [];
+  for (const e of raw) {
+    if (!e || typeof e !== 'object' || Array.isArray(e)) return { ok: false, error: 'Each official fork needs playbook, of and reason' };
+    const f = e as Record<string, unknown>;
+    const entry = { playbook: str(f.playbook), of: str(f.of), reason: str(f.reason) };
+    if (entry.playbook.length > 200 || entry.of.length > 200 || entry.reason.length > 500)
+      return { ok: false, error: 'Official fork: playbook and of up to 200 characters, reason up to 500' };
+    out.push(entry);
+  }
+  return { ok: true, value: out };
 }
 
 export type FileKind = 'json' | 'zip' | 'tgz';

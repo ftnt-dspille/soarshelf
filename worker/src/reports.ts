@@ -3,6 +3,7 @@ import { HttpError, json, nowIso, requireSameOrigin } from './http';
 import { requireSession } from './session';
 import { openIssue } from './github';
 import { accountBlock, trustOf } from './trust';
+import { clientKey, hit } from './ratelimit';
 
 export const FLAG_AT = 3;
 const SLUG = /^[a-z0-9][a-z0-9-]{0,80}$/;
@@ -13,6 +14,8 @@ export async function report(req: Request, env: Env): Promise<Response> {
   // Same bar as uploading, so throwaway accounts can't mass-flag an item.
   const blocked = await accountBlock(env, s, await trustOf(env, s));
   if (blocked) throw new HttpError(403, blocked);
+  // Any aged account can report, so cap the writes per address (docs/cost.md).
+  await hit(env, `report:${clientKey(req)}`, 20, 3600, 'Too many reports. Try again later.');
   const b = (await req.json().catch(() => null)) as { slug?: unknown; reason?: unknown } | null;
   const slug = typeof b?.slug === 'string' ? b.slug : '';
   const reason = typeof b?.reason === 'string' ? b.reason.trim() : '';

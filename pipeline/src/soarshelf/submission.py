@@ -75,6 +75,37 @@ def published_playbooks(content: Path) -> dict[str, tuple[str, str]]:
     return out
 
 
+def _solution_packs(raw: Any) -> list[dict[str, str]]:
+    """Form ``solutionPacks`` ([{name, minVersion}]) as meta.yaml ``solution_packs``. Blank entries are dropped;
+    a bad one left in is for the dependency check to report, not this mapping."""
+    out: list[dict[str, str]] = []
+    for e in raw if isinstance(raw, list) else []:
+        if not isinstance(e, dict):
+            continue
+        name = str(e.get("name") or "").strip()[:80]
+        if not name:
+            continue
+        entry = {"name": name}
+        minimum = str(e.get("minVersion") or "").strip()[:20]
+        if minimum:
+            entry["min_version"] = minimum
+        out.append(entry)
+    return out[:10]
+
+
+def _official_forks(raw: Any) -> list[dict[str, str]]:
+    """Form ``officialFork`` ([{playbook, of, reason}]) as meta.yaml ``official_fork``, passed through as given:
+    what excuses a copy is soarshelf's decision (checks/brand.py)."""
+    out: list[dict[str, str]] = []
+    for e in raw if isinstance(raw, list) else []:
+        if not isinstance(e, dict):
+            continue
+        entry = {k: str(e.get(k) or "").strip()[:500] for k in ("playbook", "of", "reason")}
+        if any(entry.values()):
+            out.append(entry)
+    return out[:20]
+
+
 def to_meta(form: dict[str, Any], author: str) -> dict[str, Any]:
     """Map the upload form (docs/api.md SubmissionMeta) onto meta.yaml."""
     def text(key: str, limit: int) -> str:
@@ -95,6 +126,13 @@ def to_meta(form: dict[str, Any], author: str) -> dict[str, Any]:
     source = text("source", 300)
     if source:
         meta["source"] = source
+    # The two checked lists the form can declare (see deps.py and checks/brand.py for what soarshelf makes of them).
+    packs = _solution_packs(form.get("solutionPacks"))
+    if packs:
+        meta["solution_packs"] = packs
+    forks = _official_forks(form.get("officialFork"))
+    if forks:
+        meta["official_fork"] = forks
     # 'enhances' declares the upload as a fork of a Content Hub connector:
     # the listing links the hub original and renders the operation-level diff.
     enh = form.get("enhances")

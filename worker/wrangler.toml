@@ -14,6 +14,14 @@ REPO = "ftnt-dspille/soarshelf"
 GITHUB_CLIENT_ID = "Ov23liXW2ndRUDViE7z3"
 GITHUB_APP_ID = "5210934"
 GITHUB_APP_INSTALLATION_ID = "168507415"
+# Cost guards (docs/cost.md). "false" pauses uploads and the CLI sign-in (kill switch).
+UPLOADS_ENABLED = "true"
+# Global submissions per UTC day; also caps Pages builds (one per merge to main).
+DAILY_SUBMISSION_CAP = "10"
+# Total bytes held in R2 quarantine at once (1 GiB).
+QUARANTINE_MAX_BYTES = "1073741824"
+# The daily sweep deletes quarantine objects older than this.
+QUARANTINE_STALE_HOURS = "24"
 
 # Secrets (wrangler secret put ..., or .dev.vars locally):
 #   GITHUB_CLIENT_SECRET     OAuth app secret (sign-in)
@@ -29,6 +37,11 @@ database_name = "soarshelf"
 database_id = "1f6d197e-4116-4589-8970-bc0244b9f051"
 migrations_dir = "migrations"
 
+# Daily sweep of quarantine objects that outlived intake (src/index.ts scheduled).
+[triggers]
+crons = ["17 4 * * *"]
+
 [[r2_buckets]]
 binding = "QUARANTINE"
 bucket_name = "soarshelf-quarantine"
+

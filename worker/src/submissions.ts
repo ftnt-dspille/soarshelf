@@ -1,9 +1,12 @@
 import type { Env, Session } from './env';
 import { HttpError, json, nowIso, randomHex, requireSameOrigin, sha256Hex } from './http';
 import { requireSession } from './session';
+import { bearerSession } from './cli';
+import { verifyTurnstile } from './turnstile';
 import { dailyLimit, gate, trustOf } from './trust';
 import { MAX_ZIP, checkFile, cleanFilename, validateMeta } from './validate';
 import { dispatchSubmission } from './github';
+import { assertUploadCapacity, releaseQuarantine, requireUploadsEnabled, quarantineKey, reserveQuarantine } from './guards';
 
 export const ID = /^[0-9a-f]{32}$/;
 export const STATUSES = ['checking', 'rejected', 'in-review', 'publishing', 'published', 'error'] as const;
@@ -38,29 +41,22 @@ function summary(r: Row) {
   };
 }
 
-/** Null when the token is good, otherwise the message to show. An expired or
- * reused token is the common case (the form sat open too long), so it gets
- * its own wording instead of reading like a bot verdict. */
-async function verifyTurnstile(env: Env, token: string, ip: string | null): Promise<string | null> {
-  const body = new FormData();
-  body.set('secret', env.TURNSTILE_SECRET);
-  body.set('response', token);
-  if (ip) body.set('remoteip', ip);
-  const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', { method: 'POST', body });
-  const out = res.ok ? ((await res.json()) as { success?: boolean; 'error-codes'?: string[] }) : {};
-  if (out.success === true) return null;
-  if (out['error-codes']?.includes('timeout-or-duplicate'))
-    return 'The bot check expired. Run it again and resubmit.';
-  return 'Bot check failed. Reload the page and try again.';
-}
-
 export async function create(req: Request, env: Env): Promise<Response> {
-  requireSameOrigin(req, env);
-  const s = await requireSession(req, env);
+  requireUploadsEnabled(env);
+  // A CLI token replaces the browser's cookie + Origin + bot check. Everything
+  // else (account age, strikes, daily limit, quarantine) is identical.
+  const bearer = await bearerSession(req, env);
+  let s: Session;
+  if (bearer) s = bearer;
+  else {
+    requireSameOrigin(req, env);
+    s = await requireSession(req, env);
+  }
 
   // Cheapest refusals first: who you are, then how big, then the bot check.
   const g = await gate(env, s);
   if (!g.canUpload) throw new HttpError(g.reason?.startsWith('Daily') ? 429 : 403, g.reason ?? 'Uploads not allowed');
+  await assertUploadCapacity(env);
   // Without a declared length formData() would buffer the whole body before
   // any size check. Browsers always send one for a multipart upload.
   const declared = Number(req.headers.get('content-length'));
@@ -72,11 +68,13 @@ export async function create(req: Request, env: Env): Promise<Response> {
   const file = form.get('file');
   const metaRaw = form.get('meta');
   const token = form.get('turnstile');
-  if (!(file instanceof File) || typeof metaRaw !== 'string' || typeof token !== 'string')
+  if (!(file instanceof File) || typeof metaRaw !== 'string' || (!bearer && typeof token !== 'string'))
     throw new HttpError(400, 'Missing file, details or bot check');
 
-  const botError = await verifyTurnstile(env, token, req.headers.get('cf-connecting-ip'));
-  if (botError) throw new HttpError(403, botError);
+  if (!bearer) {
+    const botError = await verifyTurnstile(env, token as string, req.headers.get('cf-connecting-ip'));
+    if (botError) throw new HttpError(403, botError);
+  }
 
   let parsed: unknown;
   try {
@@ -98,6 +96,9 @@ export async function create(req: Request, env: Env): Promise<Response> {
   const id = randomHex();
   const filename = cleanFilename(file.name);
   const now = nowIso();
+  // Global caps (daily count, quarantine bytes) are reserved before anything is
+  // written. Every failure below hands the reservation back.
+  const undo = await reserveQuarantine(env, id, bytes.byteLength, now);
   // Reserve the row first, in one statement that also counts today's uploads:
   // D1 runs each statement atomically, so parallel requests can't all slip
   // under the limit between gate() and here.
@@ -112,19 +113,25 @@ export async function create(req: Request, env: Env): Promise<Response> {
             now.slice(0, 10), dailyLimit(g.trust))
       .run();
   } catch (e) {
+    await undo();
     // The same file uploaded twice at once: the UNIQUE(sha256) loser lands here.
     if (/UNIQUE/i.test(String(e))) throw new HttpError(409, 'This exact file has already been submitted');
     throw e;
   }
-  if (!ins.meta.changes) throw new HttpError(429, `Daily limit reached (${dailyLimit(g.trust)} uploads). Try again tomorrow.`);
+  if (!ins.meta.changes) {
+    await undo();
+    throw new HttpError(429, `Daily limit reached (${dailyLimit(g.trust)} uploads). Try again tomorrow.`);
+  }
 
-  // Private bucket, never served. A lifecycle rule deletes objects after 30 days.
+  // Private bucket, never served. The intake result deletes the object; a daily
+  // cron sweeps any that outlive it, and a lifecycle rule is the backstop (docs/cost.md).
   try {
-    await env.QUARANTINE.put(`q/${id}`, bytes, {
+    await env.QUARANTINE.put(quarantineKey(id), bytes, {
       httpMetadata: { contentType: 'application/octet-stream' },
       customMetadata: { filename, login: s.login, sha256: sha }
     });
   } catch (e) {
+    await undo();
     await env.DB.prepare('DELETE FROM submissions WHERE id = ?').bind(id).run();
     throw e;
   }
@@ -135,6 +142,7 @@ export async function create(req: Request, env: Env): Promise<Response> {
   } catch (e) {
     console.error('dispatch failed', id, e);
     await env.DB.prepare(`UPDATE submissions SET status = 'error', updated_at = ? WHERE id = ?`).bind(nowIso(), id).run();
+    await releaseQuarantine(env, id).catch((err) => console.error('quarantine release failed', id, err));
   }
   return json({ id }, 201);
 }
