@@ -669,7 +669,8 @@
               "arguments": {
                 "sys_id": "{{ vars.steps.Find_change.data.result[0].sys_id }}",
                 "status": "{{ vars.input.records[0].automationStatus.itemValue | default('', true) }}",
-                "request_link": "{{ vars.input.records[0]['@id'] }}"
+                "request_link": "{{ vars.input.records[0]['@id'] }}",
+                "change_type": "{{ 'Standard Change' if vars.steps.Find_change.data.result[0].type == 'standard' else 'Normal Change' }}"
               },
               "status": null,
               "top": "640",
@@ -725,10 +726,10 @@
                 "connector": "servicenow",
                 "operation": "update_change_request",
                 "params": {
-                  "change_request_type": "Normal Change",
+                  "change_request_type": "{{ vars.change_type }}",
                   "sys_id": "{{ vars.sys_id }}",
                   "other_params": {
-                    "work_notes": "FortiSOAR evidence: Policy Request {{ vars.input.records[0].requestID }} completed. The Policy Request Automation created the objects that were missing, reused the ones that existed, placed the policy and installed package {{ vars.input.records[0].policyPackageName }} on {{ vars.input.records[0].fortiManagerAdom }}. Request: {{ vars.request }}.",
+                    "work_notes": "FortiSOAR evidence: Policy Request {{ vars.input.records[0].requestID }} completed. The Policy Request Automation created the objects that were missing, reused the ones that existed, placed the policy and installed package {{ vars.input.records[0].policyPackageName }} on {{ vars.input.records[0].fortiManagerAdom }}. Request: {{ vars.request_link }}.",
                     "close_code": "successful",
                     "close_notes": "Policy Request {{ vars.input.records[0].requestID }} completed and installed through FortiManager.",
                     "state": "3"
@@ -756,7 +757,7 @@
                 "connector": "servicenow",
                 "operation": "update_change_request",
                 "params": {
-                  "change_request_type": "Normal Change",
+                  "change_request_type": "{{ vars.change_type }}",
                   "sys_id": "{{ vars.sys_id }}",
                   "other_params": {
                     "work_notes": "FortiSOAR: Policy Request {{ vars.input.records[0].requestID }} was held at the FortiManager review gate (Hold for review). The policy is on the package but was not installed. The change stays open."
@@ -784,7 +785,7 @@
                 "connector": "servicenow",
                 "operation": "update_change_request",
                 "params": {
-                  "change_request_type": "Normal Change",
+                  "change_request_type": "{{ vars.change_type }}",
                   "sys_id": "{{ vars.sys_id }}",
                   "other_params": {
                     "work_notes": "FortiSOAR: Policy Request {{ vars.input.records[0].requestID }} stopped with a FortiManager error (Awaiting Feedback). Nothing was installed. The change stays open; see the Policy Requests record."
