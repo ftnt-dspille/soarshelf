@@ -693,7 +693,7 @@
             <ul class="mt-4 divide-y divide-line rounded-xl border border-line bg-surface">
               {#each item.dependencies.solutionPacks as p (p.name)}
                 <li class="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                  <span class="min-w-0 truncate"><span class="font-mono">{p.name}</span>{#if p.version}<span class="text-faint"> · {p.version}</span>{/if}</span>
+                  <span class="min-w-0 truncate"><span class="font-mono">{p.name}</span>{#if p.version}<span class="text-faint"> · {p.version}{p.minimum ? " or later" : ""}</span>{/if}</span>
                   <span class="rounded-md px-2 py-0.5 text-xs font-medium {HUB_DEP[p.hub].tone}">{HUB_DEP[p.hub].label}</span>
                 </li>
               {/each}

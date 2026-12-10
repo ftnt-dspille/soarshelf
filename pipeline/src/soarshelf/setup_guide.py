@@ -54,8 +54,9 @@ def steps(kind: str, connectors: list[dict[str, Any]], packs: list[dict[str, Any
     out: list[dict[str, str]] = []
     for p in packs:
         if p["hub"] == "available":
+            need = f" Use version {p['version']} or later." if p.get("minimum") and p.get("version") else ""
             out.append(_step("install-pack", f"Install the {p['name']} solution pack",
-                             "It's on the Content Hub. Install it before this item."))
+                             "It's on the Content Hub. Install it before this item." + need))
         else:
             out.append(_step("install-pack", f"Get the {p['name']} solution pack",
                              "It isn't on the Content Hub. Check the description for where to find it."))

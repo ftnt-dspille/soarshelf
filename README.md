@@ -49,6 +49,7 @@ never the raw export. See [CONTRIBUTING.md](CONTRIBUTING.md).
 ```bash
 soarshelf hub-index                                    # from the public catalog
 soarshelf hub-index --packs-dir /path/to/unpacked/packs   # also rebuild official-content fingerprints
+soarshelf pack-playbooks --zip pack.zip --pack fortiManagerZTPFlow   # record a pack's playbook uuids for solution_packs:
 ```
 
 The snapshot also records where each hub connector's icon lives. Refresh the

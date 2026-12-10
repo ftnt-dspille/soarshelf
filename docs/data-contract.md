@@ -137,6 +137,13 @@ interface ItemDetail extends ItemSummary {
 // keep the `deps.missing-reference` WARN. meta.yaml also accepts a `connectors:` list
 // (machine names) for dependencies the steps cannot show — rows carry `declared: true`
 // and count toward hub status, facets, icons and the setup guide.
+// meta.yaml `solution_packs: [{name, min_version}]` declares official packs the item needs.
+// A reference to one of their playbooks (uuids from pipeline/data/solution-pack-playbooks.json,
+// written by `soarshelf pack-playbooks`) is covered: a `deps.pack-playbook` INFO instead of the
+// missing-reference WARN. Each declared pack appears in `dependencies.solutionPacks` with
+// `version` set to the minimum and `minimum: true`; the setup guide says "use version X or later".
+// meta.yaml `official_fork: [{playbook, of, reason}]` excuses exactly the named playbooks from
+// `provenance.official-structure` (REJECT) and records a `provenance.official-fork` INFO with the reason.
 
 interface SetupStep {
   kind: 'install-connector' | 'configure-connector' | 'install-widget' | 'place-widget'
@@ -156,7 +163,7 @@ interface ConnectorDep {
   declared?: boolean;              // declared in meta.yaml `connectors:` because the calls
                                    // happen outside this item's own steps
 }
-interface PackDep { name: string; version: string | null; hub: 'available' | 'missing' }
+interface PackDep { name: string; version: string | null; hub: 'available' | 'missing'; hubVersion?: string | null; minimum?: boolean }  // minimum: version is a meta.yaml solution_packs min_version
 interface ModuleDep { name: string; stock: boolean }
 
 interface CheckResult {

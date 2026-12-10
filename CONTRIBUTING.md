@@ -50,7 +50,24 @@ license: MIT
 published: 2026-10-05
 # connectors only:
 # source: https://github.com/you/your-connector
+# playbook items that need an official solution pack installed first (name as on the Content Hub):
+# solution_packs:
+#   - {name: fortiManagerZTPFlow, min_version: 1.2.0}
+# playbook items that are a deliberate fork of an official playbook (maintainers only; each needs a reason):
+# official_fork:
+#   - {playbook: "> my fixed copy", of: "> pack playbook name", reason: "What changed and why"}
 ```
+
+`solution_packs:` lists official packs the item calls into. A reference step that
+points at one of their playbooks is then covered (no "not included" warning), and the
+item page asks users to install that pack first at `min_version`. A pack the Content
+Hub does not list, or a minimum newer than the hub has, is a warning.
+
+`official_fork:` is the one exception to "Matches an official playbook". Maintainers
+use it when a playbook copies an official one on purpose and changes it (a fixed
+typo, a safer lookup). Only the named playbooks are excused, each becomes an INFO that
+shows its reason on the item's Checks tab, and an entry without a reason is rejected.
+Official uuid copies are still blocked.
 
 Or let `soarshelf add` do steps 2 and 3. It runs the same checks as the
 upload page and writes the folder, crediting your `gh` login:

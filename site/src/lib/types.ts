@@ -190,6 +190,8 @@ export interface PackDep {
   name: string;
   version: string | null;
   hub: 'available' | 'missing';
+  hubVersion?: string | null;
+  minimum?: boolean; // version is the lowest version the item was built for (meta.yaml solution_packs)
 }
 
 export interface ModuleDep {

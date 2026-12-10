@@ -78,6 +78,11 @@ def _meta_checks(meta: dict[str, Any], kind: str, packaged: bool = False) -> lis
     for err in packs.bundles(meta)[1]:
         out.append(CheckResult("meta.bundles", Severity.BLOCK, "Bundled items are malformed", err))
     out += _enhances_checks(meta, kind)
+    if kind in CODE_KINDS:
+        for key in ("solution_packs", "official_fork"):
+            if meta.get(key):
+                out.append(CheckResult("meta.applies", Severity.WARN, f"'{key}' is ignored for this item type",
+                                       "It only applies to playbook and solution-pack items."))
     return out + brand.listing(meta)
 
 
@@ -679,10 +684,13 @@ def process(meta: dict[str, Any], payload: Path, trust: str, hub: HubIndex,
     pack_rows: list[dict[str, Any]] = []
     deps = deps_mod.Dependencies()
     if kind not in CODE_KINDS:
+        forks, fork_res = brand.official_forks(meta)
+        packs, pack_res = deps_mod.declared_packs(meta, hub)
+        results += fork_res + pack_res
         results += structure.run(collections)
-        results += brand.provenance(collections, uuids, hub)
+        results += brand.provenance(collections, uuids, hub, forks)
         known = {pb_id for pb_id in uuids}
-        deps = deps_mod.collect(collections, known, registry)
+        deps = deps_mod.collect(collections, known, registry, deps_mod.covered_playbooks(packs, hub))
         rows = deps_mod.connector_rows(deps, hub)
         # meta.yaml `connectors:` declares dependencies the steps cannot show:
         # calls that happen in a referenced playbook, or records handed over by
@@ -694,6 +702,14 @@ def process(meta: dict[str, Any], payload: Path, trust: str, hub: HubIndex,
                 if isinstance(d, dict) and d.get("type") == "solutionpack" and d.get("name"):
                     pack_rows.append({"name": d["name"], "version": d.get("version"),
                                       "hub": "available" if d["name"] in hub.packs else "missing"})
+        # meta.yaml `solution_packs:` - packs the user installs first. `minimum` marks
+        # the version as the lowest one the item was built against.
+        have = {r["name"] for r in pack_rows}
+        for p in packs:
+            if p.name not in have:
+                pack_rows.append({"name": p.name, "version": p.minimum, "hub": p.hub,
+                                  "hubVersion": p.hub_version, "minimum": p.minimum is not None})
+                have.add(p.name)
 
     if worst(results) is not Severity.BLOCK:
         results.append(CheckResult("secrets.clean", Severity.PASS, "No credentials found"))

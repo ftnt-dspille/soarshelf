@@ -179,6 +179,27 @@ def _hub_index(args: argparse.Namespace) -> int:
     return 0
 
 
+def _pack_playbooks(args: argparse.Namespace) -> int:
+    from .hubindex import PACK_PLAYBOOKS, HubIndex, pack_playbooks_from_zip
+
+    hub = HubIndex.load()
+    if args.pack not in hub.packs:
+        print(f"error: {args.pack} is not a solution pack on the Content Hub snapshot", file=sys.stderr)
+        return 2
+    got = pack_playbooks_from_zip(args.zip)
+    if not got["playbooks"]:
+        print(f"error: no playbooks found in {args.zip}", file=sys.stderr)
+        return 2
+    if got["version"] and got["version"] != hub.packs[args.pack].get("version"):
+        print(f"note: the zip is {got['version']}; the hub snapshot lists "
+              f"{hub.packs[args.pack].get('version')} for {args.pack}", file=sys.stderr)
+    data = json.loads(PACK_PLAYBOOKS.read_text()) if PACK_PLAYBOOKS.exists() else {}
+    data[args.pack] = {"version": got["version"], "playbooks": got["playbooks"]}
+    PACK_PLAYBOOKS.write_text(json.dumps(dict(sorted(data.items())), indent=1) + "\n")
+    print(f"{args.pack} {got['version']}: {len(got['playbooks'])} playbooks -> {PACK_PLAYBOOKS}")
+    return 0
+
+
 def _hub_icons(args: argparse.Namespace) -> int:
     from .hubindex import ICON_DIR, hub_icons, orphan_icons
 
@@ -324,6 +345,11 @@ def main(argv: list[str] | None = None) -> int:
     h.add_argument("--catalog", default=None, help="content-hub.json URL or file (default: the public catalog)")
     h.add_argument("--packs-dir", type=Path, help="unpacked official solution packs, for fingerprints")
     h.set_defaults(fn=_hub_index)
+
+    pp = sub.add_parser("pack-playbooks", help="record an official pack's playbook UUIDs from its zip (maintainers)")
+    pp.add_argument("--zip", type=Path, required=True, help="the official solution pack .zip")
+    pp.add_argument("--pack", required=True, help="the pack's name on the Content Hub, e.g. fortiManagerZTPFlow")
+    pp.set_defaults(fn=_pack_playbooks)
 
     gi = sub.add_parser("hub-icons", help="download and clean the Content Hub connector icons (maintainers)")
     mode = gi.add_mutually_exclusive_group(required=True)

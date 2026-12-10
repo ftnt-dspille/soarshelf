@@ -53,12 +53,50 @@ def _listing(where: list[str], limit: int = 5) -> str:
     return shown if len(where) <= limit else f"{shown}; and {len(where) - limit} more"
 
 
-def provenance(collections: list[ParsedCollection], uuids: dict[str, str], hub: HubIndex) -> list[CheckResult]:
+def official_forks(meta: dict[str, Any]) -> tuple[dict[str, dict[str, str]], list[CheckResult]]:
+    """``official_fork:`` in meta.yaml: a maintainer's record that a playbook is a deliberate fork.
+
+    Each entry is ``{playbook: <this item's playbook name>, of: <pack playbook name>,
+    reason: <what changed and why>}``. Only the named playbooks are excused from the
+    "Matches an official playbook" REJECT, and each needs a reason. Returns the valid
+    entries keyed by playbook name, plus a BLOCK for any entry that is malformed.
+    """
+    raw = meta.get("official_fork")
+    if raw is None:
+        return {}, []
+    if not isinstance(raw, list):
+        return {}, [CheckResult("meta.official-fork", Severity.BLOCK, "'official_fork' must be a list",
+                                "Each entry: playbook, of and reason.")]
+    forks: dict[str, dict[str, str]] = {}
+    bad: list[str] = []
+    for e in raw:
+        if not isinstance(e, dict):
+            bad.append(str(e))
+            continue
+        playbook, of, reason = (str(e.get(k) or "").strip() for k in ("playbook", "of", "reason"))
+        if not (playbook and of and reason):
+            bad.append(playbook or str(e))
+            continue
+        forks[playbook] = {"of": of, "reason": reason}
+    out: list[CheckResult] = []
+    if bad:
+        out.append(CheckResult("meta.official-fork", Severity.BLOCK,
+                               "An 'official_fork' entry needs playbook, of and a reason",
+                               "Not applied: " + "; ".join(bad)))
+    return forks, out
+
+
+def provenance(collections: list[ParsedCollection], uuids: dict[str, str], hub: HubIndex,
+               forks: dict[str, dict[str, str]] | None = None) -> list[CheckResult]:
     """``uuids`` maps playbook/collection uuid -> display path.
 
     One finding per check, naming the first few playbooks, so a copied pack
     doesn't produce one entry for each of its hundreds of playbooks.
+
+    ``forks`` (from :func:`official_forks`) excuses exactly the named playbooks
+    from the structure REJECT: they become an INFO that shows the reason.
     """
+    forks = forks or {}
     out: list[CheckResult] = []
     copied = [where for uuid, where in uuids.items() if hub.is_official_uuid(uuid)]
     if copied:
@@ -70,13 +108,18 @@ def provenance(collections: list[ParsedCollection], uuids: dict[str, str], hub: 
     seen = set(copied)
     matched: list[str] = []
     packs: dict[str, None] = {}
+    excused: list[tuple[str, str]] = []      # (where, reason line)
+    named: set[str] = set()                  # every playbook name in the item
     for c in collections:
         for pb in c.playbooks:
             where = f"{c.name} › {pb.name}"
+            named.add(pb.name)
             if len(pb.steps) < 3 or where in seen:
                 continue
             pack = hub.official_structures.get(structure_key([(s.name, s.type_uuid) for s in pb.steps]))
-            if pack:
+            if pack and pb.name in forks:
+                excused.append((where, f"{pb.name} is a fork of '{forks[pb.name]['of']}': {forks[pb.name]['reason']}"))
+            elif pack:
                 matched.append(where)
                 packs[pack] = None
     if matched:
@@ -85,4 +128,26 @@ def provenance(collections: list[ParsedCollection], uuids: dict[str, str], hub: 
                                "Matches an official playbook",
                                f"{len(matched)} playbook(s) have the same steps as playbooks in {names}.",
                                _listing(matched)))
+    if excused:
+        out.append(CheckResult("provenance.official-fork", Severity.INFO,
+                               "Declared fork of an official playbook",
+                               "; ".join(reason for _, reason in excused),
+                               _listing([where for where, _ in excused])))
+    # A declaration that excuses nothing, or names nothing in this item, is stale.
+    excused_names = {where.split(" › ", 1)[1] for where, _ in excused}
+    for name in sorted(forks):
+        if name not in named:
+            out.append(CheckResult("provenance.official-fork", Severity.WARN,
+                                   "'official_fork' names a playbook this item does not contain",
+                                   f"Remove the entry for '{name}' or fix its name.", name))
+        elif name not in excused_names:
+            out.append(CheckResult("provenance.official-fork", Severity.WARN,
+                                   "'official_fork' names a playbook that is not a copy of an official one",
+                                   f"'{name}' does not match an official playbook's steps. Remove the entry.", name))
+    known = hub.pack_playbook_names()
+    for name, f in sorted(forks.items()):
+        if known and f["of"] not in known:
+            out.append(CheckResult("provenance.official-fork", Severity.WARN,
+                                   "'official_fork' points at a playbook that is not in a known pack",
+                                   f"'of' for '{name}' is '{f['of']}'. Use the pack playbook's exact name.", name))
     return out

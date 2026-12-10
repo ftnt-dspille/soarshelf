@@ -13,6 +13,12 @@ Both files under ``pipeline/data/`` are generated and committed:
 * ``official-fingerprints.json`` - SHA-256 hashes of the collection and
   playbook UUIDs and step structures found in official solution packs, so a
   re-upload of official content can be recognised without republishing it.
+* ``solution-pack-playbooks.json`` - the playbook UUIDs and names of the
+  official packs items declare in ``solution_packs:``, read from each pack's
+  zip (``soarshelf pack-playbooks``). The Content Hub snapshot does not list
+  per-playbook UUIDs, so this file is where a reference into a pack is
+  recognised. Refreshed by hand when a pack version changes; the hub snapshot
+  refresh does not touch it.
 """
 from __future__ import annotations
 
@@ -29,6 +35,7 @@ from urllib.parse import urlsplit
 DATA_DIR = Path(__file__).resolve().parents[2] / "data"
 HUB_INDEX = DATA_DIR / "hub-index.json"
 FINGERPRINTS = DATA_DIR / "official-fingerprints.json"
+PACK_PLAYBOOKS = DATA_DIR / "solution-pack-playbooks.json"
 ICON_DIR = DATA_DIR / "icons"
 LOCAL_ICON_DIR = DATA_DIR / "icons-local"    # hand-sourced; hub refreshes never touch it
 
@@ -52,6 +59,8 @@ class HubIndex:
     widgets: dict[str, dict[str, Any]] = field(default_factory=dict)
     official_uuids: set[str] = field(default_factory=set)
     official_structures: dict[str, str] = field(default_factory=dict)  # hash -> pack label
+    # pack name -> {playbook uuid (lower case): playbook name}, from solution-pack-playbooks.json
+    pack_playbooks: dict[str, dict[str, str]] = field(default_factory=dict)
 
     @classmethod
     def load(cls) -> HubIndex:
@@ -64,10 +73,22 @@ class HubIndex:
             widgets=hub.get("widgets") or {},
             official_uuids=set(fp.get("uuids", [])),
             official_structures=fp.get("structures", {}),
+            pack_playbooks=load_pack_playbooks(),
         )
+
+    def pack_playbook_names(self) -> set[str]:
+        return {n for pb in self.pack_playbooks.values() for n in pb.values()}
 
     def is_official_uuid(self, uuid: str) -> bool:
         return bool(uuid) and _h(uuid.lower()) in self.official_uuids
+
+
+def load_pack_playbooks() -> dict[str, dict[str, str]]:
+    if not PACK_PLAYBOOKS.exists():
+        return {}
+    raw = json.loads(PACK_PLAYBOOKS.read_text())
+    return {name: {str(u).lower(): str(n) for u, n in (e.get("playbooks") or {}).items()}
+            for name, e in raw.items() if isinstance(e, dict)}
 
 
 # --- builders (run by maintainers, output committed) --------------------------
@@ -108,6 +129,7 @@ def hub_index() -> HubIndex:
         fp = json.loads(FINGERPRINTS.read_text())
         index.official_uuids = set(fp.get("uuids", []))
         index.official_structures = fp.get("structures", {})
+    index.pack_playbooks = load_pack_playbooks()
     return index
 
 
@@ -149,6 +171,37 @@ def fetch_catalog(source: str = CATALOG_URL) -> list[dict[str, Any]]:
         with urllib.request.urlopen(source, timeout=60) as r:   # noqa: S310 - fixed https URL
             return json.loads(r.read())
     return json.loads(Path(source).read_text())
+
+
+def pack_playbooks_from_zip(zip_path: Path) -> dict[str, Any]:
+    """The playbooks (and playbook blocks) an official pack zip carries.
+
+    Returns ``{"version": <info.json version>, "playbooks": {uuid: name}}``. Only
+    ``Workflow`` documents count; collections have no reference target of their own.
+    Reads the zip in memory and never extracts it.
+    """
+    import zipfile
+
+    out: dict[str, str] = {}
+    version = None
+    with zipfile.ZipFile(zip_path) as z:
+        for info in z.infolist():
+            name = info.filename
+            if info.is_dir() or not name.endswith(".json") or info.file_size > 5_000_000:
+                continue
+            if name.count("/") == 1 and name.endswith("/info.json") and version is None:
+                try:
+                    version = str(json.loads(z.read(info)).get("version") or "") or None
+                except (json.JSONDecodeError, UnicodeDecodeError):
+                    pass
+                continue
+            try:
+                doc = json.loads(z.read(info))
+            except (json.JSONDecodeError, UnicodeDecodeError):
+                continue
+            if isinstance(doc, dict) and doc.get("@type") == "Workflow" and doc.get("uuid"):
+                out[str(doc["uuid"]).lower()] = str(doc.get("name") or "")
+    return {"version": version, "playbooks": dict(sorted(out.items()))}
 
 
 def build_fingerprints(pack_dirs: list[Path]) -> dict[str, Any]:

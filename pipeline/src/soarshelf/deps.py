@@ -23,12 +23,30 @@ class ResolvedRef:
 
 
 @dataclass
+class PackRef:
+    """A reference step that points at a playbook of a solution pack the item declares."""
+    location: str
+    pack: str
+    playbook: str
+
+
+@dataclass
+class DeclaredPack:
+    """One ``solution_packs:`` entry, checked against the Content Hub snapshot."""
+    name: str
+    minimum: str | None    # the lowest version the item was built against
+    hub: str               # "available" or "missing"
+    hub_version: str | None
+
+
+@dataclass
 class Dependencies:
     connectors: dict[str, dict[str, Any]] = field(default_factory=dict)   # name -> {version, operations, via}
     modules: set[str] = field(default_factory=set)
     packs: dict[str, str | None] = field(default_factory=dict)
     missing_refs: list[str] = field(default_factory=list)
     resolved_refs: list[ResolvedRef] = field(default_factory=list)
+    pack_refs: list[PackRef] = field(default_factory=list)
 
 
 def _module_of(value: Any) -> str | None:
@@ -41,13 +59,18 @@ def _module_of(value: Any) -> str | None:
 
 
 def collect(collections: list[ParsedCollection], known_workflow_ids: set[str],
-            registry: dict[str, Any] | None = None) -> Dependencies:
+            registry: dict[str, Any] | None = None,
+            covered: dict[str, tuple[str, str]] | None = None) -> Dependencies:
     """What the playbooks need, directly and through reference steps.
 
     ``registry`` (from :mod:`soarshelf.refs`) maps playbook UUIDs other items
     ship to what those playbooks call; with it, a reference to another item's
     playbook pulls that playbook's connector needs into this item. Without it
     (single-upload flows) such references stay missing-reference warnings.
+
+    ``covered`` maps the UUIDs of playbooks in solution packs the item declares
+    (``solution_packs:``) to ``(pack name, playbook name)``. A reference to one
+    of those is covered by the pack the item asks users to install first.
     """
     deps = Dependencies()
     refs: list[tuple[str, Any, Any, str]] = []
@@ -76,12 +99,13 @@ def collect(collections: list[ParsedCollection], known_workflow_ids: set[str],
                 if isinstance(ref, str) and "{{" not in ref:
                     target = ref.rstrip("/").rsplit("/", 1)[-1].lower()
                     refs.append((c.name, pb, s, target))
-    _resolve_refs(deps, refs, known_workflow_ids, registry)
+    _resolve_refs(deps, refs, known_workflow_ids, registry, covered or {})
     return deps
 
 
 def _resolve_refs(deps: Dependencies, refs: list[tuple[str, Any, Any, str]],
-                  known: set[str], registry: dict[str, Any] | None) -> None:
+                  known: set[str], registry: dict[str, Any] | None,
+                  covered: dict[str, tuple[str, str]]) -> None:
     """Resolve reference steps against the content tree's playbook registry.
 
     A reference to a playbook inside this payload was already fine. One pointing
@@ -95,6 +119,10 @@ def _resolve_refs(deps: Dependencies, refs: list[tuple[str, Any, Any, str]],
         if target in known:
             continue
         hit = (registry or {}).get(target)
+        if hit is None and target in covered:
+            pack, playbook = covered[target]
+            deps.pack_refs.append(PackRef(f"{coll} › {pb.name} › {s.name}", pack, playbook))
+            continue
         if hit is None:
             deps.missing_refs.append(f"{coll} › {pb.name} › {s.name}")
             continue
@@ -149,6 +177,63 @@ def connector_rows(deps: Dependencies, hub: HubIndex) -> list[dict[str, Any]]:
     return rows
 
 
+def _is_version(v: str) -> bool:
+    return bool(re.fullmatch(r"\d+(\.\d+)*", v))
+
+
+def declared_packs(meta: dict[str, Any], hub: HubIndex) -> tuple[list[DeclaredPack], list[CheckResult]]:
+    """``solution_packs:`` in meta.yaml: official packs the item needs installed first.
+
+    Each entry is ``{name: <pack name as on the Content Hub>, min_version: <x.y.z>}``.
+    A malformed entry is a BLOCK; a pack the hub does not list, or a minimum newer
+    than the hub's version, is a WARN.
+    """
+    raw = meta.get("solution_packs")
+    if raw is None:
+        return [], []
+    if not isinstance(raw, list):
+        return [], [CheckResult("meta.solution-packs", Severity.BLOCK, "'solution_packs' must be a list",
+                                "Each entry: name (the pack's name on the Content Hub) and min_version.")]
+    out: list[DeclaredPack] = []
+    checks: list[CheckResult] = []
+    bad: list[str] = []
+    for e in raw:
+        if not isinstance(e, dict) or not str(e.get("name") or "").strip():
+            bad.append(str(e))
+            continue
+        name = str(e["name"]).strip()
+        minimum = str(e["min_version"]).strip() if e.get("min_version") else None
+        if minimum is not None and not _is_version(minimum):
+            bad.append(f"{name} (min_version {minimum!r} is not a version like 1.2.0)")
+            continue
+        on_hub = hub.packs.get(name)
+        hub_version = (on_hub or {}).get("version")
+        out.append(DeclaredPack(name, minimum, "available" if on_hub else "missing", hub_version))
+        if on_hub is None:
+            checks.append(CheckResult("deps.pack-missing", Severity.WARN,
+                                      "Needs a solution pack that is not on the Content Hub",
+                                      f"{name}. Its playbooks cannot be matched, so references into it stay "
+                                      "warnings. Link to where to get it in the description."))
+        elif minimum and _vt(minimum) > _vt(hub_version):
+            checks.append(CheckResult("deps.pack-version", Severity.WARN,
+                                      "Needs a newer solution pack than the Content Hub has",
+                                      f"{name} {minimum} is required; the hub has {hub_version}."))
+    if bad:
+        checks.insert(0, CheckResult("meta.solution-packs", Severity.BLOCK,
+                                     "A 'solution_packs' entry needs a name and a version like 1.2.0",
+                                     "; ".join(bad)))
+    return out, checks
+
+
+def covered_playbooks(packs: list[DeclaredPack], hub: HubIndex) -> dict[str, tuple[str, str]]:
+    """UUID -> (pack, playbook name) for every playbook of the declared packs the hub snapshot knows."""
+    out: dict[str, tuple[str, str]] = {}
+    for p in packs:
+        for uuid, name in hub.pack_playbooks.get(p.name, {}).items():
+            out.setdefault(uuid, (p.name, name))
+    return out
+
+
 def declared_rows(rows: list[dict[str, Any]], names: list[str], hub: HubIndex) -> list[dict[str, Any]]:
     """Add author-declared connectors (meta.yaml ``connectors:``) to the rows.
 
@@ -193,6 +278,11 @@ def checks(deps: Dependencies, rows: list[dict[str, Any]]) -> list[CheckResult]:
     for where in deps.missing_refs:
         out.append(CheckResult("deps.missing-reference", Severity.WARN,
                                "References a playbook that is not included", "", where))
+    if deps.pack_refs:
+        out.append(CheckResult("deps.pack-playbook", Severity.INFO,
+                               "Calls playbooks from a solution pack the item needs",
+                               "; ".join(f"{r.location} → {r.pack} ({r.playbook})" for r in deps.pack_refs)
+                               + ". Install that pack first; it provides these playbooks."))
     if deps.resolved_refs:
         out.append(CheckResult("deps.reference-resolved", Severity.INFO,
                                "Calls playbooks that ship with other items",
