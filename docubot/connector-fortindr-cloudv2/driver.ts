@@ -41,3 +41,17 @@ export async function useCasePlaybook(soar: FortisoarSession, name: string): Pro
   if (!items.length || !items[0]?.uuid) throw new Error(`no playbook named "${name}" on this box: import the use cases first`);
   return String(items[0].uuid);
 }
+
+/**
+ * Open the Data Ingestion wizard for the connector row (label + version as the row shows), through its Settings link.
+ * The wizard is a full-height side panel on this build, not a modal, so the wait is on its Start screen text.
+ */
+export async function openIngestionWizard(soar: FortisoarSession, label: string, version: string): Promise<void> {
+  const page = soar.page;
+  await page.goto(new URL(page.url()).origin + '/data-ingestion', { waitUntil: 'domcontentloaded', timeout: 60000 });
+  const row = page.locator('a.accordion-toggle').filter({ hasText: label }).filter({ hasText: version }).first();
+  await row.scrollIntoViewIfNeeded();
+  await row.click();
+  await page.getByText('Settings', { exact: true }).first().click({ timeout: 15000 });
+  await page.getByText(/start by fetching some data/i).first().waitFor({ timeout: 20000 });
+}
