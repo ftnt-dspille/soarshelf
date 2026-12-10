@@ -16,6 +16,7 @@ playbooks:
   steps:
   - type: start_on_create
     name: On Alert Created
+    module: alerts
     trigger_filter:
       sort: []
       limit: 30
@@ -384,12 +385,8 @@ playbooks:
         {{ vars.steps.SOC_Approval.input.reason | default('''') }}'
       alerts: '{{ vars.alert_iri }}'
     next: done
-  - type: connector
+  - type: end
     name: Done
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: IOC Auto-Block - Generate Test Alert
   uuid: c87f5997-545f-5b00-b32b-48ca86658a4f
   description: Raise a realistic FortiGate IPS/UTM alert (SSH/RDP brute force, web
@@ -507,12 +504,8 @@ playbooks:
         %}ref="http://www.fortinet.com/ids/VID{{ vars.attack_id }}" msg="{{ vars.attack
         }} detected"
     next: done
-  - type: connector
+  - type: end
     name: Done
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: IOC Auto-Block - Unblock IP
   uuid: a4806286-e14d-517f-9e9e-807725a4a494
   description: 'Undo the auto-block for an alert''s IP (or an IP you type): expires
@@ -640,9 +633,5 @@ playbooks:
         it on its next feed refresh (1 min).'
       alerts: '{{ vars.alert_iri }}'
     next: done
-  - type: connector
+  - type: end
     name: Done
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}

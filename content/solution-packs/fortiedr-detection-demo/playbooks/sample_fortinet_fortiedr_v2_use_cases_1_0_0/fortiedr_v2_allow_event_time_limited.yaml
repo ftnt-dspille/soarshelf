@@ -22,12 +22,9 @@ playbooks:
   - type: set_variable
     name: Cancelled
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Allow Event: cancelled for event {{ vars.event_id }}; no exception
-        was created.</p>'
-      records: '{{ vars.record_id }}'
+      content: 'Allow Event: cancelled for event {{ vars.event_id }}; no exception
+        was created.'
+      record: '{{ vars.record_id }}'
     next: end
   - type: connector
     name: Check Existing Exceptions
@@ -96,12 +93,8 @@ playbooks:
       behalf.
 
       '
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    params: []
-    connector: cyops_utilities
-    operation: no_op
   - type: decision
     name: Event Resolved
     conditions:
@@ -114,14 +107,11 @@ playbooks:
   - type: set_variable
     name: Exception Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Allow Event: time-limited exception created for event {{ vars.event_id
+      content: 'Allow Event: time-limited exception created for event {{ vars.event_id
         }}, expires at epoch {{ vars.expires_epoch }} ({{ vars.steps.Expiry_Form.input.expiry_days
         }} days). Reason: {{ vars.steps.Expiry_Form.input.analyst_reason }}. The Exception
-        Expiry Sweep will delete the rule when it expires.</p>'
-      records: '{{ vars.record_id }}'
+        Expiry Sweep will delete the rule when it expires.'
+      record: '{{ vars.record_id }}'
     next: end
   - type: decision
     name: Existing Exceptions
@@ -221,12 +211,9 @@ playbooks:
   - type: set_variable
     name: Missing Event Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Allow Event: no FortiEDR event found for sourceId {{ vars.event_id
-        }}; no exception will be created.</p>'
-      records: '{{ vars.record_id }}'
+      content: 'Allow Event: no FortiEDR event found for sourceId {{ vars.event_id
+        }}; no exception will be created.'
+      record: '{{ vars.record_id }}'
     next: end
   - type: set_variable
     name: Resolve Event
@@ -237,13 +224,10 @@ playbooks:
   - type: set_variable
     name: Rule Exists Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Allow Event: refused -- event {{ vars.event_id }} already carries
+      content: 'Allow Event: refused -- event {{ vars.event_id }} already carries
         {{ vars.steps.Check_Existing_Exceptions.data | length }} exception rule(s).
-        Clean them up on the console or through the sweep first.</p>'
-      records: '{{ vars.record_id }}'
+        Clean them up on the console or through the sweep first.'
+      record: '{{ vars.record_id }}'
     next: end
   - type: start
     name: Start

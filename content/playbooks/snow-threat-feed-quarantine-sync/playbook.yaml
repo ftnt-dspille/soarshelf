@@ -37,8 +37,6 @@ playbooks:
       table_name: '{{ vars.input.params.snow_table }}'
       adv_query: sysparm_query={{ vars.input.params.snow_query }}
       sysparm_limit: '500'
-    operationTitle: Advanced Search
-    display_name: ServiceNow
     next: build_feed_content
   - type: set_variable
     name: Build Feed Content
@@ -164,12 +162,8 @@ playbooks:
     - display: Else
       default: true
       next: stop_unhealthy
-  - type: connector
+  - type: end
     name: Stop Unhealthy
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
   - type: workflow_reference
     name: Sync Each Feed
     apply_async: false
@@ -196,9 +190,5 @@ playbooks:
     pass_input_record: false
     workflowReference: /api/3/workflows/58a4e252-5dfc-5d04-8f18-b4a3c851e54e
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}

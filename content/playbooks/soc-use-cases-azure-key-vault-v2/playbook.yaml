@@ -216,12 +216,8 @@ playbooks:
       previous_version: '{{ vars.steps.Read_Current_Version.data.id | default('''',
         true) | replace(''/'', '' '') | trim | split('' '') | last }}'
     next: end_rotation
-  - type: connector
+  - type: end
     name: End Rotation
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: KV Certificate Inventory
   uuid: 1e2864fb-0162-5617-a9e5-e89cc26af5bf
   description: 'Lists the certificates of the vault and, when the certificate asked
@@ -350,12 +346,8 @@ playbooks:
       certificate_count: '{{ vars.steps.List_Certificates.data.value | length }}'
       policy_issuer: ''
     next: end_inventory
-  - type: connector
+  - type: end
     name: End Inventory
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: KV Vault Presence
   uuid: d52759e3-e1fc-5c71-898e-15f64441d096
   description: 'Lists the key vaults of the subscription and checks that the vault
@@ -467,9 +459,5 @@ playbooks:
       vault_count: '{{ vars.steps.List_Vaults.data.value | length }}'
       location: ''
     next: end_presence
-  - type: connector
+  - type: end
     name: End Presence
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}

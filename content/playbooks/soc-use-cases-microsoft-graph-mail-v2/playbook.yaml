@@ -221,12 +221,8 @@ playbooks:
     operationTitle: Send Email
     display_name: Microsoft Graph Mail v2
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: Graph Mail - Notify owner (helper)
   uuid: 66b35ae2-2781-55cc-817b-4eeafd955c8e
   description: Sends one plain notification through Microsoft Graph from a mailbox
@@ -279,12 +275,8 @@ playbooks:
     operationTitle: Send Email
     display_name: Microsoft Graph Mail v2
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: Graph Mail - Mailbox rule forensics
   uuid: 9e5a33e3-ef1f-52d3-bfb1-6ab3878190d4
   description: After an account compromise, lists the Inbox rules of a mailbox and
@@ -411,12 +403,8 @@ playbooks:
       name: 'Mailbox rule check clean: {{ vars.input.params.mailbox }}'
       description: No inbox rule forwarded mail on {{ vars.input.params.mailbox }}.
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: Graph Mail - Suspicious sender sweep
   uuid: 986d6de9-4df9-5c56-a374-38dc5a9f30bb
   description: Sweeps the Inbox of several mailboxes for every message from one sender
@@ -484,12 +472,8 @@ playbooks:
     operationTitle: Send Email
     display_name: Microsoft Graph Mail v2
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: Graph Mail - Sender sweep (one mailbox)
   uuid: 2a41b108-f7cc-51ba-8a10-7b402fef66a5
   description: Finds every Inbox message from one sender in one mailbox and moves
@@ -845,12 +829,8 @@ playbooks:
     next: end
     comment: 'Nothing matched the subject in any reported mailbox: the sweep ran and
       the answer is "already gone". The run outcome says so; no alert comment is written.'
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: Purge Reported Phishing Mail - Search (one mailbox)
   uuid: 1fa54b48-e4e2-5cc4-84e5-25b0b0dee067
   description: Finds every Inbox message in one mailbox whose subject matches exactly

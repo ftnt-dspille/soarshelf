@@ -46,15 +46,12 @@ playbooks:
   - type: set_variable
     name: Identity Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Directory Lookup: {{ vars.lookup_user }} resolves to {{ vars.dn_display
+      content: 'Directory Lookup: {{ vars.lookup_user }} resolves to {{ vars.dn_display
         | default(vars.lookup_user, true) }}; title {{ vars.dn_title | default(''n/a'',
         true) }}, department {{ vars.dn_department | default(''n/a'', true) }}, mail
         {{ vars.dn_mail | default(''n/a'', true) }}, manager {{ vars.dn_manager |
-        default(''n/a'', true) }}.</p>'
-      records: '{{ vars.record_id }}'
+        default(''n/a'', true) }}.'
+      record: '{{ vars.record_id }}'
     vars:
       directory_user: '{{ vars.lookup_user | default("", true) }}'
       directory_looked_up: true
@@ -81,13 +78,10 @@ playbooks:
   - type: set_variable
     name: Lookup Empty Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Directory Lookup: the directory returned no entries for {{ vars.lookup_user
+      content: 'Directory Lookup: the directory returned no entries for {{ vars.lookup_user
         }} -- the AD/LDAP connector may be unconfigured on this box, or the user is
-        unknown to the directory.</p>'
-      records: '{{ vars.record_id }}'
+        unknown to the directory.'
+      record: '{{ vars.record_id }}'
     vars:
       directory_user: '{{ vars.lookup_user | default("", true) }}'
       directory_looked_up: false
@@ -114,12 +108,9 @@ playbooks:
   - type: set_variable
     name: No User Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Directory Lookup: event {{ vars.event_id }} carries no user (no
-        process owner, no logged users); there is nobody to look up.</p>'
-      records: '{{ vars.record_id }}'
+      content: 'Directory Lookup: event {{ vars.event_id }} carries no user (no process
+        owner, no logged users); there is nobody to look up.'
+      record: '{{ vars.record_id }}'
     vars:
       directory_user: ''
       directory_looked_up: false

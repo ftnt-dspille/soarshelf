@@ -71,24 +71,12 @@ playbooks:
     fields:
       status: '{{ "AlertStatus" | picklist("Closed", "@id") }}'
     next: duplicate_comment
-  - type: connector
+  - type: end
     name: Done Benign
-    pickFromTenant: false
-    params: []
-    connector: cyops_utilities
-    operation: no_op
-  - type: connector
+  - type: end
     name: Done Duplicate
-    pickFromTenant: false
-    params: []
-    connector: cyops_utilities
-    operation: no_op
-  - type: connector
+  - type: end
     name: Done Escalated
-    pickFromTenant: false
-    params: []
-    connector: cyops_utilities
-    operation: no_op
   - type: create_record
     name: Duplicate Comment
     module: comments

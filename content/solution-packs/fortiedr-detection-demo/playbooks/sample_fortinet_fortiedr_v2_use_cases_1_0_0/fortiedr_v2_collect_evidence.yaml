@@ -80,13 +80,10 @@ playbooks:
   - type: set_variable
     name: Collection Failed Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Collect Evidence: the retrieval of {{ vars.bag_file_path }} from
-        {{ vars.bag_device }} failed -- the tenant rejects forensics pulls from offline
-        or decommissioned collectors; retry from the alert once the endpoint is back.</p>'
-      records: '{{ vars.record_id }}'
+      content: 'Collect Evidence: the retrieval of {{ vars.bag_file_path }} from {{
+        vars.bag_device }} failed -- the tenant rejects forensics pulls from offline
+        or decommissioned collectors; retry from the alert once the endpoint is back.'
+      record: '{{ vars.record_id }}'
     next: evidence_export
   - type: decision
     name: Event Resolved
@@ -100,14 +97,11 @@ playbooks:
   - type: set_variable
     name: Evidence Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Collect Evidence: {{ vars.steps.Collect_File.data[''name''] }}
-        attached -- the {{ vars.bag_file_path }} binary of FortiEDR event {{ vars.event_id
+      content: 'Collect Evidence: {{ vars.steps.Collect_File.data[''name''] }} attached
+        -- the {{ vars.bag_file_path }} binary of FortiEDR event {{ vars.event_id
         }} off collector {{ vars.bag_device }} (raw event {{ vars.steps.Get_Raw_Data_Items.data[0].rawEventId
-        }}).</p>'
-      records: '{{ vars.record_id }}'
+        }}).'
+      record: '{{ vars.record_id }}'
     next: evidence_export
   - type: set_variable
     name: Evidence Export
@@ -182,12 +176,9 @@ playbooks:
   - type: set_variable
     name: Missing Event Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Collect Evidence: no FortiEDR event found for sourceId {{ vars.event_id
-        }} (archived or pruned on the tenant); nothing to bag.</p>'
-      records: '{{ vars.record_id }}'
+      content: 'Collect Evidence: no FortiEDR event found for sourceId {{ vars.event_id
+        }} (archived or pruned on the tenant); nothing to bag.'
+      record: '{{ vars.record_id }}'
     next: evidence_export
   - type: decision
     name: No Event
@@ -201,32 +192,23 @@ playbooks:
   - type: set_variable
     name: No Event Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Collect Evidence: this alert carries no FortiEDR sourceId; nothing
-        to bag.</p>'
-      records: '{{ vars.record_id }}'
+      content: 'Collect Evidence: this alert carries no FortiEDR sourceId; nothing
+        to bag.'
+      record: '{{ vars.record_id }}'
     next: evidence_export
   - type: set_variable
     name: No Path Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Collect Evidence: FortiEDR event {{ vars.event_id }} carries no
-        process file path; nothing disk-retrievable to bag.</p>'
-      records: '{{ vars.record_id }}'
+      content: 'Collect Evidence: FortiEDR event {{ vars.event_id }} carries no process
+        file path; nothing disk-retrievable to bag.'
+      record: '{{ vars.record_id }}'
     next: evidence_export
   - type: set_variable
     name: No Raw Data Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Collect Evidence: event {{ vars.event_id }} has no raw data items
-        on the tenant (the collection window may have expired); nothing to bag.</p>'
-      records: '{{ vars.record_id }}'
+      content: 'Collect Evidence: event {{ vars.event_id }} has no raw data items
+        on the tenant (the collection window may have expired); nothing to bag.'
+      record: '{{ vars.record_id }}'
     next: evidence_export
   - type: decision
     name: Raw Data Available

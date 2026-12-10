@@ -39,13 +39,9 @@ playbooks:
   - type: set_variable
     name: Blocked Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>FortiGate Block: banned {{ vars.block_ip }} on the gate for {{
-        vars.block_ttl }} (verified in the device''s ban list) for event {{ vars.event_id
-        }}.</p>'
-      records: '{{ vars.record_id }}'
+      content: 'FortiGate Block: banned {{ vars.block_ip }} on the gate for {{ vars.block_ttl
+        }} (verified in the device''s ban list) for event {{ vars.event_id }}.'
+      record: '{{ vars.record_id }}'
     vars:
       blocked_ip: '{{ vars.block_ip | default("", true) }}'
       block_landed: true
@@ -53,14 +49,11 @@ playbooks:
   - type: set_variable
     name: Block Failed Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>FortiGate Block: the ban of {{ vars.block_ip }} did not land --
-        the fortigate-firewall connector may be unconfigured on this box, or the gate
+      content: 'FortiGate Block: the ban of {{ vars.block_ip }} did not land -- the
+        fortigate-firewall connector may be unconfigured on this box, or the gate
         refused the call. The event {{ vars.event_id }} stays unblocked at the network
-        edge.</p>'
-      records: '{{ vars.record_id }}'
+        edge.'
+      record: '{{ vars.record_id }}'
     vars:
       blocked_ip: '{{ vars.block_ip | default("", true) }}'
       block_landed: false
@@ -99,13 +92,9 @@ playbooks:
   - type: set_variable
     name: No IP Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>FortiGate Block: event {{ vars.event_id }} carries no IP-shaped
-        destination (the destinations array holds behavior labels only); there is
-        nothing to block.</p>'
-      records: '{{ vars.record_id }}'
+      content: 'FortiGate Block: event {{ vars.event_id }} carries no IP-shaped destination
+        (the destinations array holds behavior labels only); there is nothing to block.'
+      record: '{{ vars.record_id }}'
     vars:
       blocked_ip: ''
       block_landed: false

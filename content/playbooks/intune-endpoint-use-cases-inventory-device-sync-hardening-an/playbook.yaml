@@ -55,18 +55,10 @@ playbooks:
     - display: Else
       default: true
       next: devices_present
-  - type: connector
+  - type: end
     name: No Enrolled Devices
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
-  - type: connector
+  - type: end
     name: Devices Present
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: Intune - Device lookup and sync
   uuid: 7ec76061-a1c3-58c8-a5a4-84880049a95f
   description: 'Look up one managed device by ID. If it exists, request a sync so
@@ -133,18 +125,10 @@ playbooks:
     operationTitle: Sync Device
     display_name: Microsoft Intune (v2)
     next: sync_requested
-  - type: connector
+  - type: end
     name: Sync Requested
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
-  - type: connector
+  - type: end
     name: Device Not Found
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: Harden endpoint on incident
   uuid: 60a862c9-7655-5b69-b0fb-e64e7f98131d
   description: Add an Entra device to a SOC Scratch group that carries a stricter
@@ -244,24 +228,12 @@ playbooks:
     - display: Else
       default: true
       next: policy_clean
-  - type: connector
+  - type: end
     name: Policy Clean
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
-  - type: connector
+  - type: end
     name: Policy Reported Problem
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
-  - type: connector
+  - type: end
     name: Device Not Found
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: Block IP on endpoint firewall
   uuid: 507ab557-f69e-5dd9-9b0e-b12933d8c5c1
   description: Create a SOC Scratch Windows Firewall Rules policy with an outbound
@@ -358,15 +330,7 @@ playbooks:
     - display: Else
       default: true
       next: rule_assigned
-  - type: connector
+  - type: end
     name: Rule Assigned
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
-  - type: connector
+  - type: end
     name: Policy Reported Problem
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}

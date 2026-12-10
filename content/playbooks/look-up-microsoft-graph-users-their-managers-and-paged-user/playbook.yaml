@@ -95,12 +95,8 @@ playbooks:
       outcome: partial
       failed_ids: '{{ vars.steps.Batch_Lookup.data.failed_ids }}'
     next: end_batch
-  - type: connector
+  - type: end
     name: End Batch
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: Graph User Enrichment
   uuid: 70c7547f-0100-5783-be3c-669cccdb8065
   description: 'Fetches one user and, if the user exists, their manager, in a single
@@ -226,12 +222,8 @@ playbooks:
       error_status: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'',
         ''equalto'', ''0'') | first).status }}'
     next: end_enrichment
-  - type: connector
+  - type: end
     name: End Enrichment
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: Graph Paginated User Listing
   uuid: 771c6be7-4866-5dff-aadb-dac44fa867fb
   description: 'Lists users whose display name starts with a prefix, or every user
@@ -356,9 +348,5 @@ playbooks:
       matched_count: 0
       matched_users: []
     next: end_listing
-  - type: connector
+  - type: end
     name: End Listing
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
