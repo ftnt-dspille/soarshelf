@@ -1,5 +1,13 @@
 # Release notes
 
+## 3.0.2
+
+Sample playbooks now cover every operation: 15 per-operation playbooks were added beside the existing use-case playbooks. Each one takes its operation's parameters as typed inputs, makes one connector call and returns a summary. The sample collection is renamed to "Sample - Azure Firewall v2 - 3.0.2".
+
+No connector code changed. Verification: offline tests and compile/validate. The new playbooks have not been run against a live box.
+
+Every operation now declares an output_schema: a blanked sample of its recorded response, so the shelf quality grade counts all 19 operations. Samples come from the recorded success mocks (typed-model shape for List Learned Prefixes, whose mock is empty). User-chosen tag names are shown as a placeholder. No connector code changed.
+
 ## 3.0.1
 
 - Retries ARM write conflicts that report an update or delete still in progress (for example, deleting a
