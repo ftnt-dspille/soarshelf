@@ -43,3 +43,17 @@ def test_gate_passes_with_floor_zero(capsys):
     from soarshelf.grade import run
     rc = run(CONTENT, gate=True, min_quality=0, min_use_case=0)
     assert rc == 0
+
+
+def test_gate_lets_existing_connector_improve_but_not_regress(monkeypatch, capsys):
+    from soarshelf import grade as G
+    weak = min(G.grade_all(CONTENT), key=lambda g: g.use_case)
+    monkeypatch.setattr(G, "changed_connectors", lambda c, b: {weak.slug})
+    lower = type(weak)(**{**weak.__dict__, "quality": weak.quality - 1})
+    monkeypatch.setattr(G, "base_grades", lambda c, b, s: {weak.slug: lower})
+    assert G.run(CONTENT, gate=True, min_quality=70, min_use_case=70, base="x") == 0
+    higher = type(weak)(**{**weak.__dict__, "quality": weak.quality + 1})
+    monkeypatch.setattr(G, "base_grades", lambda c, b, s: {weak.slug: higher})
+    assert G.run(CONTENT, gate=True, min_quality=70, min_use_case=70, base="x") == 1
+    monkeypatch.setattr(G, "base_grades", lambda c, b, s: {})
+    assert G.run(CONTENT, gate=True, min_quality=70, min_use_case=70, base="x") == 1

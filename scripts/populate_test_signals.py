@@ -79,7 +79,7 @@ def write_meta(slug, r):
     meta = Path(f"content/connectors/{slug}/meta.yaml")
     txt = meta.read_text()
     block = f"tests:\n  offline: {str(r['offline']).lower()}\n  e2e: {str(r['e2e']).lower()}\n  coverage: {r['coverage']}\n"
-    txt = re.sub(r"(?ms)^tests:\n(?:  .*\n)*", "", txt)  # drop existing
+    txt = re.sub(r"(?m)^tests:\n(?:  .*\n)*", "", txt)  # drop existing
     txt, n = re.subn(r"(?m)^(version:.*\n)", r"\1" + block, txt, count=1)
     if n == 0: txt = block + txt
     meta.write_text(txt)

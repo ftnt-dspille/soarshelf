@@ -217,6 +217,25 @@ def changed_connectors(content: Path, base: str) -> set[str]:
     return slugs
 
 
+def base_grades(content: Path, base: str, slugs: set[str]) -> dict:
+    """Grades of `slugs` as they were at git ref `base` (absent slugs are new)."""
+    import subprocess, tarfile, tempfile, io
+    repo = content.resolve().parent
+    found = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        for slug in slugs:
+            rel = f"{content.name}/connectors/{slug}"
+            r = subprocess.run(["git", "-C", str(repo), "archive", base, "--", rel],
+                               capture_output=True)
+            if r.returncode != 0:
+                continue  # not present at base: a new connector
+            tarfile.open(fileobj=io.BytesIO(r.stdout)).extractall(tmp, filter="data")
+        root = Path(tmp) / content.name
+        if (root / "connectors").is_dir():
+            found = {g.slug: g for g in grade_all(root)}
+    return found
+
+
 def run(content: Path, out: Path | None = None, as_json: bool = False,
         gate: bool = False, min_quality: int = 0, min_use_case: int = 0,
         base: str | None = None) -> int:
@@ -231,13 +250,25 @@ def run(content: Path, out: Path | None = None, as_json: bool = False,
             if not checked:
                 print(f"grade gate: no connectors changed since {base}; nothing to check.")
                 return 0
-        failures = [g for g in checked
-                    if g.quality < min_quality or g.use_case < min_use_case]
-        print(f"grade gate: {scope}; floor quality>={min_quality}, use-case>={min_use_case}")
+        before = base_grades(content, base, {g.slug for g in checked}) if base else {}
+
+        def fails(g):
+            if g.quality >= min_quality and g.use_case >= min_use_case:
+                return False
+            # An existing connector already under the floor may still be improved:
+            # it fails only if either axis drops. New connectors must meet the floor.
+            old = before.get(g.slug)
+            return old is None or g.quality < old.quality or g.use_case < old.use_case
+
+        failures = [g for g in checked if fails(g)]
+        print(f"grade gate: {scope}; floor quality>={min_quality}, use-case>={min_use_case}"
+              f" (existing connectors under the floor pass if no axis drops)")
         for g in checked:
             mark = "FAIL" if g in failures else "ok"
+            old = before.get(g.slug)
+            was = f" [was {old.quality}/{old.use_case}]" if old else " [new]" if base else ""
             print(f"  [{mark}] {g.slug}: quality {g.quality} ({g.quality_grade}), "
-                  f"use-case {g.use_case} ({g.use_case_grade})")
+                  f"use-case {g.use_case} ({g.use_case_grade}){was}")
         if failures:
             print(f"\n{len(failures)} connector(s) below the bar. See docs/RUBRIC.md for how each "
                   f"dimension is scored and the fastest ways to raise a grade.")
