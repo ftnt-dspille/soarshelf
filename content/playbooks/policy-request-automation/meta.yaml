@@ -1,0 +1,56 @@
+title: Policy request automation
+summary: Turns a policy request into a FortiManager firewall policy - finds or creates the package, adds
+  the policy, installs it and checks the devices.
+description: 'Builds a firewall policy from a FortiSOAR Policy Request and puts it on FortiManager. The
+  subroutines each do one part of the job: find the ADOM and policy package (creating the package when
+  it is missing), resolve or create the source and destination address objects and services, add the policy,
+  and install the package to its devices.
+
+
+  Playbooks without a ">" prefix are the entry points: the two "Button: Create policy from Request" playbooks,
+  "Convert Policies to Requests" and "Handle new Policy Requests". The ">" playbooks are the subroutines
+  they call.
+
+
+  Several subroutines are forks of playbooks in the FortiManager ZTP Flow solution pack, and some call
+  its playbooks. Install that pack first (version 1.2.0 or later).
+
+
+  Connect a FortiManager JSON-RPC connector with a default configuration before you run anything. Try
+  the playbooks on a lab FortiManager before you point them at production devices. Downloads are inactive;
+  activate only the playbooks you use.
+
+  '
+use_cases:
+- containment
+- case-management
+tags:
+- fortimanager
+- fortigate
+- firewall
+- policy
+- change-management
+author: ftnt-dspille
+author_id: 99558074
+version: 1.0.0
+min_version: 8.0.0
+license: MIT
+published: '2026-12-10'
+solution_packs:
+- name: fortiManagerZTPFlow
+  min_version: 1.2.0
+official_fork:
+- playbook: '> policy request: get or create fmg policy package'
+  of: '> get or create fmg policy package'
+  reason: Fixes the 'iod' typo in the OID condition so the package lookup matches the right ADOM.
+- playbook: '> get firewall policies  - by adom and package'
+  of: '> get fmg adom packages'
+  reason: Unchanged copy of the pack's package lookup, and this item does not call it. The pack provides
+    the same lookup, so this copy can be dropped in a later version.
+tested:
+- platform: 8.0.1
+  version: 1.0.0
+  sha256: 29a95c20e8a8a2b1dd43ec17b739a12c3ee2ab89090335aa87a7f615423616cb
+  result: imported
+  notes: 'Import check on the lab box: every playbook and step arrived. No playbook was run, so no policies
+    were created.'
