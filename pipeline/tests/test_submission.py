@@ -211,3 +211,16 @@ def test_pack_declares_hub_connectors_for_automatic_install(tmp_path, doc, hub):
     assert "Install the VirusTotal connector" not in titles
     assert kinds.index("import") < kinds.index("configure-connector")
     assert "VirusTotal" in next(s["detail"] for s in res.detail["setup"] if s["kind"] == "import")
+
+
+def test_to_meta_maps_solution_packs_and_official_fork():
+    from soarshelf.submission import to_meta
+
+    form = {**FORM, "solutionPacks": [{"name": " Splunk Pack ", "minVersion": "7.4.0"}, {"name": "bare"}, {"name": " "}],
+            "officialFork": [{"playbook": "My copy", "of": "Official", "reason": "Adds a retry."}, {}]}
+    meta = to_meta(form, "alice")
+    assert meta["solution_packs"] == [{"name": "Splunk Pack", "min_version": "7.4.0"}, {"name": "bare"}]
+    assert meta["official_fork"] == [{"playbook": "My copy", "of": "Official", "reason": "Adds a retry."}]
+    # absent when not declared, so existing items' meta.yaml does not change
+    plain = to_meta(FORM, "alice")
+    assert "solution_packs" not in plain and "official_fork" not in plain
