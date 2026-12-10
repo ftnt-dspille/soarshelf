@@ -12,20 +12,39 @@ description: "# IOC Auto-Block with FortiGate (STIX/TAXII) and FortiSASE\n\nAn e
   \ reputation, enrich, block on FortiGate + FortiSASE,\n  external approval email, approve/deny handling.\n\
   - **Generate Test Alert** — a manual button that raises a realistic FortiGate\n  IPS-style alert (ssh\
   \ / rdp / web / scan scenarios) to drive the flow.\n- **Unblock IP** — a manual \"Unblock IOC\" button\
-  \ on an alert that removes the IP\n  from the FortiGate feed and the FortiSASE group.\n\n## What you\
-  \ provide\n- A FortiSOAR native TAXII collection (block group) that the FortiGate pulls as\n  an external\
-  \ resource on a deny policy.\n- A FortiSASE blocklist address group on a deny outbound policy.\n- FortiGuard\
-  \ IOC, VirusTotal and FortiSASE connector configurations, and an SMTP\n  config for the approval email.\n\
-  \nBlocks are time-bound (`validUntil` on the feed; `SOAR-BLK-<ip>-<date>` naming on\nFortiSASE), so\
-  \ they lapse on their own if no one answers."
+  \ on an alert that removes the IP\n  from the FortiGate feed and the FortiSASE group.\n- **Sync FortiSASE**\
+  \ — makes the FortiSASE blocklist group mirror the feed. The\n  block, deny and unblock paths call it,\
+  \ a 5-minute schedule or the \"Sync FortiSASE\n  Blocklist\" button runs it, so lapsed blocks leave\
+  \ FortiSASE too.\n\n## Settings\nThresholds (FortiGuard score, VirusTotal detections), block lengths,\
+  \ the SOC admin\nemails and the FortiSASE group are collection settings, editable on the Playbook\n\
+  Control Panel widget. Set the SOC admin emails before the first run (the download\nships with soc@example.com).\
+  \ Email links use the box's own `Server_fqhn` global\nvariable.\n\n## When FortiSASE is unreachable\n\
+  FortiSASE steps ignore errors: the FortiGate block, the approval email and the\napprove/deny/unblock\
+  \ handling still run, and the sync changes nothing until\nFortiSASE answers again. Runs then finish\
+  \ \"with error\" on the FortiSASE step only.\n\n## What you provide\n- A FortiSOAR native TAXII collection\
+  \ (block group) that the FortiGate pulls as\n  an external resource on a deny policy.\n- A FortiSASE\
+  \ blocklist address group on a deny outbound policy.\n- FortiGuard IOC, VirusTotal and FortiSASE connector\
+  \ configurations, and an SMTP\n  config for the approval email.\n\nBlocks are time-bound (`validUntil`\
+  \ on the feed; `SOAR-BLK-<ip>-<date>` naming on\nFortiSASE), so they lapse on their own if no one answers."
 use_cases:
 - containment
 - enrichment
 - notification
 tags: []
 author: ftnt-dspille
-version: 1.0.0
+version: 1.0.1
 min_version: null
 license: MIT
 published: '2026-12-09'
 author_id: 99558074
+updated: '2026-12-10'
+changelog:
+- version: 1.0.1
+  date: '2026-12-10'
+  notes: 'Added: Sync FortiSASE playbook keeps the FortiSASE group in step with the feed (block, deny,
+    unblock and a 5-minute schedule). Operator settings for thresholds, block lengths, SOC admins and
+    the FortiSASE group. Generate Test Alert gets a Scenario dropdown and an optional attacker IP. Fixed:
+    a FortiSASE outage no longer stops the flow or empties the group; email links use the box''s Server_fqhn.'
+- version: 1.0.0
+  date: '2026-12-09'
+  notes: First published.
