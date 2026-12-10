@@ -2,7 +2,7 @@
    MIT License
    Copyright (c) 2026 Dylan Spille
    Copyright end */
-/* ztpGraph.ts ��� typed pure logic for the ZTP Automation Step Graph widget.
+/* ztpGraph.ts ��� typed pure logic for the ZTPF Automation Step Graph widget.
  *
  * Source of truth for the graph's data model + mapping rules (plan §3/§4).
  * Compiled with `tsc -p tsconfig.json` (module: none) to ztpGraph.js, which is
@@ -425,7 +425,7 @@ var ztpGraph;
         if (allPending)
             return "queued";
         // "failed"/"completed" require EVERY step to have reached an end state.
-        // A run with a failed step but others still pending is not finished: ZTPf2's
+        // A run with a failed step but others still pending is not finished: ZTPF's
         // on-failure behaviour is to carry on (guide 7b, "NO decision -- always
         // continues"), so calling it failed here would stop the widget polling a run
         // that is still advancing.
