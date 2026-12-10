@@ -3,7 +3,9 @@
 Trust tiers are looked up by author, so an item's ``author`` must be the
 GitHub account that actually submitted it. Maintainers and the submission
 bot (which sets ``author`` from the uploader's authenticated login) may touch
-any item.
+any item. An item's own maintainers (``maintainers`` in its meta.yaml, matched
+by login and id) may change its content, but not who it is credited to or
+who maintains it; that list is read from the base branch only.
 
 The gate never runs code from the pull request. CI checks out the base
 branch, fetches the PR head as data, and reads the PR's files with
@@ -19,6 +21,7 @@ from typing import Any
 
 import yaml
 
+from . import maintainers
 from .build import TYPE_DIRS, load_trust, tier_for
 
 MetaReader = Callable[[str], "dict[str, Any] | None"]
@@ -74,13 +77,22 @@ def _same_account(meta: dict[str, Any], uid: int | None) -> bool:
     return uid is not None and isinstance(want, int) and want == uid
 
 
+def _tested_changed(before: dict[str, Any] | None, after: dict[str, Any]) -> bool:
+    return (after.get("tested") or None) != ((before or {}).get("tested") or None)
+
+
+# Fields a maintainer may not change: who the item is credited to, and who maintains it.
+_OWNERSHIP = ("author", "author_id", "maintainers", "maintainer_ids")
+
+
 def verify(changed: list[str], pr_author: str, bots: set[str], trust_root: Path,
            base: MetaReader, head: MetaReader, pr_author_id: int | None = None) -> list[str]:
     """``trust_root``/``base`` come from the base branch, ``head`` from the PR.
 
     Tiers must not come from the pull request itself, or it could promote
     its own author; and an existing item's base author must match too, or a
-    PR could take over someone else's item by rewriting ``author``.
+    PR could take over someone else's item by rewriting ``author``. An item's
+    maintainers are read from the base for the same reason.
 
     Logins can be renamed and re-registered, so the maintainer bypass needs
     ``pr_author_id`` to match contributors.yaml, and an item that records
@@ -98,8 +110,17 @@ def verify(changed: list[str], pr_author: str, bots: set[str], trust_root: Path,
         if after is None:
             errors.append(f"{item}: removing an item needs a maintainer")
             continue
-        if before is not None and (_author(before) != who or not _same_account(before, pr_author_id)):
-            errors.append(f"{item}: belongs to '{before.get('author')}'. You can only change your own items.")
+        owner = before is not None and _author(before) == who and _same_account(before, pr_author_id)
+        if before is not None and not owner:
+            if not maintainers.is_maintainer(before, who, pr_author_id):
+                errors.append(f"{item}: belongs to '{before.get('author')}'. You can only change your own items.")
+                continue
+            # A maintainer edits in place: credit and the maintainer list stay as they were.
+            for key in _OWNERSHIP:
+                if before.get(key) != after.get(key):
+                    errors.append(f"{item}: a maintainer can't change '{key}'.")
+            if _tested_changed(before, after):
+                errors.append(f"{item}: 'tested' records are added by maintainers after a live test. Leave it out.")
             continue
         if not _same_account(after, pr_author_id):
             errors.append(f"{item}: author_id must be your numeric GitHub id ({pr_author_id}).")
@@ -108,7 +129,10 @@ def verify(changed: list[str], pr_author: str, bots: set[str], trust_root: Path,
             errors.append(f"{item}: author is '{after.get('author')}', but this pull request is from "
                           f"'{pr_author}'. Set author to your GitHub login.")
             continue
+        if err := maintainers.problems(after):
+            errors.append(f"{item}: {err}.")
+            continue
         # Verification records drive the Verified badge; only maintainers write them.
-        if (after.get("tested") or None) != ((before or {}).get("tested") or None):
+        if _tested_changed(before, after):
             errors.append(f"{item}: 'tested' records are added by maintainers after a live test. Leave it out.")
     return errors

@@ -111,6 +111,8 @@ export interface Activity {
 
 export interface ItemDetail extends ItemSummary {
   description: string;
+  /** Other GitHub accounts that may update this item (meta.yaml maintainers), with their trust tier. */
+  maintainers?: { github: string; trust: Trust }[];
   setup: SetupStep[];
   dependencies: {
     connectors: ConnectorDep[];

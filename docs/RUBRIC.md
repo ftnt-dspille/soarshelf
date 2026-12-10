@@ -89,3 +89,22 @@ Run it locally before opening a PR:
 soarshelf grade --gate --base origin/main          # only what you changed
 soarshelf grade --content content                  # the full ranked table
 ```
+
+## Widgets
+
+`soarshelf grade --widgets --out docs/widget-grades.md` grades each widget's committed package on one
+quality axis, 0-100, with the same letters. The current results are in [widget-grades.md](widget-grades.md).
+There is no gate: widgets are reported, not blocked. The devkit's AngularJS linter runs when
+`SOARSHELF_WIDGET_LINT` points at its `lint-angular.js` (CI pins that file); without it the lint
+dimension scores zero and the report says "not run".
+
+| Dimension | Pts | Signal |
+|---|--:|---|
+| Identity | 20 | package folder is the manifest `name` or `name-version` (5); every `ng-controller` is defined by a `.controller()` (5); every `widgetAssets/...` path the views use exists in the package (10) |
+| Lifecycle | 15 | each listener, timer or observer has a matching cleanup, and a `$destroy` handler exists (full credit; half without `$destroy`). No registrations, full credit |
+| Edit defaults | 10 | each `config.<field>` the editor shows has a default in the edit controller |
+| Tests | 10 | a test or spec file in the package (6), and fixtures (4). Coverage isn't measured for widgets: the package doesn't carry a coverage run |
+| Docs and screenshots | 15 | a README.md in the package (7); it shows an image from the package (8), or images exist but the README doesn't show them (4) |
+| Manifest text | 10 | title, subTitle, description and publisher carry no template text ("One-line description shown in the widget picker.", "Your Team"): -5 per field, up to two; -2 for an empty title or subTitle |
+| Data access | 10 | no hard-coded external hosts (-3 each, up to two) or private addresses (-4) in the code. Data should come from FortiSOAR's own APIs (`/api/query`, `/api/3`) |
+| Devkit lint | 10 | 10 minus 3 per error and 1 per warning; not run scores zero |

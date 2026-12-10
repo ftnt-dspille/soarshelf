@@ -83,6 +83,37 @@ and a changelog entry from "What changed". Updates go through the same checks
 and review as new items. Items a maintainer added for you are updated by a
 maintainer.
 
+## Maintainers and bundled packs
+
+An item can list other GitHub accounts that may update it in place, with their numeric ids,
+the same way as `author`/`author_id`:
+
+```yaml
+maintainers: [your-handle, a-colleague]
+maintainer_ids: [12345678, 87654321]
+```
+
+A maintainer uploads new versions like the author does, and the update replaces the item. The author
+and the maintainer list stay as they are, and the maintainer's own trust tier decides whether it
+publishes automatically.
+
+A solution pack can carry widgets or connectors from this site. Its meta.yaml lists them, each pinned or
+following the item's latest version:
+
+```yaml
+bundles:
+  - item: ztpf-automation-graph
+    version: latest        # or a pin such as 1.0.46, which never moves
+```
+
+When a bundled item is published, `soarshelf follow` (run by the `pack-follow` workflow) rebuilds the
+pack with the new copy, bumps its PATCH version and adds "<item> updated to <version>" to its changelog.
+It merges by itself when the item's publisher is trusted or a maintainer of the pack. Otherwise the pull
+request is labelled `needs-review` for the pack's maintainer.
+
+Renamed items keep their old links: list the old slug under `aliases:` and the build redirects its
+item page and downloads.
+
 ## Rules
 
 - Share only what you have the rights to share. No re-uploads of official
