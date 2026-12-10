@@ -4,7 +4,7 @@
    Copyright end */
 "use strict";
 // VIEW controller. The harness/SOAR resolves the name as `<name><numericVersion>DevCtrl`
-// -- ztpTemplateMap101Ctrl for v1.0.1. `widget bump` rewrites the suffix; never hand-edit it.
+// -- ztpTemplateMap1011Ctrl for v1.0.10. `widget bump` rewrites the suffix; never hand-edit it.
 //
 // All the rules (nodes, edges, usage, focus, what a drop means) live in the pure
 // module widgetAssets/js/tplMap.js (window.tplMap). This controller loads the
@@ -14,7 +14,7 @@
 (function () {
   angular
     .module("cybersponse")
-    .controller("ztpTemplateMap101Ctrl", ztpTemplateMap101Ctrl)
+    .controller("ztpTemplateMap1011Ctrl", ztpTemplateMap1011Ctrl)
     // One directive carries the drag and drop plumbing for a box, because
     // AngularJS has no ng-dragstart/ng-drop. It only forwards to the controller.
     .directive("ztpTmDnd", function () {
@@ -65,6 +65,7 @@
         link: function (scope, el, attrs) {
           var node = el[0];
           var kind = function () { return scope.$eval(attrs.ztpTmColDnd); };
+          if (kind() === "steps") return;        // the pinned Steps column is not reorderable
           var isCol = function (e) { return !!(e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], TYPE) !== -1); };
           node.setAttribute("draggable", "true");
           node.addEventListener("dragstart", function (e) {
@@ -85,23 +86,30 @@
       };
     });
 
-  ztpTemplateMap101Ctrl.$inject = ["$scope", "config", "$http", "$window", "$timeout", "$q", "$state"];
+  ztpTemplateMap1011Ctrl.$inject = ["$scope", "config", "$http", "$window", "$timeout", "$q", "$state"];
 
-  function ztpTemplateMap101Ctrl($scope, config, $http, $window, $timeout, $q, $state) {
+  function ztpTemplateMap1011Ctrl($scope, config, $http, $window, $timeout, $q, $state) {
     var tm = $window.tplMap;
     var PAGE = 500;
     var ADD_STEP_PLAYBOOK = "Add Step from Action to Device or Automation Profile";
 
     $scope.config = angular.extend({}, { title: "ZTPF Template Map", openInNewTab: true }, config || {});
 
+    var VERSION = "1.0.11";       // keep in step with info.json; the lint test checks this
     var vm = $scope.vm = {
       state: "loading",          // loading | ready | error
       error: "",
+      widgetVersion: VERSION,
+      showVersion: $scope.config.showVersion !== false,   // config toggle, default on
       text: "",
       kinds: { source: true, template: true, action: true, profile: true },
       kindList: [],              // the kind pills, in column order (set below once the order is known)
       model: null,
-      focus: null,               // record id the board is narrowed to
+      focus: [],                   // the current selection: record ids grouped per column; within a column the chains union, across columns they narrow
+      focusUnion: false,           // the selection is showing as one flat UNION (a Ctrl/Cmd-staged multi-column pick); a plain click on a card of a new kind switches to the per-column drill
+      staged: [],                  // boxes toggled with Ctrl/Cmd+click while the key is held; applied to focus on keyup
+      ctrlHold: false,             // a Ctrl/Cmd-click gesture is in progress (staged is live)
+      stepsFor: null,              // profileId whose steps are shown in the pinned Steps column (null: no steps shown)
       selected: null,            // record id shown in the detail panel
       hover: null,
       dragging: null,
@@ -268,6 +276,7 @@
     };
     /** A header dropped on another column's header: the dragged column takes that place. */
     vm.dropCol = function (from, to) {
+      if (from === "steps" || to === "steps") return;   // the pinned Steps column never moves
       var list = vm.colOrder.slice(), i = list.indexOf(from), j = list.indexOf(to);
       if (i < 0 || j < 0 || i === j) return;
       list.splice(i, 1); list.splice(j, 0, from);
@@ -280,7 +289,13 @@
     // ---- view state -----------------------------------------------------------
     function refresh() {
       if (!vm.model) return;
-      vm.visible = tm.visibleIds(vm.model, { focus: vm.focus, text: vm.text, kinds: vm.kinds });
+      vm.visible = tm.visibleIds(vm.model, { focus: vm.focus, text: vm.text, kinds: vm.kinds, levels: !vm.focusUnion });
+      var hiddenByText = 0;
+      if (vm.focus.length && (vm.text || "").trim()) {
+        var wide = tm.visibleIds(vm.model, { focus: vm.focus, kinds: vm.kinds, levels: !vm.focusUnion });
+        Object.keys(wide).forEach(function (id) { if (!vm.visible[id]) hiddenByText++; });
+      }
+      vm.hiddenByFilter = hiddenByText;
       vm.columns = vm.colOrder.map(function (k) {
         return {
           kind: k, label: tm.KIND_LABEL[k],
@@ -288,6 +303,39 @@
             .map(function (id) { return vm.model.nodes[id]; }),
         };
       });
+      // The Steps column is temporary: it exists only while some profile's Steps toggle is on, it shows
+      // only that profile's steps, and it is pinned next to Profiles on the side facing Actions.
+      // Opening another profile's steps closes it here.
+      var stepItems = (vm.model.steps || [])
+        .map(function (id) { return vm.model.nodes[id]; })
+        .filter(function (n) {
+          return n && vm.stepsFor === n.profileId && vm.visible[n.profileId] && vm.visible[n.id];   // pinned on its profile, and only the steps inside the current narrowing
+        })
+        .sort(function (a, b) {
+          var pa = vm.model.nodes[a.profileId], pb = vm.model.nodes[b.profileId];
+          var pn = ((pa && pa.name) || "").localeCompare((pb && pb.name) || "");
+          return pn !== 0 ? pn : ((a.sequence || 0) - (b.sequence || 0));
+        });
+      if (stepItems.length) {
+        var stepsCol = { kind: "steps", label: "Steps", items: stepItems, pinned: true };
+        var pIdx = -1, aIdx = -1;
+        vm.columns.forEach(function (c, i) { if (c.kind === "profile") pIdx = i; if (c.kind === "action") aIdx = i; });
+        if (pIdx >= 0 && aIdx >= 0 && aIdx < pIdx) vm.columns.splice(pIdx, 0, stepsCol);
+        else vm.columns.splice(pIdx + 1, 0, stepsCol);
+      }
+      vm.toggleSteps = function (id) {
+        var next = vm.stepsFor === id ? null : id;
+        vm.stepsFor = next;
+        // Steps only exist on screen while their column is pinned open: drop focused steps that
+        // are no longer shown (closing the column, or opening a different profile's). Opening
+        // the same profile's steps again keeps a focused step.
+        vm.focus = vm.focus.filter(function (r) {
+          var n = vm.model && vm.model.nodes[r];
+          if (!n || n.kind !== "step") return true;
+          return next !== null && n.profileId === next;
+        });
+        refresh();
+      };
       // Once now, once after layout settles: the first paint of a cold page can land
       // after the first draw, and a board drawn against a zero-height layout has no links.
       $timeout(drawLines, 0);
@@ -307,25 +355,80 @@
       var els = root.querySelectorAll("[data-node-id]");
       for (var i = 0; i < els.length; i++) {
         var r = els[i].getBoundingClientRect();
-        // A box scrolled out of its column has no line: its end would float in space.
+        // A box scrolled out of its column still anchors its lines: the anchor is clamped to
+        // the visible edge of the column body. Dropping the line entirely read as a missing
+        // relationship -- a step whose action card sits below the fold lost its step->action
+        // line while every other step kept theirs.
         var body = els[i].parentNode.getBoundingClientRect();
-        if (r.top < body.top || r.bottom > body.bottom) continue;
+        var y = r.top - base.top + r.height / 2;
+        if (r.top < body.top || r.bottom > body.bottom) {
+          y = Math.max(body.top - base.top + 6, Math.min(y, body.bottom - base.top - 6));
+        }
         pos[els[i].getAttribute("data-node-id")] = {
-          l: r.left - base.left, r: r.right - base.left, y: r.top - base.top + r.height / 2,
+          l: r.left - base.left, r: r.right - base.left, y: y,
           col: els[i].getAttribute("data-kind"),
         };
       }
-      var emphasis = vm.hover || vm.focus || vm.selected;
-      vm.lines = vm.model.edges.filter(function (e) {
-        return pos[e.a] && pos[e.b];
-      }).map(function (e) {
-        var a = pos[e.a], b = pos[e.b];
-        if (a.l > b.l) { var t = a; a = b; b = t; }
-        var hot = !!emphasis && (e.a === emphasis || e.b === emphasis);
-        return { key: e.key, hot: hot, dim: !!emphasis && !hot,
-                 x1: a.r, y1: a.y, x2: b.l, y2: b.y,
-                 mid: (a.r + b.l) / 2 };
+      var emphasis = {};
+      [vm.hover].concat(vm.focus, [vm.selected]).forEach(function (id) { if (id) emphasis[id] = true; });
+      var hasEmphasis = Object.keys(emphasis).length > 0;
+      // With a focus active, the whole CHAIN is the story (roots plus everything the chains
+      // reach): those lines are hot, the rest dim. A bare "touches a focused root" test left
+      // the chain's own links (action-template, template-source, step-action) at .32 opacity,
+      // which read as "missing relationships" on the board. With no focus, only the hovered /
+      // selected record's own lines light up.
+      var chain = vm.focus.length ? tm.focusSet(vm.model, vm.focus, vm.focusUnion ? undefined : "levels") : null;
+      function isHot(a, b) {
+        if (chain) return !!(chain[a] && chain[b]);
+        return hasEmphasis && (emphasis[a] || emphasis[b]);
+      }
+      // Steps rendered right now route the profile->action line through themselves.
+      var stepIds = vm.model.steps || [];
+      var stepsShown = {};
+      stepIds.forEach(function (sid) {
+        var n = vm.model.nodes[sid];
+        if (!n) return;
+        if (vm.stepsFor === n.profileId && vm.visible[n.profileId]) stepsShown[sid] = n;
       });
+      function mkLine(key, a, b) {
+        var pa = pos[a], pb = pos[b];
+        if (!pa || !pb) return null;
+        if (pa.l > pb.l) { var t = pa; pa = pb; pb = t; }
+        var hot = isHot(a, b);
+        return { key: key, hot: hot, dim: !hot && (!!chain || hasEmphasis),
+                 x1: pa.r, y1: pa.y, x2: pb.l, y2: pb.y, mid: (pa.r + pb.l) / 2 };
+      }
+      var out = [];
+      vm.model.edges.forEach(function (e) {
+        var na = vm.model.nodes[e.a], nb = vm.model.nodes[e.b];
+        var sid = na && na.kind === "step" ? e.a : (nb && nb.kind === "step" ? e.b : null);
+        // A shown step's own edges (step-profile, step-action) coincide exactly with the two
+        // halves the profile-action routing draws below; drawing both put two paths on the
+        // same coordinates. When the step is not rendered these edges find no pos and draw
+        // nothing anyway, so skip them only in that case.
+        if (sid && stepsShown[sid] && pos[sid]) return;
+        var pId = na && na.kind === "profile" ? e.a : (nb && nb.kind === "profile" ? e.b : null);
+        var actId = na && na.kind === "action" ? e.a : (nb && nb.kind === "action" ? e.b : null);
+        var routed = [];
+        if (pId && actId) {
+          stepIds.forEach(function (sid) {
+            var st = stepsShown[sid];
+            if (st && st.profileId === pId && st.actionId === actId && pos[sid]) routed.push(sid);
+          });
+        }
+        if (routed.length) {
+          routed.forEach(function (sid) {
+            var l1 = mkLine(e.key + "|" + sid + "|1", pId, sid);
+            var l2 = mkLine(e.key + "|" + sid + "|2", sid, actId);
+            if (l1) out.push(l1);
+            if (l2) out.push(l2);
+          });
+          return;                              // the direct profile->action line is replaced
+        }
+        var l = mkLine(e.key, e.a, e.b);
+        if (l) out.push(l);
+      });
+      vm.lines = out;
     }
     function redraw() { $timeout(drawLines, 0); }
     var ro = null;   // watches the board once it exists (it sits behind ng-if until the load ends)
@@ -360,8 +463,8 @@
     // Where the detail card opens: beside the board (side), next to the clicked card (anchored), or a bar along the bottom (dock).
     var PLACE_KEY = "ztpTemplateMap.placement";
     vm.placements = [
-      { id: "anchored", label: "Popover", hint: "Opens next to the card you clicked" },
-      { id: "dock", label: "Dock", hint: "A bar along the bottom, details side by side" },
+      { id: "anchored", label: "Popover", hint: "Opens the details as a small floating card right next to the card you clicked. It closes when you click elsewhere." },
+      { id: "dock", label: "Dock", hint: "Opens the details as a full-width bar along the bottom of the widget, with the record's fields laid out side by side." },
     ];
     vm.placement = (function () {
       var v = null;
@@ -493,7 +596,20 @@
         else if (vm.selected) vm.closeDetail();
       });
     }
+    // Lifting Ctrl/Cmd applies the staged Ctrl+click selection as the focus.
+    function onKeyUp(e) {
+      if (e.ctrlKey || e.metaKey) return;         // still holding a modifier
+      if (!vm.ctrlHold) return;
+      $scope.$apply(function () { vm.applyStaged(); });
+    }
     $window.document.addEventListener("keydown", onKey);
+    $window.document.addEventListener("keyup", onKeyUp);
+    // Switching window while Ctrl/Cmd is held never delivers the keyup: apply the staged selection on blur.
+    function onBlur() {
+      if (!vm.ctrlHold) return;
+      $scope.$apply(function () { vm.applyStaged(); });
+    }
+    $window.addEventListener("blur", onBlur);
     // A popover closes when you click away from it (a click on a card still selects that card).
     function onAway(e) {
       if (vm.placement !== "anchored" || (!vm.selected && !vm.historyOpen && !vm.infoOpen) || vm.pending) return;
@@ -506,6 +622,8 @@
     $window.document.addEventListener("click", onAway);
     $scope.$on("$destroy", function () {
       $window.document.removeEventListener("keydown", onKey);
+      $window.document.removeEventListener("keyup", onKeyUp);
+      $window.removeEventListener("blur", onBlur);
       $window.document.removeEventListener("click", onAway);
     });
     // The list carries no scripts. Read the one record (cached) when its box is opened.
@@ -525,13 +643,76 @@
     vm.isLong = function (v) { return typeof v === "string" && (v.split("\n").length > 8 || v.length > 600); };
     vm.toggle = function (id, key) { vm.expanded[id + "|" + key] = !vm.expanded[id + "|" + key]; };
     vm.isExpanded = function (id, key) { return !!vm.expanded[id + "|" + key]; };
-    // Focus narrows the board to a record's chain. Clicking a card focuses it; clicking the focused card again
-    // shows everything. It does not open the detail card: that is the card's Details button (vm.select).
-    vm.focusOn = function (id) { vm.focus = id; refresh(); };
-    vm.cardClick = function (id) { if (vm.focus === id) vm.clearFocus(); else vm.focusOn(id); };
-    vm.clearFocus = function () { vm.focus = null; refresh(); };
+    // The board is selected per COLUMN. Within one column the selected records' chains UNION
+    // (Ctrl/Cmd+click stages several; a plain click on an unselected card of a column that
+    // already has a selection joins it), and across columns the unions INTERSECT: drilling from
+    // the selected profiles into one action narrows the board to what they share, so the action's
+    // OTHER profiles never leak in. Clicking a selected card de-selects just that card, one at a
+    // time; a column header's Clear button drops that column's whole selection. Every column's
+    // selection dropped means the full board again, and an open Steps column collapses with it.
+    // A staged click never opens the detail card: that is the card's Details button (vm.select).
+    vm.focusOn = function (ids) { vm.focus = asArray(ids); vm.focusUnion = false; refresh(); };
+    function asArray(ids) { return (Array.isArray(ids) ? ids : [ids]).filter(function (v, i, a) { return v && a.indexOf(v) === i; }); }
+    function kindOf(id) { return (vm.model && vm.model.nodes[id]) ? vm.model.nodes[id].kind : null; }
+    vm.cardClick = function (id, $event) {
+      var mod = $event && ($event.ctrlKey || $event.metaKey);
+      if (mod) {
+        if (!vm.ctrlHold) { vm.staged = vm.focus.slice(); vm.ctrlHold = true; }
+        var i = vm.staged.indexOf(id);
+        if (i >= 0) vm.staged.splice(i, 1); else vm.staged.push(id);
+        return;                                     // no board change until the key comes up
+      }
+      vm.staged = []; vm.ctrlHold = false;
+      var fi = vm.focus.indexOf(id);
+      if (fi >= 0) {
+        vm.focus.splice(fi, 1);                     // de-select just this record; the rest of the selection stays
+        if (!vm.focus.length) {
+          vm.focusUnion = false;
+          vm.stepsFor = null;                       // nothing selected: the full board, Steps column collapsed
+        }
+      } else if (vm.focusUnion && kindOf(id) && vm.focus.some(function (f) { return kindOf(f) === kindOf(id); })) {
+        vm.focus.push(id);                          // same column as an existing selection: it joins the union
+      } else {
+        vm.focusUnion = false;                      // a new column: switch the board to the per-column drill
+        vm.focus.push(id);
+      }
+      refresh();
+    };
+    // Releasing Ctrl/Cmd applies the staged selection as the focus (union of chains).
+    vm.applyStaged = function () {
+      if (!vm.ctrlHold) return;
+      vm.focus = asArray(vm.staged);
+      vm.focusUnion = true;
+      vm.ctrlHold = false;
+      refresh();
+    };
+    // Per-column Clear: the header button of a column drops that column's selections ("steps"
+    // column -> step records) and keeps every other column's. Dropping the last one empties the
+    // focus (full board, Steps column collapsed).
+    vm.colSelected = function (kind) {
+      var nk = kind === "steps" ? "step" : kind;
+      return vm.focus.some(function (f) { return kindOf(f) === nk; });
+    };
+    vm.clearCol = function (kind) {
+      var nk = kind === "steps" ? "step" : kind;
+      vm.focus = vm.focus.filter(function (f) { return kindOf(f) !== nk; });
+      vm.staged = []; vm.ctrlHold = false;
+      if (!vm.focus.length) { vm.focusUnion = false; vm.stepsFor = null; }
+      refresh();
+      if (vm.stepsFor && !vm.visible[vm.stepsFor]) { vm.stepsFor = null; refresh(); }   // the pinned profile is gone from the board: collapse its Steps column
+    };
+    vm.clearFocus = function () {
+      vm.focus = []; vm.staged = []; vm.ctrlHold = false; vm.focusUnion = false;
+      vm.stepsFor = null;                           // Show all also collapses an open Steps column
+      refresh();
+    };
     vm.reload = function () { vm.notice = null; load(); };
-    vm.focusNode = function () { return vm.focus && vm.model ? vm.model.nodes[vm.focus] : null; };
+    vm.focusNames = function () {
+      if (!vm.model || !vm.focus.length) return "";
+      var names = vm.focus.map(function (id) { return vm.model.nodes[id] ? vm.model.nodes[id].name : id; });
+      return names.length <= 3 ? names.join(", ") : names.slice(0, 3).join(", ") + " +" + (names.length - 3) + " more";
+    };
+    vm.focusNode = function () { return vm.focus.length === 1 && vm.model ? vm.model.nodes[vm.focus[0]] : null; };
     vm.selectedNode = function () { return vm.selected && vm.model ? vm.model.nodes[vm.selected] : null; };
     vm.fmt = function (sec) { return tm.formatTime(sec); };
     vm.day = function (sec) { return tm.formatTime(sec).split(" ")[0]; };
@@ -548,11 +729,21 @@
         .sort(function (a, b) { return a.kind === b.kind ? a.name.localeCompare(b.name) : tm.KINDS.indexOf(a.kind) - tm.KINDS.indexOf(b.kind); });
     };
     vm.kindLabel = function (k) { return tm.KIND_LABEL[k]; };
+    // Clicking a step toggles the step in the focus set exactly like the other boxes (cardClick):
+    // with nothing else focused the board narrows to that step alone (its profile, its action and
+    // the action's templates and sources); with other selections active the step JOINS them, and
+    // clicking the focused step again removes only the step -- the other selections survive.
+    // (A step's chain is a subset of its profile's, so alongside a focused profile the click's
+    // visible effect is the step's own highlight.)
+    vm.stepClick = function (n, $event) { if (n && n.id) vm.cardClick(n.id, $event); };
     vm.openRecord = function (node) {
       var uuid = node.id.split("/").pop();
       var mod = tm.MODULES[node.kind];
-      var href = $state && $state.href ? $state.href("main.modules.view", { module: mod, id: uuid }) : null;
-      if (href) $window.open(href, vm.config_newtab ? "_blank" : "_self");
+      if (!mod) return;
+      var href = null;
+      try { href = $state && $state.href ? $state.href("main.modulesDetail", { module: mod, id: uuid }) : null; } catch (e) { href = null; }
+      if (!href) href = "/modules/" + encodeURIComponent(mod) + "/" + encodeURIComponent(uuid);
+      $window.open(href, vm.config_newtab ? "_blank" : "_self");
     };
     vm.config_newtab = !!$scope.config.openInNewTab;
 

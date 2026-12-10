@@ -28,9 +28,10 @@
     template: "ztpf_templates",
     action: "ztpf_automation_actions",
     profile: "ztpf_automation_profiles",
+    step: "ztpf_automation_profile_steps",
   };
   var KINDS = ["source", "template", "action", "profile"];
-  var KIND_LABEL = { source: "Data sources", template: "Templates", action: "Actions", profile: "Profiles" };
+  var KIND_LABEL = { source: "Data sources", template: "Templates", action: "Actions", profile: "Profiles", step: "Steps" };
 
   function iriOf(v) {
     if (!v) return null;
@@ -113,6 +114,36 @@
       ]),
     };
   }
+  // A profile step: its sequence is the card title, the name the small line. Steps carry no edges and
+  // are NOT in KINDS (the board has no reorderable Steps column); they are registered as nodes so the
+  // detail panel, selection and focus code work unchanged, and the view builds the pinned Steps column
+  // from model.steps. Args are not in the list payload; clicking Details fetches the record (stepARGS).
+  // A relation in a record is either an embedded object (GET one record: carries name) or a bare IRI
+  // (list projection: carries nothing).
+  function relName(rel) {
+    if (rel && typeof rel === "object" && rel.name) return rel.name;
+    return iriOf(rel);
+  }
+  function relId(rel) { return iriOf(rel); }
+  function stepNode(r) {
+    var seq = Number(r.stepSequence);
+    return {
+      id: iriOf(r), kind: "step", name: r.name || ("Step " + (isFinite(seq) ? seq : "?")),
+      subtitle: isFinite(seq) ? "Step " + seq : "",
+      sequence: isFinite(seq) ? seq : null,
+      profileId: relId(r.ztpfAutomationProfiles),
+      actionId: relId(r.ztpfAutomationActions),
+      tags: r.recordTags || [],
+      fields: present([
+        field("stepSequence", "Step #", r.stepSequence),
+        field("name", "Name", r.name),
+        field("triggerKey", "Trigger key", r.triggerKey),
+        field("stepARGS", "Arguments", asText(r.stepARGS), true),
+        field("profile", "Profile", relName(r.ztpfAutomationProfiles)),
+        field("action", "Action", relName(r.ztpfAutomationActions)),
+      ]),
+    };
+  }
   function profileNode(r) {
     return {
       id: iriOf(r), kind: "profile", name: r.name || "(unnamed)",
@@ -120,7 +151,7 @@
       fields: present([field("description", "Description", asText(r.description), true)]),
     };
   }
-  var BUILDERS = { source: sourceNode, template: templateNode, action: actionNode, profile: profileNode };
+  var BUILDERS = { source: sourceNode, template: templateNode, action: actionNode, profile: profileNode, step: stepNode };
 
   var MODULE_IRI = { action: "/api/3/ztpf_automation_actions/" };
 
@@ -174,6 +205,26 @@
     });
     asList(raw.profileSteps).forEach(function (st) {
       link(iriOf(st.ztpfAutomationActions), iriOf(st.ztpfAutomationProfiles));
+    });
+    // Steps become nodes too, so selection/details work; they get no edges and stay out of KINDS.
+    var steps = [];
+    asList(raw.profileSteps).forEach(function (st) {
+      var n = stepNode(st);
+      if (!n.id) return;
+      n.uses = { count: 0, first: null, last: null };
+      n.profileCount = 0;
+      // The list projection carries relations as bare IRIs: upgrade to the names now that the
+      // profile/action nodes are known.
+      var pName = n.profileId && nodes[n.profileId] ? nodes[n.profileId].name : null;
+      var aName = n.actionId && nodes[n.actionId] ? nodes[n.actionId].name : null;
+      n.fields.forEach(function (fl) {
+        if (fl.key === "profile" && pName) fl.value = pName;
+        if (fl.key === "action" && aName) fl.value = aName;
+      });
+      nodes[n.id] = n;
+      steps.push(n.id);
+      link(n.id, n.actionId);
+      link(n.id, n.profileId);
     });
 
     // Usage: one aggregate row per action, {action: <uuid>, n, first, last}
@@ -363,24 +414,26 @@
       n.weeklyPeak = Math.max.apply(null, weeks);
       n.stepNames = (profileNames[id] || []).slice();
     });
-    return { nodes: nodes, order: order, edges: edges, adj: adj, runTotals: runTotals, stepIds: stepIds };
+    return { nodes: nodes, order: order, edges: edges, adj: adj, runTotals: runTotals, stepIds: stepIds, steps: steps };
   }
 
-  // Focus on one record: its whole chain along the pipeline, not just its direct links.
+  // Focus on one or more records: their whole chains along the pipeline, not just their direct links.
   //   data sources -> templates -> actions -> profiles
   // From the focused record, walk DOWNSTREAM (toward data sources: what it uses) and UPSTREAM
   // (toward profiles: what uses it), each step to a strictly different rank in the same direction,
   // to the end. It never turns sideways or back, so it does not fan out through siblings: focusing
   // a profile shows its actions, their templates and those templates' data sources, but not the
-  // other templates that happen to share one of those data sources.
-  var RANK = { source: 0, template: 1, action: 2, profile: 3 };
-  function focusSet(model, id) {
-    if (!id || !model.nodes[id]) return null;
+  // other templates that happen to share one of those data sources. Several records focus to the
+  // UNION of their chains. Accepts a single id or an array of ids.
+  var RANK = { source: 0, template: 1, action: 2, step: 2.5, profile: 3 };
+  // One root's chain: downstream (toward data sources) and upstream (toward profiles), each walk
+  // to strictly changing rank in its own direction, so it never fans out through siblings.
+  function chainOf(model, rootId) {
     var set = {};
-    set[id] = true;
+    set[rootId] = true;
     [-1, 1].forEach(function (dir) {
-      var seen = {}, stack = [id];
-      seen[id] = true;
+      var seen = {}, stack = [rootId];
+      seen[rootId] = true;
       while (stack.length) {
         var x = stack.pop();
         model.adj[x].forEach(function (o) {
@@ -393,12 +446,48 @@
     });
     return set;
   }
+  // mode "levels" (the click path): the roots are grouped by their column's kind, in the order
+  // first clicked. Within one kind the selected chains UNION (multi-select a column with
+  // Ctrl/Cmd+click: two profiles show both chains); across kinds the results INTERSECT -- each
+  // drill-in narrows the board to what the clicked records share, so focusing a profile and then
+  // one of its actions shows the two of them and never the action's other profiles. Default (and
+  // single-root) stays the flat UNION of the chains.
+  function focusSet(model, id, mode) {
+    var roots = asList(id).filter(function (v) { return v && model.nodes[v]; });
+    if (!roots.length) return null;
+    if (roots.length === 1 || mode !== "levels") {
+      var set = {};
+      roots.forEach(function (rootId) {
+        var c = chainOf(model, rootId);
+        Object.keys(c).forEach(function (k) { set[k] = true; });
+      });
+      return set;
+    }
+    var byKind = {}, kindOrder = [];
+    roots.forEach(function (r) {
+      var k = model.nodes[r].kind;
+      if (!byKind[k]) { byKind[k] = []; kindOrder.push(k); }
+      byKind[k].push(r);
+    });
+    var out = null;
+    kindOrder.forEach(function (k) {
+      var u = {};
+      byKind[k].forEach(function (r) {
+        var c = chainOf(model, r);
+        Object.keys(c).forEach(function (x) { u[x] = true; });
+      });
+      if (out == null) { out = u; return; }
+      Object.keys(out).forEach(function (x) { if (!u[x]) delete out[x]; });
+    });
+    return out || {};
+  }
 
-  // Which boxes show. focus (id|null), text filter, and which kinds are on.
+  // Which boxes show. focus (id | array of ids | null), text filter, and which kinds are on.
   function visibleIds(model, opts) {
     opts = opts || {};
     var q = (opts.text || "").trim().toLowerCase();
-    var focus = focusSet(model, opts.focus);
+    var focusRoots = asList(opts.focus).filter(Boolean);
+    var focus = focusSet(model, focusRoots, opts.levels ? "levels" : undefined);
     var kinds = opts.kinds || {};
     var out = {};
     Object.keys(model.nodes).forEach(function (id) {
@@ -408,8 +497,8 @@
       if (q && !(n.name.toLowerCase().indexOf(q) >= 0 ||
                  (n.subtitle || "").toLowerCase().indexOf(q) >= 0 ||
                  n.tags.join(" ").toLowerCase().indexOf(q) >= 0)) {
-        // A focused neighbour stays visible even when the text misses it.
-        if (!(focus && id === opts.focus)) return;
+        // A focused root stays visible even when the text misses it.
+        if (focusRoots.indexOf(id) < 0) return;
       }
       out[id] = true;
     });

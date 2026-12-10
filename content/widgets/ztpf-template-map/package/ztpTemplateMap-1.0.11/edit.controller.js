@@ -9,13 +9,13 @@
 (function () {
   angular
     .module("cybersponse")
-    .controller("editZtpTemplateMap101Ctrl", editZtpTemplateMap101Ctrl);
+    .controller("editZtpTemplateMap1011Ctrl", editZtpTemplateMap1011Ctrl);
 
-  editZtpTemplateMap101Ctrl.$inject = ["$scope", "$uibModalInstance", "config"];
+  editZtpTemplateMap1011Ctrl.$inject = ["$scope", "$uibModalInstance", "config"];
 
-  function editZtpTemplateMap101Ctrl($scope, $uibModalInstance, config) {
+  function editZtpTemplateMap1011Ctrl($scope, $uibModalInstance, config) {
     // `$scope.config` is bound to the widget config the view will receive.
-    $scope.config = angular.extend({}, { title: "ZTPF Template Map", openInNewTab: true }, config || {});
+    $scope.config = angular.extend({}, { title: "ZTPF Template Map", openInNewTab: true, showVersion: true }, config || {});
 
     // Modal contract -- without these, Save/Cancel won't close the SOAR modal.
     $scope.save = function () {
