@@ -147,6 +147,7 @@ playbooks:
     next: set_vars
   - type: start_on_create
     name: Start
+    module: alerts
     trigger_filter:
       sort: []
       limit: 30
@@ -184,19 +185,12 @@ playbooks:
     - display: Not a public IP
       default: true
       next: no_operation
-  - type: connector
+  - type: end
     name: No operation
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
       tenant: ''
-      thread: false
-      content: <p>Destination {{ vars.destination_ip | e }} is not a public IP address,
-        so it was not added to the threat feed.</p>
-      records: ''
-    params: []
-    connector: cyops_utilities
-    operation: no_op
+      content: Destination {{ vars.destination_ip | e }} is not a public IP address,
+        so it was not added to the threat feed.
   annotations:
   - id: note
     uuid: 1bc69a63-9c13-4c40-a301-6c4e3419481c
@@ -309,19 +303,12 @@ playbooks:
       enrichmentStatus: /api/3/picklists/a6d9da29-27b1-4b8a-965d-8d91518540d5
     on_conflict: update_all
     next: add_entry_to_threat_feed
-  - type: connector
+  - type: end
     name: No operation
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
       tenant: ''
-      thread: false
-      content: <p>Destination {{ vars.destination_ip | e }} is not a public IP address,
-        so it was not added to the threat feed.</p>
-      records: ''
-    params: []
-    connector: cyops_utilities
-    operation: no_op
+      content: Destination {{ vars.destination_ip | e }} is not a public IP address,
+        so it was not added to the threat feed.
   - type: set_variable
     name: Set vars
     vars:
@@ -395,19 +382,12 @@ playbooks:
       enrichmentStatus: /api/3/picklists/a6d9da29-27b1-4b8a-965d-8d91518540d5
     on_conflict: update_all
     next: add_entry_to_threat_feed
-  - type: connector
+  - type: end
     name: No operation
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
       tenant: ''
-      thread: false
-      content: <p>Destination {{ vars.destination_ip | e }} is not a public IP address,
-        so it was not added to the threat feed.</p>
-      records: ''
-    params: []
-    connector: cyops_utilities
-    operation: no_op
+      content: Destination {{ vars.destination_ip | e }} is not a public IP address,
+        so it was not added to the threat feed.
   - type: set_variable
     name: Set vars
     vars:
@@ -416,6 +396,7 @@ playbooks:
     next: check_destination_is_a_public_ip
   - type: start_on_create
     name: Start
+    module: alerts
     trigger_filter:
       sort: []
       limit: 30

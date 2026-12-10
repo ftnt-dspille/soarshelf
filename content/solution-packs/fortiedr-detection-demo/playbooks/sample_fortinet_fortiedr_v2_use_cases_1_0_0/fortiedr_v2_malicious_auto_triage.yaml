@@ -32,12 +32,8 @@ playbooks:
     - display: Watchlist
       default: true
       next: watchlist_audit
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    params: []
-    connector: cyops_utilities
-    operation: no_op
   - type: connector
     name: Find Incident
     when: '{{ vars.event_id }}'
@@ -199,27 +195,21 @@ playbooks:
   - type: set_variable
     name: Missing Incident Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Malicious Auto-Triage: no unhandled console incident carries event
+      content: 'Malicious Auto-Triage: no unhandled console incident carries event
         {{ vars.event_id }}{{ '' (its linked-event page was truncated -- raise Events
         Per Incident)'' if vars.steps.Match_Incident.data.code_output.truncated else
         '''' }}. The incident may be handled, archived or pruned; triage manually
-        from the alert card.</p>'
-      records: '{{ vars.record_id }}'
+        from the alert card.'
+      record: '{{ vars.record_id }}'
     next: end
   - type: set_variable
     name: No TTP Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Malicious Auto-Triage: incident {{ vars.steps.Match_Incident.data.code_output.incident_name
+      content: 'Malicious Auto-Triage: incident {{ vars.steps.Match_Incident.data.code_output.incident_name
         }} (id {{ vars.steps.Match_Incident.data.code_output.incident_id }}) is Malicious,
         but its fresh rules carry neither process-injection nor credential-access
-        indicators (triage card on this alert). Containment not attempted.</p>'
-      records: '{{ vars.record_id }}'
+        indicators (triage card on this alert). Containment not attempted.'
+      record: '{{ vars.record_id }}'
     next: end
   - type: set_variable
     name: Resolve Record
@@ -254,6 +244,7 @@ playbooks:
       next: no_ttp_audit
   - type: start_on_create
     name: Start
+    module: alerts
     trigger_filter:
       sort: []
       limit: 30
@@ -281,11 +272,8 @@ playbooks:
   - type: set_variable
     name: Triage Card
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: <p>{{ vars.steps.Match_Incident.data.code_output.triage_html }}</p>
-      records: '{{ vars.record_id }}'
+      content: '{{ vars.steps.Match_Incident.data.code_output.triage_html }}'
+      record: '{{ vars.record_id }}'
     next: response_gate
     comment: 'The triage card lands on the alert BEFORE the containment approval
 
@@ -299,13 +287,10 @@ playbooks:
   - type: set_variable
     name: Watchlist Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Malicious Auto-Triage: event {{ vars.event_id }} is classified
-        Malicious, but its parent incident {{ vars.steps.Match_Incident.data.code_output.incident_name
+      content: 'Malicious Auto-Triage: event {{ vars.event_id }} is classified Malicious,
+        but its parent incident {{ vars.steps.Match_Incident.data.code_output.incident_name
         }} (id {{ vars.steps.Match_Incident.data.code_output.incident_id }}) is classified
         {{ vars.steps.Match_Incident.data.code_output.classification }}. Policy: only
-        Malicious incidents auto-respond -- watchlisted for manual triage.</p>'
-      records: '{{ vars.record_id }}'
+        Malicious incidents auto-respond -- watchlisted for manual triage.'
+      record: '{{ vars.record_id }}'
     next: end

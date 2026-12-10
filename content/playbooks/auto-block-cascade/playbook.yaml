@@ -440,8 +440,6 @@ playbooks:
         true) }}. Defender indicator: {{ vars.steps.Defender_Indicator.data.id | default(''not
         applicable'', true) }}. ThreatLocker requests auto-rejected: {{ vars.steps.Match_TL_Requests.data.code_output.count
         | default(0, true) }}.'
-    operationTitle: Create Security Incident
-    display_name: ServiceNow
     next: record_in_splunk
     comment: 'The ticket of record. table_name is the SIR module''s incident table;
 
@@ -716,12 +714,8 @@ playbooks:
       nobody approved more.
 
       '
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: Auto-Block Cascade > ThreatLocker Request Autotriage
   uuid: a9ee1611-7c79-5b33-ab19-4fdeb3350126
   description: Pulls the ThreatLocker approval queue, verdicts the next pending request's
@@ -916,12 +910,8 @@ playbooks:
         | default(0, true) }}, SIR {{ vars.steps.Cascade_The_Hash.sir_number | default('''',
         true) }}.'
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: Auto-Block Cascade > Darktrace Breach Sweep
   uuid: bb3ddcd0-8a32-54bc-84ac-c6814eae070e
   description: Pulls Darktrace model breaches from a lookback window and feeds the
@@ -1150,9 +1140,5 @@ playbooks:
         else ''tasked for review'' }}, SIR {{ vars.sir_number | default(''none'',
         true) }}.'
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}

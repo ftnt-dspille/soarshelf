@@ -119,12 +119,8 @@ playbooks:
       description: Audited {{ vars.steps.Audit_Sharing.data.audited_count }} files
         under {{ vars.input.params.folder_path }}; nothing exposed.
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: SharePoint - Anonymous link sweep
   uuid: 57486873-aa9d-5f98-a442-771e195326ad
   description: Anonymous links only. Audit a folder; for each file with an anonymous
@@ -226,12 +222,8 @@ playbooks:
       description: Audited {{ vars.steps.Audit_Sharing.data.audited_count }} files
         under {{ vars.input.params.folder_path }}; nothing exposed.
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: SharePoint - Malicious document quarantine
   uuid: e686b2b0-0816-5a2d-9220-e61f9e6daaee
   description: 'For a document reported as malicious: confirm it exists, save a copy
@@ -345,12 +337,8 @@ playbooks:
         }}. Permissions before quarantine: {{ vars.steps.Snapshot_Permissions.data.count
         }}. File moved to the site recycle bin.'
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: SharePoint - Permission drift baseline and remediation
   uuid: dbb00584-96c1-53af-a128-9431281e54a8
   description: 'Snapshot a folder''s sharing. First run stores the baseline. Later
@@ -532,12 +520,8 @@ playbooks:
         vars.steps.Diff_Snapshot.data.guest_added | length }}. Analyst gate result
         recorded on the playbook run.
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: SharePoint - Site governance check
   uuid: 866e2a05-4c52-5482-930f-9da9070c4530
   description: 'Check one new Microsoft 365 group (and its SharePoint site) against
@@ -705,12 +689,8 @@ playbooks:
       verdict: '{{ vars.steps.Get_Governance.data.verdict }}'
       group_id: '{{ vars.input.params.group_id }}'
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: SharePoint - New site governance
   uuid: b552ddd6-9d7e-5a02-8454-28db44c3be2e
   description: 'Scheduled (or run by hand): list Microsoft 365 groups created since
@@ -795,12 +775,8 @@ playbooks:
         new)
       description: No Microsoft 365 groups were created in the window.
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: SharePoint - File quarantine round trip
   uuid: b27a9cc4-6793-5268-93ed-3fc5791e311a
   description: 'Upload an alert attachment to a quarantine folder, read it back and
@@ -951,12 +927,8 @@ playbooks:
       description: The attachment could not be uploaded to {{ vars.input.params.folder_path
         }}. Nothing was deleted or shared.
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: OneDrive - Departing user handoff
   uuid: e9595669-397a-52b9-950b-00408cf0cdf3
   description: 'List the source folder (a personal OneDrive when src_user_id is set,
@@ -1054,12 +1026,8 @@ playbooks:
       name: 'OneDrive handoff: {{ vars.input.params.src_folder }} (nothing to copy)'
       description: No files found in {{ vars.input.params.src_folder }}; nothing copied.
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: OneDrive - Sharing exposure response
   uuid: 5034e34d-cc46-587a-8abb-50071bcdf0c5
   description: List the sharing links and grants on one file. If any sharing link
@@ -1146,12 +1114,8 @@ playbooks:
       description: No sharing links on {{ vars.input.params.file_path }} in {{ vars.input.params.library
         }}; nothing revoked.
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: OneDrive - Version rollback
   uuid: b9bdad7d-ff23-5b51-b36f-5f656f36cc8c
   description: List the version history of one file. If an earlier version exists,
@@ -1232,12 +1196,8 @@ playbooks:
       description: '{{ vars.input.params.file_path }} in {{ vars.input.params.library
         }} has no earlier version; nothing restored.'
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: OneDrive - Search and archive
   uuid: b0c8349a-05b7-5a33-b5f9-2bced95b00cf
   description: 'Search one library for files matching a query. Every matching file
@@ -1328,9 +1288,5 @@ playbooks:
       description: No files matched '{{ vars.input.params.query }}' in {{ vars.input.params.library
         }}; nothing archived.
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}

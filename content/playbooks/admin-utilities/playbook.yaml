@@ -286,7 +286,7 @@ playbooks:
     name: Create View Templates
     params:
       iri: /api/3/bulkupsert/system_view_templates
-      body: '{{vars.new_module_templates}}'
+      body: '{{vars.new_module_templates | tojson}}'
       method: POST
     connector: cyops_utilities
     operation: make_cyops_request
@@ -306,11 +306,8 @@ playbooks:
         ==`{}`].tableName''.format(vars.steps.Ask_user_for_module_to_clone_from.input.oldModule))
         | first}}'
     next: get_old_module_view_templates
-  - type: connector
+  - type: end
     name: Do nothing
-    params: []
-    connector: cyops_utilities
-    operation: no_op
   - type: connector
     name: Get modules
     step_variables:
@@ -328,7 +325,7 @@ playbooks:
     step_variables:
       module_names: '{{vars.steps.Get_modules.data[''hydra:member''] | json_query(''[].descriptions.plural'')}}'
     params:
-      iri: /api/3/system_view_templates?uuid$in=modules-{{vars.old_module_tablename}}-form|modules-{{vars.old_module_tablename}}-list|modules-{{vars.old_module_tablename}}-detail
+      iri: /api/3/system_view_templates?module={{vars.old_module_tablename}}&$limit=2000
       body: ''
       method: GET
     connector: cyops_utilities
@@ -370,18 +367,17 @@ playbooks:
       new_module_schema: "{\n    \"descriptions\": {\n        \"singular\": \"{{vars.new_module_metadata.singular}}\"\
         ,\n        \"plural\": \"{{vars.new_module_metadata.plural}}\"\n    },\n \
         \   \"attributes\": [],\n    \"type\": \"{{vars.new_module_metadata.type}}\"\
-        ,\n    \"tableName\": \"{{vars.new_module_metadata.type}}\",\n    \"ownable\"\
-        : false,\n    \"trackable\": true,\n    \"taggable\": true,\n    \"defaultSort\"\
-        : [],\n    \"uniqueConstraint\": [],\n    \"indexable\": true,\n    \"displayName\"\
-        : null,\n    \"userOwnable\": false,\n    \"queueable\": false,\n    \"module\"\
-        : \"{{vars.new_module_metadata.type}}\"\n}"
+        ,\n    \"tableName\": \"{{vars.new_module_metadata.tableName}}\",\n    \"\
+        ownable\": false,\n    \"trackable\": true,\n    \"taggable\": true,\n   \
+        \ \"defaultSort\": [],\n    \"uniqueConstraint\": [],\n    \"indexable\":\
+        \ true,\n    \"displayName\": null,\n    \"userOwnable\": false,\n    \"queueable\"\
+        : false,\n    \"module\": \"{{vars.new_module_metadata.type}}\"\n}"
       new_module_templates: '{% set templates = vars.steps.Get_Old_Module_View_Templates.data[''hydra:member'']
         %}
 
         {% for template in templates%}
 
-        {% do template.update({"uuid": template.uuid | replace(vars.old_module_tablename,
-        vars.new_module_metadata.type)})%}
+        {% do template.pop("uuid")%}
 
         {% do template.pop("@id")%}
 
@@ -404,7 +400,7 @@ playbooks:
     vars:
       staging_module_schema: "{%- set staging_schema = vars.old_module_schema | replace(vars.old_module_uuid,\
         \ vars.new_module_uuid) | toDict -%}\n{%- do staging_schema.update({\"type\"\
-        : vars.new_module_metadata.type, \"tableName\": vars.new_module_metadata.type,\
+        : vars.new_module_metadata.type, \"tableName\": vars.new_module_metadata.tableName,\
         \ \"module\": vars.new_module_metadata.type, \"descriptions\": {\"singular\"\
         : vars.new_module_metadata.singular, \"plural\": vars.new_module_metadata.plural}})\
         \ -%}\n{%- do staging_schema.pop('@id') -%}\n\n{%- set uniqueness = ( staging_schema\

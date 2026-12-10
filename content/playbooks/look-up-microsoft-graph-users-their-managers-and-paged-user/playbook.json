@@ -434,13 +434,13 @@
                 "conditions": [
                   {
                     "option": "User found",
-                    "condition": "{{ (vars.steps.Enrichment_Batch.data.responses[0]).status == 200 }}",
+                    "condition": "{{ (vars.steps.Enrichment_Batch.data.responses | selectattr('id', 'equalto', '0') | first).status == 200 }}",
                     "step_iri": "/api/3/workflow_steps/4e72a127-e14b-5464-ba8b-b03cd28e52e0",
                     "step_name": "Manager Found"
                   },
                   {
                     "option": "User does not exist",
-                    "condition": "{{ (vars.steps.Enrichment_Batch.data.responses[0]).status == 404 }}",
+                    "condition": "{{ (vars.steps.Enrichment_Batch.data.responses | selectattr('id', 'equalto', '0') | first).status == 404 }}",
                     "step_iri": "/api/3/workflow_steps/2bbff295-2d22-5bfb-bbf6-a62d6b0a8f8f",
                     "step_name": "Mark Not Found"
                   },
@@ -467,7 +467,7 @@
                 "conditions": [
                   {
                     "option": "Manager exists",
-                    "condition": "{{ (vars.steps.Enrichment_Batch.data.responses[1]).status == 200 }}",
+                    "condition": "{{ (vars.steps.Enrichment_Batch.data.responses | selectattr('id', 'equalto', '1') | first).status == 200 }}",
                     "step_iri": "/api/3/workflow_steps/8f2562ee-bc80-50ed-a3db-248a38c2b897",
                     "step_name": "Mark Found With Manager"
                   },
@@ -492,9 +492,9 @@
               "description": null,
               "arguments": {
                 "outcome": "found_with_manager",
-                "user_id": "{{ (vars.steps.Enrichment_Batch.data.responses[0]).body.id | default('', true) }}",
-                "user_display_name": "{{ (vars.steps.Enrichment_Batch.data.responses[0]).body.displayName | default('', true) }}",
-                "manager_upn": "{{ (vars.steps.Enrichment_Batch.data.responses[1]).body.userPrincipalName | default('', true) }}",
+                "user_id": "{{ (vars.steps.Enrichment_Batch.data.responses | selectattr('id', 'equalto', '0') | first).body.id | default('', true) }}",
+                "user_display_name": "{{ (vars.steps.Enrichment_Batch.data.responses | selectattr('id', 'equalto', '0') | first).body.displayName | default('', true) }}",
+                "manager_upn": "{{ (vars.steps.Enrichment_Batch.data.responses | selectattr('id', 'equalto', '1') | first).body.userPrincipalName | default('', true) }}",
                 "error_status": 0
               },
               "status": null,
@@ -510,8 +510,8 @@
               "description": null,
               "arguments": {
                 "outcome": "found_no_manager",
-                "user_id": "{{ (vars.steps.Enrichment_Batch.data.responses[0]).body.id | default('', true) }}",
-                "user_display_name": "{{ (vars.steps.Enrichment_Batch.data.responses[0]).body.displayName | default('', true) }}",
+                "user_id": "{{ (vars.steps.Enrichment_Batch.data.responses | selectattr('id', 'equalto', '0') | first).body.id | default('', true) }}",
+                "user_display_name": "{{ (vars.steps.Enrichment_Batch.data.responses | selectattr('id', 'equalto', '0') | first).body.displayName | default('', true) }}",
                 "manager_upn": "",
                 "error_status": 0
               },
@@ -549,7 +549,7 @@
                 "user_id": "",
                 "user_display_name": "",
                 "manager_upn": "",
-                "error_status": "{{ (vars.steps.Enrichment_Batch.data.responses[0]).status }}"
+                "error_status": "{{ (vars.steps.Enrichment_Batch.data.responses | selectattr('id', 'equalto', '0') | first).status }}"
               },
               "status": null,
               "top": "640",

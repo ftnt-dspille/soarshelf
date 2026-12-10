@@ -14,7 +14,7 @@ What it does, for playbooks and solution packs:
 5. Deletes the copy (``--keep`` leaves it for a look in the UI).
 
 The box comes from the pyfsr instance registry, so no host or credential is
-written anywhere in this repo. ``--record`` adds a ``tested`` entry to meta.yaml
+written anywhere in this repo. ``--record`` merges the result into the ``tested`` entry in meta.yaml
 naming only the platform version.
 """
 from __future__ import annotations
@@ -192,7 +192,7 @@ def _trigger(w: dict[str, Any]) -> str:
 
 def _platform(client: Any) -> str:
     raw = client.system.version()
-    v = raw.get("version") if isinstance(raw, dict) else str(raw)
+    v = raw.get("version") if isinstance(raw, dict) else getattr(raw, "version", raw)
     m = re.match(r"\d+\.\d+\.\d+", str(v or ""))
     if not m:
         raise VerifyError(f"could not read the platform version: {raw!r}")
@@ -218,6 +218,13 @@ def run(item: Path, *, instance: str | None, playbooks: list[str], calls: list[s
         w = next(w for c in copy for w in c["workflows"] if w["name"] == name)
         if _trigger(w) != "Referenced":
             raise VerifyError(f"--call is for referenced playbooks; use --run for {name!r}")
+        # A declared input with no --inputs value reaches the playbook as blank, and the
+        # run still "passes": refuse before touching the box.
+        given = inputs.get(name) or {}
+        unset = [p for p in (w.get("parameters") or []) if p not in given]
+        if unset:
+            raise VerifyError(f"{name!r} declares input(s) {unset} but --inputs gives none; "
+                              "they would arrive blank")
     module, record_uuid = (on_record.split("/", 1) if on_record else (None, None))
     if on_record and not (module and UUID_RE.fullmatch(record_uuid or "")):
         raise VerifyError("--on-record takes module/uuid, e.g. alerts/<uuid>")
@@ -248,6 +255,7 @@ def run(item: Path, *, instance: str | None, playbooks: list[str], calls: list[s
                 raise VerifyError("the import is missing playbooks or steps")
         ran = []
         on = {"record_uuid": record_uuid, "module": module} if module else {}
+        tolerated = _tolerated_errors(copy)
         for name in playbooks:
             # Values go as top-level trigger body keys (pyfsr ``env=``): that is
             # the shape that populates ``vars.input.params.<name>`` for a start
@@ -256,14 +264,14 @@ def run(item: Path, *, instance: str | None, playbooks: list[str], calls: list[s
             r = client.playbooks.run_and_wait(playbook_uuid=uuids[name], env=inputs.get(name) or None,
                                               answers=answers or None, timeout=timeout, **on)
             print(f"  ran {name}: {r.status}")
-            if not r.succeeded:
+            if not r.succeeded and not _only_ignored_errors(client, r.pk, r.status, tolerated.get(name, set())):
                 raise VerifyError(f"{name} ended {r.status}: {_why(client, r)}")
             if expect:
-                _finish(client, r, name, "ran", expect)
+                _finish(client, r, name, "ran", expect, tolerated)
             ran.append(name)
         for name, h in harnesses.items():
             r = client.playbooks.run_and_wait(playbook_uuid=h["uuid"], answers=answers or None, timeout=timeout, **on)
-            _finish(client, r, name, "called", expect or {})
+            _finish(client, r, name, "called", expect or {}, tolerated)
             ran.append(name)
     finally:
         if keep:
@@ -278,13 +286,45 @@ def run(item: Path, *, instance: str | None, playbooks: list[str], calls: list[s
             "result": "ran" if ran else "imported", "playbooks": ran}
 
 
-def _finish(client: Any, r: Any, name: str, verb: str, expect: dict[str, str]) -> None:
+def _tolerated_errors(copy: list[dict[str, Any]]) -> dict[str, set[str]]:
+    """Per playbook, the steps whose errors the playbook itself allows (``ignore_errors``):
+    the box then reports the run ``finished with error`` even when the flow took the
+    branch the step was written for, e.g. a refused connector call that ends in a
+    ``*_failed`` outcome."""
+    out: dict[str, set[str]] = {}
+    for c in copy:
+        for w in c.get("workflows") or []:
+            out[w["name"]] = {str(s.get("name")) for s in w.get("steps") or []
+                              if isinstance(s, dict) and (s.get("arguments") or {}).get("ignore_errors")}
+    return out
+
+
+def _run_pk(x: Any) -> str | None:
+    m = re.search(r"/(\d+)/?$", str(x.get("@id") or "")) if isinstance(x, dict) else None
+    return m.group(1) if m else (str(x) if x is not None else None)
+
+
+def _only_ignored_errors(client: Any, pk: Any, status: Any, ignored: set[str]) -> bool:
+    """True when the run ended ``finished with error`` and every step that errored is one the
+    playbook marks ``ignore_errors``. Any other failure still fails the test."""
+    if status != "finished with error" or not ignored or not pk:
+        return False
+    steps = client.playbooks.run_env(str(pk)).steps or {}
+    bad = [n for n, st in steps.items() if st.status not in ("finished", "skipped")]
+    return bool(bad) and all(n in ignored for n in bad)
+
+
+def _finish(client: Any, r: Any, name: str, verb: str, expect: dict[str, str],
+            tolerated: dict[str, set[str]] | None = None) -> None:
     """Every run under the task finished, and `name`'s last step has the expected values.
 
     A caller and everything it calls share one task id, and pyfsr may hand back
     any of those runs, so each run is read from the log by playbook name."""
     runs = client.playbooks.log_list(task_id=r.task_id, limit=100).get("hydra:member") or []
-    unfinished = [f"{x.get('name')}: {x.get('status')}" for x in runs if x.get("status") != "finished"]
+    tolerated = tolerated or {}
+    unfinished = [f"{x.get('name')}: {x.get('status')}" for x in runs
+                  if x.get("status") != "finished"
+                  and not _only_ignored_errors(client, _run_pk(x), x.get("status"), tolerated.get(x.get("name"), set()))]
     print(f"  {verb} {name}: {len(runs) - len(unfinished)}/{len(runs)} runs finished")
     if unfinished or not runs:
         raise VerifyError(f"{name}: {'; '.join(unfinished) or 'no runs logged'}; {_why(client, r)}")
@@ -350,19 +390,47 @@ def _why(client: Any, r: Any) -> str:
     return "no detail in the run log"
 
 
+_RANK = {"imported": 1, "ran": 2}
+
+
+def _same_test(old: Any, new: dict[str, Any]) -> bool:
+    """An entry for the same platform and item version. A sha256 on both sides must agree:
+    another sha256 is another payload, and its branch evidence does not carry over."""
+    if not (isinstance(old, dict) and str(old.get("platform")) == new["platform"]
+            and str(old.get("version")) == new["version"]):
+        return False
+    old_sha, new_sha = str(old.get("sha256") or ""), str(new.get("sha256") or "")
+    return not (old_sha and new_sha) or old_sha == new_sha
+
+
+def _merge(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
+    """One entry from two runs of the same platform and version: the branches of both
+    (identical names once), the notes of both (identical notes once), and the stronger
+    result. Other keys of the older entry are kept."""
+    notes = list(dict.fromkeys(n for n in (str(old.get("notes") or ""), str(new.get("notes") or "")) if n))
+    playbooks = list(dict.fromkeys([*(old.get("playbooks") or []), *(new.get("playbooks") or [])]))
+    result = max(old.get("result", "imported"), new.get("result", "imported"), key=lambda r: _RANK.get(r, 0))
+    return {**old, **new, "sha256": old.get("sha256") or new.get("sha256"), "result": result,
+            "playbooks": playbooks, "notes": " ".join(notes)}
+
+
 def record(item: Path, entry: dict[str, Any], notes: str = "") -> None:
-    """Add or replace the meta.yaml ``tested`` entry for this platform and version."""
+    """Merge this run into the meta.yaml ``tested`` entry for its platform and version.
+
+    Each platform and item version keeps one entry that accumulates across runs: the
+    branches and notes of every run are kept, identical ones once. The result never
+    drops from ``ran`` to ``imported``. A run on the same version but a different
+    payload (sha256) is recorded as its own entry."""
     f = item / "meta.yaml"
     meta = yaml.safe_load(f.read_text()) or {}
     e = {k: v for k, v in {**entry, "notes": notes}.items() if v not in ("", [], None)}
-    keep = [t for t in meta.get("tested") or []
-            if not (isinstance(t, dict) and str(t.get("platform")) == e["platform"]
-                    and str(t.get("version")) == e["version"])]
-    # A run outranks an import of the same version; never downgrade one.
-    old = [t for t in meta.get("tested") or [] if t not in keep]
-    if old and old[0].get("result") == "ran" and e["result"] == "imported":
-        print("  kept the existing 'ran' entry")
-        return
-    meta["tested"] = [e] + keep
+    tested = meta.get("tested") if isinstance(meta.get("tested"), list) else []
+    merged: dict[str, Any] = dict(e)
+    before = [t for t in tested if _same_test(t, e)]
+    for old in before:
+        merged = _merge(old, merged)
+    keep = [t for t in tested if not any(t is b for b in before)]
+    meta["tested"] = [merged] + keep
     f.write_text(yaml.safe_dump(meta, sort_keys=False, allow_unicode=True, width=100))
-    print(f"  recorded: {e['result']} on {e['platform']}")
+    action = "merged into" if before else "recorded"
+    print(f"  {action}: {merged['result']} on {merged['platform']} ({len(merged.get('playbooks') or [])} branch(es))")

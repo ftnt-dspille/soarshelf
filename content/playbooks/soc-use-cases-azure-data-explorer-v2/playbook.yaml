@@ -126,12 +126,8 @@ playbooks:
       table_count: '{{ vars.steps.List_Tables.data.count }}'
       columns: '{{ vars.steps.Get_Schema.data.column_order }}'
     next: end_health_check
-  - type: connector
+  - type: end
     name: End Health Check
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: ADX Query Triage
   uuid: 3976192f-c5f7-5284-b37f-49e4ea791a55
   description: 'Runs a KQL query and branches on the row count of the primary result.
@@ -206,9 +202,5 @@ playbooks:
       row_count: 0
       records: []
     next: end_triage
-  - type: connector
+  - type: end
     name: End Triage
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}

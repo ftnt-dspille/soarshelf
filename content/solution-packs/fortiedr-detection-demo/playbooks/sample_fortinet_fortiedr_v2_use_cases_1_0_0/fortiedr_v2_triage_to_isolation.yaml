@@ -54,20 +54,13 @@ playbooks:
   - type: set_variable
     name: Declined
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Triage to Isolation: isolation of {{ vars.device }} declined for
-        event {{ vars.event_id }}. Reason: {{ vars.steps.Isolation_Approval.input.decision_note
-        }}</p>'
-      records: '{{ vars.record_id }}'
+      content: 'Triage to Isolation: isolation of {{ vars.device }} declined for event
+        {{ vars.event_id }}. Reason: {{ vars.steps.Isolation_Approval.input.decision_note
+        }}'
+      record: '{{ vars.record_id }}'
     next: end
-  - type: connector
+  - type: end
     name: End
-    pickFromTenant: false
-    params: []
-    connector: cyops_utilities
-    operation: no_op
   - type: set_variable
     name: Enrich
     vars:
@@ -182,25 +175,19 @@ playbooks:
   - type: set_variable
     name: Isolation Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Triage to Isolation: isolated collector {{ vars.device }} for event
+      content: 'Triage to Isolation: isolated collector {{ vars.device }} for event
         {{ vars.event_id }} ({{ vars.process }}, {{ vars.severity }}). Reason: {{
-        vars.steps.Isolation_Approval.input.decision_note }}</p>'
-      records: '{{ vars.record_id }}'
+        vars.steps.Isolation_Approval.input.decision_note }}'
+      record: '{{ vars.record_id }}'
     vars:
       isolation_result: '{{ vars.steps.Isolate_Collector.data | toJSON }}'
     next: end
   - type: set_variable
     name: Missing Event Audit
     message:
-      tags: []
-      type: /api/3/picklists/ff599189-3eeb-4c86-acb0-a7915e85ac3b
-      thread: false
-      content: '<p>Triage to Isolation: no FortiEDR event found for sourceId {{ vars.event_id
-        }} -- investigate manually; the console may have archived or pruned this event.</p>'
-      records: '{{ vars.record_id }}'
+      content: 'Triage to Isolation: no FortiEDR event found for sourceId {{ vars.event_id
+        }} -- investigate manually; the console may have archived or pruned this event.'
+      record: '{{ vars.record_id }}'
     next: end
     comment: 'Either the alert is not a FortiEDR alert, or the event was pruned on
 

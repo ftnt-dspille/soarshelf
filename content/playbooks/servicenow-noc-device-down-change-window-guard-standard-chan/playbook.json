@@ -1,0 +1,1736 @@
+{
+  "type": "workflow_collections",
+  "macros": [],
+  "exported_tags": [],
+  "data": [
+    {
+      "@type": "WorkflowCollection",
+      "name": "ServiceNow NOC Use Cases",
+      "description": "Device-down incident handling, change window guard and standard change automation against ServiceNow.",
+      "visible": true,
+      "image": null,
+      "uuid": "01c9e35d-bd65-5b8b-98e9-35499398cd13",
+      "recordTags": [],
+      "workflows": [
+        {
+          "@type": "Workflow",
+          "name": "NOC - Device down incident",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [],
+          "description": "Raise a ServiceNow incident for a device that is down, or resolve it when the device is back.",
+          "isActive": false,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [
+            "device",
+            "action"
+          ],
+          "synchronous": false,
+          "triggerStep": "/api/3/workflow_steps/a7773a25-9fc1-5ba5-9bcd-57e69786ae48",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "device",
+                    "formType": "text",
+                    "label": "Device",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "action",
+                    "formType": "text",
+                    "label": "Action",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "Raise or resolve ServiceNow device-down incident",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "61d5d795-407f-5277-8b9f-b584b3f55e36",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "device": "{{vars.request.data[\"device\"]}}",
+                      "action": "{{vars.request.data[\"action\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "a7773a25-9fc1-5ba5-9bcd-57e69786ae48"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Settings",
+              "description": null,
+              "arguments": {
+                "device": "{{ vars.input.params.device | default('', true) | trim }}",
+                "action": "{{ vars.input.params.action | default('raise', true) | lower | trim }}",
+                "short_desc": "Device down: {{ vars.input.params.device | default('', true) | trim }}"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "b3db0ed7-dd60-504e-a2a9-582c2a93fcf0"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Raise or resolve",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Resolve",
+                    "condition": "{{ vars.action == 'resolve' }}",
+                    "step_iri": "/api/3/workflow_steps/c893f353-0359-5bb2-8745-43b17f214c40",
+                    "step_name": "Find open incident to resolve"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/28fe164b-2986-5526-82b0-a2d6b26d3026",
+                    "step_name": "Find open incident"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "158119e8-7bc4-5875-8734-a0151f937100"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Find open incident",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "search_record",
+                "params": {
+                  "table_name": "incident",
+                  "column_name": "short_description",
+                  "value": "{{ vars.short_desc }}",
+                  "active": "true"
+                },
+                "version": "3.6.0",
+                "name": "ServiceNow",
+                "operationTitle": "Search Table Record",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "28fe164b-2986-5526-82b0-a2d6b26d3026"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Open incident exists",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Already open",
+                    "condition": "{{ (vars.steps.Find_open_incident.data.result | default([], true) | length) > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/3cd0c4ef-e1dc-5301-8c76-67cc9eaac8f7",
+                    "step_name": "Add work note to open incident"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/80854142-1ee9-5dac-bba5-96a21d983bc3",
+                    "step_name": "Look up device in CMDB"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "640",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "7222d85a-a68f-548b-a2f9-a2ecb28b6973"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Add work note to open incident",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "update_servicenow_incident",
+                "params": {
+                  "sys_id": "{{ vars.steps.Find_open_incident.data.result[0].sys_id }}",
+                  "work_notes": "FortiSOAR: device {{ vars.device }} is still reported down. Existing incident kept, no duplicate raised."
+                },
+                "version": "3.6.0",
+                "name": "ServiceNow",
+                "operationTitle": "Update ServiceNow Incident",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "770",
+              "left": "880",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "3cd0c4ef-e1dc-5301-8c76-67cc9eaac8f7"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Duplicate",
+              "description": null,
+              "arguments": {
+                "outcome": "duplicate",
+                "incident": "{{ vars.steps.Find_open_incident.data.result[0].number }}"
+              },
+              "status": null,
+              "top": "900",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "34df8af6-bec1-5d44-8419-31e81f8a51cd"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Look up device in CMDB",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow-cmdb",
+                "operation": "get_configuration_items",
+                "params": {
+                  "class_name": "cmdb_ci_netgear",
+                  "sysparm_query": "name={{ vars.device }}"
+                },
+                "version": "1.0.0",
+                "name": "ServiceNow CMDB",
+                "operationTitle": "Get Configuration Items",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "770",
+              "left": "1220",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "80854142-1ee9-5dac-bba5-96a21d983bc3"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Device in CMDB",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "In CMDB",
+                    "condition": "{{ (vars.steps.Look_up_device_in_CMDB.data.result.list | default([], true) | length) > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/4c585ef3-3f9c-5137-872f-2816664289c8",
+                    "step_name": "Create linked incident"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/551b47a0-b4e2-569d-b3c7-41ca999c1f23",
+                    "step_name": "Create unlinked incident"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "900",
+              "left": "880",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "e7b5e100-3b99-5a2a-ab6c-acd82f304cff"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Create linked incident",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "create_incident",
+                "params": {
+                  "caller_id": "NOC Automation",
+                  "short_description": "{{ vars.short_desc }}",
+                  "description": "Raised by FortiSOAR. Device {{ vars.device }} is reported down.",
+                  "urgency": "2",
+                  "impact": "2",
+                  "category": "Network",
+                  "work_notes": "Raised by FortiSOAR device-down playbook.",
+                  "other_fields": {
+                    "cmdb_ci": "{{ vars.steps.Look_up_device_in_CMDB.data.result.list[0].sys_id }}"
+                  }
+                },
+                "version": "3.6.0",
+                "name": "ServiceNow",
+                "operationTitle": "Create Incident",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "1030",
+              "left": "880",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "4c585ef3-3f9c-5137-872f-2816664289c8"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Create unlinked incident",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "create_incident",
+                "params": {
+                  "caller_id": "NOC Automation",
+                  "short_description": "{{ vars.short_desc }}",
+                  "description": "Raised by FortiSOAR. Device {{ vars.device }} is reported down and is not in the CMDB.",
+                  "urgency": "2",
+                  "impact": "2",
+                  "category": "Network",
+                  "work_notes": "Raised by FortiSOAR device-down playbook. Device not found in CMDB."
+                },
+                "version": "3.6.0",
+                "name": "ServiceNow",
+                "operationTitle": "Create Incident",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "1030",
+              "left": "1220",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "551b47a0-b4e2-569d-b3c7-41ca999c1f23"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Raised linked",
+              "description": null,
+              "arguments": {
+                "outcome": "raised",
+                "incident": "{{ vars.steps.Create_linked_incident.data.result.number }}"
+              },
+              "status": null,
+              "top": "1160",
+              "left": "880",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "59ac4375-acca-5ae7-913a-02100e4aeb5a"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Raised unlinked",
+              "description": null,
+              "arguments": {
+                "outcome": "raised",
+                "incident": "{{ vars.steps.Create_unlinked_incident.data.result.number }}"
+              },
+              "status": null,
+              "top": "1160",
+              "left": "1220",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "7570b77c-7042-589e-adee-0fc7b9e7e540"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Find open incident to resolve",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "search_record",
+                "params": {
+                  "table_name": "incident",
+                  "column_name": "short_description",
+                  "value": "{{ vars.short_desc }}",
+                  "active": "true"
+                },
+                "version": "3.6.0",
+                "name": "ServiceNow",
+                "operationTitle": "Search Table Record",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "c893f353-0359-5bb2-8745-43b17f214c40"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Open incident to resolve",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Found",
+                    "condition": "{{ (vars.steps.Find_open_incident_to_resolve.data.result | default([], true) | length) > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/050064ee-1e18-58ec-bc5a-166f1875157b",
+                    "step_name": "Resolve incident"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/c885cc72-08e1-539a-970d-ecd69791a3d6",
+                    "step_name": "Nothing to resolve"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "8c2a7a19-6cb3-5bdf-8870-c4a805c2ef37"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Resolve incident",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "update_servicenow_incident",
+                "params": {
+                  "sys_id": "{{ vars.steps.Find_open_incident_to_resolve.data.result[0].sys_id }}",
+                  "state": "6",
+                  "work_notes": "FortiSOAR: device {{ vars.device }} is back up. Incident resolved by the device-down playbook.",
+                  "other_fields": {
+                    "close_code": "Resolved by caller",
+                    "close_notes": "Device {{ vars.device }} is back up (FortiSOAR device-down playbook)."
+                  }
+                },
+                "version": "3.6.0",
+                "name": "ServiceNow",
+                "operationTitle": "Update ServiceNow Incident",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "050064ee-1e18-58ec-bc5a-166f1875157b"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Resolved",
+              "description": null,
+              "arguments": {
+                "outcome": "resolved",
+                "incident": "{{ vars.steps.Find_open_incident_to_resolve.data.result[0].number }}"
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "efa20b01-e3aa-5c57-bfc6-f50495eb1b09"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Nothing to resolve",
+              "description": null,
+              "arguments": {
+                "outcome": "nothing to resolve",
+                "incident": ""
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "c885cc72-08e1-539a-970d-ecd69791a3d6"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1290",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "e950fd30-edf6-5bf8-9341-9184bc32a091"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Settings",
+              "targetStep": "/api/3/workflow_steps/b3db0ed7-dd60-504e-a2a9-582c2a93fcf0",
+              "sourceStep": "/api/3/workflow_steps/a7773a25-9fc1-5ba5-9bcd-57e69786ae48",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "8039d5f8-0bf3-5755-9a5f-e47fedc42a78"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Settings -> Raise or resolve",
+              "targetStep": "/api/3/workflow_steps/158119e8-7bc4-5875-8734-a0151f937100",
+              "sourceStep": "/api/3/workflow_steps/b3db0ed7-dd60-504e-a2a9-582c2a93fcf0",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "5b9a05e3-2f9e-58e5-8850-b8a23c42ed81"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Raise or resolve -> Find open incident to resolve",
+              "targetStep": "/api/3/workflow_steps/c893f353-0359-5bb2-8745-43b17f214c40",
+              "sourceStep": "/api/3/workflow_steps/158119e8-7bc4-5875-8734-a0151f937100",
+              "label": "Resolve",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "b9943f44-1271-52e9-ab7f-166eab9c36a1"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Raise or resolve -> Find open incident",
+              "targetStep": "/api/3/workflow_steps/28fe164b-2986-5526-82b0-a2d6b26d3026",
+              "sourceStep": "/api/3/workflow_steps/158119e8-7bc4-5875-8734-a0151f937100",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "1a8cda6b-9d70-5225-a912-64111cb3029d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Find open incident -> Open incident exists",
+              "targetStep": "/api/3/workflow_steps/7222d85a-a68f-548b-a2f9-a2ecb28b6973",
+              "sourceStep": "/api/3/workflow_steps/28fe164b-2986-5526-82b0-a2d6b26d3026",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "ee2a7908-a39b-580e-ad50-8f24a2bc8c43"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Open incident exists -> Add work note to open incident",
+              "targetStep": "/api/3/workflow_steps/3cd0c4ef-e1dc-5301-8c76-67cc9eaac8f7",
+              "sourceStep": "/api/3/workflow_steps/7222d85a-a68f-548b-a2f9-a2ecb28b6973",
+              "label": "Already open",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "380944f0-0774-5f92-90bb-2a24ce54d78f"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Open incident exists -> Look up device in CMDB",
+              "targetStep": "/api/3/workflow_steps/80854142-1ee9-5dac-bba5-96a21d983bc3",
+              "sourceStep": "/api/3/workflow_steps/7222d85a-a68f-548b-a2f9-a2ecb28b6973",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "b903d380-b248-5a54-86a7-2a6b7fb1c96a"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Add work note to open incident -> Duplicate",
+              "targetStep": "/api/3/workflow_steps/34df8af6-bec1-5d44-8419-31e81f8a51cd",
+              "sourceStep": "/api/3/workflow_steps/3cd0c4ef-e1dc-5301-8c76-67cc9eaac8f7",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d96b6496-4c15-5db3-ae53-f6734932902d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Duplicate -> End",
+              "targetStep": "/api/3/workflow_steps/e950fd30-edf6-5bf8-9341-9184bc32a091",
+              "sourceStep": "/api/3/workflow_steps/34df8af6-bec1-5d44-8419-31e81f8a51cd",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "8ef452c1-f4c8-588a-a58c-8cc08119e385"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Look up device in CMDB -> Device in CMDB",
+              "targetStep": "/api/3/workflow_steps/e7b5e100-3b99-5a2a-ab6c-acd82f304cff",
+              "sourceStep": "/api/3/workflow_steps/80854142-1ee9-5dac-bba5-96a21d983bc3",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "c7c3d383-f785-58cb-9ece-b033b6e34a94"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Device in CMDB -> Create linked incident",
+              "targetStep": "/api/3/workflow_steps/4c585ef3-3f9c-5137-872f-2816664289c8",
+              "sourceStep": "/api/3/workflow_steps/e7b5e100-3b99-5a2a-ab6c-acd82f304cff",
+              "label": "In CMDB",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "18fc3b1e-4a2c-5cd9-a750-9e4941c6ee3d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Device in CMDB -> Create unlinked incident",
+              "targetStep": "/api/3/workflow_steps/551b47a0-b4e2-569d-b3c7-41ca999c1f23",
+              "sourceStep": "/api/3/workflow_steps/e7b5e100-3b99-5a2a-ab6c-acd82f304cff",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "8e55366c-483b-553e-a555-bdcdbb216c77"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Create linked incident -> Raised linked",
+              "targetStep": "/api/3/workflow_steps/59ac4375-acca-5ae7-913a-02100e4aeb5a",
+              "sourceStep": "/api/3/workflow_steps/4c585ef3-3f9c-5137-872f-2816664289c8",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "853bf7b4-b761-59f5-9534-b6ab06d73072"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Create unlinked incident -> Raised unlinked",
+              "targetStep": "/api/3/workflow_steps/7570b77c-7042-589e-adee-0fc7b9e7e540",
+              "sourceStep": "/api/3/workflow_steps/551b47a0-b4e2-569d-b3c7-41ca999c1f23",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "cacf6e7d-c8bd-5247-b7c9-b2cfadaf5f06"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Raised linked -> End",
+              "targetStep": "/api/3/workflow_steps/e950fd30-edf6-5bf8-9341-9184bc32a091",
+              "sourceStep": "/api/3/workflow_steps/59ac4375-acca-5ae7-913a-02100e4aeb5a",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "666187c5-e9bf-5c18-93e0-367401bbf763"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Raised unlinked -> End",
+              "targetStep": "/api/3/workflow_steps/e950fd30-edf6-5bf8-9341-9184bc32a091",
+              "sourceStep": "/api/3/workflow_steps/7570b77c-7042-589e-adee-0fc7b9e7e540",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "ffff91d3-d0dc-5a27-afee-1675003b28b5"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Find open incident to resolve -> Open incident to resolve",
+              "targetStep": "/api/3/workflow_steps/8c2a7a19-6cb3-5bdf-8870-c4a805c2ef37",
+              "sourceStep": "/api/3/workflow_steps/c893f353-0359-5bb2-8745-43b17f214c40",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "2ecf8017-d869-55fa-8dfd-581f48849a09"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Open incident to resolve -> Resolve incident",
+              "targetStep": "/api/3/workflow_steps/050064ee-1e18-58ec-bc5a-166f1875157b",
+              "sourceStep": "/api/3/workflow_steps/8c2a7a19-6cb3-5bdf-8870-c4a805c2ef37",
+              "label": "Found",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "9aa52ea5-8377-5c19-b8f8-98ad787f0b83"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Open incident to resolve -> Nothing to resolve",
+              "targetStep": "/api/3/workflow_steps/c885cc72-08e1-539a-970d-ecd69791a3d6",
+              "sourceStep": "/api/3/workflow_steps/8c2a7a19-6cb3-5bdf-8870-c4a805c2ef37",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "06ae9a24-78e4-549e-a29b-cd104dd5e447"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Resolve incident -> Resolved",
+              "targetStep": "/api/3/workflow_steps/efa20b01-e3aa-5c57-bfc6-f50495eb1b09",
+              "sourceStep": "/api/3/workflow_steps/050064ee-1e18-58ec-bc5a-166f1875157b",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "41a16a7d-4d5e-588f-a223-06cc387a0592"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Resolved -> End",
+              "targetStep": "/api/3/workflow_steps/e950fd30-edf6-5bf8-9341-9184bc32a091",
+              "sourceStep": "/api/3/workflow_steps/efa20b01-e3aa-5c57-bfc6-f50495eb1b09",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "723a054f-bf16-590c-9328-84c2a359d1d9"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Nothing to resolve -> End",
+              "targetStep": "/api/3/workflow_steps/e950fd30-edf6-5bf8-9341-9184bc32a091",
+              "sourceStep": "/api/3/workflow_steps/c885cc72-08e1-539a-970d-ecd69791a3d6",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "ed73e46b-2f86-5a3e-9445-ba2495c7f00e"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "isEditable": true,
+          "uuid": "50b377ae-1c84-51b9-aa69-28110884b0fe",
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "NOC - Change window guard",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [],
+          "description": "Called by the standard change playbook. Returns allow when an approved change covers this CI now, deny when none does, and manual approval when the CI is not in the CMDB.",
+          "isActive": false,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [
+            "ci_name"
+          ],
+          "synchronous": false,
+          "triggerStep": "/api/3/workflow_steps/750b8b7c-12e7-5b07-8931-4c4aa55cb6a1",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "requires_record": false,
+                "inputVariables": [
+                  {
+                    "name": "ci_name"
+                  }
+                ],
+                "step_variables": {
+                  "input": {
+                    "params": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/b348f017-9a94-471f-87f8-ce88b6a7ad62",
+              "group": null,
+              "uuid": "750b8b7c-12e7-5b07-8931-4c4aa55cb6a1"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Settings",
+              "description": null,
+              "arguments": {
+                "ci": "{{ vars.input.params.ci_name | default('', true) | trim }}"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "6782b233-86b6-5f98-9cd5-65c403f783cc"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Find CI in network class",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow-cmdb",
+                "operation": "get_configuration_items",
+                "params": {
+                  "class_name": "cmdb_ci_netgear",
+                  "sysparm_query": "name={{ vars.ci }}"
+                },
+                "version": "1.0.0",
+                "name": "ServiceNow CMDB",
+                "operationTitle": "Get Configuration Items",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "1aa22bfc-2be8-5bf5-8712-555518dd841e"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Found in network class",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Found",
+                    "condition": "{{ (vars.steps.Find_CI_in_network_class.data.result.list | default([], true) | length) > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/8a9d1858-87d2-5539-95e2-afa799f63ad5",
+                    "step_name": "Use network CI"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/7eefca9e-2ec4-5a8e-b08f-dfcc43578b35",
+                    "step_name": "Find CI in appliance class"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "a3d9e5a5-08d7-59e1-9a75-db973f41daa7"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Use network CI",
+              "description": null,
+              "arguments": {
+                "ci_sys_id": "{{ vars.steps.Find_CI_in_network_class.data.result.list[0].sys_id }}"
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "8a9d1858-87d2-5539-95e2-afa799f63ad5"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Find CI in appliance class",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow-cmdb",
+                "operation": "get_configuration_items",
+                "params": {
+                  "class_name": "cmdb_ci_appliance",
+                  "sysparm_query": "name={{ vars.ci }}"
+                },
+                "version": "1.0.0",
+                "name": "ServiceNow CMDB",
+                "operationTitle": "Get Configuration Items",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "640",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "7eefca9e-2ec4-5a8e-b08f-dfcc43578b35"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Found in appliance class",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Found",
+                    "condition": "{{ (vars.steps.Find_CI_in_appliance_class.data.result.list | default([], true) | length) > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/64a772c7-cb96-5870-9b11-fbe585594f48",
+                    "step_name": "Use appliance CI"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/13f58df2-8756-5fe6-bccb-6722928ce7ef",
+                    "step_name": "Manual approval"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "59a9b033-df19-52dd-b0d8-d55978467835"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Use appliance CI",
+              "description": null,
+              "arguments": {
+                "ci_sys_id": "{{ vars.steps.Find_CI_in_appliance_class.data.result.list[0].sys_id }}"
+              },
+              "status": null,
+              "top": "900",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "64a772c7-cb96-5870-9b11-fbe585594f48"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Find approved changes",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "advance_search",
+                "params": {
+                  "table_name": "change_request",
+                  "adv_query": "sysparm_query=cmdb_ci={{ vars.ci_sys_id }}^state=-2^approval=approved^active=true",
+                  "sysparm_limit": 20
+                },
+                "version": "3.6.0",
+                "name": "ServiceNow",
+                "operationTitle": "Advanced Search",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "1030",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "62eb7de9-e091-52b9-a6a1-cf9b6ade82f3"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Check window",
+              "description": null,
+              "arguments": {
+                "connector": "code-snippet",
+                "operation": "python_inline_code_editor",
+                "operationTitle": "Execute Python Code",
+                "version": "2.1.4",
+                "step_variables": [],
+                "params": {
+                  "python_function": "import time\nchanges = {{ vars.steps.Find_approved_changes.data.result | default([], true) | tojson }}\nnow = time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())\nhits = [c.get('number', '') for c in changes if c.get('start_date', '') <= now <= c.get('end_date', '')]\nprint({'outcome': 'allow' if hits else 'deny', 'change': hits[0] if hits else ''})\n"
+                },
+                "config": ""
+              },
+              "status": null,
+              "top": "1160",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/1fdd14cc-d6b4-4335-a3af-ab49c8ed2fd8",
+              "group": null,
+              "uuid": "fe2ae54b-1bd6-5478-a7dd-6066e9265bef"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Window open",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Allow",
+                    "condition": "{{ vars.steps.Check_window.data.code_output.outcome == 'allow' }}",
+                    "step_iri": "/api/3/workflow_steps/3b0749a8-049b-5647-9f94-11903836481e",
+                    "step_name": "Allow result"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/38dc3be0-6db1-572c-9078-8243184c427c",
+                    "step_name": "Deny result"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "1290",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "5448ba4a-8034-5849-94ec-f4d8df8f3cfd"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Allow result",
+              "description": null,
+              "arguments": {
+                "outcome": "allow",
+                "note": "Change window open: approved change {{ vars.steps.Check_window.data.code_output.change }} covers {{ vars.ci }} now.",
+                "ci_sys_id": "{{ vars.ci_sys_id }}",
+                "change_number": "{{ vars.steps.Check_window.data.code_output.change }}"
+              },
+              "status": null,
+              "top": "1420",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "3b0749a8-049b-5647-9f94-11903836481e"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Deny result",
+              "description": null,
+              "arguments": {
+                "outcome": "deny",
+                "note": "No approved change covers {{ vars.ci }} in the current window.",
+                "ci_sys_id": "{{ vars.ci_sys_id }}",
+                "change_number": ""
+              },
+              "status": null,
+              "top": "1420",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "38dc3be0-6db1-572c-9078-8243184c427c"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Manual approval",
+              "description": null,
+              "arguments": {
+                "outcome": "manual approval",
+                "note": "{{ vars.ci }} is not in the CMDB. Manual approval required.",
+                "ci_sys_id": "",
+                "change_number": ""
+              },
+              "status": null,
+              "top": "900",
+              "left": "880",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "13f58df2-8756-5fe6-bccb-6722928ce7ef"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Settings",
+              "targetStep": "/api/3/workflow_steps/6782b233-86b6-5f98-9cd5-65c403f783cc",
+              "sourceStep": "/api/3/workflow_steps/750b8b7c-12e7-5b07-8931-4c4aa55cb6a1",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "f7b0178b-5dd6-5894-8513-9376b06c3b00"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Settings -> Find CI in network class",
+              "targetStep": "/api/3/workflow_steps/1aa22bfc-2be8-5bf5-8712-555518dd841e",
+              "sourceStep": "/api/3/workflow_steps/6782b233-86b6-5f98-9cd5-65c403f783cc",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "297452ad-6313-54d6-b1e1-2580274be0c4"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Find CI in network class -> Found in network class",
+              "targetStep": "/api/3/workflow_steps/a3d9e5a5-08d7-59e1-9a75-db973f41daa7",
+              "sourceStep": "/api/3/workflow_steps/1aa22bfc-2be8-5bf5-8712-555518dd841e",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "db633cc6-b6ba-5c6b-af42-caf936d88344"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Found in network class -> Use network CI",
+              "targetStep": "/api/3/workflow_steps/8a9d1858-87d2-5539-95e2-afa799f63ad5",
+              "sourceStep": "/api/3/workflow_steps/a3d9e5a5-08d7-59e1-9a75-db973f41daa7",
+              "label": "Found",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "cfe4ef22-842f-5f79-8348-8ef64abbe733"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Found in network class -> Find CI in appliance class",
+              "targetStep": "/api/3/workflow_steps/7eefca9e-2ec4-5a8e-b08f-dfcc43578b35",
+              "sourceStep": "/api/3/workflow_steps/a3d9e5a5-08d7-59e1-9a75-db973f41daa7",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "badf92b5-2b86-5dd6-84a6-e03876b29688"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Use network CI -> Find approved changes",
+              "targetStep": "/api/3/workflow_steps/62eb7de9-e091-52b9-a6a1-cf9b6ade82f3",
+              "sourceStep": "/api/3/workflow_steps/8a9d1858-87d2-5539-95e2-afa799f63ad5",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "9ebde508-7b7c-51b5-8b45-c6d3495ee394"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Find CI in appliance class -> Found in appliance class",
+              "targetStep": "/api/3/workflow_steps/59a9b033-df19-52dd-b0d8-d55978467835",
+              "sourceStep": "/api/3/workflow_steps/7eefca9e-2ec4-5a8e-b08f-dfcc43578b35",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "2bf4485d-9937-54e8-b323-70c31065fff2"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Found in appliance class -> Use appliance CI",
+              "targetStep": "/api/3/workflow_steps/64a772c7-cb96-5870-9b11-fbe585594f48",
+              "sourceStep": "/api/3/workflow_steps/59a9b033-df19-52dd-b0d8-d55978467835",
+              "label": "Found",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d82cfc0c-7e67-55b2-a203-50394a4d6438"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Found in appliance class -> Manual approval",
+              "targetStep": "/api/3/workflow_steps/13f58df2-8756-5fe6-bccb-6722928ce7ef",
+              "sourceStep": "/api/3/workflow_steps/59a9b033-df19-52dd-b0d8-d55978467835",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "8c50401b-dddd-5100-803e-d811dc522eda"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Use appliance CI -> Find approved changes",
+              "targetStep": "/api/3/workflow_steps/62eb7de9-e091-52b9-a6a1-cf9b6ade82f3",
+              "sourceStep": "/api/3/workflow_steps/64a772c7-cb96-5870-9b11-fbe585594f48",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "674900d9-f84e-5787-b1f0-97c8a11f93d6"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Find approved changes -> Check window",
+              "targetStep": "/api/3/workflow_steps/fe2ae54b-1bd6-5478-a7dd-6066e9265bef",
+              "sourceStep": "/api/3/workflow_steps/62eb7de9-e091-52b9-a6a1-cf9b6ade82f3",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "c3de3b15-bc5d-585c-a9aa-c68fe1adbb4b"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Check window -> Window open",
+              "targetStep": "/api/3/workflow_steps/5448ba4a-8034-5849-94ec-f4d8df8f3cfd",
+              "sourceStep": "/api/3/workflow_steps/fe2ae54b-1bd6-5478-a7dd-6066e9265bef",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "cbc84dce-cdd8-5e59-b252-8a341c800ed6"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Window open -> Allow result",
+              "targetStep": "/api/3/workflow_steps/3b0749a8-049b-5647-9f94-11903836481e",
+              "sourceStep": "/api/3/workflow_steps/5448ba4a-8034-5849-94ec-f4d8df8f3cfd",
+              "label": "Allow",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "f2d32474-62f0-59ca-a822-0d571fe610a2"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Window open -> Deny result",
+              "targetStep": "/api/3/workflow_steps/38dc3be0-6db1-572c-9078-8243184c427c",
+              "sourceStep": "/api/3/workflow_steps/5448ba4a-8034-5849-94ec-f4d8df8f3cfd",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "b27ac1e2-0a76-5712-a0b7-68d514b225f8"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "isEditable": true,
+          "uuid": "4e0437e0-06e9-51ec-b9da-358aa1ae8bf7",
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "NOC - Standard change automation",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [],
+          "description": "Opens a change for a CI, asks the change window guard, then runs a simulated push when the window is open. Denied or manual outcomes are written to the change as work notes.",
+          "isActive": false,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [
+            "ci_name"
+          ],
+          "synchronous": false,
+          "triggerStep": "/api/3/workflow_steps/514bee19-75a4-5042-9cc6-221d3092b8f9",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "ci_name",
+                    "formType": "text",
+                    "label": "Ci Name",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "Run standard change for a CI",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "38a94e62-e976-57b0-ab39-09af8cea98c0",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "ci_name": "{{vars.request.data[\"ci_name\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "514bee19-75a4-5042-9cc6-221d3092b8f9"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Settings",
+              "description": null,
+              "arguments": {
+                "ci": "{{ vars.input.params.ci_name | default('', true) | trim }}"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "7e8f0383-4be6-5fec-9e96-d5eab3a4468a"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Create change",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "create_change_request",
+                "params": {
+                  "change_type": "Normal Change"
+                },
+                "version": "3.6.0",
+                "name": "ServiceNow",
+                "operationTitle": "Create Change Request",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "31130347-5991-5412-9f3e-2c2724863535"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Describe change",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "update_change_request",
+                "params": {
+                  "change_request_type": "Normal Change",
+                  "sys_id": "{{ vars.steps.Create_change.data.result.sys_id }}",
+                  "other_params": {
+                    "short_description": "Standard change: {{ vars.ci }}",
+                    "description": "Standard change opened by the FortiSOAR standard change playbook for {{ vars.ci }}."
+                  }
+                },
+                "version": "3.6.0",
+                "name": "ServiceNow",
+                "operationTitle": "Update Change Request",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "003d96ca-18ca-517e-bb97-5816ffaa6098"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Run window guard",
+              "description": null,
+              "arguments": {
+                "arguments": {
+                  "ci_name": "{{ vars.ci }}"
+                },
+                "workflowReference": "/api/3/workflows/4e0437e0-06e9-51ec-b9da-358aa1ae8bf7"
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
+              "group": null,
+              "uuid": "68a50fba-4240-521c-a275-4c70b4d60e3f"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Read guard outcome",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Allow",
+                    "condition": "{{ vars.steps.Run_window_guard.outcome == 'allow' }}",
+                    "step_iri": "/api/3/workflow_steps/d9ba7762-16e9-5103-9160-a813027c30c1",
+                    "step_name": "Simulated push task"
+                  },
+                  {
+                    "option": "Deny",
+                    "condition": "{{ vars.steps.Run_window_guard.outcome == 'deny' }}",
+                    "step_iri": "/api/3/workflow_steps/a3c72ae5-f718-529a-8dee-ce9065e6521c",
+                    "step_name": "Record denial"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/79df744b-0261-544f-ac4e-4cb917098d6d",
+                    "step_name": "Record manual approval"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "1e456b5c-fb22-566b-8e43-306e3b2c771a"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Simulated push task",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "create_change_request_task",
+                "params": {
+                  "change_sys_id": "{{ vars.steps.Create_change.data.result.sys_id }}",
+                  "short_description": "SIMULATED firmware push to {{ vars.ci }}",
+                  "description": "SIMULATED step. This lab has no FortiManager or FortiGate to push to, so nothing was changed on a device."
+                },
+                "version": "3.6.0",
+                "name": "ServiceNow",
+                "operationTitle": "Create Change Request Task",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "d9ba7762-16e9-5103-9160-a813027c30c1"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Close change",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "update_change_request",
+                "params": {
+                  "change_request_type": "Normal Change",
+                  "sys_id": "{{ vars.steps.Create_change.data.result.sys_id }}",
+                  "other_params": {
+                    "state": "3",
+                    "close_code": "successful",
+                    "close_notes": "SIMULATED push completed. The change window guard allowed it: {{ vars.steps.Run_window_guard.note }}",
+                    "work_notes": "FortiSOAR: change window open, simulated push recorded."
+                  }
+                },
+                "version": "3.6.0",
+                "name": "ServiceNow",
+                "operationTitle": "Update Change Request",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "1030",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "1d3818ea-edb6-5103-be1e-3421517d6562"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Executed result",
+              "description": null,
+              "arguments": {
+                "outcome": "executed (simulated)",
+                "change_number": "{{ vars.steps.Create_change.data.result.number }}",
+                "simulated": true
+              },
+              "status": null,
+              "top": "1160",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "394cbb79-40be-5c44-a97b-5d78aed4a58e"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Record denial",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "update_change_request",
+                "params": {
+                  "change_request_type": "Normal Change",
+                  "sys_id": "{{ vars.steps.Create_change.data.result.sys_id }}",
+                  "other_params": {
+                    "work_notes": "FortiSOAR: denied by the change window guard. {{ vars.steps.Run_window_guard.note }}"
+                  }
+                },
+                "version": "3.6.0",
+                "name": "ServiceNow",
+                "operationTitle": "Update Change Request",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "900",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "a3c72ae5-f718-529a-8dee-ce9065e6521c"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Denied result",
+              "description": null,
+              "arguments": {
+                "outcome": "denied",
+                "change_number": "{{ vars.steps.Create_change.data.result.number }}",
+                "simulated": false
+              },
+              "status": null,
+              "top": "1030",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "876fcf05-5b6a-5b03-a9f0-825785443121"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Record manual approval",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "update_change_request",
+                "params": {
+                  "change_request_type": "Normal Change",
+                  "sys_id": "{{ vars.steps.Create_change.data.result.sys_id }}",
+                  "other_params": {
+                    "approval": "requested",
+                    "work_notes": "FortiSOAR: manual approval required. {{ vars.steps.Run_window_guard.note }}"
+                  }
+                },
+                "version": "3.6.0",
+                "name": "ServiceNow",
+                "operationTitle": "Update Change Request",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "900",
+              "left": "880",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "79df744b-0261-544f-ac4e-4cb917098d6d"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Manual result",
+              "description": null,
+              "arguments": {
+                "outcome": "manual approval",
+                "change_number": "{{ vars.steps.Create_change.data.result.number }}",
+                "simulated": false
+              },
+              "status": null,
+              "top": "1030",
+              "left": "880",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "83fe15ea-5ef9-5736-8f58-2a3b96924c1f"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1290",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "c8cb346c-f4fe-5c34-a8d3-79147afc1868"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Settings",
+              "targetStep": "/api/3/workflow_steps/7e8f0383-4be6-5fec-9e96-d5eab3a4468a",
+              "sourceStep": "/api/3/workflow_steps/514bee19-75a4-5042-9cc6-221d3092b8f9",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "88a11edc-9577-50ad-8fe9-2557606dd363"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Settings -> Create change",
+              "targetStep": "/api/3/workflow_steps/31130347-5991-5412-9f3e-2c2724863535",
+              "sourceStep": "/api/3/workflow_steps/7e8f0383-4be6-5fec-9e96-d5eab3a4468a",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "7e9bd727-738d-5cf7-bb12-aa0586f564a5"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Create change -> Describe change",
+              "targetStep": "/api/3/workflow_steps/003d96ca-18ca-517e-bb97-5816ffaa6098",
+              "sourceStep": "/api/3/workflow_steps/31130347-5991-5412-9f3e-2c2724863535",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "663b5377-ec08-5b7f-bf5a-c05dfc6bf0e9"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Describe change -> Run window guard",
+              "targetStep": "/api/3/workflow_steps/68a50fba-4240-521c-a275-4c70b4d60e3f",
+              "sourceStep": "/api/3/workflow_steps/003d96ca-18ca-517e-bb97-5816ffaa6098",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "a95f30e8-8d06-5f81-853b-8d6410ac5108"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Run window guard -> Read guard outcome",
+              "targetStep": "/api/3/workflow_steps/1e456b5c-fb22-566b-8e43-306e3b2c771a",
+              "sourceStep": "/api/3/workflow_steps/68a50fba-4240-521c-a275-4c70b4d60e3f",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "7e01a492-4680-5886-9842-eb14e0eeb881"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Read guard outcome -> Simulated push task",
+              "targetStep": "/api/3/workflow_steps/d9ba7762-16e9-5103-9160-a813027c30c1",
+              "sourceStep": "/api/3/workflow_steps/1e456b5c-fb22-566b-8e43-306e3b2c771a",
+              "label": "Allow",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "f51cbcb5-3711-5f16-9a6f-eca345f6003e"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Read guard outcome -> Record denial",
+              "targetStep": "/api/3/workflow_steps/a3c72ae5-f718-529a-8dee-ce9065e6521c",
+              "sourceStep": "/api/3/workflow_steps/1e456b5c-fb22-566b-8e43-306e3b2c771a",
+              "label": "Deny",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "bd1128c6-60d7-5d3b-b5ca-04d08c49a370"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Read guard outcome -> Record manual approval",
+              "targetStep": "/api/3/workflow_steps/79df744b-0261-544f-ac4e-4cb917098d6d",
+              "sourceStep": "/api/3/workflow_steps/1e456b5c-fb22-566b-8e43-306e3b2c771a",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "83612896-c6d9-522d-925a-639614ae6647"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Simulated push task -> Close change",
+              "targetStep": "/api/3/workflow_steps/1d3818ea-edb6-5103-be1e-3421517d6562",
+              "sourceStep": "/api/3/workflow_steps/d9ba7762-16e9-5103-9160-a813027c30c1",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "39a4c95c-3838-51c9-bb38-721f039e044b"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Close change -> Executed result",
+              "targetStep": "/api/3/workflow_steps/394cbb79-40be-5c44-a97b-5d78aed4a58e",
+              "sourceStep": "/api/3/workflow_steps/1d3818ea-edb6-5103-be1e-3421517d6562",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "3148d6f4-82c5-5598-8813-4e06178c0857"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Executed result -> End",
+              "targetStep": "/api/3/workflow_steps/c8cb346c-f4fe-5c34-a8d3-79147afc1868",
+              "sourceStep": "/api/3/workflow_steps/394cbb79-40be-5c44-a97b-5d78aed4a58e",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "e1543b2f-9e38-5413-b8b7-b90b01cf1f12"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Record denial -> Denied result",
+              "targetStep": "/api/3/workflow_steps/876fcf05-5b6a-5b03-a9f0-825785443121",
+              "sourceStep": "/api/3/workflow_steps/a3c72ae5-f718-529a-8dee-ce9065e6521c",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "56e8fe58-498d-52e0-aac7-b6f83927d244"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Denied result -> End",
+              "targetStep": "/api/3/workflow_steps/c8cb346c-f4fe-5c34-a8d3-79147afc1868",
+              "sourceStep": "/api/3/workflow_steps/876fcf05-5b6a-5b03-a9f0-825785443121",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "4b15af51-1fb0-5db0-89b0-050944c1978c"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Record manual approval -> Manual result",
+              "targetStep": "/api/3/workflow_steps/83fe15ea-5ef9-5736-8f58-2a3b96924c1f",
+              "sourceStep": "/api/3/workflow_steps/79df744b-0261-544f-ac4e-4cb917098d6d",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "a0f3044b-d673-5998-8260-e8bb4f360dca"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Manual result -> End",
+              "targetStep": "/api/3/workflow_steps/c8cb346c-f4fe-5c34-a8d3-79147afc1868",
+              "sourceStep": "/api/3/workflow_steps/83fe15ea-5ef9-5736-8f58-2a3b96924c1f",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "dab92450-32dd-5ccf-b3ee-46acb0dff58a"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "isEditable": true,
+          "uuid": "b652af18-e1eb-55fd-aa07-c3583777dac3",
+          "isPrivate": false
+        }
+      ]
+    }
+  ]
+}

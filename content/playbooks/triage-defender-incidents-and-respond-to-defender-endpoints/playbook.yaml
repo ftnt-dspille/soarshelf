@@ -47,9 +47,10 @@ playbooks:
     incident_id, soar_alert, compromised_user, revoked, named_location.
 
     Live prerequisites: the Defender connector configured against a tenant with the
-    M365 Defender plane licensed, the microsoft-graph-v2 connector configured (User.RevokeSessions.All,
-    Policy.Read.All, SecurityAlert.Read. .. for the comment), and an existing IP named
-    location for the block. The advanced_hunting query is read-only KQL over DeviceNetworkEvents.'
+    M365 Defender plane licensed, the microsoft-entra-id-v2 and microsoft-graph-api-security-v2
+    connectors configured (User.RevokeSessions.All, Policy.Read.All, SecurityAlert.Read.
+    .. for the comment), and an existing IP named location for the block. The advanced_hunting
+    query is read-only KQL over DeviceNetworkEvents.'
   is_active: false
   trigger_step_id: start
   parameters:
@@ -244,13 +245,13 @@ playbooks:
   - type: connector
     name: Block IPs
     pickFromTenant: false
-    connector: microsoft-graph-v2
+    connector: microsoft-entra-id-v2
     operation: block_new_ips
     params:
-      namedLocationUuid: '{{ vars.named_location_id }}'
-      ipv4_ips: '{{ vars.reported_ip if ''/'' in vars.reported_ip else vars.reported_ip
+      namedLocationID: '{{ vars.named_location_id }}'
+      ipv4Ranges: '{{ vars.reported_ip if ''/'' in vars.reported_ip else vars.reported_ip
         ~ ''/32'' }}'
-      ipv6_ips: ''
+      ipv6Ranges: ''
     operationTitle: Block New IP Ranges
     display_name: Microsoft Graph API v2
     next: user_to_revoke
@@ -271,7 +272,7 @@ playbooks:
   - type: connector
     name: Revoke Sessions
     pickFromTenant: false
-    connector: microsoft-graph-v2
+    connector: microsoft-entra-id-v2
     operation: revoke_user_sessions
     params:
       user: '{{ vars.compromised_user }}'
@@ -284,14 +285,14 @@ playbooks:
   - type: connector
     name: Reject Comment
     pickFromTenant: false
-    connector: microsoft-graph-v2
-    operation: add_comment_on_security_alert
+    connector: microsoft-graph-api-security-v2
+    operation: add_alert_comment
     params:
-      alert_id: '{{ vars.graph_alert_id }}'
       comment: 'Defender incident {{ vars.steps.Get_Incident.data.incidentId }} ({{
         vars.steps.Get_Incident.data.incidentName }}): response REJECTED at approval.
         The incident was left open; no IPs were blocked and no sessions were revoked.
         See SOAR alert {{ vars.steps.Create_SOAR_Alert[''@id''] }}.'
+      alertID: '{{ vars.graph_alert_id }}'
     operationTitle: Add Comment on Security Alert
     display_name: Microsoft Graph API v2
     next: held

@@ -95,12 +95,8 @@ playbooks:
       outcome: partial
       failed_ids: '{{ vars.steps.Batch_Lookup.data.failed_ids }}'
     next: end_batch
-  - type: connector
+  - type: end
     name: End Batch
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: Graph User Enrichment
   uuid: 70c7547f-0100-5783-be3c-669cccdb8065
   description: 'Fetches one user and, if the user exists, their manager, in a single
@@ -163,10 +159,12 @@ playbooks:
     name: User Found
     conditions:
     - display: User found
-      when: '{{ (vars.steps.Enrichment_Batch.data.responses[0]).status == 200 }}'
+      when: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'', ''equalto'',
+        ''0'') | first).status == 200 }}'
       next: manager_found
     - display: User does not exist
-      when: '{{ (vars.steps.Enrichment_Batch.data.responses[0]).status == 404 }}'
+      when: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'', ''equalto'',
+        ''0'') | first).status == 404 }}'
       next: mark_not_found
     - display: Else
       default: true
@@ -175,7 +173,8 @@ playbooks:
     name: Manager Found
     conditions:
     - display: Manager exists
-      when: '{{ (vars.steps.Enrichment_Batch.data.responses[1]).status == 200 }}'
+      when: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'', ''equalto'',
+        ''1'') | first).status == 200 }}'
       next: mark_found_with_manager
     - display: Else
       default: true
@@ -184,22 +183,23 @@ playbooks:
     name: Mark Found With Manager
     vars:
       outcome: found_with_manager
-      user_id: '{{ (vars.steps.Enrichment_Batch.data.responses[0]).body.id | default('''',
-        true) }}'
-      user_display_name: '{{ (vars.steps.Enrichment_Batch.data.responses[0]).body.displayName
-        | default('''', true) }}'
-      manager_upn: '{{ (vars.steps.Enrichment_Batch.data.responses[1]).body.userPrincipalName
-        | default('''', true) }}'
+      user_id: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'',
+        ''equalto'', ''0'') | first).body.id | default('''', true) }}'
+      user_display_name: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'',
+        ''equalto'', ''0'') | first).body.displayName | default('''', true) }}'
+      manager_upn: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'',
+        ''equalto'', ''1'') | first).body.userPrincipalName | default('''', true)
+        }}'
       error_status: 0
     next: end_enrichment
   - type: set_variable
     name: Mark Found No Manager
     vars:
       outcome: found_no_manager
-      user_id: '{{ (vars.steps.Enrichment_Batch.data.responses[0]).body.id | default('''',
-        true) }}'
-      user_display_name: '{{ (vars.steps.Enrichment_Batch.data.responses[0]).body.displayName
-        | default('''', true) }}'
+      user_id: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'',
+        ''equalto'', ''0'') | first).body.id | default('''', true) }}'
+      user_display_name: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'',
+        ''equalto'', ''0'') | first).body.displayName | default('''', true) }}'
       manager_upn: ''
       error_status: 0
     next: end_enrichment
@@ -219,14 +219,11 @@ playbooks:
       user_id: ''
       user_display_name: ''
       manager_upn: ''
-      error_status: '{{ (vars.steps.Enrichment_Batch.data.responses[0]).status }}'
+      error_status: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'',
+        ''equalto'', ''0'') | first).status }}'
     next: end_enrichment
-  - type: connector
+  - type: end
     name: End Enrichment
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}
 - name: Graph Paginated User Listing
   uuid: 771c6be7-4866-5dff-aadb-dac44fa867fb
   description: 'Lists users whose display name starts with a prefix, or every user
@@ -351,9 +348,5 @@ playbooks:
       matched_count: 0
       matched_users: []
     next: end_listing
-  - type: connector
+  - type: end
     name: End Listing
-    pickFromTenant: false
-    connector: cyops_utilities
-    operation: no_op
-    params: {}

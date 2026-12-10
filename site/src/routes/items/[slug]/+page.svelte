@@ -45,6 +45,10 @@
     /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(item.author.github) ? `https://github.com/${item.author.github}` : null
   );
 
+  // Maintainers may update the item in place; they are listed after the author.
+  const loginUrl = (login: string) =>
+    /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(login) ? `https://github.com/${login}` : null;
+
   // Downloads always serve the current version, and only it: older files are not kept,
   // because an update may have replaced a version that had a problem. So before saving,
   // check the live version, and if it moved on since this page was opened, say so
@@ -235,6 +239,9 @@
         <p class="mt-3 max-w-2xl text-base text-muted sm:text-lg">{item.summary}</p>
         <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
           <span class="inline-flex items-center gap-2">{#if githubUrl}<a href={githubUrl} target="_blank" rel="noopener noreferrer nofollow" class="font-medium text-fg hover:text-accent-text hover:underline" title="{item.author.github} on GitHub">@{item.author.github}</a>{:else}<span class="font-medium text-fg">@{item.author.github}</span>{/if}<TrustBadge trust={item.author.trust} /></span>
+          {#if item.maintainers?.length}
+            <span class="inline-flex flex-wrap items-center gap-x-3 gap-y-1">Maintained by {#each item.maintainers as m, i}{#if i}<span aria-hidden="true">,</span>{/if}<span class="inline-flex items-center gap-1.5">{#if loginUrl(m.github)}<a href={loginUrl(m.github)} target="_blank" rel="noopener noreferrer nofollow" class="font-medium text-fg hover:text-accent-text hover:underline">@{m.github}</a>{:else}<span class="font-medium text-fg">@{m.github}</span>{/if}<TrustBadge trust={m.trust} /></span>{/each}</span>
+          {/if}
           <span>v{item.version}</span>
           {#if item.minVersion}<span>Platform {item.minVersion}+</span>{/if}
           <span>Published {formatDate(item.published)}</span>

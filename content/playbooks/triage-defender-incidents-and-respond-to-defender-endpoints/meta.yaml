@@ -62,10 +62,26 @@ license: MIT
 published: '2026-11-28'
 author_id: 99558074
 tested:
-- platform: '8.0.1'
+- platform: 8.0.1
+  version: 1.0.0
+  sha256: 870ac220235182be3b925dd946bee1e9306c418125615d7f379448ce4e6a2c9e
+  result: ran
+  playbooks:
+  - Triage Defender Incident to Response
+  - Respond to Defender Endpoint Incident
+  notes: 'Re-run on 8.0.1 against the committed version, which uses Entra ID v2 and Graph API Security
+    v2. This round: Triage approve (the incident had no user, so no session revoke) and Respond no action,
+    recorded in one run; Respond collect package, AV scan, isolate and close-no-device also finished. Triage
+    reject finished too, but its approval was answered by input id because the harness auto-answer does not
+    see an approval on the root run; the harness gap is still open. Not run this round: Close Not Onboarded.'
+- platform: 8.0.1
   version: 3.0.2
   result: ran
   playbooks:
   - Triage Defender Incident to Response
   - Respond to Defender Endpoint Incident
-  notes: 'Live-tested on 8.0.1 with connector 3.0.2. Proven: Respond branches Close No Device, Isolate Device, Run AV Scan (reached Responded; the scan itself was refused device-side), Collect Package and Record No Action; Triage branch Nothing To Triage. Not proven: Close Not Onboarded (the lab had one onboarded device); Triage approve (user and no-user paths) and reject (the approval card was never answered; the Teams approval listener was stopped).'
+  notes: 'Live-tested on 8.0.1 with connector 3.0.2. Proven: Respond branches Close No Device, Isolate
+    Device, Run AV Scan (reached Responded; the scan itself was refused device-side), Collect Package
+    and Record No Action; Triage branch Nothing To Triage. Not proven: Close Not Onboarded (the lab had
+    one onboarded device); Triage approve (user and no-user paths) and reject (the approval card was never
+    answered; the Teams approval listener was stopped).'

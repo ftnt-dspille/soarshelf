@@ -1,19 +1,28 @@
 title: SOC Use Cases - Azure Key Vault v2
-summary: Rotate a leaked secret, list the certificates of a vault and check that a vault is present, using the Azure Key Vault v2 connector.
+summary: Rotate a leaked secret, list the certificates of a vault and check that a vault is present, using
+  the Azure Key Vault v2 connector.
 description: 'Three use cases for the Azure Key Vault v2 connector (azure-key-vault-v2, 3.0.0).
 
 
-  Needs the connector "Manage Azure Key Vault secrets, keys and certificates" (azure-key-vault-v2, 3.0.0), which is in this catalogue. Install it and configure it with an Entra ID app registration that has the Key Vault data-plane roles on the vault and Key Vault Contributor on the resource group.
+  Needs the connector "Manage Azure Key Vault secrets, keys and certificates" (azure-key-vault-v2, 3.0.0),
+  which is in this catalogue. Install it and configure it with an Entra ID app registration that has the
+  Key Vault data-plane roles on the vault and Key Vault Contributor on the resource group.
 
 
-  - KV Rotate Leaked Secret: reads the current version, stores the new value as a new version, reads it back, then disables the previous version. A secret that does not exist is created. Outcomes: rotated, created, verify_failed.
+  - KV Rotate Leaked Secret: reads the current version, stores the new value as a new version, reads it
+  back, then disables the previous version. A secret that does not exist is created. Outcomes: rotated,
+  created, verify_failed.
 
-  - KV Certificate Inventory: lists the vault''s certificates and reads the one asked for with its policy. Outcomes: present, absent.
+  - KV Certificate Inventory: lists the vault''s certificates and reads the one asked for with its policy.
+  Outcomes: present, absent.
 
-  - KV Vault Presence: lists the subscription''s key vaults and reads the one asked for. Outcomes: present, absent.
+  - KV Vault Presence: lists the subscription''s key vaults and reads the one asked for. Outcomes: present,
+  absent.
 
 
-  Live-tested on FortiSOAR 8.0.1 against an Azure Key Vault in RBAC mode: every branch of the three playbooks ran live, except the verify_failed branch of the rotation, which cannot be produced on demand (Key Vault returns the value it stored).'
+  Live-tested on FortiSOAR 8.0.1 against an Azure Key Vault in RBAC mode: every branch of the three playbooks
+  ran live, except the verify_failed branch of the rotation, which cannot be produced on demand (Key Vault
+  returns the value it stored).'
 use_cases:
 - identity
 - containment
@@ -24,3 +33,16 @@ min_version: 8.0.1
 license: MIT
 published: '2026-11-29'
 author_id: 99558074
+tested:
+- platform: 8.0.1
+  version: 1.0.0
+  sha256: e53064725f75c5ef36eb3d8d5167c2f78cd6596cf2ce4276a8fbe12089686373
+  result: ran
+  playbooks:
+  - KV Rotate Leaked Secret
+  - KV Certificate Inventory
+  - KV Vault Presence
+  notes: Live on FortiSOAR 8.0.1 with azure-key-vault-v2 3.0.2 against a lab vault in RBAC mode. All three
+    playbooks ran to an end step. Rotate ended rotated (a new version is stored and read back); Vault
+    Presence and Certificate Inventory ran their absent branches. The created, verify_failed, and present
+    branches are not proven live (verify_failed cannot be produced on demand).

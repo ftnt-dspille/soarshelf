@@ -351,7 +351,12 @@ _LINT_SKIP = {"uibModal-in-view-controller", "copyright-header-missing"}
 _LINT_LINE = re.compile(r"^\[(error|warning)\] (\S+?):(\d+)\s+(\S+)\s*$")
 
 
-def widget_lint(files: dict[str, bytes], top: str) -> list[CheckResult]:
+def lint_findings(files: dict[str, bytes], top: str) -> list[tuple[str, str, str, str]] | None:
+    """The devkit linter's findings for a widget package: (severity, rule, where, message) per finding.
+
+    None when the linter can't run here (no ``SOARSHELF_WIDGET_LINT`` script, or no node).
+    Nothing in the package is executed; the linter only reads the files.
+    """
     import os
     import shutil
     import subprocess
@@ -360,7 +365,7 @@ def widget_lint(files: dict[str, bytes], top: str) -> list[CheckResult]:
     script = os.environ.get("SOARSHELF_WIDGET_LINT")
     node = shutil.which("node")
     if not script or not node or not Path(script).is_file():
-        return []
+        return None
     with tempfile.TemporaryDirectory() as tmp:
         for name, raw in files.items():
             dest = Path(tmp) / name
@@ -370,8 +375,8 @@ def widget_lint(files: dict[str, bytes], top: str) -> list[CheckResult]:
             out = subprocess.run([node, script, top], cwd=tmp, capture_output=True, text=True, timeout=60,
                                  env={"PATH": os.environ.get("PATH", ""), "WIDGETS_SRC": tmp}).stdout
         except subprocess.TimeoutExpired:
-            return [CheckResult("package.lint", Severity.INFO, "Widget lint timed out")]
-    found: dict[str, tuple[str, list[str], str]] = {}
+            return [("timeout", "", "", "Widget lint timed out")]
+    found = []
     lines = out.splitlines()
     for i, line in enumerate(lines):
         m = _LINT_LINE.match(line)
@@ -382,8 +387,20 @@ def widget_lint(files: dict[str, bytes], top: str) -> list[CheckResult]:
             continue
         where = where[where.find(f"{top}/"):] if f"{top}/" in where else where
         msg = lines[i + 1].strip() if i + 1 < len(lines) else ""
-        title, places, _ = found.setdefault(rule, (msg.split(". ")[0][:120] or rule, [], sev))
-        places.append(f"{where}:{n}")
+        found.append((sev, rule, f"{where}:{n}", msg))
+    return found
+
+
+def widget_lint(files: dict[str, bytes], top: str) -> list[CheckResult]:
+    findings = lint_findings(files, top)
+    if findings is None:
+        return []
+    if findings and findings[0][0] == "timeout":
+        return [CheckResult("package.lint", Severity.INFO, "Widget lint timed out")]
+    grouped: dict[str, tuple[str, list[str], str]] = {}
+    for sev, rule, where, msg in findings:
+        title, places, _ = grouped.setdefault(rule, (msg.split(". ")[0][:120] or rule, [], sev))
+        places.append(where)
     return [CheckResult(f"package.lint.{rule}", Severity.WARN, f"Widget lint ({sev}): {title}",
                         "; ".join(places[:5]) + (f"; and {len(places) - 5} more" if len(places) > 5 else ""))
-            for rule, (title, places, sev) in found.items()]
+            for rule, (title, places, sev) in grouped.items()]

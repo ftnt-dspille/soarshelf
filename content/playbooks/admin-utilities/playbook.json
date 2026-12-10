@@ -685,7 +685,7 @@
               "arguments": {
                 "params": {
                   "iri": "/api/3/bulkupsert/system_view_templates",
-                  "body": "{{vars.new_module_templates}}",
+                  "body": "{{vars.new_module_templates | tojson}}",
                   "method": "POST"
                 },
                 "version": "3.2.3",
@@ -770,7 +770,7 @@
               "description": null,
               "arguments": {
                 "params": {
-                  "iri": "/api/3/system_view_templates?uuid$in=modules-{{vars.old_module_tablename}}-form|modules-{{vars.old_module_tablename}}-list|modules-{{vars.old_module_tablename}}-detail",
+                  "iri": "/api/3/system_view_templates?module={{vars.old_module_tablename}}&$limit=2000",
                   "body": "",
                   "method": "GET"
                 },
@@ -856,8 +856,8 @@
               "name": "Set New Module Schema",
               "description": null,
               "arguments": {
-                "new_module_schema": "{\n    \"descriptions\": {\n        \"singular\": \"{{vars.new_module_metadata.singular}}\",\n        \"plural\": \"{{vars.new_module_metadata.plural}}\"\n    },\n    \"attributes\": [],\n    \"type\": \"{{vars.new_module_metadata.type}}\",\n    \"tableName\": \"{{vars.new_module_metadata.type}}\",\n    \"ownable\": false,\n    \"trackable\": true,\n    \"taggable\": true,\n    \"defaultSort\": [],\n    \"uniqueConstraint\": [],\n    \"indexable\": true,\n    \"displayName\": null,\n    \"userOwnable\": false,\n    \"queueable\": false,\n    \"module\": \"{{vars.new_module_metadata.type}}\"\n}",
-                "new_module_templates": "{% set templates = vars.steps.Get_Old_Module_View_Templates.data['hydra:member'] %}\n{% for template in templates%}\n{% do template.update({\"uuid\": template.uuid | replace(vars.old_module_tablename, vars.new_module_metadata.type)})%}\n{% do template.pop(\"@id\")%}\n{%endfor%}\n{{(templates | string | replace(\"'resource': '{}'\".format(vars.old_module_tablename), \"'resource': '{}'\".format(vars.new_module_metadata.type)) | replace(\"'module': '{}'\".format(vars.old_module_tablename), \"'module': '{}'\".format(vars.new_module_metadata.type))) | toDict}}"
+                "new_module_schema": "{\n    \"descriptions\": {\n        \"singular\": \"{{vars.new_module_metadata.singular}}\",\n        \"plural\": \"{{vars.new_module_metadata.plural}}\"\n    },\n    \"attributes\": [],\n    \"type\": \"{{vars.new_module_metadata.type}}\",\n    \"tableName\": \"{{vars.new_module_metadata.tableName}}\",\n    \"ownable\": false,\n    \"trackable\": true,\n    \"taggable\": true,\n    \"defaultSort\": [],\n    \"uniqueConstraint\": [],\n    \"indexable\": true,\n    \"displayName\": null,\n    \"userOwnable\": false,\n    \"queueable\": false,\n    \"module\": \"{{vars.new_module_metadata.type}}\"\n}",
+                "new_module_templates": "{% set templates = vars.steps.Get_Old_Module_View_Templates.data['hydra:member'] %}\n{% for template in templates%}\n{% do template.pop(\"uuid\")%}\n{% do template.pop(\"@id\")%}\n{%endfor%}\n{{(templates | string | replace(\"'resource': '{}'\".format(vars.old_module_tablename), \"'resource': '{}'\".format(vars.new_module_metadata.type)) | replace(\"'module': '{}'\".format(vars.old_module_tablename), \"'module': '{}'\".format(vars.new_module_metadata.type))) | toDict}}"
               },
               "status": null,
               "top": "840",
@@ -907,7 +907,7 @@
               "name": "Update module schema",
               "description": null,
               "arguments": {
-                "staging_module_schema": "{%- set staging_schema = vars.old_module_schema | replace(vars.old_module_uuid, vars.new_module_uuid) | toDict -%}\n{%- do staging_schema.update({\"type\": vars.new_module_metadata.type, \"tableName\": vars.new_module_metadata.type, \"module\": vars.new_module_metadata.type, \"descriptions\": {\"singular\": vars.new_module_metadata.singular, \"plural\": vars.new_module_metadata.plural}}) -%}\n{%- do staging_schema.pop('@id') -%}\n\n{%- set uniqueness = ( staging_schema | json_query('uniqueConstraint[].*[]') |first) -%}\n{%- set unique_columns= {(vars.new_module_metadata.type + \"_unique\") : uniqueness} -%}\n{%- do staging_schema.update({ \"uniqueConstraint\": [unique_columns] }) -%}\n\n{%- for attribute in staging_schema['attributes'] -%}\n\t{%- do attribute.pop('inversedField') -%}\n    {%- do attribute.pop('uuid') -%}\n    {%- do attribute.pop('@id') -%}\n    {%- do attribute.update({\"sattrib\": (\"/api/3/staging_model_metadatas/\" + vars.new_module_uuid )}) -%}\n  \n\t{%- if attribute.formType == \"manyToMany\"-%}\n\t\t{%- do attribute.update({\"dataType\": \"manyToMany\", \"displayTemplate\": \"{{title}}\",  \"isNew\": true, \"mmdUpdate\": true, \"title\": \"Many to Many\",  \"usable\": true }) -%}\n\t{%- elif attribute.formType == \"oneToMany\"-%}\n    \t{%- do attribute.update({\"dataType\": \"oneToMany\",  \"isNew\": true, \"mmdUpdate\": true, \"title\": \"Many to One\",  \"usable\": true, \"bulkAction\": {} }) -%}\n        {%- do staging_schema.update({\"_changed\": true}) -%}\n\t{%- endif -%}\n  \n{%- endfor -%}\n{{staging_schema}}"
+                "staging_module_schema": "{%- set staging_schema = vars.old_module_schema | replace(vars.old_module_uuid, vars.new_module_uuid) | toDict -%}\n{%- do staging_schema.update({\"type\": vars.new_module_metadata.type, \"tableName\": vars.new_module_metadata.tableName, \"module\": vars.new_module_metadata.type, \"descriptions\": {\"singular\": vars.new_module_metadata.singular, \"plural\": vars.new_module_metadata.plural}}) -%}\n{%- do staging_schema.pop('@id') -%}\n\n{%- set uniqueness = ( staging_schema | json_query('uniqueConstraint[].*[]') |first) -%}\n{%- set unique_columns= {(vars.new_module_metadata.type + \"_unique\") : uniqueness} -%}\n{%- do staging_schema.update({ \"uniqueConstraint\": [unique_columns] }) -%}\n\n{%- for attribute in staging_schema['attributes'] -%}\n\t{%- do attribute.pop('inversedField') -%}\n    {%- do attribute.pop('uuid') -%}\n    {%- do attribute.pop('@id') -%}\n    {%- do attribute.update({\"sattrib\": (\"/api/3/staging_model_metadatas/\" + vars.new_module_uuid )}) -%}\n  \n\t{%- if attribute.formType == \"manyToMany\"-%}\n\t\t{%- do attribute.update({\"dataType\": \"manyToMany\", \"displayTemplate\": \"{{title}}\",  \"isNew\": true, \"mmdUpdate\": true, \"title\": \"Many to Many\",  \"usable\": true }) -%}\n\t{%- elif attribute.formType == \"oneToMany\"-%}\n    \t{%- do attribute.update({\"dataType\": \"oneToMany\",  \"isNew\": true, \"mmdUpdate\": true, \"title\": \"Many to One\",  \"usable\": true, \"bulkAction\": {} }) -%}\n        {%- do staging_schema.update({\"_changed\": true}) -%}\n\t{%- endif -%}\n  \n{%- endfor -%}\n{{staging_schema}}"
               },
               "status": null,
               "top": "1245",

@@ -22,7 +22,7 @@ from typing import Any
 from pyfsr.exports import Export, ExportError
 from pyfsr.exports import Severity as PackSeverity
 
-from . import config, deps as deps_mod, graph, policy, setup_guide
+from . import config, deps as deps_mod, graph, maintainers, policy, setup_guide
 from .checks import brand, secrets, structure
 from .hubindex import HubIndex
 from .intake import Upload, load_json, read_upload
@@ -72,6 +72,11 @@ def _meta_checks(meta: dict[str, Any], kind: str, packaged: bool = False) -> lis
         out.append(CheckResult("meta.changelog", Severity.BLOCK, "The newest changelog entry is not the item's version",
                                f"version is {meta['version']} but the changelog starts at {top['version']}: "
                                "add an entry for the new version at the top."))
+    if err := maintainers.problems(meta):
+        out.append(CheckResult("meta.maintainers", Severity.BLOCK, "Maintainers are malformed", err))
+    from . import packs
+    for err in packs.bundles(meta)[1]:
+        out.append(CheckResult("meta.bundles", Severity.BLOCK, "Bundled items are malformed", err))
     out += _enhances_checks(meta, kind)
     return out + brand.listing(meta)
 
@@ -235,12 +240,19 @@ def _declare_connectors(rebuilt: dict[str, bytes], root: str, collections: list[
 
 
 def _pack(up: Upload, hub: HubIndex, registry: dict[str, Any] | None = None,
-          declared: list[str] | None = None) -> tuple[list[ParsedCollection], dict[str, str], list[CheckResult], bytes, Any]:
+          declared: list[str] | None = None, bundled: bool = False
+          ) -> tuple[list[ParsedCollection], dict[str, str], list[CheckResult], bytes, Any]:
     members = up.members or {}
     root = next(m for m in members if posixpath.basename(m) == "info.json" and m.count("/") <= 1)[:-len("info.json")]
     results: list[CheckResult] = []
+    # Copies of widgets or connectors the pack bundles (meta.yaml ``bundles``, see packs.py): only the
+    # installers its own data.json declares, and only when the meta declares bundles. Uploads never do.
+    carried = set()
+    if bundled:
+        from . import packs
+        carried = {f"{root}{m}" for m in packs.bundled_installers(members) if f"{root}{m}" in members}
 
-    extra = sorted(m for m in members if not m.endswith(config.PACK_MEMBER_SUFFIXES))
+    extra = sorted(m for m in members if not m.endswith(config.PACK_MEMBER_SUFFIXES) and m not in carried)
     # A pack zipped from its repository carries docs and git files: drop them, don't reject.
     docs = [m for m in extra if _is_repo_doc(m)]
     extra = [m for m in extra if m not in docs]
@@ -307,6 +319,8 @@ def _pack(up: Upload, hub: HubIndex, registry: dict[str, Any] | None = None,
                                    "Installing the pack fetches them from the Content Hub: "
                                    + ", ".join(label for _, label in added)))
 
+    for name in sorted(carried):
+        rebuilt[name] = members[name]
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
         for name, data in rebuilt.items():
@@ -637,7 +651,7 @@ def process(meta: dict[str, Any], payload: Path, trust: str, hub: HubIndex,
         collections, uuids, res, body, macros = _playbook(up)
     elif kind == "solution-pack":
         declared = [c for c in (meta.get("connectors") or []) if isinstance(c, str)]
-        collections, uuids, res, body, macros = _pack(up, hub, registry, declared)
+        collections, uuids, res, body, macros = _pack(up, hub, registry, declared, bool(meta.get("bundles")))
     elif kind == "connector":
         res, body, connector_ops, enhanced = _connector(up, hub, meta)
         if packaged:
@@ -873,8 +887,8 @@ def _tests(meta: dict[str, Any], version: str, sha256: str) -> list[dict[str, An
             "platform": str(e["platform"])[:20],
             "version": str(e.get("version") or "")[:20],
             "result": e["result"],
-            "playbooks": [str(n)[:200] for n in e.get("playbooks") or [] if isinstance(n, str)][:30],
-            "notes": str(e.get("notes") or "")[:500],
+            "playbooks": [str(n)[:200] for n in e.get("playbooks") or [] if isinstance(n, str)][:60],
+            "notes": str(e.get("notes") or "")[:1500],
             # A record without a sha256 vouches for the version alone; a record that
             # carries one must match the download being published.
             "current": str(e.get("version") or "") == version

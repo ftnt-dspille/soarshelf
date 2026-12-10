@@ -23,7 +23,7 @@ from typing import Any
 
 import yaml
 
-from . import SITE_NAME, SITE_URL, config, refs
+from . import SITE_NAME, SITE_URL, config, maintainers, refs
 from .hubindex import ICON_DIR, LOCAL_ICON_DIR, HubIndex, hub_index
 from .process import Processed, process
 
@@ -103,7 +103,11 @@ def process_item(item: Path, trust_map: dict[str, tuple[str, int | None]], hub: 
     meta["slug"] = item.name
     uid = meta.get("author_id")
     trust = tier_for(trust_map, str(meta.get("author", "")), uid if isinstance(uid, int) else None)
-    return process(meta, payload_of(item), trust, hub, registry)
+    res = process(meta, payload_of(item), trust, hub, registry)
+    # Who else may update this item, with their own tier: shown on the item page.
+    res.detail["maintainers"] = [{"github": login, "trust": tier_for(trust_map, login, mid)}
+                                 for login, mid in maintainers.pairs(meta)]
+    return res
 
 
 FEATURED_MAX = 6
@@ -255,6 +259,50 @@ def atom_feed(events: list[dict[str, Any]], generated: str) -> str:
             + "\n".join(entries) + "\n</feed>\n")
 
 
+ALIAS_BEGIN = "# BEGIN item aliases (generated from meta.yaml aliases by soarshelf build)"
+ALIAS_END = "# END item aliases"
+_SLUG = re.compile(r"[a-z0-9][a-z0-9-]{0,80}")
+
+
+def alias_rules(published: list[tuple[dict[str, Any], dict[str, Any]]]) -> tuple[list[str], list[str]]:
+    """Redirects for items renamed in place: ``aliases:`` in meta.yaml names the old slugs.
+
+    The item page and its download folder move with the item, so both get a 301 to the new slug.
+    Returns the Cloudflare Pages ``_redirects`` lines and any problems (bad or clashing aliases).
+    """
+    slugs = {d["slug"] for d, _ in published}
+    owner: dict[str, str] = {}
+    rules, problems = [], []
+    for detail, meta in published:
+        for old in meta.get("aliases") or []:
+            old = str(old)
+            if not _SLUG.fullmatch(old):
+                problems.append(f"{detail['slug']}: alias {old!r} is not a slug")
+            elif old in slugs or old in owner:
+                problems.append(f"{detail['slug']}: alias {old!r} is already an item or another alias")
+            else:
+                owner[old] = detail["slug"]
+                rules += [f"/items/{old}  /items/{detail['slug']}  301",
+                          f"/downloads/{old}/*  /downloads/{detail['slug']}/:splat  301"]
+    return rules, problems
+
+
+def write_redirects(out: Path, rules: list[str]) -> None:
+    """Put the alias rules in ``out/_redirects`` between markers, keeping the hand-written lines.
+
+    The site's own ``static/_redirects`` is the output folder in CI, so only the marked block is replaced.
+    """
+    f = out / "_redirects"
+    base = f.read_text() if f.exists() else ""
+    base = re.sub(re.escape(ALIAS_BEGIN) + r".*?" + re.escape(ALIAS_END) + r"\n?", "", base, flags=re.S).rstrip("\n")
+    block = ""
+    if rules:
+        block = "\n\n" + ALIAS_BEGIN + "\n" + "\n".join(rules) + "\n" + ALIAS_END + "\n"
+    else:
+        base += "\n"
+    f.write_text((base + block) if base else block.lstrip("\n"))
+
+
 def build(content: Path, out: Path) -> int:
     if not content.is_dir():
         print(f"✗ content folder not found: {content}")
@@ -374,6 +422,11 @@ def build(content: Path, out: Path) -> int:
     (out / "feed.xml").write_text(atom_feed(events[:FEED_MAX], index["generated"]))
     (data_dir / "featured.json").write_text(json.dumps(featured(published, hub, icons, labels), indent=1, ensure_ascii=False))
     lists, problems = curated(content, {d["slug"]: d for d, _ in published})
+    redirects, alias_problems = alias_rules(published)
+    problems += alias_problems
+    from . import packs
+    problems += packs.unpublished(content, {d["slug"] for d, _ in published})
+    write_redirects(out, redirects)
     for msg in problems:
         failures += 1
         print(f"✗ {msg}")

@@ -13,14 +13,17 @@ license: MIT
 published: '2026-11-28'
 author_id: 99558074
 tested:
-- platform: '8.0.1'
+- platform: 8.0.1
   version: 2.0.0
+  sha256: ca02c49c251a90fb92f26f77d5140aa71d03b3cd9f1bf6b005b5f952c6ddf035
   result: ran
   playbooks:
   - SharePoint - Oversharing review and revoke
   - SharePoint - Anonymous link sweep
-  - SharePoint - File quarantine round trip
-  - OneDrive - Departing user handoff
-  - OneDrive - Version rollback
-  - OneDrive - Search and archive
-  notes: 'Every branch run of the eleven playbooks finished with status pass on connector 5.0.0 (record in the connector repo); one archive branch needed a rerun after search-index lag.'
+  notes: 'Ran on 8.0.1 against the lab site''s test folder, with a single clean file and no shares. Both
+    playbooks finished the clean branch, which logs a clean result. Earlier this session on the same objects:
+    the sweep revoked an anonymous link, the oversharing review revoked the link it found, the malicious-document
+    quarantine deleted a flagged file to the recycle bin, the missing-file branch ended on its metadata
+    error (the designed not-found path), and the file round trip finished. Not run: permission drift,
+    site governance, new site governance and the OneDrive playbooks (they need a second user or a new
+    site). This entry replaces the earlier all-eleven record on this version: the playbooks listed above were re-run here, and the rest were not.'
