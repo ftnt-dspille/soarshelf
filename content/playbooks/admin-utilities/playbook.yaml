@@ -370,11 +370,11 @@ playbooks:
       new_module_schema: "{\n    \"descriptions\": {\n        \"singular\": \"{{vars.new_module_metadata.singular}}\"\
         ,\n        \"plural\": \"{{vars.new_module_metadata.plural}}\"\n    },\n \
         \   \"attributes\": [],\n    \"type\": \"{{vars.new_module_metadata.type}}\"\
-        ,\n    \"tableName\": \"{{vars.new_module_metadata.type}}\",\n    \"ownable\"\
-        : false,\n    \"trackable\": true,\n    \"taggable\": true,\n    \"defaultSort\"\
-        : [],\n    \"uniqueConstraint\": [],\n    \"indexable\": true,\n    \"displayName\"\
-        : null,\n    \"userOwnable\": false,\n    \"queueable\": false,\n    \"module\"\
-        : \"{{vars.new_module_metadata.type}}\"\n}"
+        ,\n    \"tableName\": \"{{vars.new_module_metadata.tableName}}\",\n    \"\
+        ownable\": false,\n    \"trackable\": true,\n    \"taggable\": true,\n   \
+        \ \"defaultSort\": [],\n    \"uniqueConstraint\": [],\n    \"indexable\":\
+        \ true,\n    \"displayName\": null,\n    \"userOwnable\": false,\n    \"queueable\"\
+        : false,\n    \"module\": \"{{vars.new_module_metadata.type}}\"\n}"
       new_module_templates: '{% set templates = vars.steps.Get_Old_Module_View_Templates.data[''hydra:member'']
         %}
 
@@ -404,7 +404,7 @@ playbooks:
     vars:
       staging_module_schema: "{%- set staging_schema = vars.old_module_schema | replace(vars.old_module_uuid,\
         \ vars.new_module_uuid) | toDict -%}\n{%- do staging_schema.update({\"type\"\
-        : vars.new_module_metadata.type, \"tableName\": vars.new_module_metadata.type,\
+        : vars.new_module_metadata.type, \"tableName\": vars.new_module_metadata.tableName,\
         \ \"module\": vars.new_module_metadata.type, \"descriptions\": {\"singular\"\
         : vars.new_module_metadata.singular, \"plural\": vars.new_module_metadata.plural}})\
         \ -%}\n{%- do staging_schema.pop('@id') -%}\n\n{%- set uniqueness = ( staging_schema\

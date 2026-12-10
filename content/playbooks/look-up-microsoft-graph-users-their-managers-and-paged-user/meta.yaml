@@ -13,11 +13,15 @@ license: MIT
 published: '2026-11-28'
 author_id: 99558074
 tested:
-- platform: '8.0.1'
+- platform: 8.0.1
   version: 1.0.0
+  sha256: d136156ef66781283d6e0504f2cfa7fd471a34914f2d96c50c9e7153087bf50c
   result: ran
   playbooks:
-  - Graph User Enrichment
   - Graph Batch - Directory Lookups
+  - Graph User Enrichment
   - Graph Paginated User Listing
-  notes: Every branch of the three playbooks ran live on connector 3.0.1 (the no-manager branch on 3.0.1, run 502880, with a scratch user created and removed).
+  notes: 'Re-recorded on 8.0.1 (connector 3.0.1). Every branch ran: batch all found and partial, enrichment
+    user found with and without a manager and not found, listing with matches and without. Fixed in this
+    pass: the enrichment playbook read Graph batch responses by position, so an existing user without
+    a manager could route to not found; it now reads them by request id.'

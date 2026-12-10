@@ -163,10 +163,12 @@ playbooks:
     name: User Found
     conditions:
     - display: User found
-      when: '{{ (vars.steps.Enrichment_Batch.data.responses[0]).status == 200 }}'
+      when: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'', ''equalto'',
+        ''0'') | first).status == 200 }}'
       next: manager_found
     - display: User does not exist
-      when: '{{ (vars.steps.Enrichment_Batch.data.responses[0]).status == 404 }}'
+      when: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'', ''equalto'',
+        ''0'') | first).status == 404 }}'
       next: mark_not_found
     - display: Else
       default: true
@@ -175,7 +177,8 @@ playbooks:
     name: Manager Found
     conditions:
     - display: Manager exists
-      when: '{{ (vars.steps.Enrichment_Batch.data.responses[1]).status == 200 }}'
+      when: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'', ''equalto'',
+        ''1'') | first).status == 200 }}'
       next: mark_found_with_manager
     - display: Else
       default: true
@@ -184,22 +187,23 @@ playbooks:
     name: Mark Found With Manager
     vars:
       outcome: found_with_manager
-      user_id: '{{ (vars.steps.Enrichment_Batch.data.responses[0]).body.id | default('''',
-        true) }}'
-      user_display_name: '{{ (vars.steps.Enrichment_Batch.data.responses[0]).body.displayName
-        | default('''', true) }}'
-      manager_upn: '{{ (vars.steps.Enrichment_Batch.data.responses[1]).body.userPrincipalName
-        | default('''', true) }}'
+      user_id: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'',
+        ''equalto'', ''0'') | first).body.id | default('''', true) }}'
+      user_display_name: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'',
+        ''equalto'', ''0'') | first).body.displayName | default('''', true) }}'
+      manager_upn: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'',
+        ''equalto'', ''1'') | first).body.userPrincipalName | default('''', true)
+        }}'
       error_status: 0
     next: end_enrichment
   - type: set_variable
     name: Mark Found No Manager
     vars:
       outcome: found_no_manager
-      user_id: '{{ (vars.steps.Enrichment_Batch.data.responses[0]).body.id | default('''',
-        true) }}'
-      user_display_name: '{{ (vars.steps.Enrichment_Batch.data.responses[0]).body.displayName
-        | default('''', true) }}'
+      user_id: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'',
+        ''equalto'', ''0'') | first).body.id | default('''', true) }}'
+      user_display_name: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'',
+        ''equalto'', ''0'') | first).body.displayName | default('''', true) }}'
       manager_upn: ''
       error_status: 0
     next: end_enrichment
@@ -219,7 +223,8 @@ playbooks:
       user_id: ''
       user_display_name: ''
       manager_upn: ''
-      error_status: '{{ (vars.steps.Enrichment_Batch.data.responses[0]).status }}'
+      error_status: '{{ (vars.steps.Enrichment_Batch.data.responses | selectattr(''id'',
+        ''equalto'', ''0'') | first).status }}'
     next: end_enrichment
   - type: connector
     name: End Enrichment

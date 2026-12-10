@@ -26,7 +26,7 @@
           "aliasName": null,
           "tag": "",
           "recordTags": [],
-          "description": "The flagship loop: fetch Active Microsoft 365 Defender incidents oldest-first, pull the oldest one in full, hunt its devices in Advanced Hunting for last-24h network activity, create a FortiSOAR alert that records the triage, then ask a human through a Microsoft Teams approval card. Approve and the playbook updates the Defender incident (status In Progress, classification TruePositive) and runs the Graph-side containment - the reported source IP is appended to a Conditional Access IP named location and the compromised user's sessions are revoked. Reject and the incident is left open with an explanatory comment on the matching Graph security alert; nothing is changed on either surface.\nWhy oldest-first: Defender's incident list answers newest-first, and a backlog demo wants the STALEST unhandled incident, so the playbook sorts the fetched list by createdTime itself instead of relying on API order.\nWhy a SOAR alert mid-playbook: the Defender incident is the detection, the FortiSOAR alert is the case - the approval card links to it, and the update comment names it, so the response trail starts and ends on records a SOC actually works.\nInputs: approver (Teams recipient for the approval card - default soc-oncall@contoso.example), reported_ip (the source IP to block - default 198.51.100.7), named_location_id (the existing IP named location the IP is appended to; the op appends, it does not create - default is the sample location id), graph_alert_id (the Graph security alerts_v2 id the reject-branch comment goes on; Graph alert ids are a different surface from Defender alertIds, so the caller supplies the Graph-side id - default is the sample alert id). Outputs: outcome (responded, held or nothing_to_triage), incident_id, soar_alert, compromised_user, revoked, named_location.\nLive prerequisites: the Defender connector configured against a tenant with the M365 Defender plane licensed, the microsoft-graph-v2 connector configured (User.RevokeSessions.All, Policy.Read.All, SecurityAlert.Read. .. for the comment), and an existing IP named location for the block. The advanced_hunting query is read-only KQL over DeviceNetworkEvents.",
+          "description": "The flagship loop: fetch Active Microsoft 365 Defender incidents oldest-first, pull the oldest one in full, hunt its devices in Advanced Hunting for last-24h network activity, create a FortiSOAR alert that records the triage, then ask a human through a Microsoft Teams approval card. Approve and the playbook updates the Defender incident (status In Progress, classification TruePositive) and runs the Graph-side containment - the reported source IP is appended to a Conditional Access IP named location and the compromised user's sessions are revoked. Reject and the incident is left open with an explanatory comment on the matching Graph security alert; nothing is changed on either surface.\nWhy oldest-first: Defender's incident list answers newest-first, and a backlog demo wants the STALEST unhandled incident, so the playbook sorts the fetched list by createdTime itself instead of relying on API order.\nWhy a SOAR alert mid-playbook: the Defender incident is the detection, the FortiSOAR alert is the case - the approval card links to it, and the update comment names it, so the response trail starts and ends on records a SOC actually works.\nInputs: approver (Teams recipient for the approval card - default soc-oncall@contoso.example), reported_ip (the source IP to block - default 198.51.100.7), named_location_id (the existing IP named location the IP is appended to; the op appends, it does not create - default is the sample location id), graph_alert_id (the Graph security alerts_v2 id the reject-branch comment goes on; Graph alert ids are a different surface from Defender alertIds, so the caller supplies the Graph-side id - default is the sample alert id). Outputs: outcome (responded, held or nothing_to_triage), incident_id, soar_alert, compromised_user, revoked, named_location.\nLive prerequisites: the Defender connector configured against a tenant with the M365 Defender plane licensed, the microsoft-entra-id-v2 and microsoft-graph-api-security-v2 connectors configured (User.RevokeSessions.All, Policy.Read.All, SecurityAlert.Read. .. for the comment), and an existing IP named location for the block. The advanced_hunting query is read-only KQL over DeviceNetworkEvents.",
           "isActive": false,
           "debug": true,
           "singleRecordExecution": false,
@@ -318,19 +318,20 @@
               "name": "Block IPs",
               "description": null,
               "arguments": {
-                "connector": "microsoft-graph-v2",
+                "connector": "microsoft-entra-id-v2",
                 "operation": "block_new_ips",
                 "config": "",
                 "params": {
-                  "namedLocationUuid": "{{ vars.named_location_id }}",
-                  "ipv4_ips": "{{ vars.reported_ip if '/' in vars.reported_ip else vars.reported_ip ~ '/32' }}",
-                  "ipv6_ips": ""
+                  "namedLocationID": "{{ vars.named_location_id }}",
+                  "ipv4Ranges": "{{ vars.reported_ip if '/' in vars.reported_ip else vars.reported_ip ~ '/32' }}",
+                  "ipv6Ranges": ""
                 },
                 "version": "5.0.0",
                 "name": "Microsoft Graph API v2",
                 "operationTitle": "Block New IP Ranges",
                 "step_variables": [],
-                "pickFromTenant": false
+                "pickFromTenant": false,
+                "display_name": "Microsoft Entra ID v2"
               },
               "status": null,
               "top": "1550",
@@ -371,7 +372,7 @@
               "name": "Revoke Sessions",
               "description": null,
               "arguments": {
-                "connector": "microsoft-graph-v2",
+                "connector": "microsoft-entra-id-v2",
                 "operation": "revoke_user_sessions",
                 "config": "",
                 "params": {
@@ -381,7 +382,8 @@
                 "name": "Microsoft Graph API v2",
                 "operationTitle": "Revoke User Session",
                 "step_variables": [],
-                "pickFromTenant": false
+                "pickFromTenant": false,
+                "display_name": "Microsoft Entra ID v2"
               },
               "status": null,
               "top": "1810",
@@ -395,18 +397,19 @@
               "name": "Reject Comment",
               "description": null,
               "arguments": {
-                "connector": "microsoft-graph-v2",
-                "operation": "add_comment_on_security_alert",
+                "connector": "microsoft-graph-api-security-v2",
+                "operation": "add_alert_comment",
                 "config": "",
                 "params": {
-                  "alert_id": "{{ vars.graph_alert_id }}",
-                  "comment": "Defender incident {{ vars.steps.Get_Incident.data.incidentId }} ({{ vars.steps.Get_Incident.data.incidentName }}): response REJECTED at approval. The incident was left open; no IPs were blocked and no sessions were revoked. See SOAR alert {{ vars.steps.Create_SOAR_Alert['@id'] }}."
+                  "comment": "Defender incident {{ vars.steps.Get_Incident.data.incidentId }} ({{ vars.steps.Get_Incident.data.incidentName }}): response REJECTED at approval. The incident was left open; no IPs were blocked and no sessions were revoked. See SOAR alert {{ vars.steps.Create_SOAR_Alert['@id'] }}.",
+                  "alertID": "{{ vars.graph_alert_id }}"
                 },
                 "version": "5.0.0",
                 "name": "Microsoft Graph API v2",
                 "operationTitle": "Add Comment on Security Alert",
                 "step_variables": [],
-                "pickFromTenant": false
+                "pickFromTenant": false,
+                "display_name": "Microsoft Graph API Security v2"
               },
               "status": null,
               "top": "1420",
