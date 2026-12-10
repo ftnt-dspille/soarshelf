@@ -301,6 +301,10 @@ export function autoLayout(nodes: PlaybookNode[], edges: PlaybookEdge[], frameW 
     for (let cols = 2; cols <= Math.min(6, Math.floor(ranks / 2)); cols++) {
       const w = wrap(tb, edges, cols, loose);
       if (!w) continue;
+      // A split is only worth it when each break carries a single line and the
+      // columns tangle no more than the plain layout does. Otherwise the jump
+      // lines and branches that cross the breaks turn into a web of long dashes.
+      if (w.wrapped.size > cols - 1 || clutter(w, edges) > clutter(tb, edges)) continue;
       // Loose cuts send two lines across a gap, so they have to win clearly.
       const bar = (best.wrapped.size ? 1.05 : 1.25) * (loose ? 1.15 : 1);
       if (zoom(w) > zoom(best) * bar) best = w;

@@ -102,15 +102,11 @@ describe('autoLayout', () => {
     expect(l.width).toBeGreaterThan(x);
   });
 
-  it('gives jumps sharing a gap their own lanes', () => {
+  it('does not split into columns when a break would carry more than one line', () => {
     const { nodes, edges } = recon();
     const l = autoLayout(nodes, edges, 1600, 1000);
-    const gapOf = (e: PlaybookEdge) => Math.min(l.colOf!.get(e.source)!, l.colOf!.get(e.target)!);
-    const jumps = edges.filter((e) => l.wrapped.has(e.id));
-    expect(jumps.length).toBeGreaterThan(1);
-    for (const a of jumps)
-      for (const b of jumps)
-        if (a !== b && gapOf(a) === gapOf(b)) expect(l.laneOffset!.get(a.id)).not.toBe(l.laneOffset!.get(b.id));
+    const breaks = (l.columns?.length ?? 1) - 1;
+    expect(l.wrapped.size).toBeLessThanOrEqual(breaks);
   });
 });
 
