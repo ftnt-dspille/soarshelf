@@ -286,7 +286,7 @@ playbooks:
     name: Create View Templates
     params:
       iri: /api/3/bulkupsert/system_view_templates
-      body: '{{vars.new_module_templates}}'
+      body: '{{vars.new_module_templates | tojson}}'
       method: POST
     connector: cyops_utilities
     operation: make_cyops_request
@@ -328,7 +328,7 @@ playbooks:
     step_variables:
       module_names: '{{vars.steps.Get_modules.data[''hydra:member''] | json_query(''[].descriptions.plural'')}}'
     params:
-      iri: /api/3/system_view_templates?uuid$in=modules-{{vars.old_module_tablename}}-form|modules-{{vars.old_module_tablename}}-list|modules-{{vars.old_module_tablename}}-detail
+      iri: /api/3/system_view_templates?module={{vars.old_module_tablename}}&$limit=2000
       body: ''
       method: GET
     connector: cyops_utilities
@@ -380,8 +380,7 @@ playbooks:
 
         {% for template in templates%}
 
-        {% do template.update({"uuid": template.uuid | replace(vars.old_module_tablename,
-        vars.new_module_metadata.type)})%}
+        {% do template.pop("uuid")%}
 
         {% do template.pop("@id")%}
 

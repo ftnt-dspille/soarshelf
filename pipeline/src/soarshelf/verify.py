@@ -218,6 +218,13 @@ def run(item: Path, *, instance: str | None, playbooks: list[str], calls: list[s
         w = next(w for c in copy for w in c["workflows"] if w["name"] == name)
         if _trigger(w) != "Referenced":
             raise VerifyError(f"--call is for referenced playbooks; use --run for {name!r}")
+        # A declared input with no --inputs value reaches the playbook as blank, and the
+        # run still "passes": refuse before touching the box.
+        given = inputs.get(name) or {}
+        unset = [p for p in (w.get("parameters") or []) if p not in given]
+        if unset:
+            raise VerifyError(f"{name!r} declares input(s) {unset} but --inputs gives none; "
+                              "they would arrive blank")
     module, record_uuid = (on_record.split("/", 1) if on_record else (None, None))
     if on_record and not (module and UUID_RE.fullmatch(record_uuid or "")):
         raise VerifyError("--on-record takes module/uuid, e.g. alerts/<uuid>")
