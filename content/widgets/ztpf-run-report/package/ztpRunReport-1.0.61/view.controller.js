@@ -4,10 +4,10 @@
    Copyright end */
 "use strict";
 // VIEW controller. The harness/SOAR resolves the controller name as
-// `<name><numericVersion>DevCtrl` -- ztpRunReport1060Ctrl for v1.0.0.
+// `<name><numericVersion>DevCtrl` -- ztpRunReport1061Ctrl for v1.0.0.
 // `widget bump` rewrites this suffix on a version change; never hand-edit it.
 //
-// A fleet-level report over the ZTPf2 modules: every device, what its latest
+// A fleet-level report over the ZTPF modules: every device, what its latest
 // run group did, and what failed. The per-run picture lives in
 // ztpAutomationGraph; this is the layer above it.
 //
@@ -17,11 +17,11 @@
 (function () {
   angular
     .module("cybersponse")
-    .controller("ztpRunReport1060Ctrl", ztpRunReport1060Ctrl);
+    .controller("ztpRunReport1061Ctrl", ztpRunReport1061Ctrl);
 
-  ztpRunReport1060Ctrl.$inject = ["$scope", "config", "$http", "$window", "$timeout", "$q", "$sce", "$location"];
+  ztpRunReport1061Ctrl.$inject = ["$scope", "config", "$http", "$window", "$timeout", "$q", "$sce", "$location"];
 
-  function ztpRunReport1060Ctrl($scope, config, $http, $window, $timeout, $q, $sce, $location) {
+  function ztpRunReport1061Ctrl($scope, config, $http, $window, $timeout, $q, $sce, $location) {
     var R = $window.ztpReport;
     var DEVICE_MODULE = "ztpf_devices";
     var STEP_MODULE = "ztpf_device_automation_steps";
@@ -34,7 +34,7 @@
     var ACTION_MODULE = "ztpf_automation_actions";
 
     $scope.config = angular.extend({}, {
-      title: "ZTP Run Report",
+      title: "ZTPF Run Report",
       scope: "latest",          // latest | all -- which steps count per device
       runGroupLimit: 25,        // rows in the run-group table
       stepPage: 1000,           // step records to pull
@@ -44,7 +44,7 @@
       showTrend: true,
       showRunGroups: true,
       openInNewTab: true,       // deep links: new tab, or navigate in place
-      // How many runs open themselves on load. A ZTP operator almost always
+      // How many runs open themselves on load. A ZTPF operator almost always
       // wants the run they just dispatched, and making them click to see it is
       // the single biggest thing that made this widget feel like a wall.
       autoExpandGroups: 1,
@@ -91,7 +91,7 @@
       { id: "grid",   label: "Devices",    hint: "Device -> the steps of its last run", icon: "grid" }
     ];
     var LAYOUT_IDS = ["charts", "groups", "grid"];
-    // Runs is the default because a ZTP device is almost never interesting on
+    // Runs is the default because a ZTPF device is almost never interesting on
     // its own: it was dispatched as part of a batch, and "did MY run work" is
     // the question. The flat layouts stay for fleet-wide sweeps.
     $scope.layout = LAYOUT_IDS.indexOf($scope.config.layout) >= 0
@@ -359,54 +359,16 @@
       if (!chartCardVisible(id) || !d || !d.columns.length) return;
       var el = document.getElementById(chartDomId(id));
       if (!el) return;
-      // A facet with many values (run groups, devices) would put every value
-      // in the legend, and the legend fills the card and pushes the ring out.
-      // So the ring keeps the top PIE_SLICES values by count, and the rest
-      // are ONE "+N more" slice (not clickable: it names no single value).
-      // Values are whole, never cut down: a device name is masked whole.
-      var PIE_SLICES = 8;
-      var OTHER = "__other__";
-      var ranked = d.columns.slice().sort(function (a, b) { return (b[1] || 0) - (a[1] || 0); });
-      var top = ranked.slice(0, PIE_SLICES);
-      var rest = ranked.slice(PIE_SLICES);
-      var columns = top.slice();
-      var colors = {};
-      top.forEach(function (c) { colors[String(c[0])] = (d.colors || {})[String(c[0])]; });
-      if (rest.length) {
-        var restSum = rest.reduce(function (a, c) { return a + (c[1] || 0); }, 0);
-        columns.push([OTHER, restSum]);
-        colors[OTHER] = "#6b7280";
-      }
-      var fullName = {};
-      var shortName = {};
-      columns.forEach(function (c) {
-        var v = String(c[0]);
-        shortName[v] = v === OTHER ? "+" + rest.length + " more" : v;
-        fullName[shortName[v]] = v === OTHER ? "+" + rest.length + " more (" + rest.map(function (r) { return String(r[0]); }).join(", ") + ")" : v;
-      });
-      // Run names over 14 characters are shortened with an ellipsis in the
-      // legend (the full name is the item's hover title). Device names are
-      // not cut: a cut-down device name would leak its prefix past the masking.
-      columns.forEach(function (c) {
-        var v = String(c[0]);
-        if (v.indexOf("ztpf-") === 0 && v.length > 14) {
-          shortName[v] = v.slice(0, 13) + "\u2026";
-          fullName[shortName[v]] = v;
-        }
-      });
       charts[id] = window.c3.generate({
         bindto: el,
         data: {
-          columns: columns, type: "donut", colors: colors, names: shortName,
+          columns: d.columns, type: "donut", colors: d.colors,
           // Native click-to-filter, replacing the hand-drawn arc's own
           // data-ng-click -- same $scope.facetToggle the filter chips call,
           // so a slice and its chip are still the same action by
           // construction. $apply is needed: c3's click handler runs outside
-          // Angular's digest. The "+N more" slice filters nothing.
-          onclick: function (data) {
-            if (data.id === OTHER) return;
-            $scope.$apply(function () { $scope.facetToggle(facetId, data.id); });
-          }
+          // Angular's digest.
+          onclick: function (data) { $scope.$apply(function () { $scope.facetToggle(facetId, data.id); }); }
         },
         donut: { title: "Total: " + d.total, label: { format: function (v) { return v; } } },
         legend: {
@@ -415,20 +377,7 @@
           // clicked slice): a legend click here is a FILTER, the same
           // action clicking the slice itself performs, not a toggle of
           // what's drawn.
-          item: { onclick: function (id) {
-            if (id === OTHER) return;
-            $scope.$apply(function () { $scope.facetToggle(facetId, id); });
-          } }
-        },
-        onrendered: function () {
-          el.querySelectorAll(".c3-legend-item").forEach(function (n) {
-            var shown = (n.textContent || "").trim();
-            var full = fullName[shown];
-            if (!full || full === shown) return;
-            var t = document.createElementNS("http://www.w3.org/2000/svg", "title");
-            t.textContent = full;
-            n.appendChild(t);
-          });
+          item: { onclick: function (id) { $scope.$apply(function () { $scope.facetToggle(facetId, id); }); } }
         }
       });
     }
@@ -558,18 +507,6 @@
       function pad(n) { return n < 10 ? "0" + n : "" + n; }
       return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
     }
-    /** Same trap for `input[type=time]`: Angular binds a Date (1970-01-01 at
-     *  the picked LOCAL time), not an "HH:MM" string, so concatenating it into
-     *  the ISO string made the parse fail and Apply silently do nothing as
-     *  soon as a time was edited. Accept either shape. */
-    function toTimeStr(v, fallback) {
-      if (!v) return fallback;
-      if (typeof v === "string") return v.slice(0, 5);
-      var d = new Date(v);
-      if (isNaN(d.getTime())) return fallback;
-      function pad(n) { return n < 10 ? "0" + n : "" + n; }
-      return pad(d.getHours()) + ":" + pad(d.getMinutes());
-    }
     /** The picked window as epoch seconds, or null while incomplete. Reused by
      *  rangeFilters (the server-side fetch bound), isHourlyRange's custom
      *  counterpart, and the chart's own bucket span -- one function, so the
@@ -579,8 +516,8 @@
       var fromDate = c && toDateStr(c.fromDate);
       if (!fromDate) return null;
       var toDate = toDateStr(c.toDate) || fromDate;
-      var start = new Date(fromDate + "T" + toTimeStr(c.fromTime, "00:00") + ":00");
-      var end = new Date(toDate + "T" + toTimeStr(c.toTime, "23:59") + ":59");
+      var start = new Date(fromDate + "T" + (c.fromTime || "00:00") + ":00");
+      var end = new Date(toDate + "T" + (c.toTime || "23:59") + ":59");
       if (isNaN(start.getTime()) || isNaN(end.getTime()) || end < start) return null;
       return { startSec: Math.floor(start.getTime() / 1000), endSec: Math.floor(end.getTime() / 1000) };
     }
@@ -770,7 +707,7 @@
       });
       // The whole point is not to paint a loader over a page we already have.
       // `loading` is initialised true for a genuine cold start, and leaving it
-      // set here would show "Loading ZTP fleet data..." on top of a perfectly
+      // set here would show "Loading ZTPF fleet data..." on top of a perfectly
       // good restored render -- the flash, preserved exactly.
       $scope.loading = false;
       $scope.error = null;
@@ -1522,10 +1459,6 @@
         if (!all) return;
         g.stepRows = R.filterStepRows(all, $scope.facet, $scope.filter.q);
         g.stepsHidden = all.length - g.stepRows.length;
-        // Zero rows with NO filter active means the box holds no step records for this run
-        // (a run group can declare its steps and still have none on the box). Say that, rather
-        // than blaming filters the reader never set.
-        g.stepsOnBox = all.length;
       });
       // THE DEVICE VIEW IS A PIVOT OF THE SAME ROWS. Built from runsView, so
       // one filter panel serves both layouts and the two can never disagree
@@ -1820,16 +1753,6 @@
     };
     $scope.rangeLabel = function () {
       return $scope.range === "custom" ? $scope.customRangeLabel() : R.rangeLabel($scope.range);
-    };
-    // The window as an empty state reads it: "in the last 7 days" for a preset, "between <from> and <to>" for a
-    // custom range (a custom label is a date, so "in the last <date>" would be wrong).
-    $scope.rangePhrase = function () {
-      if ($scope.range !== "custom") return "in the last " + R.rangeLabel($scope.range);
-      var c = $scope.customRange;
-      var from = c && toDateStr(c.fromDate);
-      if (!from) return "in the chosen range";
-      var to = toDateStr(c && c.toDate) || from;
-      return from === to ? "on " + from : "between " + from + " and " + to;
     };
 
     // ---- selection (console layout) ---------------------------------------
@@ -2636,7 +2559,7 @@
       // Only EXPANDED rows have their steps fetched, so a printed sheet that
       // silently omitted the rest would read as a run with no steps in it.
       h.push('<div class="foot">Steps are listed for the rows that were expanded on screen. ' +
-             'Generated by the ZTP Run Report widget &middot; ' + esc(when) + "</div>");
+             'Generated by the ZTPF Run Report widget &middot; ' + esc(when) + "</div>");
       h.push("</body></html>");
       return h.join("");
     }
