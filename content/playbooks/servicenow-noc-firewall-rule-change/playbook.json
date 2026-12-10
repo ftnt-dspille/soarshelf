@@ -1,0 +1,983 @@
+{
+  "type": "workflow_collections",
+  "macros": [],
+  "exported_tags": [],
+  "data": [
+    {
+      "@type": "WorkflowCollection",
+      "name": "NOC Firewall Rule Change",
+      "description": "Approved firewall rule change in ServiceNow. The change window guard decides, the rule fields become a Policy Request, the Policy Request Automation builds and installs the policy, and the result is written back to the change.",
+      "visible": true,
+      "image": null,
+      "uuid": "6839103b-e6a2-5e91-b88c-7795cc948ae4",
+      "recordTags": [],
+      "workflows": [
+        {
+          "@type": "Workflow",
+          "name": "NOC - Firewall rule change",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [],
+          "description": "Reads an approved firewall rule change, asks the change window guard, and creates a Policy Request from the rule fields. Creating it with Start Automation set runs the Policy Request Automation. The result is written back by NOC - Firewall rule result.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [
+            "change_number",
+            "ci_name"
+          ],
+          "synchronous": false,
+          "lastModifyDate": 1796910897,
+          "collection": "/api/3/workflow_collections/6839103b-e6a2-5e91-b88c-7795cc948ae4",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/3b6fffa4-69c7-55f5-a77e-3e94af1460b8",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "change_number",
+                    "formType": "text",
+                    "label": "Change Number",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "ci_name",
+                    "formType": "text",
+                    "label": "Ci Name",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "Run firewall rule change",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "603523ea-486c-59a8-a4b9-5256915f01ff",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "change_number": "{{vars.request.data[\"change_number\"]}}",
+                      "ci_name": "{{vars.request.data[\"ci_name\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "3b6fffa4-69c7-55f5-a77e-3e94af1460b8"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Settings",
+              "description": null,
+              "arguments": {
+                "change": "{{ vars.input.params.change_number | default('', true) | trim }}",
+                "ci": "{{ vars.input.params.ci_name | default('', true) | trim }}"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "68a110d7-2b2b-5021-96f2-e561e0d7f75d"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Find change",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "search_record",
+                "params": {
+                  "table_name": "change_request",
+                  "column_name": "number",
+                  "value": "{{ vars.change }}"
+                },
+                "version": "3.7.0",
+                "name": "ServiceNow",
+                "operationTitle": "Search Table Record",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": "2e9ddd6e-bd6a-428d-af7d-7a9f64950b9a"
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "c5d72af8-9ba0-5aca-9b72-28ac3a0995f7"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Change found",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Found",
+                    "condition": "{{ (vars.steps.Find_change.data.result | default([], true) | length) > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/9b16c68d-b519-5380-8393-c186af3febaf",
+                    "step_name": "Approved check"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/e50215ac-816b-501c-a16b-46cd26944e92",
+                    "step_name": "End"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "dd512bec-d7af-5c41-8e21-1205f69eb7b5"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Approved check",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Approved",
+                    "condition": "{{ vars.steps.Find_change.data.result[0].approval == 'approved' }}",
+                    "step_iri": "/api/3/workflow_steps/03f38926-2b6d-5a9f-a9f4-2daa6c10fd61",
+                    "step_name": "Set change"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/e50215ac-816b-501c-a16b-46cd26944e92",
+                    "step_name": "End"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "9b16c68d-b519-5380-8393-c186af3febaf"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Set change",
+              "description": null,
+              "arguments": {
+                "sys_id": "{{ vars.steps.Find_change.data.result[0].sys_id }}",
+                "fw_source": "{{ vars.steps.Find_change.data.result[0].u_fw_source_addresses }}",
+                "fw_destination": "{{ vars.steps.Find_change.data.result[0].u_fw_destination_addresses }}",
+                "fw_src_intf": "{{ vars.steps.Find_change.data.result[0].u_fw_source_interface }}",
+                "fw_dst_intf": "{{ vars.steps.Find_change.data.result[0].u_fw_destination_interface }}",
+                "fw_tcp": "'{{ vars.steps.Find_change.data.result[0].u_fw_tcp_ports }}'",
+                "fw_udp": "'{{ vars.steps.Find_change.data.result[0].u_fw_udp_ports }}'",
+                "fw_action": "{{ vars.steps.Find_change.data.result[0].u_fw_action | default('accept', true) }}",
+                "fw_logtraffic": "{{ vars.steps.Find_change.data.result[0].u_fw_logtraffic | default('all', true) }}",
+                "fw_adom": "{{ vars.steps.Find_change.data.result[0].u_fw_adom | default('root', true) }}",
+                "fw_package": "{{ vars.steps.Find_change.data.result[0].u_fw_package }}",
+                "fw_fmg": "{{ vars.steps.Find_change.data.result[0].u_fw_fortimanager }}"
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "03f38926-2b6d-5a9f-a9f4-2daa6c10fd61"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Run window guard",
+              "description": null,
+              "arguments": {
+                "workflowReference": "/api/3/workflows/4e0437e0-06e9-51ec-b9da-358aa1ae8bf7",
+                "arguments": {
+                  "ci_name": "{{ vars.ci }}"
+                }
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
+              "group": null,
+              "uuid": "457a8ba2-62be-5066-952f-d7be1723a10d"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Read guard outcome",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Allow",
+                    "condition": "{{ vars.steps.Run_window_guard.outcome == 'allow' }}",
+                    "step_iri": "/api/3/workflow_steps/8ee0fe72-5daf-5e9c-87d4-9621636a5f43",
+                    "step_name": "Find FortiManager"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/0780f0ca-6689-58d0-bf00-9238a7080223",
+                    "step_name": "Record guard deny"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "1030",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "3171fd31-82bf-5166-9cb5-9158d203fe71"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Find FortiManager",
+              "description": null,
+              "arguments": {
+                "module": "managers?$limit=1",
+                "query": {
+                  "sort": [],
+                  "limit": 1,
+                  "logic": "AND",
+                  "filters": [
+                    {
+                      "type": "primitive",
+                      "field": "managerName",
+                      "value": "{{ vars.fw_fmg }}",
+                      "operator": "eq",
+                      "_operator": "eq"
+                    }
+                  ]
+                },
+                "checkboxFields": false
+              },
+              "status": null,
+              "top": "1160",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928770",
+              "group": null,
+              "uuid": "8ee0fe72-5daf-5e9c-87d4-9621636a5f43"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Create policy request",
+              "description": null,
+              "arguments": {
+                "resource": {
+                  "requestID": "{{ vars.change }}",
+                  "description": "Firewall rule change {{ vars.change }} from ServiceNow. Sources {{ vars.fw_source }}; destinations {{ vars.fw_destination }}.",
+                  "fortiManagerAdom": "{{ vars.fw_adom }}",
+                  "policyPackageName": "{{ vars.fw_package }}",
+                  "fortiManager": "{{ vars.steps.Find_FortiManager[0]['@id'] }}",
+                  "startAutomation": true,
+                  "policyJSON": {
+                    "source_interface": "{{ vars.fw_src_intf }}",
+                    "destination_interface": "{{ vars.fw_dst_intf }}",
+                    "source_address": "{{ vars.fw_source }}",
+                    "destination_address": "{{ vars.fw_destination }}",
+                    "services": {
+                      "TCP": "'{{ vars.fw_tcp }}'",
+                      "UDP": "'{{ vars.fw_udp }}'"
+                    },
+                    "action": "{{ vars.fw_action }}",
+                    "status": "enable",
+                    "logtraffic": "{{ vars.fw_logtraffic }}"
+                  }
+                },
+                "collection": "/api/3/policy_requests"
+              },
+              "status": null,
+              "top": "1290",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
+              "group": null,
+              "uuid": "a18e20da-a08e-5ab7-b746-216770e94227"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Record guard deny",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "update_change_request",
+                "params": {
+                  "change_request_type": "{{ 'Standard Change' if vars.steps.Find_change.data.result[0].type == 'standard' else 'Normal Change' }}",
+                  "sys_id": "{{ vars.sys_id }}",
+                  "other_params": {
+                    "work_notes": "FortiSOAR: change window guard denied {{ vars.change }}. No approved change covers {{ vars.ci }} now. No Policy Request was created; the change stays open."
+                  }
+                },
+                "version": "3.7.0",
+                "name": "ServiceNow",
+                "operationTitle": "Update Change Request",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": "2e9ddd6e-bd6a-428d-af7d-7a9f64950b9a"
+              },
+              "status": null,
+              "top": "1160",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "0780f0ca-6689-58d0-bf00-9238a7080223"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1420",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "e50215ac-816b-501c-a16b-46cd26944e92"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Settings",
+              "targetStep": "/api/3/workflow_steps/68a110d7-2b2b-5021-96f2-e561e0d7f75d",
+              "sourceStep": "/api/3/workflow_steps/3b6fffa4-69c7-55f5-a77e-3e94af1460b8",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0cd9cff7-4330-5ec9-a90b-adbf3fb4e0ef"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Settings -> Find change",
+              "targetStep": "/api/3/workflow_steps/c5d72af8-9ba0-5aca-9b72-28ac3a0995f7",
+              "sourceStep": "/api/3/workflow_steps/68a110d7-2b2b-5021-96f2-e561e0d7f75d",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "2f009907-68d4-5e2c-9273-3850d29eb656"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Find change -> Change found",
+              "targetStep": "/api/3/workflow_steps/dd512bec-d7af-5c41-8e21-1205f69eb7b5",
+              "sourceStep": "/api/3/workflow_steps/c5d72af8-9ba0-5aca-9b72-28ac3a0995f7",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "2f7081b4-f8ca-5098-82c9-02eda50b784b"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Change found -> Approved check",
+              "targetStep": "/api/3/workflow_steps/9b16c68d-b519-5380-8393-c186af3febaf",
+              "sourceStep": "/api/3/workflow_steps/dd512bec-d7af-5c41-8e21-1205f69eb7b5",
+              "label": "Found",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "9f771b3f-0c20-5ff5-a6fd-603b4a7985cb"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Change found -> End",
+              "targetStep": "/api/3/workflow_steps/e50215ac-816b-501c-a16b-46cd26944e92",
+              "sourceStep": "/api/3/workflow_steps/dd512bec-d7af-5c41-8e21-1205f69eb7b5",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "50ee868c-c180-5a50-a7d9-5e6975b23007"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Approved check -> Set change",
+              "targetStep": "/api/3/workflow_steps/03f38926-2b6d-5a9f-a9f4-2daa6c10fd61",
+              "sourceStep": "/api/3/workflow_steps/9b16c68d-b519-5380-8393-c186af3febaf",
+              "label": "Approved",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "7460508b-7668-51dd-952c-f7c4ed599524"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Approved check -> End",
+              "targetStep": "/api/3/workflow_steps/e50215ac-816b-501c-a16b-46cd26944e92",
+              "sourceStep": "/api/3/workflow_steps/9b16c68d-b519-5380-8393-c186af3febaf",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "f93ac58f-613d-5040-b526-71b7a3e2b6f8"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Set change -> Run window guard",
+              "targetStep": "/api/3/workflow_steps/457a8ba2-62be-5066-952f-d7be1723a10d",
+              "sourceStep": "/api/3/workflow_steps/03f38926-2b6d-5a9f-a9f4-2daa6c10fd61",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "ad4a377d-3ebd-539a-b05e-8883a8352cbf"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Run window guard -> Read guard outcome",
+              "targetStep": "/api/3/workflow_steps/3171fd31-82bf-5166-9cb5-9158d203fe71",
+              "sourceStep": "/api/3/workflow_steps/457a8ba2-62be-5066-952f-d7be1723a10d",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "04b30716-80a8-5669-bf4d-b2926e7c0f07"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Read guard outcome -> Find FortiManager",
+              "targetStep": "/api/3/workflow_steps/8ee0fe72-5daf-5e9c-87d4-9621636a5f43",
+              "sourceStep": "/api/3/workflow_steps/3171fd31-82bf-5166-9cb5-9158d203fe71",
+              "label": "Allow",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "29361ebd-62d8-5c11-bf4f-5f6a20923e9a"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Read guard outcome -> Record guard deny",
+              "targetStep": "/api/3/workflow_steps/0780f0ca-6689-58d0-bf00-9238a7080223",
+              "sourceStep": "/api/3/workflow_steps/3171fd31-82bf-5166-9cb5-9158d203fe71",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "ee01b83e-0074-5bcb-9854-34f89d8eeb78"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Find FortiManager -> Create policy request",
+              "targetStep": "/api/3/workflow_steps/a18e20da-a08e-5ab7-b746-216770e94227",
+              "sourceStep": "/api/3/workflow_steps/8ee0fe72-5daf-5e9c-87d4-9621636a5f43",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "490ff8fc-54e4-5397-ade3-ce14a00c3db7"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Create policy request -> End",
+              "targetStep": "/api/3/workflow_steps/e50215ac-816b-501c-a16b-46cd26944e92",
+              "sourceStep": "/api/3/workflow_steps/a18e20da-a08e-5ab7-b746-216770e94227",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "96bf8ff1-c624-5935-9896-f579ac510083"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Record guard deny -> End",
+              "targetStep": "/api/3/workflow_steps/e50215ac-816b-501c-a16b-46cd26944e92",
+              "sourceStep": "/api/3/workflow_steps/0780f0ca-6689-58d0-bf00-9238a7080223",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "16a14c78-1523-5ad5-9bc4-0c4183516069"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "5266ef85-c8c7-5511-9cb7-5cda69099ae3",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "NOC - Firewall rule result",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [],
+          "description": "Triggered when a Policy Request created by NOC - Firewall rule change changes status. Completed closes the change with evidence. On Hold/Blocked (held at the FortiManager review gate) and Awaiting Feedback (FortiManager error) are written to the change, which stays open.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1796910897,
+          "collection": "/api/3/workflow_collections/6839103b-e6a2-5e91-b88c-7795cc948ae4",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/8b869840-7c66-525b-9599-232add1d0680",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "resource": "policy_requests",
+                "resources": [
+                  "policy_requests"
+                ],
+                "step_variables": {
+                  "input": {
+                    "records": [
+                      "{{vars.input.records[0]}}"
+                    ]
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "__triggerLimit": true,
+                "fieldbasedtrigger": {
+                  "sort": [],
+                  "limit": 30,
+                  "logic": "AND",
+                  "filters": [
+                    {
+                      "type": "primitive",
+                      "field": "startAutomation",
+                      "value": true,
+                      "operator": "eq",
+                      "_operator": "eq"
+                    }
+                  ]
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/9300bf69-5063-486d-b3a6-47eb9da24872",
+              "group": null,
+              "uuid": "8b869840-7c66-525b-9599-232add1d0680"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Find change",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "search_record",
+                "params": {
+                  "table_name": "change_request",
+                  "column_name": "number",
+                  "value": "{{ vars.input.records[0].requestID }}"
+                },
+                "version": "3.7.0",
+                "name": "ServiceNow",
+                "operationTitle": "Search Table Record",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": "2e9ddd6e-bd6a-428d-af7d-7a9f64950b9a"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "4f979390-aca3-5e1e-b47f-219775bc0abd"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Change found",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Found",
+                    "condition": "{{ (vars.steps.Find_change.data.result | default([], true) | length) > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/8b90ac63-e707-5ee5-b935-577b8ddd1915",
+                    "step_name": "Still open"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/821aecfe-cb0b-5c96-8b5b-5d9ee7ad644f",
+                    "step_name": "End"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "35e7fee9-d68a-5eeb-8773-ba86d9ce2440"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Still open",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Open",
+                    "condition": "{{ vars.steps.Find_change.data.result[0].state != '3' }}",
+                    "step_iri": "/api/3/workflow_steps/febdb58e-74e3-5fd7-b777-39c7befe4ce9",
+                    "step_name": "Read request status"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/821aecfe-cb0b-5c96-8b5b-5d9ee7ad644f",
+                    "step_name": "End"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "8b90ac63-e707-5ee5-b935-577b8ddd1915"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Read request status",
+              "description": null,
+              "arguments": {
+                "sys_id": "{{ vars.steps.Find_change.data.result[0].sys_id }}",
+                "status": "{{ vars.input.records[0].automationStatus.itemValue | default('', true) }}",
+                "request_link": "{{ vars.input.records[0]['@id'] }}"
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "febdb58e-74e3-5fd7-b777-39c7befe4ce9"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Status decision",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Completed",
+                    "condition": "{{ vars.status == 'Completed' }}",
+                    "step_iri": "/api/3/workflow_steps/4f98b84e-cec7-5a35-ac2e-e96b170639f6",
+                    "step_name": "Record success"
+                  },
+                  {
+                    "option": "Held",
+                    "condition": "{{ vars.status == 'On Hold/Blocked' }}",
+                    "step_iri": "/api/3/workflow_steps/320abf1d-6115-5099-addf-e7f9d4dc4b51",
+                    "step_name": "Record held"
+                  },
+                  {
+                    "option": "FMG error",
+                    "condition": "{{ vars.status == 'Awaiting Feedback' }}",
+                    "step_iri": "/api/3/workflow_steps/2fa07035-2655-5778-b75f-f4710852f650",
+                    "step_name": "Record FMG error"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/821aecfe-cb0b-5c96-8b5b-5d9ee7ad644f",
+                    "step_name": "End"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "29a1eac1-c066-5c4a-9fe2-457c737c91f0"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Record success",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "update_change_request",
+                "params": {
+                  "change_request_type": "Normal Change",
+                  "sys_id": "{{ vars.sys_id }}",
+                  "other_params": {
+                    "work_notes": "FortiSOAR evidence: Policy Request {{ vars.input.records[0].requestID }} completed. The Policy Request Automation created the objects that were missing, reused the ones that existed, placed the policy and installed package {{ vars.input.records[0].policyPackageName }} on {{ vars.input.records[0].fortiManagerAdom }}. Request: {{ vars.request }}.",
+                    "close_code": "successful",
+                    "close_notes": "Policy Request {{ vars.input.records[0].requestID }} completed and installed through FortiManager.",
+                    "state": "3"
+                  }
+                },
+                "version": "3.7.0",
+                "name": "ServiceNow",
+                "operationTitle": "Update Change Request",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": "2e9ddd6e-bd6a-428d-af7d-7a9f64950b9a"
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "4f98b84e-cec7-5a35-ac2e-e96b170639f6"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Record held",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "update_change_request",
+                "params": {
+                  "change_request_type": "Normal Change",
+                  "sys_id": "{{ vars.sys_id }}",
+                  "other_params": {
+                    "work_notes": "FortiSOAR: Policy Request {{ vars.input.records[0].requestID }} was held at the FortiManager review gate (Hold for review). The policy is on the package but was not installed. The change stays open."
+                  }
+                },
+                "version": "3.7.0",
+                "name": "ServiceNow",
+                "operationTitle": "Update Change Request",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": "2e9ddd6e-bd6a-428d-af7d-7a9f64950b9a"
+              },
+              "status": null,
+              "top": "900",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "320abf1d-6115-5099-addf-e7f9d4dc4b51"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Record FMG error",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "update_change_request",
+                "params": {
+                  "change_request_type": "Normal Change",
+                  "sys_id": "{{ vars.sys_id }}",
+                  "other_params": {
+                    "work_notes": "FortiSOAR: Policy Request {{ vars.input.records[0].requestID }} stopped with a FortiManager error (Awaiting Feedback). Nothing was installed. The change stays open; see the Policy Requests record."
+                  }
+                },
+                "version": "3.7.0",
+                "name": "ServiceNow",
+                "operationTitle": "Update Change Request",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": "2e9ddd6e-bd6a-428d-af7d-7a9f64950b9a"
+              },
+              "status": null,
+              "top": "900",
+              "left": "880",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "2fa07035-2655-5778-b75f-f4710852f650"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1030",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "821aecfe-cb0b-5c96-8b5b-5d9ee7ad644f"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Find change",
+              "targetStep": "/api/3/workflow_steps/4f979390-aca3-5e1e-b47f-219775bc0abd",
+              "sourceStep": "/api/3/workflow_steps/8b869840-7c66-525b-9599-232add1d0680",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "60ab088a-dde3-5c0f-a736-8d751698a002"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Find change -> Change found",
+              "targetStep": "/api/3/workflow_steps/35e7fee9-d68a-5eeb-8773-ba86d9ce2440",
+              "sourceStep": "/api/3/workflow_steps/4f979390-aca3-5e1e-b47f-219775bc0abd",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d456d7e4-d4cb-5f60-af3e-4a7bfc1b6476"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Change found -> Still open",
+              "targetStep": "/api/3/workflow_steps/8b90ac63-e707-5ee5-b935-577b8ddd1915",
+              "sourceStep": "/api/3/workflow_steps/35e7fee9-d68a-5eeb-8773-ba86d9ce2440",
+              "label": "Found",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "1392f98d-e890-5efc-bee6-271fe1659856"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Change found -> End",
+              "targetStep": "/api/3/workflow_steps/821aecfe-cb0b-5c96-8b5b-5d9ee7ad644f",
+              "sourceStep": "/api/3/workflow_steps/35e7fee9-d68a-5eeb-8773-ba86d9ce2440",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "9bd34a6c-b1ee-5c0a-9a13-86dd25c10295"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Still open -> Read request status",
+              "targetStep": "/api/3/workflow_steps/febdb58e-74e3-5fd7-b777-39c7befe4ce9",
+              "sourceStep": "/api/3/workflow_steps/8b90ac63-e707-5ee5-b935-577b8ddd1915",
+              "label": "Open",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "2bfe0a1d-b362-5e97-bcad-8d2a6bfff894"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Still open -> End",
+              "targetStep": "/api/3/workflow_steps/821aecfe-cb0b-5c96-8b5b-5d9ee7ad644f",
+              "sourceStep": "/api/3/workflow_steps/8b90ac63-e707-5ee5-b935-577b8ddd1915",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "a291c959-69c2-5972-858c-b1774894ee92"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Read request status -> Status decision",
+              "targetStep": "/api/3/workflow_steps/29a1eac1-c066-5c4a-9fe2-457c737c91f0",
+              "sourceStep": "/api/3/workflow_steps/febdb58e-74e3-5fd7-b777-39c7befe4ce9",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "e7902bb8-f9ea-5152-a609-c001a6996915"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Status decision -> Record success",
+              "targetStep": "/api/3/workflow_steps/4f98b84e-cec7-5a35-ac2e-e96b170639f6",
+              "sourceStep": "/api/3/workflow_steps/29a1eac1-c066-5c4a-9fe2-457c737c91f0",
+              "label": "Completed",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "797185d5-af8d-5eff-a38e-cef9ed0e6276"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Status decision -> Record held",
+              "targetStep": "/api/3/workflow_steps/320abf1d-6115-5099-addf-e7f9d4dc4b51",
+              "sourceStep": "/api/3/workflow_steps/29a1eac1-c066-5c4a-9fe2-457c737c91f0",
+              "label": "Held",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "8a33d869-7dd9-5168-b80d-60fb4dde076d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Status decision -> Record FMG error",
+              "targetStep": "/api/3/workflow_steps/2fa07035-2655-5778-b75f-f4710852f650",
+              "sourceStep": "/api/3/workflow_steps/29a1eac1-c066-5c4a-9fe2-457c737c91f0",
+              "label": "FMG error",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "2634e08f-9c2a-55f6-b6e3-82de12309eb7"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Status decision -> End",
+              "targetStep": "/api/3/workflow_steps/821aecfe-cb0b-5c96-8b5b-5d9ee7ad644f",
+              "sourceStep": "/api/3/workflow_steps/29a1eac1-c066-5c4a-9fe2-457c737c91f0",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0c785281-f689-5fb0-a59b-5f2b31af51b6"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Record success -> End",
+              "targetStep": "/api/3/workflow_steps/821aecfe-cb0b-5c96-8b5b-5d9ee7ad644f",
+              "sourceStep": "/api/3/workflow_steps/4f98b84e-cec7-5a35-ac2e-e96b170639f6",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "4d682435-9c72-5478-aaa2-da81e23b4534"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Record held -> End",
+              "targetStep": "/api/3/workflow_steps/821aecfe-cb0b-5c96-8b5b-5d9ee7ad644f",
+              "sourceStep": "/api/3/workflow_steps/320abf1d-6115-5099-addf-e7f9d4dc4b51",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "4cbd35e2-b08d-5c26-93ac-5cd5ad3cc289"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Record FMG error -> End",
+              "targetStep": "/api/3/workflow_steps/821aecfe-cb0b-5c96-8b5b-5d9ee7ad644f",
+              "sourceStep": "/api/3/workflow_steps/2fa07035-2655-5778-b75f-f4710852f650",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d501541f-141e-51b2-8348-4112e6413a0d"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "d8f5bfc3-5c58-532e-b36b-3b702015a21d",
+          "owners": [],
+          "isPrivate": false
+        }
+      ]
+    }
+  ]
+}

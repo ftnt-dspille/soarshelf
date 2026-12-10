@@ -1,0 +1,63 @@
+title: ServiceNow firewall rule change to a FortiManager policy
+summary: An approved ServiceNow firewall change becomes a policy request, built and installed through
+  FortiManager.
+description: 'A NOC on ServiceNow. An approved firewall rule change (a standard change from a firewall
+  rule request
+
+  template) is checked against its approval and its change window. The change window guard decides whether
+
+  the change may go ahead now. If it may, the rule fields become a Policy Request in FortiSOAR.
+
+
+  **NOC - Firewall rule change** finds the change by its number, checks the approval, runs the change
+  window
+
+  guard for the configuration item, and creates the Policy Request. A denied change is written to the
+  change
+
+  as a work note; no request is made.
+
+
+  **NOC - Firewall rule result** runs when the Policy Request changes status. Completed, Held and FMG
+  error
+
+  are written back to the change. Needs the
+
+  ServiceNow connector and a FortiManager JSON-RPC connector with default configurations. The
+
+  change window guard it calls is in the ServiceNow NOC device-down and change window guard item.
+
+  The Policy Request automation that builds and installs the policy is not in this item yet; install it
+
+  from the demo before running this one.
+
+
+  Install to a FortiGate happens only after "Push to Firewall" is chosen at the review prompt.
+
+  '
+use_cases:
+- containment
+- case-management
+tags:
+- noc
+- servicenow
+- change-management
+- firewall
+- fortimanager
+- fortigate
+author: ftnt-dspille
+author_id: 99558074
+version: 1.0.0
+min_version: 8.0.0
+license: MIT
+published: '2026-12-10'
+tested:
+- platform: 8.0.1
+  version: 1.0.0
+  sha256: 430e08282fb8741820d7c947983b56fc7e76a212a39fdcf7de6cb248af82cd51
+  result: ran
+  playbooks:
+  - NOC - Firewall rule change
+  notes: 'Two branches on the lab ServiceNow mock. Success: an approved change in its window makes a policy request;
+    the policy request automation (not in this item) was answered separately. Guard deny: a change whose window is
+    closed gets a work note and no request is made.'
