@@ -9,12 +9,12 @@
 (function () {
   angular
     .module("cybersponse")
-    .controller("editZtpGroupTimer106Ctrl", editZtpGroupTimer106Ctrl);
+    .controller("editZtpGroupTimer107Ctrl", editZtpGroupTimer107Ctrl);
 
   // `config` is the SAVED config, injected -- not handed over on $scope.
   // Without it the editor shows stale defaults every time it reopens and
   // closes the modal with a fresh object, silently discarding saved choices.
-  editZtpGroupTimer106Ctrl.$inject = ["$scope", "$uibModalInstance", "config"];
+  editZtpGroupTimer107Ctrl.$inject = ["$scope", "$uibModalInstance", "config"];
 
   // Mirrors widgetAssets/js/ztpGroupTimer.js's R.THEMES -- kept as a plain
   // literal here rather than read off `window.ztpGroupTimer`, because the
@@ -30,7 +30,7 @@
     { id: "badge", label: "Compact badge" }
   ];
 
-  function editZtpGroupTimer106Ctrl($scope, $uibModalInstance, config) {
+  function editZtpGroupTimer107Ctrl($scope, $uibModalInstance, config) {
     $scope.THEMES = THEMES;
 
     $scope.config = angular.extend({
