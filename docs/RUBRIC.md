@@ -75,6 +75,14 @@ updated: it passes as long as neither axis drops, so improvements are never bloc
 new connector must meet the bar outright. Submissions go through the same gate: the intake opens a PR,
 and that PR's CI runs the gate.
 
+The same changed connectors must also pass `soarshelf loadcheck`: no connector-lint
+errors, every `.py` file byte-compiles, and `connector.py` imports in a FortiSOAR-like
+environment (Python 3.12, the libraries FortiSOAR ships per
+`pipeline/src/soarshelf/fsr_runtime_requirements.txt`, then the connector's own
+`requirements.txt`) and defines a `Connector` subclass with `execute` and `check_health`.
+A library the code imports but `requirements.txt` does not list, and FortiSOAR does not
+ship, fails here instead of on the first box that installs it.
+
 Run it locally before opening a PR:
 
 ```

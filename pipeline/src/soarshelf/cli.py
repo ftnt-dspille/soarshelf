@@ -42,6 +42,11 @@ def _build(args: argparse.Namespace) -> int:
     return build(args.content, args.out)
 
 
+def _loadcheck(args: argparse.Namespace) -> int:
+    from .loadcheck import run
+    return run(args.content, base=args.base, slugs=args.slug, lint=not args.no_lint)
+
+
 def _grade(args: argparse.Namespace) -> int:
     from .grade import run
     return run(args.content, args.out, as_json=args.json, gate=args.gate,
@@ -335,6 +340,13 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--min-use-case", type=int, default=70, help="minimum Use-case score to pass the gate (default 70 = B)")
     g.add_argument("--base", default=None, help="git ref: gate only connectors changed since it (e.g. origin/main). Omit to gate every connector.")
     g.set_defaults(fn=_grade)
+
+    lc = sub.add_parser("loadcheck", help="static connector check: lint errors, byte-compile, and import in a FortiSOAR-like environment")
+    lc.add_argument("--content", type=Path, default=Path("content"))
+    lc.add_argument("--base", default=None, help="git ref: check only connectors changed since it (e.g. origin/main)")
+    lc.add_argument("--slug", action="append", default=None, help="check only this connector slug (repeatable)")
+    lc.add_argument("--no-lint", action="store_true", help="skip the fsr-playbooks connector lint")
+    lc.set_defaults(fn=_loadcheck)
 
     args = p.parse_args(argv)
     return args.fn(args)
