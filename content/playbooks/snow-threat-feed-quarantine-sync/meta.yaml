@@ -1,0 +1,50 @@
+title: Sync ServiceNow quarantined CIs into a FortiManager threat feed
+summary: Reads quarantined server CIs from ServiceNow and rewrites a FortiManager-hosted feed file that
+  FortiGates block from.
+description: 'Each feed maps one FortiManager external-resource file to a ServiceNow table, encoded query
+  and IP field.
+
+  The sync reads the matching CIs with the stock ServiceNow advance_search operation, keeps valid IPv4
+
+  addresses, de-duplicates and sorts them, and writes the file with the stock FortiManager JSON-RPC
+
+  connector. FortiGates that subscribe to the file (fmg://<file>) refresh it on their interval.
+
+
+  Safety: a ServiceNow read or an unhealthy FortiManager stops the run before any write, so the last good
+
+  file stays in place. An empty result writes a comment line, because FortiManager rejects a blank file.
+
+
+  Set the two connector configurations on the box to the ServiceNow and FortiManager configs you use:
+
+  the playbooks reference them as `servicenow-itsm` and `fortimanager`. Schedule Sync All Threat Feeds
+
+  with schedule_playbook. Discover Unmapped Feeds reports feed files that no mapping covers.
+
+  '
+use_cases:
+- containment
+- ingestion
+tags:
+- servicenow
+- fortimanager
+- fortigate
+- threat-feed
+- dynamic-address
+- cmdb
+author: ftnt-dspille
+author_id: 99558074
+version: 1.0.0
+min_version: 8.0.0
+license: MIT
+published: 2026-12-10
+tested:
+- platform: 8.0.1
+  version: 1.0.0
+  sha256: 2df990a51c0e9efa55118043c5bc4e3efb6661f4e8a11b63f25d45ae6f732710
+  result: ran
+  playbooks:
+  - Sync All Threat Feeds
+  notes: 'branch: add a quarantined CI (ServiceNow to FMG feed file) branch: remove a CI (unquarantine)
+    branch: empty result (comment line in feed)'

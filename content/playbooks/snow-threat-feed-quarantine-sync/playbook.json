@@ -1,0 +1,663 @@
+{
+  "type": "workflow_collections",
+  "macros": [],
+  "exported_tags": [],
+  "data": [
+    {
+      "@type": "WorkflowCollection",
+      "name": "ServiceNow Asset Threat Feeds",
+      "description": "Builds FortiManager-hosted threat feed files from ServiceNow CMDB queries. Each feed maps one FMG external-resource file to a ServiceNow table, encoded query and IP field. A sync reads the matching CIs and rewrites the file, so FortiGates that subscribe to fmg://<file> pick up the change on their refresh. An error in the ServiceNow read stops the run before any write.\n",
+      "visible": true,
+      "image": null,
+      "uuid": "8079d5bf-edb8-52a7-a27c-3184553a2376",
+      "recordTags": [],
+      "workflows": [
+        {
+          "@type": "Workflow",
+          "name": "Sync One Threat Feed",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [],
+          "description": "Child. Reads one feed's CIs from ServiceNow and rewrites its FMG-hosted file.",
+          "isActive": false,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [
+            "feed_name",
+            "file_name",
+            "snow_table",
+            "snow_query",
+            "ip_field"
+          ],
+          "synchronous": false,
+          "triggerStep": "/api/3/workflow_steps/2508b804-ffb4-557c-a6c1-5beb4482f239",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "start",
+              "description": null,
+              "arguments": {
+                "step_variables": {
+                  "input": {
+                    "params": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/b348f017-9a94-471f-87f8-ce88b6a7ad62",
+              "group": null,
+              "uuid": "2508b804-ffb4-557c-a6c1-5beb4482f239"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Read CIs",
+              "description": null,
+              "arguments": {
+                "connector": "servicenow",
+                "operation": "advance_search",
+                "config": "",
+                "params": {
+                  "table_name": "{{ vars.input.params.snow_table }}",
+                  "adv_query": "sysparm_query={{ vars.input.params.snow_query }}",
+                  "sysparm_limit": "500"
+                },
+                "version": "3.6.0",
+                "name": "ServiceNow",
+                "operationTitle": "Advanced Search",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "a0f6a75a-ac76-5cb4-b46d-bd1e3e0c5b32"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Build Feed Content",
+              "description": null,
+              "arguments": {
+                "feed_ips": "{{ vars.steps.Read_CIs.data.result | map(attribute=vars.input.params.ip_field) | reject('equalto', '') | reject('none') | unique | sort | list }}",
+                "feed_content": "{% set ips = vars.steps.Read_CIs.data.result | map(attribute=vars.input.params.ip_field) | reject('equalto', '') | reject('none') | unique | sort | list %}{% if ips %}{{ ips | join('\n') }}{% else %}# no entries for {{ vars.input.params.feed_name }}{% endif %}\n"
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "e2377947-79ec-5d9d-b87a-e07893b32563"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Write FMG Feed File",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortimanager-json-rpc",
+                "operation": "json_rpc_set",
+                "config": "",
+                "params": {
+                  "url": "/pm/config/global/_external/resource/{{ vars.input.params.file_name }}",
+                  "data": {
+                    "content": "{{ vars.feed_content }}"
+                  }
+                },
+                "version": "1.2.8",
+                "name": "Fortinet FortiManager JSON RPC",
+                "operationTitle": "JSON RPC Set",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "e28b9380-a0b0-5dfc-80fb-c1c999426840"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Export Result",
+              "description": null,
+              "arguments": {
+                "feed_name": "{{ vars.input.params.feed_name }}",
+                "ip_count": "{{ vars.feed_ips | length }}",
+                "feed_ips": "{{ vars.feed_ips | tojson }}"
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "00f50daf-9684-5696-8e66-4c6aaf190c70"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "start -> Read CIs",
+              "targetStep": "/api/3/workflow_steps/a0f6a75a-ac76-5cb4-b46d-bd1e3e0c5b32",
+              "sourceStep": "/api/3/workflow_steps/2508b804-ffb4-557c-a6c1-5beb4482f239",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "297e1984-1754-5f70-a2ce-e91c98422999"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Read CIs -> Build Feed Content",
+              "targetStep": "/api/3/workflow_steps/e2377947-79ec-5d9d-b87a-e07893b32563",
+              "sourceStep": "/api/3/workflow_steps/a0f6a75a-ac76-5cb4-b46d-bd1e3e0c5b32",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "a355e835-61b3-5d92-ac24-fb558e81bbdc"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Build Feed Content -> Write FMG Feed File",
+              "targetStep": "/api/3/workflow_steps/e28b9380-a0b0-5dfc-80fb-c1c999426840",
+              "sourceStep": "/api/3/workflow_steps/e2377947-79ec-5d9d-b87a-e07893b32563",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0b20b0b4-2282-566b-b518-fb8a7cd994e5"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Write FMG Feed File -> Export Result",
+              "targetStep": "/api/3/workflow_steps/00f50daf-9684-5696-8e66-4c6aaf190c70",
+              "sourceStep": "/api/3/workflow_steps/e28b9380-a0b0-5dfc-80fb-c1c999426840",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "23ea9877-46da-5077-82c9-8e9ee201f404"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "isEditable": true,
+          "uuid": "1898a4f9-0237-55b6-8ae5-b1150154c604",
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "FMG Health Check",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [],
+          "description": "Child. Confirms FortiManager answers JSON-RPC and exports healthy=yes or no. Sync All stops when it is not healthy.",
+          "isActive": false,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "triggerStep": "/api/3/workflow_steps/e292c12c-91cd-57cb-afae-9e22caf24115",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "start",
+              "description": null,
+              "arguments": {
+                "step_variables": {
+                  "input": {
+                    "params": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/b348f017-9a94-471f-87f8-ce88b6a7ad62",
+              "group": null,
+              "uuid": "e292c12c-91cd-57cb-afae-9e22caf24115"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Read FMG Status",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortimanager-json-rpc",
+                "operation": "json_rpc_get",
+                "config": "",
+                "params": {
+                  "url": "/sys/status"
+                },
+                "version": "1.2.8",
+                "name": "Fortinet FortiManager JSON RPC",
+                "operationTitle": "JSON RPC Get",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "0ac5cf2f-f60d-59ff-9015-318b1800db7c"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Export Health",
+              "description": null,
+              "arguments": {
+                "healthy": "{{ 'yes' if (vars.steps.Read_FMG_Status.data.status | default(-1)) == 0 and (vars.steps.Read_FMG_Status.data.get_response['HA Mode'] | default('')) in ['Stand Alone', 'Primary', 'Master'] else 'no' }}"
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "86908f40-954e-534a-9182-c8c7fb791a0c"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "start -> Read FMG Status",
+              "targetStep": "/api/3/workflow_steps/0ac5cf2f-f60d-59ff-9015-318b1800db7c",
+              "sourceStep": "/api/3/workflow_steps/e292c12c-91cd-57cb-afae-9e22caf24115",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "1b1c770d-bfaf-59a7-91b8-206b3d265baf"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Read FMG Status -> Export Health",
+              "targetStep": "/api/3/workflow_steps/86908f40-954e-534a-9182-c8c7fb791a0c",
+              "sourceStep": "/api/3/workflow_steps/0ac5cf2f-f60d-59ff-9015-318b1800db7c",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "202ec4d8-7a0b-5ff3-b7d7-0526c01a44dd"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "isEditable": true,
+          "uuid": "c92cc97f-0581-5f33-9d2b-725afbe247bd",
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "Discover Unmapped Feeds",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [],
+          "description": "Child. Lists FMG-hosted feed files that no mapping covers and exports them for review. Changes nothing.",
+          "isActive": false,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [
+            "mapped_files"
+          ],
+          "synchronous": false,
+          "triggerStep": "/api/3/workflow_steps/0d826972-0b1b-58e2-ad28-c1e39c8bab61",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "start",
+              "description": null,
+              "arguments": {
+                "step_variables": {
+                  "input": {
+                    "params": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/b348f017-9a94-471f-87f8-ce88b6a7ad62",
+              "group": null,
+              "uuid": "0d826972-0b1b-58e2-ad28-c1e39c8bab61"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "List FMG Feed Files",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortimanager-json-rpc",
+                "operation": "json_rpc_get",
+                "config": "",
+                "params": {
+                  "url": "/pm/config/global/_external/resource"
+                },
+                "version": "1.2.8",
+                "name": "Fortinet FortiManager JSON RPC",
+                "operationTitle": "JSON RPC Get",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "e878dffc-92dc-5269-b16d-2f3e328d7f22"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Export Unmapped",
+              "description": null,
+              "arguments": {
+                "unmapped_files": "{{ vars.steps.List_FMG_Feed_Files.data.get_response | map(attribute='name') | reject('in', vars.input.params.mapped_files) | list | tojson }}"
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "340f6490-960f-527e-9869-31e828a24e88"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "start -> List FMG Feed Files",
+              "targetStep": "/api/3/workflow_steps/e878dffc-92dc-5269-b16d-2f3e328d7f22",
+              "sourceStep": "/api/3/workflow_steps/0d826972-0b1b-58e2-ad28-c1e39c8bab61",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0d2772f9-b8b2-5444-a65e-5a90c283c312"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "List FMG Feed Files -> Export Unmapped",
+              "targetStep": "/api/3/workflow_steps/340f6490-960f-527e-9869-31e828a24e88",
+              "sourceStep": "/api/3/workflow_steps/e878dffc-92dc-5269-b16d-2f3e328d7f22",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "84607913-ec20-562e-8c5f-01779b553b5b"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "isEditable": true,
+          "uuid": "58a4e252-5dfc-5d04-8f18-b4a3c851e54e",
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "Sync All Threat Feeds",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [],
+          "description": "Scheduled sync. Checks FMG health, syncs every mapped feed, then reports unmapped FMG feed files. The feeds list below is the mapping. Schedule this start playbook (schedule_playbook) to run it on a timer.\n",
+          "isActive": false,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "triggerStep": "/api/3/workflow_steps/88302430-dd6e-52da-a654-0d0316c375b0",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "start",
+              "description": null,
+              "arguments": {
+                "step_variables": {
+                  "input": {
+                    "params": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/b348f017-9a94-471f-87f8-ce88b6a7ad62",
+              "group": null,
+              "uuid": "88302430-dd6e-52da-a654-0d0316c375b0"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Set Feeds",
+              "description": null,
+              "arguments": {
+                "feeds": [
+                  {
+                    "feed_name": "snow-feed-quarantine",
+                    "file_name": "snow-feed-quarantine.txt",
+                    "snow_table": "cmdb_ci_server",
+                    "snow_query": "u_quarantine=true",
+                    "ip_field": "ip_address"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "eddd7650-02fb-504c-815d-2a5051a64833"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "FMG Health",
+              "description": null,
+              "arguments": {
+                "apply_async": false,
+                "pass_parent_env": false,
+                "pass_input_record": false,
+                "workflowReference": "/api/3/workflows/c92cc97f-0581-5f33-9d2b-725afbe247bd"
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
+              "group": null,
+              "uuid": "8edffcc7-f0ee-55db-93f7-7d1c4449eb83"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Gate On Health",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "FMG is healthy",
+                    "condition": "{{ vars.steps.FMG_Health.healthy == 'yes' }}",
+                    "step_iri": "/api/3/workflow_steps/d9862863-548c-5713-b29c-03e141ae1687",
+                    "step_name": "Sync Each Feed"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/d70292ef-afee-5dde-a842-bfe905a93eae",
+                    "step_name": "Stop Unhealthy"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "aae40941-b517-5879-b42e-760be9aa9ae7"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Stop Unhealthy",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "640",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "d70292ef-afee-5dde-a842-bfe905a93eae"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Sync Each Feed",
+              "description": null,
+              "arguments": {
+                "apply_async": false,
+                "pass_parent_env": false,
+                "pass_input_record": false,
+                "arguments": {
+                  "feed_name": "{{ vars.item.feed_name }}",
+                  "file_name": "{{ vars.item.file_name }}",
+                  "snow_table": "{{ vars.item.snow_table }}",
+                  "snow_query": "{{ vars.item.snow_query }}",
+                  "ip_field": "{{ vars.item.ip_field }}"
+                },
+                "workflowReference": "/api/3/workflows/1898a4f9-0237-55b6-8ae5-b1150154c604",
+                "for_each": {
+                  "item": "{{ vars.feeds }}",
+                  "parallel": false,
+                  "condition": ""
+                }
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
+              "group": null,
+              "uuid": "d9862863-548c-5713-b29c-03e141ae1687"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Discover",
+              "description": null,
+              "arguments": {
+                "apply_async": false,
+                "pass_parent_env": false,
+                "pass_input_record": false,
+                "arguments": {
+                  "mapped_files": "{{ vars.feeds | map(attribute='file_name') | list }}"
+                },
+                "workflowReference": "/api/3/workflows/58a4e252-5dfc-5d04-8f18-b4a3c851e54e"
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
+              "group": null,
+              "uuid": "b62a669d-9f0f-5095-b312-32f93d95cebf"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "25ef4b57-a804-537e-9940-afaaefddd69c"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "start -> Set Feeds",
+              "targetStep": "/api/3/workflow_steps/eddd7650-02fb-504c-815d-2a5051a64833",
+              "sourceStep": "/api/3/workflow_steps/88302430-dd6e-52da-a654-0d0316c375b0",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "b4830200-40ff-57a5-9843-83a2016ad2f3"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Set Feeds -> FMG Health",
+              "targetStep": "/api/3/workflow_steps/8edffcc7-f0ee-55db-93f7-7d1c4449eb83",
+              "sourceStep": "/api/3/workflow_steps/eddd7650-02fb-504c-815d-2a5051a64833",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "ad83fe82-6162-5542-bd0d-24cc144878a0"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "FMG Health -> Gate On Health",
+              "targetStep": "/api/3/workflow_steps/aae40941-b517-5879-b42e-760be9aa9ae7",
+              "sourceStep": "/api/3/workflow_steps/8edffcc7-f0ee-55db-93f7-7d1c4449eb83",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "92cedbe8-e5ab-51df-a0c8-93f437a88a30"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Gate On Health -> Sync Each Feed",
+              "targetStep": "/api/3/workflow_steps/d9862863-548c-5713-b29c-03e141ae1687",
+              "sourceStep": "/api/3/workflow_steps/aae40941-b517-5879-b42e-760be9aa9ae7",
+              "label": "FMG is healthy",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "b38e1352-39d8-5057-9a08-b38d0e55a31c"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Gate On Health -> Stop Unhealthy",
+              "targetStep": "/api/3/workflow_steps/d70292ef-afee-5dde-a842-bfe905a93eae",
+              "sourceStep": "/api/3/workflow_steps/aae40941-b517-5879-b42e-760be9aa9ae7",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "b92a2130-aaf0-5664-b2c6-4fe3fe89e6b7"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Sync Each Feed -> Discover",
+              "targetStep": "/api/3/workflow_steps/b62a669d-9f0f-5095-b312-32f93d95cebf",
+              "sourceStep": "/api/3/workflow_steps/d9862863-548c-5713-b29c-03e141ae1687",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "6bb0e0bf-dc7a-5978-907a-b801e78169a6"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Discover -> End",
+              "targetStep": "/api/3/workflow_steps/25ef4b57-a804-537e-9940-afaaefddd69c",
+              "sourceStep": "/api/3/workflow_steps/b62a669d-9f0f-5095-b312-32f93d95cebf",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0bbac09c-bb68-5806-8ee7-01fddb2389d2"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "isEditable": true,
+          "uuid": "8b22122c-e582-5659-950e-fb11575e65d4",
+          "isPrivate": false
+        }
+      ]
+    }
+  ]
+}
