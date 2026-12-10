@@ -135,7 +135,7 @@ jobs:
     needs: check
     if: needs.check.outputs.decision == 'publish' || needs.check.outputs.decision == 'review'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       ID: ${{ needs.check.outputs.id }}
       DECISION: ${{ needs.check.outputs.decision }}
@@ -235,8 +235,18 @@ jobs:
           label=$([ "$DECISION" = publish ] && echo auto-publish || echo needs-review)
           pr=$(gh pr create --base main --head "$branch" --title "$ACTION $SLUG" --body-file /tmp/body.md --label "$label")
 
+          # Auto-publish: wait for the required checks, then merge as the app. main's review rule lets
+          # the app bypass it only on a direct merge; `--auto` would wait for a human approval forever.
           status=in-review
-          if [ "$DECISION" = publish ] && gh pr merge --auto --squash "$pr"; then status=publishing; fi
+          if [ "$DECISION" = publish ]; then
+            sleep 20   # let the checks register on the new pull request
+            if timeout 900 gh pr checks "$pr" --required --watch --interval 20 >/dev/null 2>&1 \
+                && gh pr merge --squash "$pr"; then
+              status=publishing
+            else
+              gh pr edit "$pr" --add-label needs-review >/dev/null 2>&1 || true
+            fi
+          fi
           jq --arg status "$status" --arg pr "$pr" \
               '{status: $status, decision, reasons, checks, prUrl: $pr, slug}' /tmp/out/report.json \
             | curl -fsS -X POST -H "Authorization: Bearer $INTERNAL_TOKEN" -H "content-type: application/json" \
