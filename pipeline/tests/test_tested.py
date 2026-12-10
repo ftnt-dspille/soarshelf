@@ -104,13 +104,69 @@ def test_scratch_copy_never_switches_on_record_triggers(doc):
         verify.scratch_copy(doc["data"], {"Enrich IP"})
 
 
-def test_record_replaces_same_version_and_never_downgrades(tmp_path):
+def _tested_in(tmp_path):
+    return yaml.safe_load((tmp_path / "meta.yaml").read_text())["tested"]
+
+
+def _item(tmp_path):
     (tmp_path / "meta.yaml").write_text(yaml.safe_dump({"title": "x", "version": "1.0.0"}))
-    verify.record(tmp_path, {"platform": "8.0.0", "version": "1.0.0", "result": "imported", "playbooks": []})
-    verify.record(tmp_path, {**V1}, "Called with base 7.")
-    verify.record(tmp_path, {"platform": "8.0.0", "version": "1.0.0", "result": "imported", "playbooks": []})
-    tested = yaml.safe_load((tmp_path / "meta.yaml").read_text())["tested"]
-    assert tested == [{**V1, "notes": "Called with base 7."}]
+    return tmp_path
+
+
+def test_record_merges_same_version_and_never_downgrades(tmp_path):
+    item = _item(tmp_path)
+    verify.record(item, {"platform": "8.0.0", "version": "1.0.0", "result": "imported", "playbooks": []})
+    verify.record(item, {**V1}, "Called with base 7.")
+    verify.record(item, {"platform": "8.0.0", "version": "1.0.0", "result": "imported", "playbooks": []})
+    assert _tested_in(item) == [{**V1, "notes": "Called with base 7."}]
+
+
+def test_record_keeps_branch_evidence_and_notes_from_both_runs(tmp_path):
+    item = _item(tmp_path)
+    verify.record(item, {**V1, "playbooks": ["A", "B"]}, "First run: A and B.")
+    verify.record(item, {**V1, "playbooks": ["B", "C"]}, "Second run: B and C.")
+    (entry,) = _tested_in(item)
+    assert entry["playbooks"] == ["A", "B", "C"]             # B listed once
+    assert entry["notes"] == "First run: A and B. Second run: B and C."
+    assert entry["result"] == "ran" and entry["sha256"] == SHA
+
+
+def test_record_dedupes_identical_runs(tmp_path):
+    item = _item(tmp_path)
+    for _ in range(3):
+        verify.record(item, {**V1}, "Same note.")
+    (entry,) = _tested_in(item)
+    assert entry["playbooks"] == ["A"] and entry["notes"] == "Same note."
+
+
+def test_record_keeps_older_branches_when_a_later_run_imports_only(tmp_path):
+    item = _item(tmp_path)
+    verify.record(item, {**V1}, "Branches from the run.")
+    verify.record(item, {"platform": "8.0.0", "version": "1.0.0", "sha256": SHA, "result": "imported",
+                         "playbooks": []}, "Import check only.")
+    (entry,) = _tested_in(item)
+    assert entry["result"] == "ran" and entry["playbooks"] == ["A"]
+    assert entry["notes"] == "Branches from the run. Import check only."
+
+
+def test_record_keeps_a_different_payload_as_its_own_entry(tmp_path):
+    item = _item(tmp_path)
+    verify.record(item, {**V1}, "Old payload.")
+    verify.record(item, {**V1, "sha256": "c" * 64, "playbooks": ["Z"]}, "New payload.")
+    tested = _tested_in(item)
+    assert [(t["sha256"], t["playbooks"]) for t in tested] == [("c" * 64, ["Z"]), (SHA, ["A"])]
+    # the badge follows the sha256 of today's build, so each entry vouches only for its own file
+    assert _tested(_tests({"tested": tested}, "1.0.0", "c" * 64)) == {"platform": "8.0.0", "result": "ran"}
+    assert _tested(_tests({"tested": tested}, "1.0.0", SHA)) == {"platform": "8.0.0", "result": "ran"}
+
+
+def test_record_keeps_other_platforms_and_versions(tmp_path):
+    item = _item(tmp_path)
+    verify.record(item, {**V1})
+    verify.record(item, {**V1, "platform": "8.0.1"})
+    verify.record(item, {**V1, "version": "1.1.0"})
+    assert sorted((t["platform"], t["version"]) for t in _tested_in(item)) == [
+        ("8.0.0", "1.0.0"), ("8.0.0", "1.1.0"), ("8.0.1", "1.0.0")]
 
 
 def test_a_decoy_manual_step_does_not_unlock_a_record_trigger(doc):

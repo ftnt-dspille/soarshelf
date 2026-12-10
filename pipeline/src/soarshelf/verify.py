@@ -14,7 +14,7 @@ What it does, for playbooks and solution packs:
 5. Deletes the copy (``--keep`` leaves it for a look in the UI).
 
 The box comes from the pyfsr instance registry, so no host or credential is
-written anywhere in this repo. ``--record`` adds a ``tested`` entry to meta.yaml
+written anywhere in this repo. ``--record`` merges the result into the ``tested`` entry in meta.yaml
 naming only the platform version.
 """
 from __future__ import annotations
@@ -390,19 +390,47 @@ def _why(client: Any, r: Any) -> str:
     return "no detail in the run log"
 
 
+_RANK = {"imported": 1, "ran": 2}
+
+
+def _same_test(old: Any, new: dict[str, Any]) -> bool:
+    """An entry for the same platform and item version. A sha256 on both sides must agree:
+    another sha256 is another payload, and its branch evidence does not carry over."""
+    if not (isinstance(old, dict) and str(old.get("platform")) == new["platform"]
+            and str(old.get("version")) == new["version"]):
+        return False
+    old_sha, new_sha = str(old.get("sha256") or ""), str(new.get("sha256") or "")
+    return not (old_sha and new_sha) or old_sha == new_sha
+
+
+def _merge(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
+    """One entry from two runs of the same platform and version: the branches of both
+    (identical names once), the notes of both (identical notes once), and the stronger
+    result. Other keys of the older entry are kept."""
+    notes = list(dict.fromkeys(n for n in (str(old.get("notes") or ""), str(new.get("notes") or "")) if n))
+    playbooks = list(dict.fromkeys([*(old.get("playbooks") or []), *(new.get("playbooks") or [])]))
+    result = max(old.get("result", "imported"), new.get("result", "imported"), key=lambda r: _RANK.get(r, 0))
+    return {**old, **new, "sha256": old.get("sha256") or new.get("sha256"), "result": result,
+            "playbooks": playbooks, "notes": " ".join(notes)}
+
+
 def record(item: Path, entry: dict[str, Any], notes: str = "") -> None:
-    """Add or replace the meta.yaml ``tested`` entry for this platform and version."""
+    """Merge this run into the meta.yaml ``tested`` entry for its platform and version.
+
+    Each platform and item version keeps one entry that accumulates across runs: the
+    branches and notes of every run are kept, identical ones once. The result never
+    drops from ``ran`` to ``imported``. A run on the same version but a different
+    payload (sha256) is recorded as its own entry."""
     f = item / "meta.yaml"
     meta = yaml.safe_load(f.read_text()) or {}
     e = {k: v for k, v in {**entry, "notes": notes}.items() if v not in ("", [], None)}
-    keep = [t for t in meta.get("tested") or []
-            if not (isinstance(t, dict) and str(t.get("platform")) == e["platform"]
-                    and str(t.get("version")) == e["version"])]
-    # A run outranks an import of the same version; never downgrade one.
-    old = [t for t in meta.get("tested") or [] if t not in keep]
-    if old and old[0].get("result") == "ran" and e["result"] == "imported":
-        print("  kept the existing 'ran' entry")
-        return
-    meta["tested"] = [e] + keep
+    tested = meta.get("tested") if isinstance(meta.get("tested"), list) else []
+    merged: dict[str, Any] = dict(e)
+    before = [t for t in tested if _same_test(t, e)]
+    for old in before:
+        merged = _merge(old, merged)
+    keep = [t for t in tested if not any(t is b for b in before)]
+    meta["tested"] = [merged] + keep
     f.write_text(yaml.safe_dump(meta, sort_keys=False, allow_unicode=True, width=100))
-    print(f"  recorded: {e['result']} on {e['platform']}")
+    action = "merged into" if before else "recorded"
+    print(f"  {action}: {merged['result']} on {merged['platform']} ({len(merged.get('playbooks') or [])} branch(es))")

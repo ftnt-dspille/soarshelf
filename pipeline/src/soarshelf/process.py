@@ -873,8 +873,8 @@ def _tests(meta: dict[str, Any], version: str, sha256: str) -> list[dict[str, An
             "platform": str(e["platform"])[:20],
             "version": str(e.get("version") or "")[:20],
             "result": e["result"],
-            "playbooks": [str(n)[:200] for n in e.get("playbooks") or [] if isinstance(n, str)][:30],
-            "notes": str(e.get("notes") or "")[:500],
+            "playbooks": [str(n)[:200] for n in e.get("playbooks") or [] if isinstance(n, str)][:60],
+            "notes": str(e.get("notes") or "")[:1500],
             # A record without a sha256 vouches for the version alone; a record that
             # carries one must match the download being published.
             "current": str(e.get("version") or "") == version
