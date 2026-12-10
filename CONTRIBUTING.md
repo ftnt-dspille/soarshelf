@@ -135,14 +135,17 @@ on:
 jobs:
   release:
     uses: ftnt-dspille/soarshelf/.github/workflows/release-widget.yml@main
+    permissions:
+      contents: write
+      id-token: write
     with:
       item: <your-item-slug>
-    secrets:
-      SOARSHELF_TOKEN: ${{ secrets.SOARSHELF_TOKEN }}
 ```
 
-`SOARSHELF_TOKEN` is a repository secret holding a token from `soarshelf login` (the account the release
-is credited to; it lasts 90 days). The tag must be newer than the version on the site. The tag message, or
+No secret is needed: this is trusted publishing, like PyPI's. The workflow asks GitHub for a signed token
+for the run, and the site accepts it only from this release workflow, run from a `v*` tag, by a trusted
+author or maintainer of the item (the account that pushed the tag), and only to update the item whose
+`source:` (or `trusted_publishers:` list) names the repository. The tag must be newer than the version on the site. The tag message, or
 the commit subjects since the previous tag, becomes the changelog entry.
 
 ## Maintainers and bundled packs

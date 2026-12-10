@@ -2,6 +2,7 @@ import type { Env, Session } from './env';
 import { HttpError, json, nowIso, randomHex, requireSameOrigin, sha256Hex } from './http';
 import { requireSession } from './session';
 import { bearerSession } from './cli';
+import { looksLikeJwt, oidcSession, type Publisher } from './oidc';
 import { verifyTurnstile } from './turnstile';
 import { dailyLimit, gate, trustOf } from './trust';
 import { MAX_ZIP, checkFile, cleanFilename, validateMeta } from './validate';
@@ -45,7 +46,16 @@ export async function create(req: Request, env: Env): Promise<Response> {
   requireUploadsEnabled(env);
   // A CLI token replaces the browser's cookie + Origin + bot check. Everything
   // else (account age, strikes, daily limit, quarantine) is identical.
-  const bearer = await bearerSession(req, env);
+  // A GitHub Actions OIDC token (trusted publishing) is a JWT; a CLI token is not.
+  const auth = req.headers.get('authorization') ?? '';
+  const jwt = /^Bearer (\S+)$/.exec(auth)?.[1];
+  let publisher: Publisher | null = null;
+  let bearer: Session | null = null;
+  if (jwt && looksLikeJwt(jwt)) {
+    const o = await oidcSession(jwt, env);
+    bearer = o.session;
+    publisher = o.publisher;
+  } else bearer = await bearerSession(req, env);
   let s: Session;
   if (bearer) s = bearer;
   else {
@@ -109,7 +119,7 @@ export async function create(req: Request, env: Env): Promise<Response> {
        SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, 'checking', ?8, ?8
        WHERE (SELECT COUNT(*) FROM submissions WHERE github_id = ?2 AND created_at >= ?9) < ?10`
     )
-      .bind(id, s.id, s.login, filename, bytes.byteLength, sha, JSON.stringify(meta.value), now,
+      .bind(id, s.id, s.login, filename, bytes.byteLength, sha, JSON.stringify(publisher ? { ...meta.value, publisher } : meta.value), now,
             now.slice(0, 10), dailyLimit(g.trust))
       .run();
   } catch (e) {

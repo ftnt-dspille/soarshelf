@@ -12,14 +12,16 @@ name: release-widget
 #       uses: ftnt-dspille/soarshelf/.github/workflows/release-widget.yml@main
 #       with:
 #         item: ztpf-run-report          # the soarshelf item slug
-#       secrets:
-#         SOARSHELF_TOKEN: ${{ secrets.SOARSHELF_TOKEN }}
+#   permissions:
+#     contents: write     # commit the version, create the GitHub release
+#     id-token: write     # trusted publishing: GitHub's signed token for this run, no stored secret
 #
 # Steps: set the version from the tag (info.json, the `<name><digits>DevCtrl` controller names, README),
 # run the widget's jest tests, commit the version to the default branch, publish a GitHub release with the
-# package, then upload it to soarshelf as an update of `item`. The tag message (or the commit subjects since
-# the previous tag) becomes the soarshelf changelog entry. With no SOARSHELF_TOKEN secret the soarshelf
-# upload is skipped and everything else still runs.
+# package, then upload it to soarshelf as an update of `item` with trusted publishing: soarshelf checks
+# GitHub's signed token for this run (this workflow, a version tag, the account that pushed it) and that the
+# repository is the item's `source:`. No secret is stored. The tag message (or the commit subjects since the
+# previous tag) becomes the soarshelf changelog entry.
 
 on:
   workflow_call:
@@ -33,12 +35,10 @@ on:
         required: false
         type: string
         default: https://soarshelf.cse-fortisoar.com
-    secrets:
-      SOARSHELF_TOKEN:
-        required: false
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   release:
@@ -154,15 +154,15 @@ jobs:
 
       - name: Upload to soarshelf
         env:
-          SOARSHELF_TOKEN: ${{ secrets.SOARSHELF_TOKEN }}
           SOARSHELF_SITE: ${{ inputs.site }}
           ITEM: ${{ inputs.item }}
           V: ${{ steps.ver.outputs.version }}
         run: |
-          if [ -z "$SOARSHELF_TOKEN" ]; then
-            echo "::warning::no SOARSHELF_TOKEN secret: skipped the soarshelf upload (the GitHub release is done)"
-            exit 0
-          fi
+          # Trusted publishing: GitHub's short-lived signed token for this run, made for soarshelf.
+          SOARSHELF_TOKEN=$(curl -fsSL -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=soarshelf" | python3 -c 'import json,sys;print(json.load(sys.stdin)["value"])')
+          echo "::add-mask::$SOARSHELF_TOKEN"
+          export SOARSHELF_TOKEN
           pip install -q "soarshelf @ git+https://github.com/ftnt-dspille/soarshelf.git#subdirectory=pipeline"
           # The listing text comes from the item already on soarshelf; only the version and changelog change.
           curl -fsSL "https://raw.githubusercontent.com/ftnt-dspille/soarshelf/main/content/widgets/$ITEM/meta.yaml" -o current.yaml
@@ -185,5 +185,4 @@ jobs:
           json.dump(meta, open("meta.json", "w"))
           print(json.dumps({k: meta[k] for k in ("title", "version", "changes")}, indent=1))
           EOF
-          soarshelf whoami
           soarshelf submit "${{ steps.pkg.outputs.tgz }}" --meta meta.json

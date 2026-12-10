@@ -204,6 +204,9 @@ def intake(file: Path, form: dict[str, Any], author: str, content: Path,
                         meta.pop(key, None)
             slug = meta["slug"] = target.name
             res = process(meta, file, trust, hub)   # again, so download paths use the item's slug
+    pub = form.get("publisher") if isinstance(form.get("publisher"), dict) else None
+    if pub and res.decision != "reject" and not blocks:
+        blocks = _publisher_blocks(pub, target)
     results = res.detail["_results"]
     if blocks:
         results.extend(blocks)
@@ -305,6 +308,27 @@ def _existing(detail: dict[str, Any], kind: str | None, content: Path, author: s
         return None, [_block("provenance.update", "Matches more than one of your items",
                              f"This upload matches {names}. Update them one at a time.")]
     return own[0], []
+
+
+def _repo_of(url: Any) -> str:
+    m = re.match(r"^https://github\.com/([^/\s]+/[^/\s#?]+?)(?:\.git)?/?(?:[#?].*)?$", str(url or "").strip())
+    return m.group(1).lower() if m else ""
+
+
+def _publisher_blocks(pub: dict[str, Any], target: Path | None) -> list[CheckResult]:
+    """A release from GitHub Actions (trusted publishing) may only update an existing item, and only
+    from the repository that item lists as its ``source``."""
+    repo = str(pub.get("repository") or "")
+    if target is None:
+        return [_block("provenance.publisher", "Release doesn't match an item",
+                       f"A release from {repo} can only update an existing item. Upload a new item with soarshelf login.")]
+    old = yaml.safe_load((target / "meta.yaml").read_text()) or {}
+    allowed = {_repo_of(old.get("source"))} | {str(r).lower() for r in old.get("trusted_publishers") or []}
+    if repo.lower() not in allowed - {""}:
+        return [_block("provenance.publisher", "Release from a repository this item doesn't name",
+                       f"'{target.name}' accepts releases from its source repository ({old.get('source') or 'none set'}), "
+                       f"not {repo}. Set source: (or trusted_publishers:) in its meta.yaml.")]
+    return []
 
 
 def _manifest_name(item: Path) -> str:
