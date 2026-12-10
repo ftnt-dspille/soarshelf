@@ -57,3 +57,20 @@ Add a dimension in `pipeline/src/soarshelf/grade.py` (`grade_connector`), docume
 here with its weight and rationale, and keep the weights per axis summing to 100.
 Candidate future signals once the data exists: per-operation example outputs, a bundled
 sample playbook, changelog recency, and dependency CVE cleanliness.
+
+## The CI gate
+
+`ci.yml` runs `soarshelf grade --gate --min-quality 70 --min-use-case 70 --base <ref>`
+on every push and pull request. A connector that is **added or changed** in the diff
+must score at least **B (70)** on *both* axes or the build fails. The gate is scoped to
+changed connectors (`--base` diffs against the PR base, or the push's previous commit),
+so the existing catalog's lower-graded connectors never block an unrelated change -- only
+new work is held to the bar. Submissions go through the same gate: the intake opens a PR,
+and that PR's CI runs the gate.
+
+Run it locally before opening a PR:
+
+```
+soarshelf grade --gate --base origin/main          # only what you changed
+soarshelf grade --content content                  # the full ranked table
+```

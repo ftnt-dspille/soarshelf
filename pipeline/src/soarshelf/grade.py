@@ -159,8 +159,58 @@ def report_markdown(grades: list[Grade]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def run(content: Path, out: Path | None = None, as_json: bool = False) -> int:
+def changed_connectors(content: Path, base: str) -> set[str]:
+    """Slugs of connectors with any change under content/connectors/<slug>/ since `base`.
+
+    Compares the working tree against the git ref `base`. Returns an empty set when
+    nothing under connectors changed (the gate then passes with nothing to check).
+    """
+    import subprocess
+    repo = content.resolve().parent
+    rel = content.name + "/connectors/"
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(repo), "diff", "--name-only", f"{base}", "--", rel],
+            capture_output=True, text=True, check=True,
+        ).stdout
+    except subprocess.CalledProcessError as e:
+        raise SystemExit(f"git diff against {base!r} failed: {e.stderr.strip()}")
+    slugs = set()
+    for line in out.splitlines():
+        parts = line.split("/")
+        # content/connectors/<slug>/...
+        if len(parts) >= 3 and parts[1] == "connectors":
+            slugs.add(parts[2])
+    return slugs
+
+
+def run(content: Path, out: Path | None = None, as_json: bool = False,
+        gate: bool = False, min_quality: int = 0, min_use_case: int = 0,
+        base: str | None = None) -> int:
     grades = grade_all(content)
+    if gate:
+        checked = grades
+        scope = "all published connectors"
+        if base is not None:
+            changed = changed_connectors(content, base)
+            checked = [g for g in grades if g.slug in changed]
+            scope = f"connectors changed since {base}"
+            if not checked:
+                print(f"grade gate: no connectors changed since {base}; nothing to check.")
+                return 0
+        failures = [g for g in checked
+                    if g.quality < min_quality or g.use_case < min_use_case]
+        print(f"grade gate: {scope}; floor quality>={min_quality}, use-case>={min_use_case}")
+        for g in checked:
+            mark = "FAIL" if g in failures else "ok"
+            print(f"  [{mark}] {g.slug}: quality {g.quality} ({g.quality_grade}), "
+                  f"use-case {g.use_case} ({g.use_case_grade})")
+        if failures:
+            print(f"\n{len(failures)} connector(s) below the bar. See docs/RUBRIC.md for how each "
+                  f"dimension is scored and the fastest ways to raise a grade.")
+            return 1
+        print("\nAll checked connectors pass.")
+        return 0
     if as_json:
         print(json.dumps([g.to_dict() for g in grades], indent=1))
     else:

@@ -44,7 +44,8 @@ def _build(args: argparse.Namespace) -> int:
 
 def _grade(args: argparse.Namespace) -> int:
     from .grade import run
-    return run(args.content, args.out, as_json=args.json)
+    return run(args.content, args.out, as_json=args.json, gate=args.gate,
+               min_quality=args.min_quality, min_use_case=args.min_use_case, base=args.base)
 
 
 def _intake_submission(args: argparse.Namespace) -> int:
@@ -329,6 +330,10 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--content", type=Path, default=Path("content"))
     g.add_argument("--out", type=Path, default=None, help="write the markdown report here (e.g. docs/connector-grades.md)")
     g.add_argument("--json", action="store_true", help="emit JSON instead of the markdown table")
+    g.add_argument("--gate", action="store_true", help="exit non-zero if a checked connector is below the floor")
+    g.add_argument("--min-quality", type=int, default=70, help="minimum Quality score to pass the gate (default 70 = B)")
+    g.add_argument("--min-use-case", type=int, default=70, help="minimum Use-case score to pass the gate (default 70 = B)")
+    g.add_argument("--base", default=None, help="git ref: gate only connectors changed since it (e.g. origin/main). Omit to gate every connector.")
     g.set_defaults(fn=_grade)
 
     args = p.parse_args(argv)

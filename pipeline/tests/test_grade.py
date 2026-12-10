@@ -26,3 +26,17 @@ def test_signals_present():
     g = grade_connector(CONTENT / "connectors" / "smtp-ng")
     assert g is not None
     assert set(g.signals) >= {"out_schema_frac", "real_health_check", "verified", "action"}
+
+
+def test_gate_flags_weak_connectors(capsys):
+    from soarshelf.grade import run
+    # Full-catalog gate at the B floor: the catalog has sub-B connectors, so it fails.
+    rc = run(CONTENT, gate=True, min_quality=70, min_use_case=70)
+    assert rc == 1
+    assert "FAIL" in capsys.readouterr().out
+
+
+def test_gate_passes_with_floor_zero(capsys):
+    from soarshelf.grade import run
+    rc = run(CONTENT, gate=True, min_quality=0, min_use_case=0)
+    assert rc == 0
