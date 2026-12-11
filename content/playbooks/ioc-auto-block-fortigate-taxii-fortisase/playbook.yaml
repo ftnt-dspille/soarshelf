@@ -31,24 +31,34 @@ playbooks:
   - type: set_variable
     name: Configuration
     vars:
-      ip: '{{ vars.input.records[0].sourceIp or vars.input.records[0].destinationIp
-        or '''' }}'
+      ip: '{{ [vars.input.records[0].sourceIp, vars.input.records[0].destinationIp]
+        | map(''default'', '''', true) | map(''ipaddr'', ''public'') | select | first
+        | default('''', true) }}'
       alert_iri: '{{ vars.input.records[0][''@id''] }}'
       alert_name: '{{ vars.input.records[0].name }}'
       block_source: SOAR Auto-Block
-      soc_admin_emails: soc@example.com
-      fsr_ui_url: https://fortisoar.example.com
+      soc_admin_emails:
+      - soc@example.com
+      fsr_ui_url: https://{{ globalVars.Server_fqhn }}
       fg_critical: 80
       vt_critical: 10
-      initial_block_seconds: 7200
-      approved_block_seconds: 2592000
+      initial_block_hours: 2
+      approved_block_days: 30
       pl_ip: IP Address
       pl_malicious: Malicious
       pl_blocked: Blocked
       pl_unblocked: Unblocked
       sase_group: SOAR-Blocklist
-      sase_today: '{{ arrow.utcnow().format(''YYYYMMDD'') }}'
-    next: fortiguard_lookup
+    next: has_public_ip
+  - type: decision
+    name: Has Public IP
+    conditions:
+    - display: Public IP found
+      when: '{{ vars.ip | length > 0 }}'
+      next: fortiguard_lookup
+    - display: Else
+      default: true
+      next: done
   - type: connector
     name: FortiGuard Lookup
     ignore_errors: true
@@ -75,7 +85,7 @@ playbooks:
       fg_risk: '{{ ((vars.steps.FortiGuard_Lookup.data | default([{}]) or [{}])[0].riskinfo
         | default({})).risk_score | default(0) | int }}'
       fg_tags: '{{ ((vars.steps.FortiGuard_Lookup.data | default([{}]) or [{}])[0].recordTags
-        | default([])) | join('', '') }}'
+        | default([], true)) | join('', '') }}'
       vt_mal: '{{ (vars.steps.VirusTotal_Lookup.data | default({})).attributes.last_analysis_stats.malicious
         | default(0) | int }}'
       vt_sus: '{{ (vars.steps.VirusTotal_Lookup.data | default({})).attributes.last_analysis_stats.suspicious
@@ -157,8 +167,8 @@ playbooks:
     conditions:
     - display: Already blocked
       when: '{{ ((vars.steps.Find_Existing_Block | default([{}]) or [{}])[0].validUntil
-        | default(0) | int) > (arrow.utcnow().shift(seconds=(vars.initial_block_seconds
-        | int) + 3600).int_timestamp) }}'
+        | default(0) | int) > (arrow.utcnow().shift(hours=(vars.initial_block_hours
+        | int) + 1).int_timestamp) }}'
       next: comment_already_blocked
     - display: Block now
       default: true
@@ -191,10 +201,11 @@ playbooks:
       patternType: stix
       patternVersion: '2.1'
       validFrom: '{{ arrow.utcnow().int_timestamp }}'
-      validUntil: '{{ arrow.utcnow().shift(seconds=(vars.initial_block_seconds | int)).int_timestamp
+      validUntil: '{{ arrow.utcnow().shift(hours=(vars.initial_block_hours | int)).int_timestamp
         }}'
-      description: Auto-blocked 2h from alert {{ vars.alert_name }} (FortiGuard {{
-        vars.fg_risk }}, VirusTotal {{ vars.vt_mal }}). Pending SOC approval.
+      description: Auto-blocked {{ vars.initial_block_hours }}h from alert {{ vars.alert_name
+        }} (FortiGuard {{ vars.fg_risk }}, VirusTotal {{ vars.vt_mal }}). Pending
+        SOC approval.
     update_fields:
     - validUntil
     - validFrom
@@ -204,12 +215,9 @@ playbooks:
     next: block_sase
   - type: workflow_reference
     name: Block SASE
-    child_args:
-      ignore_errors: true
-      group_name: '{{ vars.sase_group }}'
-      allow_list: ''
-    workflowReference: /api/3/workflows/e692b218-e47d-5e3a-a440-882a5799c254
-    pass_input_record: true
+    ignore_errors: true
+    apply_async: false
+    workflowReference: /api/3/workflows/57131c68-c780-5d0a-b8ee-10898e56eb9c
     next: mark_indicator_blocked
   - type: update_record
     name: Mark Indicator Blocked
@@ -228,8 +236,8 @@ playbooks:
     module: comments
     fields:
       content: 'IOC Auto-Block: {{ vars.ip }} is CRITICAL (FortiGuard {{ vars.fg_risk
-        }}, VirusTotal {{ vars.vt_mal }}). Added to the FortiGate block feed for 2
-        hours. Waiting for SOC admin approval.'
+        }}, VirusTotal {{ vars.vt_mal }}). Added to the FortiGate block feed for {{
+        vars.initial_block_hours }} hour(s). Waiting for SOC admin approval.'
       alerts: '{{ vars.alert_iri }}'
     next: email_soc_admins
   - type: connector
@@ -240,14 +248,15 @@ playbooks:
     operation: send_email_new
     params:
       type: Manual Input
-      to: '{{ vars.soc_admin_emails }}'
+      to: '{{ vars.soc_admin_emails | join('','') }}'
       body_type: Rich Text
     next: soc_approval
   - type: manual_input
     name: SOC Approval
-    description: '{{ vars.ip }} was auto-blocked for 2 hours (FortiGuard risk {{ vars.fg_risk
-      }}, VirusTotal {{ vars.vt_mal }} malicious). Approve extends the block to 1
-      month; Deny removes it now.'
+    description: '{{ vars.ip }} was auto-blocked for {{ vars.initial_block_hours }}
+      hour(s) (FortiGuard risk {{ vars.fg_risk }}, VirusTotal {{ vars.vt_mal }} malicious).
+      Approve extends the block to {{ vars.approved_block_days }} days; Deny removes
+      it now.'
     options:
     - display: Approve
       primary: true
@@ -266,9 +275,10 @@ playbooks:
     input:
       schema:
         title: Keep the block on {{ vars.ip }}?
-        description: '{{ vars.ip }} was auto-blocked for 2 hours (FortiGuard risk
-          {{ vars.fg_risk }}, VirusTotal {{ vars.vt_mal }} malicious). Approve extends
-          the block to 1 month; Deny removes it now.'
+        description: '{{ vars.ip }} was auto-blocked for {{ vars.initial_block_hours
+          }} hour(s) (FortiGuard risk {{ vars.fg_risk }}, VirusTotal {{ vars.vt_mal
+          }} malicious). Approve extends the block to {{ vars.approved_block_days
+          }} days; Deny removes it now.'
         inputVariables:
         - name: reason
           type: string
@@ -279,6 +289,7 @@ playbooks:
           dataType: text
           formType: textarea
           required: false
+          collection: false
           _expanded: true
           templateUrl: app/components/form/fields/textarea.html
           _previousName: ''
@@ -294,10 +305,10 @@ playbooks:
     module: threat_intel_feeds
     record: '{{ vars.steps.Block_2_Hours[''@id''] }}'
     fields:
-      validUntil: '{{ arrow.utcnow().shift(seconds=(vars.approved_block_seconds |
-        int)).int_timestamp }}'
-      description: Blocked 30 days, approved by SOC admin. {{ vars.steps.SOC_Approval.input.reason
-        | default('') }}
+      validUntil: '{{ arrow.utcnow().shift(days=(vars.approved_block_days | int)).int_timestamp
+        }}'
+      description: Blocked {{ vars.approved_block_days }} days, approved by SOC admin.
+        {{ vars.steps.SOC_Approval.input.reason | default('', true) }}
     next: update_indicator_expiry
   - type: update_record
     name: Update Indicator Expiry
@@ -312,7 +323,8 @@ playbooks:
     module: comments
     fields:
       content: 'IOC Auto-Block: SOC admin APPROVED. Block on {{ vars.ip }} extended
-        to 30 days. {{ vars.steps.SOC_Approval.input.reason | default('''') }}'
+        to {{ vars.approved_block_days }} days. {{ vars.steps.SOC_Approval.input.reason
+        | default('''', true) }}'
       alerts: '{{ vars.alert_iri }}'
     next: done
   - type: find_record
@@ -342,9 +354,9 @@ playbooks:
     module: comments
     fields:
       content: 'IOC Auto-Block: SOC admin chose Deny, but {{ vars.ip }} was already
-        approved for 30 days from another alert, so the block was kept. Use ''Unblock
-        IOC'' to remove it. {{ vars.steps.SOC_Approval.input.reason | default('''')
-        }}'
+        approved for {{ vars.approved_block_days }} days from another alert, so the
+        block was kept. Use ''Unblock IOC'' to remove it. {{ vars.steps.SOC_Approval.input.reason
+        | default('''', true) }}'
       alerts: '{{ vars.alert_iri }}'
     next: done
   - type: update_record
@@ -355,17 +367,13 @@ playbooks:
     fields:
       validUntil: '{{ arrow.utcnow().int_timestamp }}'
       description: Block removed, denied by SOC admin. {{ vars.steps.SOC_Approval.input.reason
-        | default('') }}
+        | default('', true) }}
     next: remove_sase_block
   - type: workflow_reference
     name: Remove SASE Block
-    child_args:
-      ignore_errors: true
-      address_name: SOAR-BLK-{{ vars.ip }}-{{ vars.sase_today }}
-      group_name: '{{ vars.sase_group }}'
-      delete_address: 'true'
-    workflowReference: /api/3/workflows/9f36e03f-27e2-5f97-bfbd-075849844ae9
-    pass_input_record: true
+    ignore_errors: true
+    apply_async: false
+    workflowReference: /api/3/workflows/57131c68-c780-5d0a-b8ee-10898e56eb9c
     next: mark_indicator_unblocked
   - type: update_record
     name: Mark Indicator Unblocked
@@ -382,7 +390,7 @@ playbooks:
     module: comments
     fields:
       content: 'IOC Auto-Block: SOC admin DENIED. Block on {{ vars.ip }} removed.
-        {{ vars.steps.SOC_Approval.input.reason | default('''') }}'
+        {{ vars.steps.SOC_Approval.input.reason | default('''', true) }}'
       alerts: '{{ vars.alert_iri }}'
     next: done
   - type: end
@@ -390,45 +398,93 @@ playbooks:
 - name: IOC Auto-Block - Generate Test Alert
   uuid: c87f5997-545f-5b00-b32b-48ca86658a4f
   description: Raise a realistic FortiGate IPS/UTM alert (SSH/RDP brute force, web
-    exploit or port scan) for an IP, so the auto-block playbook runs on it. Blank
-    inputs pick a random scenario and a known-bad Tor exit IP.
+    exploit or port scan) for an IP, so the auto-block playbook runs on it. Default
+    (Scenario = Random) picks a random scenario and a fresh known-bad Tor exit IP;
+    choose a specific scenario, or Specify to type your own attacker IP.
   is_active: false
   trigger_step_id: start
   parameters:
-  - ip
   - scenario
+  - ip
   steps:
   - type: start
     name: Start
     step_variables:
       input:
         params:
-          ip: '{{vars.request.data["ip"]}}'
           scenario: '{{vars.request.data["scenario"]}}'
+          ip: '{{vars.request.data["ip"]}}'
         records: '{{vars.input.records}}'
     module: alerts
     route: e18783d0-90fc-5be1-9e0d-f245f89de4b1
     requires_record: false
     button_label: Generate IOC Test Alert
     inputVariables:
-    - name: ip
-      label: Attacker IP (blank = known-bad Tor exit)
-      formType: text
-      dataType: text
-      type: string
     - name: scenario
-      label: 'Scenario: ssh, rdp, web or scan (blank = random)'
-      formType: text
-      dataType: text
+      type: array
+      label: Scenario
+      title: Dynamic List
+      usable: true
+      tooltip: ''
+      dataType: dynamicList
+      formType: dynamicList
+      required: false
+      collection: false
+      _expanded: true
+      templateUrl: app/components/form/fields/dynamicList.html
+      defaultValue: Random
+      _previousName: ''
+      playbookField: true
+      jinjaExpressionView: true
+      useRecordFieldDefault: false
+      requiredCondition: notrequired
+      _addRequiredConditions: true
+      options:
+      - Random
+      - SSH
+      - RDP
+      - Web
+      - Scan
+      - Specify
+      searchable: false
+      mmdUpdate: true
+      lengthConstraint: true
+      allowedGridColumn: false
+    - name: ip
       type: string
+      label: Attacker IP
+      title: IPv4
+      usable: true
+      tooltip: The source IP for the alert. Blank picks a fresh Tor-exit IP.
+      dataType: text
+      formType: ipv4
+      required: false
+      collection: false
+      _expanded: true
+      templateUrl: app/components/form/fields/webAddress.html
+      _previousName: ''
+      playbookField: true
+      jinjaExpressionView: true
+      useRecordFieldDefault: false
+      requiredCondition: notrequired
+      _addRequiredConditions: true
+      _addVisibilityConditions: true
+      visibilityQuery:
+        sort: []
+        limit: 30
+        logic: AND
+        filters:
+        - field: scenario
+          operator: eq
+          value: Specify
     next: pick_scenario
   - type: set_variable
     name: Pick Scenario
     vars:
-      ip: '{{ vars.input.params.ip or [''203.0.113.1'', ''203.0.113.240'', ''203.0.113.241'']
-        | random }}'
-      sc_idx: '{{ {''ssh'': 0, ''rdp'': 1, ''web'': 2, ''scan'': 3}.get((vars.input.params.scenario
-        or '''') | lower | trim, range(4) | random) }}'
+      sc_idx: '{{ {''SSH'': 0, ''RDP'': 1, ''Web'': 2, ''Scan'': 3}.get(vars.input.params.scenario,
+        range(4) | random) }}'
+      ip: "{{ vars.input.params.ip\n   if vars.input.params.ip\n   else '185.220.101.'\
+        \ ~ (range(1, 255) | random) }}"
       src_port: '{{ range(32768, 60999) | random }}'
       host_idx: '{{ range(4) | random }}'
       hits: '{{ range(40, 900) | random }}'
@@ -460,7 +516,7 @@ playbooks:
         | int] }}'
       host: '{{ [''web-dmz-01'', ''jump-srv-02'', ''vpn-gw-01'', ''mail-relay-01''][vars.host_idx
         | int] }}'
-      dst_ip: '{{ [''198.51.100.45'', ''198.51.100.62'', ''198.51.100.10'', ''198.51.100.25''][vars.host_idx
+      dst_ip: '{{ [''192.0.2.45'', ''192.0.2.62'', ''192.0.2.10'', ''192.0.2.25''][vars.host_idx
         | int] }}'
       user: '{{ [''root'', ''administrator'', '''', ''''][vars.sc_idx | int] }}'
     next: create_alert
@@ -513,30 +569,17 @@ playbooks:
     the indicator Unblocked, and comments on the alert.'
   is_active: false
   trigger_step_id: start
-  parameters:
-  - ip
   steps:
   - type: start
     name: Start
-    step_variables:
-      input:
-        params:
-          ip: '{{vars.request.data["ip"]}}'
-        records: '{{vars.input.records}}'
     module: alerts
     route: ef85eb69-9d96-5e74-8c6e-2b57f0b66ad0
     button_label: Unblock IOC
-    inputVariables:
-    - name: ip
-      label: IP to unblock (blank = alert's IP)
-      formType: text
-      dataType: text
-      type: string
     next: configuration
   - type: set_variable
     name: Configuration
     vars:
-      ip: '{{ vars.input.params.ip or vars.input.records[0].sourceIp or vars.input.records[0].destinationIp
+      ip: '{{ vars.input.records[0].sourceIp or vars.input.records[0].destinationIp
         or ''none'' }}'
       alert_iri: '{{ vars.input.records[0][''@id''] }}'
       block_source: SOAR Auto-Block
@@ -590,38 +633,12 @@ playbooks:
       item: '{{ vars.steps.Find_Indicators | default([]) }}'
       parallel: false
       condition: ''
-    next: get_sase_group
-  - type: connector
-    name: Get SASE Group
-    ignore_errors: true
-    pickFromTenant: false
-    connector: fortinet-fortisase
-    operation: generic_api_call
-    params:
-      method: GET
-      endpoint: /resource-api/v2/network/host-groups/{{ vars.sase_group }}
-    operationTitle: Generic API Call
-    display_name: Fortinet FortiSASE
-    next: sase_block_name
-  - type: set_variable
-    name: SASE Block Name
-    vars:
-      sase_addr: '{{ (vars.steps.Get_SASE_Group.data.data[0].members | default([])
-        | map(attribute=''primaryKey'') | join(''
-
-        '')) | regex_search(''SOAR-BLK-'' ~ (vars.ip | replace(''.'', ''\.'')) ~ ''-[0-9]{8}'')
-        | default('''', true) }}'
     next: remove_sase_block
   - type: workflow_reference
     name: Remove SASE Block
-    when: '{{ vars.sase_addr != '''' }}'
-    child_args:
-      ignore_errors: true
-      address_name: '{{ vars.sase_addr }}'
-      group_name: '{{ vars.sase_group }}'
-      delete_address: 'true'
-    workflowReference: /api/3/workflows/9f36e03f-27e2-5f97-bfbd-075849844ae9
-    pass_input_record: true
+    ignore_errors: true
+    apply_async: false
+    workflowReference: /api/3/workflows/57131c68-c780-5d0a-b8ee-10898e56eb9c
     next: comment_unblocked
   - type: create_record
     name: Comment Unblocked
@@ -635,3 +652,180 @@ playbooks:
     next: done
   - type: end
     name: Done
+- name: IOC Auto-Block - Sync FortiSASE
+  uuid: 57131c68-c780-5d0a-b8ee-10898e56eb9c
+  description: 'Makes the FortiSASE blocklist group mirror the IOC auto-block feed
+    (the same rows the FortiGate pulls over TAXII). An IP with a live block (validUntil
+    in the future) gets a SOAR-BLK-<ip>-<date> host in the group; an IP this use case
+    blocked whose block expired, was denied or was unblocked is taken out and its
+    host deleted. Members this use case did not create are left alone. Safe to run
+    any time: the block, deny and unblock paths call it, and a schedule runs it so
+    2-hour blocks lapse on FortiSASE too.'
+  is_active: false
+  trigger_step_id: start
+  steps:
+  - type: start
+    name: Start
+    module: alerts
+    route: 952bbd31-7a17-5fc4-b486-ffd7f2fcb8f4
+    requires_record: false
+    button_label: Sync FortiSASE Blocklist
+    next: configuration
+  - type: set_variable
+    name: Configuration
+    vars:
+      block_source: SOAR Auto-Block
+      sase_group: SOAR-Blocklist
+      now: '{{ arrow.utcnow().int_timestamp }}'
+      today: '{{ arrow.utcnow().format(''YYYYMMDD'') }}'
+    next: find_managed_blocks
+  - type: find_record
+    name: Find Managed Blocks
+    module: threat_intel_feeds?$limit=1000
+    filters:
+    - field: source
+      value: '{{ vars.block_source }}'
+      operator: eq
+    limit: 1000
+    next: get_group
+  - type: connector
+    name: Get Hosts
+    ignore_errors: true
+    pickFromTenant: false
+    connector: fortinet-fortisase
+    operation: generic_api_call
+    params:
+      method: GET
+      endpoint: /resource-api/v2/network/hosts
+    operationTitle: Generic API Call
+    display_name: Fortinet FortiSASE
+    next: fortisase_reachable
+  - type: connector
+    name: Get Group
+    ignore_errors: true
+    pickFromTenant: false
+    connector: fortinet-fortisase
+    operation: generic_api_call
+    params:
+      method: GET
+      endpoint: /resource-api/v2/network/host-groups/{{ vars.sase_group }}
+    operationTitle: Generic API Call
+    display_name: Fortinet FortiSASE
+    next: get_hosts
+  - type: decision
+    name: FortiSASE Reachable
+    conditions:
+    - display: Both reads answered
+      when: '{{ vars.steps.Get_Group is mapping and vars.steps.Get_Group.data is mapping
+        and vars.steps.Get_Group.data.data is defined and vars.steps.Get_Hosts is
+        mapping and vars.steps.Get_Hosts.data is mapping and vars.steps.Get_Hosts.data.data
+        is defined }}'
+      next: plan
+    - display: Else
+      default: true
+      next: fortisase_unreachable
+  - type: set_variable
+    name: FortiSASE Unreachable
+    vars:
+      sase_added: []
+      sase_removed: []
+      sase_error: FortiSASE did not answer; nothing changed
+  - type: set_variable
+    name: Plan
+    vars:
+      plan_json: "{%- set ns = namespace(keep=[], remove=[], add=[], have=[], found=[])\
+        \ -%} {%- set rows = vars.steps.Find_Managed_Blocks | default([], true) -%}\
+        \ {%- set managed = rows | map(attribute='value') | map('string') | list -%}\
+        \ {%- set active = rows | selectattr('validUntil') | selectattr('validUntil',\
+        \ 'gt', vars.now | int) | map(attribute='value') | map('string') | unique\
+        \ | list -%} {%- set grp = vars.steps.Get_Group.data.data -%} {%- for m in\
+        \ (grp[0].members if (grp is defined and grp | length > 0) else []) -%}\n\
+        \  {%- set k = m.primaryKey | string -%}\n  {%- set ip = (k | regex_replace('^SOAR-BLK-(.+)-[0-9]{8}$',\
+        \ '\\\\1')) if (k | regex_search('^SOAR-BLK-.+-[0-9]{8}$')) else '' -%}\n\
+        \  {%- if ip and ip in managed and ip not in active -%}\n    {%- set ns.remove\
+        \ = ns.remove + [k] -%}\n  {%- else -%}\n    {%- set ns.keep = ns.keep + [m]\
+        \ -%}\n    {%- if ip -%}{%- set ns.have = ns.have + [ip] -%}{%- endif -%}\n\
+        \  {%- endif -%}\n{%- endfor -%} {%- set hosts = vars.steps.Get_Hosts.data.data\
+        \ | default([], true) | map(attribute='primaryKey') | map('string') | list\
+        \ -%} {%- for ip in active if ip not in ns.have -%}\n  {%- set ns.found =\
+        \ [] -%}\n  {%- for hk in hosts if hk | regex_search('^SOAR-BLK-' ~ (ip |\
+        \ replace('.', '\\\\.')) ~ '-[0-9]{8}$') -%}{%- set ns.found = ns.found +\
+        \ [hk] -%}{%- endfor -%}\n  {%- set existing = ns.found -%}\n  {%- set name\
+        \ = existing[0] if existing else 'SOAR-BLK-' ~ ip ~ '-' ~ vars.today -%}\n\
+        \  {%- set ns.add = ns.add + [{'create': not existing, 'member': {'primaryKey':\
+        \ name, 'datasource': 'network/hosts'}, 'body': {'primaryKey': name, 'location':\
+        \ 'external', 'type': 'ipmask', 'subnet': ip ~ '/32'}}] -%}\n{%- endfor -%}\
+        \ {{ {'keep': ns.keep, 'remove': ns.remove, 'add': ns.add} | toJSON }}"
+    next: anything_to_change
+    comment: keep = members to leave; remove = our hosts whose IP has no live block;
+      add = live blocks with no host in the group.
+  - type: decision
+    name: Anything To Change
+    conditions:
+    - display: Out of sync
+      when: '{{ ((vars.plan_json | from_json).remove | length) + ((vars.plan_json
+        | from_json).add | length) > 0 }}'
+      next: create_hosts
+    - display: Else
+      default: true
+      next: report
+  - type: connector
+    name: Create Hosts
+    ignore_errors: true
+    pickFromTenant: false
+    connector: fortinet-fortisase
+    operation: generic_api_call
+    params:
+      method: POST
+      endpoint: /resource-api/v2/network/hosts
+      data: '{{ vars.item.body }}'
+    operationTitle: Generic API Call
+    display_name: Fortinet FortiSASE
+    for_each:
+      item: '{{ (vars.plan_json | from_json).add | selectattr(''create'') | list }}'
+      parallel: false
+      condition: ''
+    next: update_group
+    comment: Only hosts that do not exist yet; an existing SOAR-BLK host for the IP
+      is reused.
+  - type: connector
+    name: Update Group
+    ignore_errors: true
+    pickFromTenant: false
+    connector: fortinet-fortisase
+    operation: generic_api_call
+    params:
+      method: PUT
+      endpoint: /resource-api/v2/network/host-groups/{{ vars.sase_group }}
+      data:
+        primaryKey: '{{ vars.sase_group }}'
+        members: '{{ (vars.plan_json | from_json).keep + ((vars.plan_json | from_json).add
+          | map(attribute=''member'') | list) }}'
+    operationTitle: Generic API Call
+    display_name: Fortinet FortiSASE
+    next: delete_removed_hosts
+  - type: connector
+    name: Delete Removed Hosts
+    ignore_errors: true
+    pickFromTenant: false
+    connector: fortinet-fortisase
+    operation: generic_api_call
+    params:
+      method: DELETE
+      endpoint: /resource-api/v2/network/hosts/{{ vars.item }}
+    operationTitle: Generic API Call
+    display_name: Fortinet FortiSASE
+    for_each:
+      item: '{{ (vars.plan_json | from_json).remove }}'
+      parallel: false
+      condition: ''
+    next: report
+    comment: FortiSASE refuses the delete while another group or policy still uses
+      the host; the group change above already took effect.
+  - type: set_variable
+    name: Report
+    vars:
+      sase_added: '{{ (vars.plan_json | from_json).add | map(attribute=''member'')
+        | map(attribute=''primaryKey'') | list }}'
+      sase_removed: '{{ (vars.plan_json | from_json).remove }}'
+      sase_error: ''

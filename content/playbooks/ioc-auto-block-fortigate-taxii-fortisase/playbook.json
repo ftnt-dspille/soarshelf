@@ -73,22 +73,23 @@
               "name": "Configuration",
               "description": null,
               "arguments": {
-                "ip": "{{ vars.input.records[0].sourceIp or vars.input.records[0].destinationIp or '' }}",
+                "ip": "{{ [vars.input.records[0].sourceIp, vars.input.records[0].destinationIp] | map('default', '', true) | map('ipaddr', 'public') | select | first | default('', true) }}",
                 "alert_iri": "{{ vars.input.records[0]['@id'] }}",
                 "alert_name": "{{ vars.input.records[0].name }}",
                 "block_source": "SOAR Auto-Block",
-                "soc_admin_emails": "soc@example.com",
-                "fsr_ui_url": "https://fortisoar.example.com",
+                "soc_admin_emails": [
+                  "soc@example.com"
+                ],
+                "fsr_ui_url": "https://{{ globalVars.Server_fqhn }}",
                 "fg_critical": 80,
                 "vt_critical": 10,
-                "initial_block_seconds": 7200,
-                "approved_block_seconds": 2592000,
+                "initial_block_hours": 2,
+                "approved_block_days": 30,
                 "pl_ip": "IP Address",
                 "pl_malicious": "Malicious",
                 "pl_blocked": "Blocked",
                 "pl_unblocked": "Unblocked",
-                "sase_group": "SOAR-Blocklist",
-                "sase_today": "{{ arrow.utcnow().format('YYYYMMDD') }}"
+                "sase_group": "SOAR-Blocklist"
               },
               "status": null,
               "top": "250",
@@ -96,6 +97,33 @@
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
               "uuid": "1991bcfe-48cf-5c5c-acdf-a9995441949c"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Has Public IP",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Public IP found",
+                    "condition": "{{ vars.ip | length > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/18384635-f233-588d-a9af-60a113689cc2",
+                    "step_name": "FortiGuard Lookup"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/9ef4edf2-e119-504c-8086-d06232e65a1e",
+                    "step_name": "Done"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "65486ca2-4214-55db-859a-1ddb4d146f07"
             },
             {
               "@type": "WorkflowStep",
@@ -116,7 +144,7 @@
                 "config": ""
               },
               "status": null,
-              "top": "380",
+              "top": "510",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
@@ -141,7 +169,7 @@
                 "config": ""
               },
               "status": null,
-              "top": "510",
+              "top": "640",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
@@ -153,12 +181,12 @@
               "description": null,
               "arguments": {
                 "fg_risk": "{{ ((vars.steps.FortiGuard_Lookup.data | default([{}]) or [{}])[0].riskinfo | default({})).risk_score | default(0) | int }}",
-                "fg_tags": "{{ ((vars.steps.FortiGuard_Lookup.data | default([{}]) or [{}])[0].recordTags | default([])) | join(', ') }}",
+                "fg_tags": "{{ ((vars.steps.FortiGuard_Lookup.data | default([{}]) or [{}])[0].recordTags | default([], true)) | join(', ') }}",
                 "vt_mal": "{{ (vars.steps.VirusTotal_Lookup.data | default({})).attributes.last_analysis_stats.malicious | default(0) | int }}",
                 "vt_sus": "{{ (vars.steps.VirusTotal_Lookup.data | default({})).attributes.last_analysis_stats.suspicious | default(0) | int }}"
               },
               "status": null,
-              "top": "640",
+              "top": "770",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
@@ -173,7 +201,7 @@
                 "reputation": "{{ 'Malicious' if (vars.fg_risk | int) >= (vars.fg_critical | int) or (vars.vt_mal | int) >= (vars.vt_critical | int) else ('Suspicious' if (vars.fg_risk | int) >= 50 or (vars.vt_mal | int) >= 3 else 'Good') }}"
               },
               "status": null,
-              "top": "770",
+              "top": "900",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
@@ -203,7 +231,7 @@
                 "operation": "Overwrite"
               },
               "status": null,
-              "top": "900",
+              "top": "1030",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
@@ -222,7 +250,7 @@
                 "collection": "{{ vars.alert_iri }}"
               },
               "status": null,
-              "top": "1030",
+              "top": "1160",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928722",
               "group": null,
@@ -249,7 +277,7 @@
                 ]
               },
               "status": null,
-              "top": "1160",
+              "top": "1290",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
               "group": null,
@@ -267,7 +295,7 @@
                 "collection": "/api/3/comments"
               },
               "status": null,
-              "top": "1290",
+              "top": "1420",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
@@ -303,7 +331,7 @@
                 "checkboxFields": false
               },
               "status": null,
-              "top": "1290",
+              "top": "1420",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928770",
               "group": null,
@@ -317,7 +345,7 @@
                 "conditions": [
                   {
                     "option": "Already blocked",
-                    "condition": "{{ ((vars.steps.Find_Existing_Block | default([{}]) or [{}])[0].validUntil | default(0) | int) > (arrow.utcnow().shift(seconds=(vars.initial_block_seconds | int) + 3600).int_timestamp) }}",
+                    "condition": "{{ ((vars.steps.Find_Existing_Block | default([{}]) or [{}])[0].validUntil | default(0) | int) > (arrow.utcnow().shift(hours=(vars.initial_block_hours | int) + 1).int_timestamp) }}",
                     "step_iri": "/api/3/workflow_steps/f61ecd76-257f-57f9-b44d-67b65040a8ef",
                     "step_name": "Comment Already Blocked"
                   },
@@ -330,7 +358,7 @@
                 ]
               },
               "status": null,
-              "top": "1420",
+              "top": "1550",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
               "group": null,
@@ -348,7 +376,7 @@
                 "collection": "/api/3/comments"
               },
               "status": null,
-              "top": "1550",
+              "top": "1680",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
@@ -370,8 +398,8 @@
                   "patternType": "stix",
                   "patternVersion": "2.1",
                   "validFrom": "{{ arrow.utcnow().int_timestamp }}",
-                  "validUntil": "{{ arrow.utcnow().shift(seconds=(vars.initial_block_seconds | int)).int_timestamp }}",
-                  "description": "Auto-blocked 2h from alert {{ vars.alert_name }} (FortiGuard {{ vars.fg_risk }}, VirusTotal {{ vars.vt_mal }}). Pending SOC approval.",
+                  "validUntil": "{{ arrow.utcnow().shift(hours=(vars.initial_block_hours | int)).int_timestamp }}",
+                  "description": "Auto-blocked {{ vars.initial_block_hours }}h from alert {{ vars.alert_name }} (FortiGuard {{ vars.fg_risk }}, VirusTotal {{ vars.vt_mal }}). Pending SOC approval.",
                   "__replace": "true",
                   "__fieldsToUpdate": [
                     "validUntil",
@@ -385,7 +413,7 @@
                 "operation": "Overwrite"
               },
               "status": null,
-              "top": "1550",
+              "top": "1680",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
@@ -396,16 +424,12 @@
               "name": "Block SASE",
               "description": null,
               "arguments": {
-                "workflowReference": "/api/3/workflows/e692b218-e47d-5e3a-a440-882a5799c254",
-                "pass_input_record": true,
-                "arguments": {
-                  "ignore_errors": true,
-                  "group_name": "{{ vars.sase_group }}",
-                  "allow_list": ""
-                }
+                "apply_async": false,
+                "ignore_errors": true,
+                "workflowReference": "/api/3/workflows/57131c68-c780-5d0a-b8ee-10898e56eb9c"
               },
               "status": null,
-              "top": "1680",
+              "top": "1810",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
               "group": null,
@@ -428,7 +452,7 @@
                 "collection": "{{ vars.steps.Upsert_Indicator['@id'] }}"
               },
               "status": null,
-              "top": "1810",
+              "top": "1940",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928722",
               "group": null,
@@ -440,13 +464,13 @@
               "description": null,
               "arguments": {
                 "resource": {
-                  "content": "IOC Auto-Block: {{ vars.ip }} is CRITICAL (FortiGuard {{ vars.fg_risk }}, VirusTotal {{ vars.vt_mal }}). Added to the FortiGate block feed for 2 hours. Waiting for SOC admin approval.",
+                  "content": "IOC Auto-Block: {{ vars.ip }} is CRITICAL (FortiGuard {{ vars.fg_risk }}, VirusTotal {{ vars.vt_mal }}). Added to the FortiGate block feed for {{ vars.initial_block_hours }} hour(s). Waiting for SOC admin approval.",
                   "alerts": "{{ vars.alert_iri }}"
                 },
                 "collection": "/api/3/comments"
               },
               "status": null,
-              "top": "1940",
+              "top": "2070",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
@@ -462,10 +486,10 @@
                 "ignore_errors": true,
                 "params": {
                   "type": "Manual Input",
-                  "to": "{{ vars.soc_admin_emails }}",
+                  "to": "{{ vars.soc_admin_emails | join(',') }}",
                   "body_type": "Rich Text",
-                  "subject": "[FortiSOAR] Critical IOC {{ vars.ip }} auto-blocked for 2h - approval needed",
-                  "content": "<p>FortiSOAR auto-blocked <b>{{ vars.ip }}</b> on the FortiGate for 2 hours.</p> <ul><li>Alert: {{ vars.alert_name }}</li> <li>FortiGuard risk score: {{ vars.fg_risk }} (tags: {{ vars.fg_tags or 'none' }})</li> <li>VirusTotal: {{ vars.vt_mal }} malicious, {{ vars.vt_sus }} suspicious</li></ul> <p><a href=\"{{ vars.fsr_ui_url }}/modules/view-panel/alerts/{{ vars.alert_iri.split('/')[-1] }}\">Open the alert in FortiSOAR</a></p> <p>A separate email from FortiSOAR carries the <b>Approve / Deny</b> link (no login needed). Approve extends the block to 1 month; Deny removes it.</p>"
+                  "subject": "[FortiSOAR] Critical IOC {{ vars.ip }} auto-blocked for {{ vars.initial_block_hours }}h - approval needed",
+                  "content": "<p>FortiSOAR auto-blocked <b>{{ vars.ip }}</b> on the FortiGate for {{ vars.initial_block_hours }} hour(s).</p> <ul><li>Alert: {{ vars.alert_name }}</li> <li>FortiGuard risk score: {{ vars.fg_risk }} (tags: {{ vars.fg_tags or 'none' }})</li> <li>VirusTotal: {{ vars.vt_mal }} malicious, {{ vars.vt_sus }} suspicious</li></ul> <p><a href=\"{{ vars.fsr_ui_url }}/modules/view-panel/alerts/{{ vars.alert_iri.split('/')[-1] }}\">Open the alert in FortiSOAR</a></p> <p>A separate email from FortiSOAR carries the <b>Approve / Deny</b> link (no login needed). Approve extends the block to {{ vars.approved_block_days }} days; Deny removes it.</p>"
                 },
                 "version": "2.6.0",
                 "name": "SMTP",
@@ -475,7 +499,7 @@
                 "config": ""
               },
               "status": null,
-              "top": "2070",
+              "top": "2200",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
@@ -484,7 +508,7 @@
             {
               "@type": "WorkflowStep",
               "name": "SOC Approval",
-              "description": "{{ vars.ip }} was auto-blocked for 2 hours (FortiGuard risk {{ vars.fg_risk }}, VirusTotal {{ vars.vt_mal }} malicious). Approve extends the block to 1 month; Deny removes it now.",
+              "description": "{{ vars.ip }} was auto-blocked for {{ vars.initial_block_hours }} hour(s) (FortiGuard risk {{ vars.fg_risk }}, VirusTotal {{ vars.vt_mal }} malicious). Approve extends the block to {{ vars.approved_block_days }} days; Deny removes it now.",
               "arguments": {
                 "unauthenticated_input": true,
                 "inputInternalUsers": true,
@@ -492,8 +516,8 @@
                 "record": "{{ vars.alert_iri }}",
                 "owner_detail": {
                   "isAssigned": false,
-                  "externalRecipients": "{{ vars.soc_admin_emails }}",
-                  "emailRecipients": "{{ vars.soc_admin_emails }}"
+                  "externalRecipients": "{{ vars.soc_admin_emails | join(',') }}",
+                  "emailRecipients": "{{ vars.soc_admin_emails | join(',') }}"
                 },
                 "inputExternalUser": true,
                 "inline_channel_list": [],
@@ -505,7 +529,7 @@
                 "input": {
                   "schema": {
                     "title": "Keep the block on {{ vars.ip }}?",
-                    "description": "{{ vars.ip }} was auto-blocked for 2 hours (FortiGuard risk {{ vars.fg_risk }}, VirusTotal {{ vars.vt_mal }} malicious). Approve extends the block to 1 month; Deny removes it now.",
+                    "description": "{{ vars.ip }} was auto-blocked for {{ vars.initial_block_hours }} hour(s) (FortiGuard risk {{ vars.fg_risk }}, VirusTotal {{ vars.vt_mal }} malicious). Approve extends the block to {{ vars.approved_block_days }} days; Deny removes it now.",
                     "inputVariables": [
                       {
                         "name": "reason",
@@ -517,6 +541,7 @@
                         "dataType": "text",
                         "formType": "textarea",
                         "required": false,
+                        "collection": false,
                         "_expanded": true,
                         "templateUrl": "app/components/form/fields/textarea.html",
                         "defaultValue": null,
@@ -553,7 +578,7 @@
                 }
               },
               "status": null,
-              "top": "2200",
+              "top": "2330",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/fc04082a-d7dc-4299-96fb-6837b1baa0fe",
               "group": null,
@@ -566,14 +591,14 @@
               "arguments": {
                 "operation": "Replace",
                 "resource": {
-                  "validUntil": "{{ arrow.utcnow().shift(seconds=(vars.approved_block_seconds | int)).int_timestamp }}",
-                  "description": "Blocked 30 days, approved by SOC admin. {{ vars.steps.SOC_Approval.input.reason | default('') }}"
+                  "validUntil": "{{ arrow.utcnow().shift(days=(vars.approved_block_days | int)).int_timestamp }}",
+                  "description": "Blocked {{ vars.approved_block_days }} days, approved by SOC admin. {{ vars.steps.SOC_Approval.input.reason | default('', true) }}"
                 },
                 "collectionType": "/api/3/threat_intel_feeds",
                 "collection": "{{ vars.steps.Block_2_Hours['@id'] }}"
               },
               "status": null,
-              "top": "2330",
+              "top": "2460",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928722",
               "group": null,
@@ -592,7 +617,7 @@
                 "collection": "{{ vars.steps.Upsert_Indicator['@id'] }}"
               },
               "status": null,
-              "top": "2460",
+              "top": "2590",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928722",
               "group": null,
@@ -604,13 +629,13 @@
               "description": null,
               "arguments": {
                 "resource": {
-                  "content": "IOC Auto-Block: SOC admin APPROVED. Block on {{ vars.ip }} extended to 30 days. {{ vars.steps.SOC_Approval.input.reason | default('') }}",
+                  "content": "IOC Auto-Block: SOC admin APPROVED. Block on {{ vars.ip }} extended to {{ vars.approved_block_days }} days. {{ vars.steps.SOC_Approval.input.reason | default('', true) }}",
                   "alerts": "{{ vars.alert_iri }}"
                 },
                 "collection": "/api/3/comments"
               },
               "status": null,
-              "top": "2590",
+              "top": "2720",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
@@ -639,7 +664,7 @@
                 "checkboxFields": false
               },
               "status": null,
-              "top": "2330",
+              "top": "2460",
               "left": "880",
               "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928770",
               "group": null,
@@ -666,7 +691,7 @@
                 ]
               },
               "status": null,
-              "top": "2460",
+              "top": "2590",
               "left": "880",
               "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
               "group": null,
@@ -678,13 +703,13 @@
               "description": null,
               "arguments": {
                 "resource": {
-                  "content": "IOC Auto-Block: SOC admin chose Deny, but {{ vars.ip }} was already approved for 30 days from another alert, so the block was kept. Use 'Unblock IOC' to remove it. {{ vars.steps.SOC_Approval.input.reason | default('') }}",
+                  "content": "IOC Auto-Block: SOC admin chose Deny, but {{ vars.ip }} was already approved for {{ vars.approved_block_days }} days from another alert, so the block was kept. Use 'Unblock IOC' to remove it. {{ vars.steps.SOC_Approval.input.reason | default('', true) }}",
                   "alerts": "{{ vars.alert_iri }}"
                 },
                 "collection": "/api/3/comments"
               },
               "status": null,
-              "top": "2590",
+              "top": "2720",
               "left": "880",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
@@ -698,13 +723,13 @@
                 "operation": "Replace",
                 "resource": {
                   "validUntil": "{{ arrow.utcnow().int_timestamp }}",
-                  "description": "Block removed, denied by SOC admin. {{ vars.steps.SOC_Approval.input.reason | default('') }}"
+                  "description": "Block removed, denied by SOC admin. {{ vars.steps.SOC_Approval.input.reason | default('', true) }}"
                 },
                 "collectionType": "/api/3/threat_intel_feeds",
                 "collection": "{{ vars.steps.Block_2_Hours['@id'] }}"
               },
               "status": null,
-              "top": "2590",
+              "top": "2720",
               "left": "1220",
               "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928722",
               "group": null,
@@ -715,17 +740,12 @@
               "name": "Remove SASE Block",
               "description": null,
               "arguments": {
-                "workflowReference": "/api/3/workflows/9f36e03f-27e2-5f97-bfbd-075849844ae9",
-                "pass_input_record": true,
-                "arguments": {
-                  "ignore_errors": true,
-                  "address_name": "SOAR-BLK-{{ vars.ip }}-{{ vars.sase_today }}",
-                  "group_name": "{{ vars.sase_group }}",
-                  "delete_address": "true"
-                }
+                "apply_async": false,
+                "ignore_errors": true,
+                "workflowReference": "/api/3/workflows/57131c68-c780-5d0a-b8ee-10898e56eb9c"
               },
               "status": null,
-              "top": "2720",
+              "top": "2850",
               "left": "1220",
               "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
               "group": null,
@@ -745,7 +765,7 @@
                 "collection": "{{ vars.steps.Upsert_Indicator['@id'] }}"
               },
               "status": null,
-              "top": "2850",
+              "top": "2980",
               "left": "1220",
               "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928722",
               "group": null,
@@ -757,13 +777,13 @@
               "description": null,
               "arguments": {
                 "resource": {
-                  "content": "IOC Auto-Block: SOC admin DENIED. Block on {{ vars.ip }} removed. {{ vars.steps.SOC_Approval.input.reason | default('') }}",
+                  "content": "IOC Auto-Block: SOC admin DENIED. Block on {{ vars.ip }} removed. {{ vars.steps.SOC_Approval.input.reason | default('', true) }}",
                   "alerts": "{{ vars.alert_iri }}"
                 },
                 "collection": "/api/3/comments"
               },
               "status": null,
-              "top": "2980",
+              "top": "3110",
               "left": "1220",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
@@ -785,7 +805,7 @@
                 "pickFromTenant": false
               },
               "status": null,
-              "top": "3110",
+              "top": "3240",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
@@ -805,13 +825,33 @@
             },
             {
               "@type": "WorkflowRoute",
-              "name": "Configuration -> FortiGuard Lookup",
-              "targetStep": "/api/3/workflow_steps/18384635-f233-588d-a9af-60a113689cc2",
+              "name": "Configuration -> Has Public IP",
+              "targetStep": "/api/3/workflow_steps/65486ca2-4214-55db-859a-1ddb4d146f07",
               "sourceStep": "/api/3/workflow_steps/1991bcfe-48cf-5c5c-acdf-a9995441949c",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "4ca92602-3223-5a58-aed8-9776d2b81100"
+              "uuid": "bd45e0e9-47c7-5c2b-b182-36274b6e108d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Has Public IP -> FortiGuard Lookup",
+              "targetStep": "/api/3/workflow_steps/18384635-f233-588d-a9af-60a113689cc2",
+              "sourceStep": "/api/3/workflow_steps/65486ca2-4214-55db-859a-1ddb4d146f07",
+              "label": "Public IP found",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "fad9ab8f-7c6c-5ff0-b5e1-84cef3f4a9c8"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Has Public IP -> Done",
+              "targetStep": "/api/3/workflow_steps/9ef4edf2-e119-504c-8086-d06232e65a1e",
+              "sourceStep": "/api/3/workflow_steps/65486ca2-4214-55db-859a-1ddb4d146f07",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "558d4359-7aa3-5608-bec0-eb1c4bbcaacd"
             },
             {
               "@type": "WorkflowRoute",
@@ -1135,7 +1175,7 @@
               "hideInLogs": true,
               "metadata": [],
               "reusable": false,
-              "top": "770",
+              "top": "900",
               "left": "540",
               "height": "94",
               "width": "440",
@@ -1152,7 +1192,7 @@
               "hideInLogs": true,
               "metadata": [],
               "reusable": false,
-              "top": "1420",
+              "top": "1550",
               "left": "880",
               "height": "116",
               "width": "440",
@@ -1169,7 +1209,7 @@
               "hideInLogs": true,
               "metadata": [],
               "reusable": false,
-              "top": "2460",
+              "top": "2590",
               "left": "1560",
               "height": "116",
               "width": "440",
@@ -1188,12 +1228,15 @@
           "aliasName": null,
           "tag": "",
           "recordTags": [],
-          "description": "Raise a realistic FortiGate IPS/UTM alert (SSH/RDP brute force, web exploit or port scan) for an IP, so the auto-block playbook runs on it. Blank inputs pick a random scenario and a known-bad Tor exit IP.",
+          "description": "Raise a realistic FortiGate IPS/UTM alert (SSH/RDP brute force, web exploit or port scan) for an IP, so the auto-block playbook runs on it. Default (Scenario = Random) picks a random scenario and a fresh known-bad Tor exit IP; choose a specific scenario, or Specify to type your own attacker IP.",
           "isActive": false,
           "debug": false,
           "singleRecordExecution": false,
           "remoteExecutableFlag": 0,
-          "parameters": [],
+          "parameters": [
+            "scenario",
+            "ip"
+          ],
           "synchronous": false,
           "triggerStep": "/api/3/workflow_steps/f5afdf43-8111-512c-a46b-282f46185cc6",
           "steps": [
@@ -1202,32 +1245,85 @@
               "name": "Start",
               "description": null,
               "arguments": {
-                "inputVariables": [
-                  {
-                    "name": "ip",
-                    "label": "Attacker IP (blank = known-bad Tor exit)",
-                    "formType": "text",
-                    "dataType": "text",
-                    "type": "string"
-                  },
-                  {
-                    "name": "scenario",
-                    "label": "Scenario: ssh, rdp, web or scan (blank = random)",
-                    "formType": "text",
-                    "dataType": "text",
-                    "type": "string"
-                  }
-                ],
                 "title": "Generate IOC Test Alert",
                 "resources": [
                   "alerts"
                 ],
                 "route": "e18783d0-90fc-5be1-9e0d-f245f89de4b1",
+                "inputVariables": [
+                  {
+                    "name": "scenario",
+                    "type": "array",
+                    "label": "Scenario",
+                    "title": "Dynamic List",
+                    "usable": true,
+                    "tooltip": "",
+                    "dataType": "dynamicList",
+                    "formType": "dynamicList",
+                    "required": false,
+                    "collection": false,
+                    "_expanded": true,
+                    "templateUrl": "app/components/form/fields/dynamicList.html",
+                    "defaultValue": "Random",
+                    "_previousName": "",
+                    "playbookField": true,
+                    "jinjaExpressionView": true,
+                    "useRecordFieldDefault": false,
+                    "requiredCondition": "notrequired",
+                    "_addRequiredConditions": true,
+                    "options": [
+                      "Random",
+                      "SSH",
+                      "RDP",
+                      "Web",
+                      "Scan",
+                      "Specify"
+                    ],
+                    "searchable": false,
+                    "mmdUpdate": true,
+                    "lengthConstraint": true,
+                    "allowedGridColumn": false
+                  },
+                  {
+                    "name": "ip",
+                    "type": "string",
+                    "label": "Attacker IP",
+                    "title": "IPv4",
+                    "usable": true,
+                    "tooltip": "The source IP for the alert. Blank picks a fresh Tor-exit IP.",
+                    "dataType": "text",
+                    "formType": "ipv4",
+                    "required": false,
+                    "collection": false,
+                    "_expanded": true,
+                    "templateUrl": "app/components/form/fields/webAddress.html",
+                    "defaultValue": null,
+                    "_previousName": "",
+                    "playbookField": true,
+                    "jinjaExpressionView": true,
+                    "useRecordFieldDefault": false,
+                    "requiredCondition": "notrequired",
+                    "_addRequiredConditions": true,
+                    "_addVisibilityConditions": true,
+                    "visibilityQuery": {
+                      "sort": [],
+                      "limit": 30,
+                      "logic": "AND",
+                      "filters": [
+                        {
+                          "field": "scenario",
+                          "operator": "eq",
+                          "value": "Specify"
+                        }
+                      ]
+                    }
+                  }
+                ],
                 "step_variables": {
                   "input": {
                     "params": {
-                      "ip": "{{vars.request.data[\"ip\"]}}",
-                      "scenario": "{{vars.request.data[\"scenario\"]}}"
+                      "scenario": "{{vars.request.data[\"scenario\"]}}",
+                      "ip": "{{vars.request.data[\"ip\"]}}"
                     },
                     "records": "{{vars.input.records}}"
                   }
@@ -1263,8 +1359,8 @@
               "name": "Pick Scenario",
               "description": null,
               "arguments": {
-                "ip": "{{ vars.input.params.ip or ['203.0.113.1', '203.0.113.240', '203.0.113.241'] | random }}",
-                "sc_idx": "{{ {'ssh': 0, 'rdp': 1, 'web': 2, 'scan': 3}.get((vars.input.params.scenario or '') | lower | trim, range(4) | random) }}",
+                "sc_idx": "{{ {'SSH': 0, 'RDP': 1, 'Web': 2, 'Scan': 3}.get(vars.input.params.scenario, range(4) | random) }}",
+                "ip": "{{ vars.input.params.ip\n   if vars.input.params.ip\n   else '185.220.101.' ~ (range(1, 255) | random) }}",
                 "src_port": "{{ range(32768, 60999) | random }}",
                 "host_idx": "{{ range(4) | random }}",
                 "hits": "{{ range(40, 900) | random }}",
@@ -1293,7 +1389,7 @@
                 "tactic": "{{ ['Credential Access (TA0006)', 'Credential Access (TA0006)', 'Initial Access (TA0001)', 'Reconnaissance (TA0043)'][vars.sc_idx | int] }}",
                 "technique": "{{ ['T1110.001 Password Guessing', 'T1110.001 Password Guessing', 'T1190 Exploit Public-Facing Application', 'T1046 Network Service Discovery'][vars.sc_idx | int] }}",
                 "host": "{{ ['web-dmz-01', 'jump-srv-02', 'vpn-gw-01', 'mail-relay-01'][vars.host_idx | int] }}",
-                "dst_ip": "{{ ['198.51.100.45', '198.51.100.62', '198.51.100.10', '198.51.100.25'][vars.host_idx | int] }}",
+                "dst_ip": "{{ ['192.0.2.45', '192.0.2.62', '192.0.2.10', '192.0.2.25'][vars.host_idx | int] }}",
                 "user": "{{ ['root', 'administrator', '', ''][vars.sc_idx | int] }}"
               },
               "status": null,
@@ -1429,25 +1525,15 @@
               "name": "Start",
               "description": null,
               "arguments": {
-                "inputVariables": [
-                  {
-                    "name": "ip",
-                    "label": "IP to unblock (blank = alert's IP)",
-                    "formType": "text",
-                    "dataType": "text",
-                    "type": "string"
-                  }
-                ],
                 "title": "Unblock IOC",
                 "resources": [
                   "alerts"
                 ],
                 "route": "ef85eb69-9d96-5e74-8c6e-2b57f0b66ad0",
+                "inputVariables": [],
                 "step_variables": {
                   "input": {
-                    "params": {
-                      "ip": "{{vars.request.data[\"ip\"]}}"
-                    },
+                    "params": [],
                     "records": "{{vars.input.records}}"
                   }
                 },
@@ -1482,7 +1568,7 @@
               "name": "Configuration",
               "description": null,
               "arguments": {
-                "ip": "{{ vars.input.params.ip or vars.input.records[0].sourceIp or vars.input.records[0].destinationIp or 'none' }}",
+                "ip": "{{ vars.input.records[0].sourceIp or vars.input.records[0].destinationIp or 'none' }}",
                 "alert_iri": "{{ vars.input.records[0]['@id'] }}",
                 "block_source": "SOAR Auto-Block",
                 "pl_unblocked": "Unblocked",
@@ -1612,61 +1698,15 @@
             },
             {
               "@type": "WorkflowStep",
-              "name": "Get SASE Group",
-              "description": null,
-              "arguments": {
-                "connector": "fortinet-fortisase",
-                "operation": "generic_api_call",
-                "ignore_errors": true,
-                "params": {
-                  "method": "GET",
-                  "endpoint": "/resource-api/v2/network/host-groups/{{ vars.sase_group }}"
-                },
-                "version": "1.0.0",
-                "name": "Fortinet FortiSASE",
-                "operationTitle": "Generic API Call",
-                "step_variables": [],
-                "pickFromTenant": false,
-                "config": ""
-              },
-              "status": null,
-              "top": "900",
-              "left": "200",
-              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
-              "group": null,
-              "uuid": "d4cea8f4-db91-52e3-8754-63c560b56f9d"
-            },
-            {
-              "@type": "WorkflowStep",
-              "name": "SASE Block Name",
-              "description": null,
-              "arguments": {
-                "sase_addr": "{{ (vars.steps.Get_SASE_Group.data.data[0].members | default([]) | map(attribute='primaryKey') | join('\n')) | regex_search('SOAR-BLK-' ~ (vars.ip | replace('.', '\\.')) ~ '-[0-9]{8}') | default('', true) }}"
-              },
-              "status": null,
-              "top": "1030",
-              "left": "200",
-              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
-              "group": null,
-              "uuid": "4a7dec8d-de6e-55a5-91fa-b34c537a991e"
-            },
-            {
-              "@type": "WorkflowStep",
               "name": "Remove SASE Block",
               "description": null,
               "arguments": {
-                "when": "{{ vars.sase_addr != '' }}",
-                "workflowReference": "/api/3/workflows/9f36e03f-27e2-5f97-bfbd-075849844ae9",
-                "pass_input_record": true,
-                "arguments": {
-                  "ignore_errors": true,
-                  "address_name": "{{ vars.sase_addr }}",
-                  "group_name": "{{ vars.sase_group }}",
-                  "delete_address": "true"
-                }
+                "apply_async": false,
+                "ignore_errors": true,
+                "workflowReference": "/api/3/workflows/57131c68-c780-5d0a-b8ee-10898e56eb9c"
               },
               "status": null,
-              "top": "1160",
+              "top": "900",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
               "group": null,
@@ -1684,7 +1724,7 @@
                 "collection": "/api/3/comments"
               },
               "status": null,
-              "top": "1290",
+              "top": "1030",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
@@ -1706,7 +1746,7 @@
                 "pickFromTenant": false
               },
               "status": null,
-              "top": "1420",
+              "top": "1160",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
@@ -1766,33 +1806,13 @@
             },
             {
               "@type": "WorkflowRoute",
-              "name": "Mark Indicators Unblocked -> Get SASE Group",
-              "targetStep": "/api/3/workflow_steps/d4cea8f4-db91-52e3-8754-63c560b56f9d",
+              "name": "Mark Indicators Unblocked -> Remove SASE Block",
+              "targetStep": "/api/3/workflow_steps/82433a67-2835-55be-bf2c-8f171a6a142a",
               "sourceStep": "/api/3/workflow_steps/99dc18d0-5431-5e27-b760-2dbcf1a6ce8e",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "9f7acb42-8ad7-5911-b924-fa35588c6029"
-            },
-            {
-              "@type": "WorkflowRoute",
-              "name": "Get SASE Group -> SASE Block Name",
-              "targetStep": "/api/3/workflow_steps/4a7dec8d-de6e-55a5-91fa-b34c537a991e",
-              "sourceStep": "/api/3/workflow_steps/d4cea8f4-db91-52e3-8754-63c560b56f9d",
-              "label": null,
-              "isExecuted": false,
-              "group": null,
-              "uuid": "005ef69c-e05e-598c-9748-af6bf32f120a"
-            },
-            {
-              "@type": "WorkflowRoute",
-              "name": "SASE Block Name -> Remove SASE Block",
-              "targetStep": "/api/3/workflow_steps/82433a67-2835-55be-bf2c-8f171a6a142a",
-              "sourceStep": "/api/3/workflow_steps/4a7dec8d-de6e-55a5-91fa-b34c537a991e",
-              "label": null,
-              "isExecuted": false,
-              "group": null,
-              "uuid": "71a9cb22-1418-5de2-a749-6c990fda85ad"
+              "uuid": "899c1641-e439-5d72-aac9-a5912d28cfd8"
             },
             {
               "@type": "WorkflowRoute",
@@ -1819,6 +1839,546 @@
           "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
           "isEditable": true,
           "uuid": "a4806286-e14d-517f-9e9e-807725a4a494",
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "IOC Auto-Block - Sync FortiSASE",
+          "aliasName": null,
+          "tag": "",
+          "recordTags": [],
+          "description": "Makes the FortiSASE blocklist group mirror the IOC auto-block feed (the same rows the FortiGate pulls over TAXII). An IP with a live block (validUntil in the future) gets a SOAR-BLK-<ip>-<date> host in the group; an IP this use case blocked whose block expired, was denied or was unblocked is taken out and its host deleted. Members this use case did not create are left alone. Safe to run any time: the block, deny and unblock paths call it, and a schedule runs it so 2-hour blocks lapse on FortiSASE too.",
+          "isActive": false,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "triggerStep": "/api/3/workflow_steps/91bb8e58-bda4-55c9-9513-16289781a0c9",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "title": "Sync FortiSASE Blocklist",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "952bbd31-7a17-5fc4-b486-ffd7f2fcb8f4",
+                "inputVariables": [],
+                "step_variables": {
+                  "input": {
+                    "params": [],
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "91bb8e58-bda4-55c9-9513-16289781a0c9"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Configuration",
+              "description": null,
+              "arguments": {
+                "block_source": "SOAR Auto-Block",
+                "sase_group": "SOAR-Blocklist",
+                "now": "{{ arrow.utcnow().int_timestamp }}",
+                "today": "{{ arrow.utcnow().format('YYYYMMDD') }}"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "4d41c9af-aafc-57d1-9506-24bc86ef5ab5"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Find Managed Blocks",
+              "description": null,
+              "arguments": {
+                "module": "threat_intel_feeds?$limit=1000",
+                "query": {
+                  "sort": [],
+                  "limit": 1000,
+                  "logic": "AND",
+                  "filters": [
+                    {
+                      "type": "primitive",
+                      "field": "source",
+                      "value": "{{ vars.block_source }}",
+                      "operator": "eq",
+                      "_operator": "eq"
+                    }
+                  ]
+                },
+                "checkboxFields": false
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928770",
+              "group": null,
+              "uuid": "69dec8d0-9753-5650-9fb4-aa650bb2e0c9"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Hosts",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortisase",
+                "operation": "generic_api_call",
+                "ignore_errors": true,
+                "params": {
+                  "method": "GET",
+                  "endpoint": "/resource-api/v2/network/hosts"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiSASE",
+                "operationTitle": "Generic API Call",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "1918e42d-3a3c-5d94-b1bc-2112ed73dc25"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Group",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortisase",
+                "operation": "generic_api_call",
+                "ignore_errors": true,
+                "params": {
+                  "method": "GET",
+                  "endpoint": "/resource-api/v2/network/host-groups/{{ vars.sase_group }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiSASE",
+                "operationTitle": "Generic API Call",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "36c8fcc1-0e5c-5ee3-b1f3-0c80892feb78"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "FortiSASE Reachable",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Both reads answered",
+                    "condition": "{{ vars.steps.Get_Group is mapping and vars.steps.Get_Group.data is mapping and vars.steps.Get_Group.data.data is defined and vars.steps.Get_Hosts is mapping and vars.steps.Get_Hosts.data is mapping and vars.steps.Get_Hosts.data.data is defined }}",
+                    "step_iri": "/api/3/workflow_steps/0d077f41-0621-5844-8e4c-72375c65c0e5",
+                    "step_name": "Plan"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/a832ba55-e7cd-545f-8b64-41bbc1e498c2",
+                    "step_name": "FortiSASE Unreachable"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "f661a61e-0ec7-57ff-9d61-4b3d315cd210"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "FortiSASE Unreachable",
+              "description": null,
+              "arguments": {
+                "sase_added": [],
+                "sase_removed": [],
+                "sase_error": "FortiSASE did not answer; nothing changed"
+              },
+              "status": null,
+              "top": "900",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "a832ba55-e7cd-545f-8b64-41bbc1e498c2"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Plan",
+              "description": null,
+              "arguments": {
+                "plan_json": "{%- set ns = namespace(keep=[], remove=[], add=[], have=[], found=[]) -%} {%- set rows = vars.steps.Find_Managed_Blocks | default([], true) -%} {%- set managed = rows | map(attribute='value') | map('string') | list -%} {%- set active = rows | selectattr('validUntil') | selectattr('validUntil', 'gt', vars.now | int) | map(attribute='value') | map('string') | unique | list -%} {%- set grp = vars.steps.Get_Group.data.data -%} {%- for m in (grp[0].members if (grp is defined and grp | length > 0) else []) -%}\n  {%- set k = m.primaryKey | string -%}\n  {%- set ip = (k | regex_replace('^SOAR-BLK-(.+)-[0-9]{8}$', '\\\\1')) if (k | regex_search('^SOAR-BLK-.+-[0-9]{8}$')) else '' -%}\n  {%- if ip and ip in managed and ip not in active -%}\n    {%- set ns.remove = ns.remove + [k] -%}\n  {%- else -%}\n    {%- set ns.keep = ns.keep + [m] -%}\n    {%- if ip -%}{%- set ns.have = ns.have + [ip] -%}{%- endif -%}\n  {%- endif -%}\n{%- endfor -%} {%- set hosts = vars.steps.Get_Hosts.data.data | default([], true) | map(attribute='primaryKey') | map('string') | list -%} {%- for ip in active if ip not in ns.have -%}\n  {%- set ns.found = [] -%}\n  {%- for hk in hosts if hk | regex_search('^SOAR-BLK-' ~ (ip | replace('.', '\\\\.')) ~ '-[0-9]{8}$') -%}{%- set ns.found = ns.found + [hk] -%}{%- endfor -%}\n  {%- set existing = ns.found -%}\n  {%- set name = existing[0] if existing else 'SOAR-BLK-' ~ ip ~ '-' ~ vars.today -%}\n  {%- set ns.add = ns.add + [{'create': not existing, 'member': {'primaryKey': name, 'datasource': 'network/hosts'}, 'body': {'primaryKey': name, 'location': 'external', 'type': 'ipmask', 'subnet': ip ~ '/32'}}] -%}\n{%- endfor -%} {{ {'keep': ns.keep, 'remove': ns.remove, 'add': ns.add} | toJSON }}"
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "0d077f41-0621-5844-8e4c-72375c65c0e5"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Anything To Change",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Out of sync",
+                    "condition": "{{ ((vars.plan_json | from_json).remove | length) + ((vars.plan_json | from_json).add | length) > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/9ace1123-dde4-5261-8bce-89baed42aefb",
+                    "step_name": "Create Hosts"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/f85e08f0-104f-5934-a6a5-b37c7f569855",
+                    "step_name": "Report"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "1030",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "63ec814f-1b32-5ab9-8672-f25149db7bee"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Create Hosts",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortisase",
+                "operation": "generic_api_call",
+                "ignore_errors": true,
+                "params": {
+                  "method": "POST",
+                  "endpoint": "/resource-api/v2/network/hosts",
+                  "data": "{{ vars.item.body }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiSASE",
+                "operationTitle": "Generic API Call",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": "",
+                "for_each": {
+                  "item": "{{ (vars.plan_json | from_json).add | selectattr('create') | list }}",
+                  "parallel": false,
+                  "condition": ""
+                }
+              },
+              "status": null,
+              "top": "1160",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "9ace1123-dde4-5261-8bce-89baed42aefb"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Update Group",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortisase",
+                "operation": "generic_api_call",
+                "ignore_errors": true,
+                "params": {
+                  "method": "PUT",
+                  "endpoint": "/resource-api/v2/network/host-groups/{{ vars.sase_group }}",
+                  "data": {
+                    "primaryKey": "{{ vars.sase_group }}",
+                    "members": "{{ (vars.plan_json | from_json).keep + ((vars.plan_json | from_json).add | map(attribute='member') | list) }}"
+                  }
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiSASE",
+                "operationTitle": "Generic API Call",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "1290",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "0fc84e53-88e9-5761-a84c-72e58dd817cb"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Delete Removed Hosts",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortisase",
+                "operation": "generic_api_call",
+                "ignore_errors": true,
+                "params": {
+                  "method": "DELETE",
+                  "endpoint": "/resource-api/v2/network/hosts/{{ vars.item }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiSASE",
+                "operationTitle": "Generic API Call",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": "",
+                "for_each": {
+                  "item": "{{ (vars.plan_json | from_json).remove }}",
+                  "parallel": false,
+                  "condition": ""
+                }
+              },
+              "status": null,
+              "top": "1420",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "056a03bc-bb5f-55b9-9890-e33e4867876a"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Report",
+              "description": null,
+              "arguments": {
+                "sase_added": "{{ (vars.plan_json | from_json).add | map(attribute='member') | map(attribute='primaryKey') | list }}",
+                "sase_removed": "{{ (vars.plan_json | from_json).remove }}",
+                "sase_error": ""
+              },
+              "status": null,
+              "top": "1550",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "f85e08f0-104f-5934-a6a5-b37c7f569855"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Configuration",
+              "targetStep": "/api/3/workflow_steps/4d41c9af-aafc-57d1-9506-24bc86ef5ab5",
+              "sourceStep": "/api/3/workflow_steps/91bb8e58-bda4-55c9-9513-16289781a0c9",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "031b1101-607d-5dd0-87ab-5e25b6413983"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Configuration -> Find Managed Blocks",
+              "targetStep": "/api/3/workflow_steps/69dec8d0-9753-5650-9fb4-aa650bb2e0c9",
+              "sourceStep": "/api/3/workflow_steps/4d41c9af-aafc-57d1-9506-24bc86ef5ab5",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "f0d6760b-d71e-5c48-bcfe-f6ef3ec6c65f"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Find Managed Blocks -> Get Group",
+              "targetStep": "/api/3/workflow_steps/36c8fcc1-0e5c-5ee3-b1f3-0c80892feb78",
+              "sourceStep": "/api/3/workflow_steps/69dec8d0-9753-5650-9fb4-aa650bb2e0c9",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "46cb8668-3a19-5577-b7d0-cfcee9866ba8"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Hosts -> FortiSASE Reachable",
+              "targetStep": "/api/3/workflow_steps/f661a61e-0ec7-57ff-9d61-4b3d315cd210",
+              "sourceStep": "/api/3/workflow_steps/1918e42d-3a3c-5d94-b1bc-2112ed73dc25",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "84b3e4b9-e4d5-5c05-910d-9b221cfef623"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Group -> Get Hosts",
+              "targetStep": "/api/3/workflow_steps/1918e42d-3a3c-5d94-b1bc-2112ed73dc25",
+              "sourceStep": "/api/3/workflow_steps/36c8fcc1-0e5c-5ee3-b1f3-0c80892feb78",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0d9f5ceb-d10a-53ae-b8f4-a12bb7ac8c36"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "FortiSASE Reachable -> Plan",
+              "targetStep": "/api/3/workflow_steps/0d077f41-0621-5844-8e4c-72375c65c0e5",
+              "sourceStep": "/api/3/workflow_steps/f661a61e-0ec7-57ff-9d61-4b3d315cd210",
+              "label": "Both reads answered",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "f2108d97-22ec-5d7d-8194-3ac4802503e2"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "FortiSASE Reachable -> FortiSASE Unreachable",
+              "targetStep": "/api/3/workflow_steps/a832ba55-e7cd-545f-8b64-41bbc1e498c2",
+              "sourceStep": "/api/3/workflow_steps/f661a61e-0ec7-57ff-9d61-4b3d315cd210",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "7afe1743-db45-5029-a40d-b42c7468ddcd"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Plan -> Anything To Change",
+              "targetStep": "/api/3/workflow_steps/63ec814f-1b32-5ab9-8672-f25149db7bee",
+              "sourceStep": "/api/3/workflow_steps/0d077f41-0621-5844-8e4c-72375c65c0e5",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d985f7c3-3a50-5448-81eb-05dceee03335"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Anything To Change -> Create Hosts",
+              "targetStep": "/api/3/workflow_steps/9ace1123-dde4-5261-8bce-89baed42aefb",
+              "sourceStep": "/api/3/workflow_steps/63ec814f-1b32-5ab9-8672-f25149db7bee",
+              "label": "Out of sync",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "97bb2487-5534-52ba-9d41-497400ae2aa4"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Anything To Change -> Report",
+              "targetStep": "/api/3/workflow_steps/f85e08f0-104f-5934-a6a5-b37c7f569855",
+              "sourceStep": "/api/3/workflow_steps/63ec814f-1b32-5ab9-8672-f25149db7bee",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0a096d36-fcbb-5384-8ef5-a994b5283c00"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Create Hosts -> Update Group",
+              "targetStep": "/api/3/workflow_steps/0fc84e53-88e9-5761-a84c-72e58dd817cb",
+              "sourceStep": "/api/3/workflow_steps/9ace1123-dde4-5261-8bce-89baed42aefb",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "8e7d135c-e72e-5931-acd1-5bc7a33ed214"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Update Group -> Delete Removed Hosts",
+              "targetStep": "/api/3/workflow_steps/056a03bc-bb5f-55b9-9890-e33e4867876a",
+              "sourceStep": "/api/3/workflow_steps/0fc84e53-88e9-5761-a84c-72e58dd817cb",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "99e3bb02-2c66-5424-95a4-e974d18159fc"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Delete Removed Hosts -> Report",
+              "targetStep": "/api/3/workflow_steps/f85e08f0-104f-5934-a6a5-b37c7f569855",
+              "sourceStep": "/api/3/workflow_steps/056a03bc-bb5f-55b9-9890-e33e4867876a",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d32b1f5d-b527-5da6-8ae0-b49e76d5c92c"
+            }
+          ],
+          "groups": [
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Plan",
+              "description": "keep = members to leave; remove = our hosts whose IP has no live block; add = live blocks with no host in the group.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "900",
+              "left": "880",
+              "height": "116",
+              "width": "440",
+              "uuid": "f2f6320b-9d09-555f-a3c2-5dc5c5892f23",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Create Hosts",
+              "description": "Only hosts that do not exist yet; an existing SOAR-BLK host for the IP is reused.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "1160",
+              "left": "540",
+              "height": "94",
+              "width": "440",
+              "uuid": "7d5e5e65-a6fc-592f-95c9-255ce3eee29f",
+              "recordTags": []
+            },
+            {
+              "@type": "WorkflowGroup",
+              "name": "Note: Delete Removed Hosts",
+              "description": "FortiSASE refuses the delete while another group or policy still uses the host; the group change above already took effect.",
+              "type": "note",
+              "isCollapsed": false,
+              "hasTriggerStep": false,
+              "hideInLogs": true,
+              "metadata": [],
+              "reusable": false,
+              "top": "1420",
+              "left": "880",
+              "height": "116",
+              "width": "440",
+              "uuid": "622edd4e-816e-522f-a94a-b9f96626e329",
+              "recordTags": []
+            }
+          ],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "isEditable": true,
+          "uuid": "57131c68-c780-5d0a-b8ee-10898e56eb9c",
           "isPrivate": false
         }
       ]
