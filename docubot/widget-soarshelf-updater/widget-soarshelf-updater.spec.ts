@@ -1,29 +1,33 @@
-// FEATURE TOUR for Soarshelf Updates (soarshelf content/widgets/soarshelf-updater, soarshelfUpdater 1.0.8): one picture
-// per feature, twelve in all (the soarshelf item takes twelve, sorted by file name).
+// FEATURE TOUR for Soarshelf Updates (soarshelf content/widgets/soarshelf-updater, soarshelfUpdater 1.0.9): one story,
+// in the order a reader meets it. Eighteen pictures, sorted by file name:
 //
 //   01-catalogue-table             the header counts and the catalogue table with its status badges
 //   02-search-and-filters          a search in use, with the type and status chips set
 //   03-card-view                   the same catalogue as cards
 //   04-detail-drawer               one row's drawer: summary, release notes, dependencies and its action
-//   05-gallery-lightbox            the drawer's pictures opened full size
-//   06-install-widget              a widget not on the box, installed from its drawer
-//   07-install-connector           a connector not on the box, installed; the drawer says where to add a configuration
-//   08-install-solution-pack       soarshelf-demo-pack installed through the import job; Replace... offered after it
-//   09-install-playbook-collection a playbook collection installed (clean import, playbook count read back)
-//   10-replace-confirm             Replace... on that collection: the confirm line before anything is deleted
-//   11-update-connector            Send email updated in one click from its drawer; its configurations reported
-//   12-settings-catalog            the widget's settings: Types to show, Also show not installed, Catalog base URL
+//   05-gallery-lightbox            the drawer's pictures opened full size, on the whole FortiSOAR viewport
+//   06-connector-find              search finds a connector not on the box; its row shows Install
+//   07-connector-confirm           Install on the row: the line says what will happen, Install or Cancel
+//   08-connector-progress          Confirm: the progress runs inline on the row
+//   09-connector-done              done: "Installed ...", with the next step "Add a configuration"
+//   10-playbook-find               search finds a playbook collection not on the box
+//   11-playbook-confirm            the confirmation counts what will be imported (collections and playbooks)
+//   12-playbook-progress           the import on the row, playbooks created and counted
+//   13-playbook-done               done: "Installed 1 collection, 1 playbook" with "Open collection"
+//   14-pack-find                   search finds a solution pack not on the box
+//   15-pack-confirm                the confirmation for the pack (its playbooks)
+//   16-pack-done                   done: the import job reads the pack back and reports it
+//   17-update-connector            an outdated connector: Update on its row, the replace warned, then reported
+//   18-settings-catalog            the widget's settings: Types to show, Also show not installed, Catalog base URL
 //
 // Each install or update step first puts its item in the state it needs (absent, or one version older), through
-// pyfsr (pyfsr_widget.py), so a single step can be re-taken on its own with ONLY=<step id>.
+// pyfsr (pyfsr_widget.py), so a single step can be re-taken on its own with ONLY=<step id>. Step 08 also takes 09,
+// and step 12 also takes 13: one run of the step, two pictures.
 // The scratch dashboard is created through the API, tracked, and removed at teardown.
-//
-// Not in the twelve: a refusal (fortiedr-detection-demo needs its pack absent and sOARFramework missing; box 92 has the
-// pack installed, so it cannot refuse without an uninstall, which waits for the owner's decision).
 //
 // Needs a python with pyfsr: DOCUBOT_PYFSR_PYTHON, or the toolkit venv (its env file is the chapter's env file).
 // Run (from soarshelf, through the Makefile; never `docubot run`):
-//   make widget-pictures W=soarshelf-updater ENV=/path/to/.env.box [ONLY=su01-02-search-and-filters]
+//   make widget-pictures W=soarshelf-updater ENV=/path/to/.env.box [ONLY=su01-08-connector-install]
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
@@ -33,7 +37,7 @@ import { chapter, type ContentPolicy, type StepCtx } from 'docubot';
 import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
 import * as w from './driver';
 
-const WIDGET_TYPE = 'soarshelfUpdater-1.0.8';
+const WIDGET_TYPE = 'soarshelfUpdater-1.0.9';
 const DASHBOARD = 'docubot widget capture soarshelf-updater';
 const ROOT = process.env.WIDGET_ROOT || process.cwd();
 const HELPER = path.join(ROOT, 'docubot', 'widget-soarshelf-updater', 'pyfsr_widget.py');
@@ -139,11 +143,28 @@ async function setStatus(page: import('@playwright/test').Page, name: 'all' | 'i
   await w.settle(page);
 }
 
+/** Search the catalogue and return the row for one item, visible. */
+async function findRow(page: import('@playwright/test').Page, search: string, title: RegExp): Promise<import('@playwright/test').Locator> {
+  await page.getByTestId('su-search').fill(search);
+  await w.settle(page);
+  const row = w.rowFor(page, title);
+  await row.waitFor({ state: 'visible', timeout: 60_000 });
+  return row;
+}
+
+/** Click Install (or Update) on a row, then Confirm on the line it shows. */
+async function clickAndConfirm(page: import('@playwright/test').Page, title: RegExp): Promise<void> {
+  await w.rowAction(page, title).click();
+  await w.rowConfirm(page).waitFor({ state: 'visible', timeout: 30_000 });
+  await w.settle(page);
+  await w.root(page).locator('[data-testid="su-row-confirm-go"]').first().click();
+}
+
 export default chapter('widget-soarshelf-updater', {
   devices: ['soar'],
   scratch: ['dashboard'],
   policy,
-  stepTimeoutMs: 360_000,
+  stepTimeoutMs: 420_000,
   steps: {
     'su01-01-catalogue-table': async (ctx) => {
       const soar = await openUpdater(ctx, ALL);
@@ -180,11 +201,12 @@ export default chapter('widget-soarshelf-updater', {
 
     'su01-04-detail-drawer': async (ctx) => {
       const soar = await openUpdater(ctx, ALL);
-      const drawer = await w.openDrawer(soar.page, /ZTPF Template Map/);
+      await w.openDrawer(soar.page, /ZTPF Template Map/);
       await soar.shot('04-detail-drawer', { crop: [w.root(soar.page)], cropPadding: 8 });
       await soar.page.getByTestId('su-drawer-close').click();
     },
 
+    // The picture is the whole FortiSOAR viewport: the overlay must cover the page header and nav.
     'su01-05-gallery-lightbox': async (ctx) => {
       const soar = await openUpdater(ctx, ALL);
       const drawer = await w.openDrawer(soar.page, /ZTPF Template Map/);
@@ -194,98 +216,134 @@ export default chapter('widget-soarshelf-updater', {
       await soar.page.getByTestId('su-lightbox-img').waitFor({ state: 'visible', timeout: 30_000 });
       await soar.page.waitForTimeout(1200);
       await w.settle(soar.page);
-      await soar.shot('05-gallery-lightbox', { target: soar.page.getByTestId('su-lightbox') });
+      await soar.shot('05-gallery-lightbox');
     },
 
-    'su01-06-install-widget': async (ctx) => {
-      // The widget must be absent: removed first when a run before this one left it on the box.
-      py(['remove-widget', 'actionRendererWidget']);
-      const soar = await openUpdater(ctx, ALL);
-      await soar.page.getByTestId('su-refresh').click();
-      await w.settle(soar.page);
-      const drawer = await w.openDrawer(soar.page, /Render playbook actions on a record view/);
-      await drawer.getByTestId('su-install').click();
-      await w.waitProgress(drawer, /^Installed\./);
-      await w.settle(soar.page);
-      await soar.shot('06-install-widget', { crop: [w.root(soar.page)], cropPadding: 8 });
-      await soar.page.getByTestId('su-drawer-close').click();
-    },
-
-    'su01-07-install-connector': async (ctx) => {
+    // Connector: find, confirm, then the install on the row (progress, then done with the next step).
+    'su01-06-connector-find': async (ctx) => {
       py(['conn-uninstall', 'generic-http']);
       const soar = await openUpdater(ctx, ALL);
       await soar.page.getByTestId('su-refresh').click();
       await w.settle(soar.page);
-      const drawer = await w.openDrawer(soar.page, /Call any HTTP API with shared auth and paging/);
-      await drawer.getByTestId('su-connector-install').click();
-      await w.waitProgress(drawer, /^Installed \d/);
-      await w.settle(soar.page);
-      await soar.shot('07-install-connector', { crop: [w.root(soar.page)], cropPadding: 8 });
-      await soar.page.getByTestId('su-drawer-close').click();
+      await findRow(soar.page, 'HTTP', /Call any HTTP API with shared auth and paging/);
+      await soar.shot('06-connector-find', { crop: [w.root(soar.page)], cropPadding: 8 });
     },
 
-    'su01-08-install-solution-pack': async (ctx) => {
+    'su01-07-connector-confirm': async (ctx) => {
+      py(['conn-uninstall', 'generic-http']);
+      const soar = await openUpdater(ctx, ALL);
+      await soar.page.getByTestId('su-refresh').click();
+      await w.settle(soar.page);
+      await findRow(soar.page, 'HTTP', /Call any HTTP API with shared auth and paging/);
+      await w.rowAction(soar.page, /Call any HTTP API with shared auth and paging/).click();
+      await w.rowConfirm(soar.page).waitFor({ state: 'visible', timeout: 30_000 });
+      await w.settle(soar.page);
+      await soar.shot('07-connector-confirm', { crop: [w.root(soar.page)], cropPadding: 8 });
+    },
+
+    'su01-08-connector-install': async (ctx) => {
+      py(['conn-uninstall', 'generic-http']);
+      const soar = await openUpdater(ctx, ALL);
+      await soar.page.getByTestId('su-refresh').click();
+      await w.settle(soar.page);
+      await findRow(soar.page, 'HTTP', /Call any HTTP API with shared auth and paging/);
+      await clickAndConfirm(soar.page, /Call any HTTP API with shared auth and paging/);
+      await w.rowProgress(soar.page).waitFor({ state: 'visible', timeout: 120_000 });
+      await soar.shot('08-connector-progress', { crop: [w.root(soar.page)], cropPadding: 8 });
+      await w.rowNext(soar.page).waitFor({ state: 'visible', timeout: 300_000 });
+      await w.settle(soar.page);
+      await soar.shot('09-connector-done', { crop: [w.root(soar.page)], cropPadding: 8 });
+    },
+
+    // Playbook collection: find, confirm (what will be imported), progress, done with "Open collection".
+    'su01-10-playbook-find': async (ctx) => {
+      py(['collection-delete', 'Route By Severity']);
+      const soar = await openUpdater(ctx, ALL);
+      await soar.page.getByTestId('su-refresh').click();
+      await w.settle(soar.page);
+      await findRow(soar.page, 'severity', /Route alerts by severity/);
+      await soar.shot('10-playbook-find', { crop: [w.root(soar.page)], cropPadding: 8 });
+    },
+
+    'su01-11-playbook-confirm': async (ctx) => {
+      py(['collection-delete', 'Route By Severity']);
+      const soar = await openUpdater(ctx, ALL);
+      await soar.page.getByTestId('su-refresh').click();
+      await w.settle(soar.page);
+      await findRow(soar.page, 'severity', /Route alerts by severity/);
+      await w.rowAction(soar.page, /Route alerts by severity/).click();
+      await w.rowConfirm(soar.page).waitFor({ state: 'visible', timeout: 30_000 });
+      await w.settle(soar.page);
+      await soar.shot('11-playbook-confirm', { crop: [w.root(soar.page)], cropPadding: 8 });
+    },
+
+    'su01-12-playbook-install': async (ctx) => {
+      py(['collection-delete', 'Route By Severity']);
+      const soar = await openUpdater(ctx, ALL);
+      await soar.page.getByTestId('su-refresh').click();
+      await w.settle(soar.page);
+      await findRow(soar.page, 'severity', /Route alerts by severity/);
+      await clickAndConfirm(soar.page, /Route alerts by severity/);
+      await w.rowProgress(soar.page).waitFor({ state: 'visible', timeout: 120_000 });
+      await soar.shot('12-playbook-progress', { crop: [w.root(soar.page)], cropPadding: 8 });
+      await w.rowNext(soar.page).waitFor({ state: 'visible', timeout: 300_000 });
+      await w.settle(soar.page);
+      await soar.shot('13-playbook-done', { crop: [w.root(soar.page)], cropPadding: 8 });
+    },
+
+    // Solution pack: find, confirm, done (short).
+    'su01-14-pack-find': async (ctx) => {
       py(['pack-uninstall', 'Soarshelf Demo Pack']);
       const soar = await openUpdater(ctx, ALL);
       await soar.page.getByTestId('su-refresh').click();
       await w.settle(soar.page);
-      const drawer = await w.openDrawer(soar.page, /Soarshelf demo pack/);
-      await drawer.getByTestId('su-item-install').click();
-      // Completion is the box's read-back: the drawer then offers Replace... (the progress line can clear first).
-      await drawer.getByTestId('su-item-replace').waitFor({ state: 'visible', timeout: 300_000 });
-      await w.settle(soar.page);
-      await soar.shot('08-install-solution-pack', { crop: [w.root(soar.page)], cropPadding: 8 });
-      await soar.page.getByTestId('su-drawer-close').click();
+      await findRow(soar.page, 'demo pack', /Soarshelf demo pack/);
+      await soar.shot('14-pack-find', { crop: [w.root(soar.page)], cropPadding: 8 });
     },
 
-    'su01-09-install-playbook-collection': async (ctx) => {
-      py(['collection-delete', 'Route By Severity']);
+    'su01-15-pack-confirm': async (ctx) => {
+      py(['pack-uninstall', 'Soarshelf Demo Pack']);
       const soar = await openUpdater(ctx, ALL);
       await soar.page.getByTestId('su-refresh').click();
       await w.settle(soar.page);
-      const drawer = await w.openDrawer(soar.page, /Route alerts by severity/);
-      await drawer.getByTestId('su-item-install').click();
-      await drawer.getByTestId('su-item-replace').waitFor({ state: 'visible', timeout: 300_000 });
+      await findRow(soar.page, 'demo pack', /Soarshelf demo pack/);
+      await w.rowAction(soar.page, /Soarshelf demo pack/).click();
+      await w.rowConfirm(soar.page).waitFor({ state: 'visible', timeout: 30_000 });
       await w.settle(soar.page);
-      await soar.shot('09-install-playbook-collection', { crop: [w.root(soar.page)], cropPadding: 8 });
-      await soar.page.getByTestId('su-drawer-close').click();
+      await soar.shot('15-pack-confirm', { crop: [w.root(soar.page)], cropPadding: 8 });
     },
 
-    'su01-10-replace-confirm': async (ctx) => {
-      // Needs the collection installed: a re-take after a reset installs it first, as step 09 does.
-      py(['collection-delete', 'Route By Severity']);
+    'su01-16-pack-install': async (ctx) => {
+      py(['pack-uninstall', 'Soarshelf Demo Pack']);
       const soar = await openUpdater(ctx, ALL);
       await soar.page.getByTestId('su-refresh').click();
       await w.settle(soar.page);
-      const drawer = await w.openDrawer(soar.page, /Route alerts by severity/);
-      await drawer.getByTestId('su-item-install').click();
-      await drawer.getByTestId('su-item-replace').waitFor({ state: 'visible', timeout: 300_000 });
-      await drawer.getByTestId('su-item-replace').click();
-      await drawer.getByTestId('su-item-replace-confirm').waitFor({ state: 'visible', timeout: 30_000 });
+      await findRow(soar.page, 'demo pack', /Soarshelf demo pack/);
+      await clickAndConfirm(soar.page, /Soarshelf demo pack/);
+      // Completion is the box's read-back: the row reports the pack installed, with its playbook count.
+      await w.rowProgress(soar.page).filter({ hasText: /Installed Soarshelf Demo Pack/ }).waitFor({ state: 'visible', timeout: 420_000 });
       await w.settle(soar.page);
-      await soar.shot('10-replace-confirm', { crop: [w.root(soar.page)], cropPadding: 8 });
-      await drawer.getByTestId('su-item-replace-no').click();
-      await soar.page.getByTestId('su-drawer-close').click();
+      await soar.shot('16-pack-done', { crop: [w.root(soar.page)], cropPadding: 8 });
     },
 
-    'su01-11-update-connector': async (ctx) => {
+    // Update: an outdated connector, Update on its row, the replace warned on the confirm line, then reported.
+    'su01-17-update-connector': async (ctx) => {
       ensureSmtpOld();
       const soar = await openUpdater(ctx, ALL);
       await soar.page.getByTestId('su-refresh').click();
       await w.settle(soar.page);
-      const drawer = await w.openDrawer(soar.page, /Send email with templates and attachments/);
-      await drawer.getByTestId('su-connector-update-btn').click();
-      await w.waitProgress(drawer, /^Updated to 1\.0\.4\./);
+      await findRow(soar.page, 'Send email', /Send email with templates and attachments/);
+      await clickAndConfirm(soar.page, /Send email with templates and attachments/);
+      await w.rowProgress(soar.page).filter({ hasText: /Updated to 1\.0\.4\./ }).waitFor({ state: 'visible', timeout: 300_000 });
       await w.settle(soar.page);
-      await soar.shot('11-update-connector', { crop: [w.root(soar.page)], cropPadding: 8 });
+      await soar.shot('17-update-connector', { crop: [w.root(soar.page)], cropPadding: 8 });
       const after = py(['conn-state', SMTP.box]);
       if (!after || after.version === SMTP.version) throw new Error(`after Update: ${SMTP.box} is ${after && after.version}`);
       log(`${SMTP.box} now ${after.version}`);
-      await soar.page.getByTestId('su-drawer-close').click();
     },
 
-    'su01-12-settings-catalog': async (ctx) => {
-      await openUpdater(ctx, { ...ALL, shotId: '12-settings-catalog' });
+    'su01-18-settings-catalog': async (ctx) => {
+      await openUpdater(ctx, { ...ALL, shotId: '18-settings-catalog' });
     },
   },
 });
