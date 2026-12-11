@@ -69,3 +69,19 @@ export async function frame(page: Page, width = 1600, height = 1150): Promise<vo
 export function dialog(page: Page): Locator {
   return page.locator('.modal-content').filter({ hasText: SETTINGS_HEADER }).last();
 }
+
+/** The install control on a row (table or card): one click asks for confirmation on that row. */
+export function rowAction(page: Page, title: RegExp): Locator {
+  return rowFor(page, title).getByTestId('su-row-action');
+}
+/** The confirmation line that a row shows after its Install or Update is clicked. */
+export function rowConfirm(page: Page): Locator {
+  return root(page).locator('[data-testid="su-row-confirm"]').first();
+}
+/** The inline progress line under a row while its install runs, and the next-step link once it has succeeded. */
+export function rowProgress(page: Page): Locator {
+  return root(page).locator('[data-testid="su-row-progress"]').first();
+}
+export function rowNext(page: Page): Locator {
+  return rowProgress(page).locator('[data-testid="su-row-next"]');
+}
