@@ -41,7 +41,7 @@
   // a session copy of the last filters puts them back (back/forward only; a plain /browse link starts clean).
   const SAVED = 'soarshelf.browse.filters';
   afterNavigate((nav) => {
-    let params: URLSearchParams = page.url.searchParams;
+    let params: { get(name: string): string | null } = page.url.searchParams;
     if (nav.type === 'popstate' && !page.url.search) {
       const saved = sessionStorage.getItem(SAVED);
       if (saved) {
