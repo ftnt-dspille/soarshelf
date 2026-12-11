@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Local copy of the fast CI gates that a PR trips most often: the readable YAML views must match their
+# JSON, and a new or changed connector must meet the grade floor (ci.yml runs the same commands).
+# The full gate is `make ci`. Install with `make hooks`.
+set -euo pipefail
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+sh="pipeline/.venv/bin/soarshelf"
+[ -x "$sh" ] || { echo "pre-push: no $sh; run 'make pipeline-venv'" >&2; exit 1; }
+echo "pre-push: YAML views current" >&2
+"$sh" yaml --check || { echo "pre-push: a YAML view is stale (CI's 'YAML views are current' would fail)" >&2; exit 1; }
+echo "pre-push: connector grade gate (origin/main)" >&2
+"$sh" grade --content content --gate --min-quality 70 --min-use-case 70 --base origin/main \
+  || { echo "pre-push: a connector is below the grade floor (CI's grade gate would fail). See docs/RUBRIC.md" >&2; exit 1; }

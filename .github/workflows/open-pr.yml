@@ -50,6 +50,17 @@ jobs:
           set -euo pipefail
           existing=$(gh pr list -R "$REPO" --head "$BRANCH" --state open --json url -q '.[0].url')
           if [ -n "$existing" ]; then echo "Already open: $existing"; exit 0; fi
+          # A branch pushed a moment ago can be missing from the API for a few seconds, and gh pr create then
+          # fails with "Head ref must be a branch". Wait for it, and say plainly when it was never pushed.
+          for i in 1 2 3 4 5 6; do
+            if gh api "repos/$REPO/branches/$BRANCH" >/dev/null 2>&1; then break; fi
+            if [ "$i" = 6 ]; then echo "::error::branch '$BRANCH' is not in $REPO: push it first (git push -u origin $BRANCH)"; exit 1; fi
+            sleep 10
+          done
+          ahead=$(gh api "repos/$REPO/compare/$BASE...$BRANCH" --jq '.ahead_by')
+          if [ "$ahead" = "0" ]; then
+            echo "::error::branch '$BRANCH' has no commits beyond $BASE, so there is no PR to open (it was merged, or never committed)"; exit 1
+          fi
           url=$(gh pr create -R "$REPO" --head "$BRANCH" --base "$BASE" --title "$TITLE" \
                 --body "$BODY"$'\n\n'"Opened for @$ACTOR.")
           echo "Opened: $url" | tee -a "$GITHUB_STEP_SUMMARY"
