@@ -65,10 +65,41 @@ def main(argv: list[str]) -> int:
             st = _conn_state(client, name)
         if not st or st["version"] != version:
             raise SystemExit(f"{name} is {st and st['version']} after installing {version}")
-        if cfg not in [c["name"] for c in st["configs"]]:
+        if cfg != "-" and cfg not in [c["name"] for c in st["configs"]]:   # "-": no configuration (the connector needs parameters)
             client.connectors.create_configuration(name, {}, name=cfg, version=version, validate=False, autofill=True)
             st = _conn_state(client, name)
         print(json.dumps(st))
+        return 0
+    if len(argv) == 2 and argv[0] == "remove-widget":
+        # Idempotent: removes every widget of that name (the install steps need the item absent).
+        ws = client.widgets.list(name=argv[1])
+        for w in ws:
+            client.widgets.remove(w.uuid)
+        print(json.dumps({"removed": len(ws), "left": len(client.widgets.list(name=argv[1]))}))
+        return 0
+    if len(argv) == 2 and argv[0] == "conn-uninstall":
+        # Idempotent: uninstalls the connector when it is installed; prints its state after (null when gone).
+        if _conn_state(client, argv[1]) is not None:
+            client.connectors.uninstall(argv[1])
+        print(json.dumps(_conn_state(client, argv[1])))
+        return 0
+    if len(argv) == 2 and argv[0] == "pack-uninstall":
+        # Idempotent: a pack that is not installed is not an error (pyfsr raises ValueError for it).
+        try:
+            client.solution_packs.uninstall(argv[1])
+            done = True
+        except ValueError:
+            done = False
+        print(json.dumps({"uninstalled": done}))
+        return 0
+    if len(argv) == 2 and argv[0] == "collection-delete":
+        # argv[1] = the name of a playbook in the collection to remove; the whole collection is deleted (hard).
+        uuids = sorted({str(p.collection).rstrip("/").rsplit("/", 1)[-1] for p in client.playbooks.list(limit=5000)
+                        if str(p.name) == argv[1] and p.collection})
+        for u in uuids:
+            client.workflow_collections.delete(u, hard=True)
+        left = [p for p in client.playbooks.list(limit=5000) if str(p.name) == argv[1]]
+        print(json.dumps({"deleted": len(uuids), "playbooks_left": len(left)}))
         return 0
     print(__doc__, file=sys.stderr)
     return 2
