@@ -1,24 +1,59 @@
 # Contributing
 
-The easiest way is the upload page (`/submit` on the site): drop the file, pick a use case, submit. You can also submit from a terminal or an AI agent (next section), or open a pull request as below.
+You can share a playbook collection, a solution pack, a connector or a widget. Pick one of three ways.
+All three run the same checks, and a maintainer reviews every item before it goes live.
 
-## Submit from a terminal or an AI agent
+## Option 1: Upload on the website (easiest)
 
-Sign in once, the way `gh auth login` works:
+1. Export the item from FortiSOAR:
+   - a playbook collection: export it as JSON;
+   - a solution pack: export it as a zip;
+   - a connector or widget: the `.tgz` file you install.
+2. Go to https://soarshelf.cse-fortisoar.com/submit and sign in with GitHub.
+3. Drop the file in, give it a title, a one-line summary and a use case, and click **Submit**.
+
+## Option 2: Ask your AI agent (FortiSOAR agentic toolkit)
+
+If you use the [FortiSOAR agentic toolkit](https://ftnt-dspille.github.io/fsr-agentic-toolkit/), your agent
+exports the item from your box and submits it for you.
+
+1. Install the soarshelf checks next to the toolkit, once:
+
+   ```
+   pip install "soarshelf @ git+https://github.com/ftnt-dspille/soarshelf.git#subdirectory=pipeline"
+   ```
+
+2. Ask the agent: "Sign me in to soarshelf." Your browser opens; sign in with GitHub and click **Approve**.
+   This lasts 90 days.
+3. Ask the agent to share the item, for example: "Share my playbook collection *NOC Firewall Rule Change*
+   to soarshelf." It shows you what it found first (a dry run). Fix anything it marks as blocking.
+4. Tell it to submit.
+
+Details: the toolkit's `docs/share-to-soarshelf.md`.
+
+## Option 3: From a terminal
 
 ```
 pip install "soarshelf @ git+https://github.com/ftnt-dspille/soarshelf.git#subdirectory=pipeline"
-soarshelf login      # opens /cli with a code filled in: sign in with GitHub, check the code, Approve
-soarshelf whoami     # who you are, uploads left today
+soarshelf login                       # browser opens: sign in with GitHub, Approve
 soarshelf submit <file> --meta meta.json
-soarshelf logout     # revokes the token on the site
 ```
 
-The token lasts 90 days. `/cli` on the site lists your tokens and revokes them. Uploads go through the same checks, review rules and daily limit as the upload page.
+`soarshelf whoami` shows who you are and how many uploads you have left today; `soarshelf logout` signs out.
 
-With the FortiSOAR agentic toolkit (fsr-agentic-toolkit), ask the agent to share an item: `soarshelf_login` signs in the same way, and `share_to_soarshelf` exports a playbook collection, solution pack, connector or widget from your box, runs these checks, and uploads it. See the toolkit's `docs/share-to-soarshelf.md`.
+## What happens next
 
-## 1. Export
+The site checks the item (no credentials, no lab addresses, no copies of official content) and opens a
+pull request for it. A maintainer reviews it, and it goes live once approved. You can follow the
+pull request on GitHub. To update your item later, submit the new version the same way.
+
+---
+
+# Advanced: add an item by pull request
+
+Use this only if you want to edit the repository yourself.
+
+## A1. Export
 
 - **Playbooks:** export the collection from the platform as JSON.
 - **Solution packs:** export as a solution pack zip. Configuration exports are
@@ -31,7 +66,7 @@ With the FortiSOAR agentic toolkit (fsr-agentic-toolkit), ask the agent to share
   compiled code or bundled archives: list Python dependencies in
   `requirements.txt`. Images in the package (e.g. `images/`) become screenshots.
 
-## 2. Check and clean
+## A2. Check and clean
 
 ```bash
 pip install ./pipeline
@@ -42,7 +77,7 @@ Fix anything marked `✗`. Commit the file written by `--clean-out`, **never the
 raw export**. This repository is public, and a raw export can contain
 environment details.
 
-## 3. Add the item
+## A3. Add the item
 
 ```
 content/playbooks/<slug>/
