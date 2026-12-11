@@ -31,8 +31,9 @@ playbooks:
   - type: set_variable
     name: Configuration
     vars:
-      ip: '{{ vars.input.records[0].sourceIp or vars.input.records[0].destinationIp
-        or '''' }}'
+      ip: '{{ [vars.input.records[0].sourceIp, vars.input.records[0].destinationIp]
+        | map(''default'', '''', true) | map(''ipaddr'', ''public'') | select | first
+        | default('''', true) }}'
       alert_iri: '{{ vars.input.records[0][''@id''] }}'
       alert_name: '{{ vars.input.records[0].name }}'
       block_source: SOAR Auto-Block
@@ -48,7 +49,16 @@ playbooks:
       pl_blocked: Blocked
       pl_unblocked: Unblocked
       sase_group: SOAR-Blocklist
-    next: fortiguard_lookup
+    next: has_public_ip
+  - type: decision
+    name: Has Public IP
+    conditions:
+    - display: Public IP found
+      when: '{{ vars.ip | length > 0 }}'
+      next: fortiguard_lookup
+    - display: Else
+      default: true
+      next: done
   - type: connector
     name: FortiGuard Lookup
     ignore_errors: true

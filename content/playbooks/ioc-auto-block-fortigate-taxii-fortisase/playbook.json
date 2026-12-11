@@ -73,7 +73,7 @@
               "name": "Configuration",
               "description": null,
               "arguments": {
-                "ip": "{{ vars.input.records[0].sourceIp or vars.input.records[0].destinationIp or '' }}",
+                "ip": "{{ [vars.input.records[0].sourceIp, vars.input.records[0].destinationIp] | map('default', '', true) | map('ipaddr', 'public') | select | first | default('', true) }}",
                 "alert_iri": "{{ vars.input.records[0]['@id'] }}",
                 "alert_name": "{{ vars.input.records[0].name }}",
                 "block_source": "SOAR Auto-Block",
@@ -100,6 +100,33 @@
             },
             {
               "@type": "WorkflowStep",
+              "name": "Has Public IP",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "Public IP found",
+                    "condition": "{{ vars.ip | length > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/18384635-f233-588d-a9af-60a113689cc2",
+                    "step_name": "FortiGuard Lookup"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/9ef4edf2-e119-504c-8086-d06232e65a1e",
+                    "step_name": "Done"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "65486ca2-4214-55db-859a-1ddb4d146f07"
+            },
+            {
+              "@type": "WorkflowStep",
               "name": "FortiGuard Lookup",
               "description": null,
               "arguments": {
@@ -117,7 +144,7 @@
                 "config": ""
               },
               "status": null,
-              "top": "380",
+              "top": "510",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
@@ -142,7 +169,7 @@
                 "config": ""
               },
               "status": null,
-              "top": "510",
+              "top": "640",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
@@ -159,7 +186,7 @@
                 "vt_sus": "{{ (vars.steps.VirusTotal_Lookup.data | default({})).attributes.last_analysis_stats.suspicious | default(0) | int }}"
               },
               "status": null,
-              "top": "640",
+              "top": "770",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
@@ -174,7 +201,7 @@
                 "reputation": "{{ 'Malicious' if (vars.fg_risk | int) >= (vars.fg_critical | int) or (vars.vt_mal | int) >= (vars.vt_critical | int) else ('Suspicious' if (vars.fg_risk | int) >= 50 or (vars.vt_mal | int) >= 3 else 'Good') }}"
               },
               "status": null,
-              "top": "770",
+              "top": "900",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
@@ -204,7 +231,7 @@
                 "operation": "Overwrite"
               },
               "status": null,
-              "top": "900",
+              "top": "1030",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
@@ -223,7 +250,7 @@
                 "collection": "{{ vars.alert_iri }}"
               },
               "status": null,
-              "top": "1030",
+              "top": "1160",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928722",
               "group": null,
@@ -250,7 +277,7 @@
                 ]
               },
               "status": null,
-              "top": "1160",
+              "top": "1290",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
               "group": null,
@@ -268,7 +295,7 @@
                 "collection": "/api/3/comments"
               },
               "status": null,
-              "top": "1290",
+              "top": "1420",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
@@ -304,7 +331,7 @@
                 "checkboxFields": false
               },
               "status": null,
-              "top": "1290",
+              "top": "1420",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928770",
               "group": null,
@@ -331,7 +358,7 @@
                 ]
               },
               "status": null,
-              "top": "1420",
+              "top": "1550",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
               "group": null,
@@ -349,7 +376,7 @@
                 "collection": "/api/3/comments"
               },
               "status": null,
-              "top": "1550",
+              "top": "1680",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
@@ -386,7 +413,7 @@
                 "operation": "Overwrite"
               },
               "status": null,
-              "top": "1550",
+              "top": "1680",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
@@ -402,7 +429,7 @@
                 "workflowReference": "/api/3/workflows/57131c68-c780-5d0a-b8ee-10898e56eb9c"
               },
               "status": null,
-              "top": "1680",
+              "top": "1810",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
               "group": null,
@@ -425,7 +452,7 @@
                 "collection": "{{ vars.steps.Upsert_Indicator['@id'] }}"
               },
               "status": null,
-              "top": "1810",
+              "top": "1940",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928722",
               "group": null,
@@ -443,7 +470,7 @@
                 "collection": "/api/3/comments"
               },
               "status": null,
-              "top": "1940",
+              "top": "2070",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
@@ -472,7 +499,7 @@
                 "config": ""
               },
               "status": null,
-              "top": "2070",
+              "top": "2200",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
@@ -551,7 +578,7 @@
                 }
               },
               "status": null,
-              "top": "2200",
+              "top": "2330",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/fc04082a-d7dc-4299-96fb-6837b1baa0fe",
               "group": null,
@@ -571,7 +598,7 @@
                 "collection": "{{ vars.steps.Block_2_Hours['@id'] }}"
               },
               "status": null,
-              "top": "2330",
+              "top": "2460",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928722",
               "group": null,
@@ -590,7 +617,7 @@
                 "collection": "{{ vars.steps.Upsert_Indicator['@id'] }}"
               },
               "status": null,
-              "top": "2460",
+              "top": "2590",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928722",
               "group": null,
@@ -608,7 +635,7 @@
                 "collection": "/api/3/comments"
               },
               "status": null,
-              "top": "2590",
+              "top": "2720",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
@@ -637,7 +664,7 @@
                 "checkboxFields": false
               },
               "status": null,
-              "top": "2330",
+              "top": "2460",
               "left": "880",
               "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928770",
               "group": null,
@@ -664,7 +691,7 @@
                 ]
               },
               "status": null,
-              "top": "2460",
+              "top": "2590",
               "left": "880",
               "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
               "group": null,
@@ -682,7 +709,7 @@
                 "collection": "/api/3/comments"
               },
               "status": null,
-              "top": "2590",
+              "top": "2720",
               "left": "880",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
@@ -702,7 +729,7 @@
                 "collection": "{{ vars.steps.Block_2_Hours['@id'] }}"
               },
               "status": null,
-              "top": "2590",
+              "top": "2720",
               "left": "1220",
               "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928722",
               "group": null,
@@ -718,7 +745,7 @@
                 "workflowReference": "/api/3/workflows/57131c68-c780-5d0a-b8ee-10898e56eb9c"
               },
               "status": null,
-              "top": "2720",
+              "top": "2850",
               "left": "1220",
               "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
               "group": null,
@@ -738,7 +765,7 @@
                 "collection": "{{ vars.steps.Upsert_Indicator['@id'] }}"
               },
               "status": null,
-              "top": "2850",
+              "top": "2980",
               "left": "1220",
               "stepType": "/api/3/workflow_step_types/b593663d-7d13-40ce-a3a3-96dece928722",
               "group": null,
@@ -756,7 +783,7 @@
                 "collection": "/api/3/comments"
               },
               "status": null,
-              "top": "2980",
+              "top": "3110",
               "left": "1220",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
@@ -778,7 +805,7 @@
                 "pickFromTenant": false
               },
               "status": null,
-              "top": "3110",
+              "top": "3240",
               "left": "540",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
@@ -798,13 +825,33 @@
             },
             {
               "@type": "WorkflowRoute",
-              "name": "Configuration -> FortiGuard Lookup",
-              "targetStep": "/api/3/workflow_steps/18384635-f233-588d-a9af-60a113689cc2",
+              "name": "Configuration -> Has Public IP",
+              "targetStep": "/api/3/workflow_steps/65486ca2-4214-55db-859a-1ddb4d146f07",
               "sourceStep": "/api/3/workflow_steps/1991bcfe-48cf-5c5c-acdf-a9995441949c",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "4ca92602-3223-5a58-aed8-9776d2b81100"
+              "uuid": "bd45e0e9-47c7-5c2b-b182-36274b6e108d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Has Public IP -> FortiGuard Lookup",
+              "targetStep": "/api/3/workflow_steps/18384635-f233-588d-a9af-60a113689cc2",
+              "sourceStep": "/api/3/workflow_steps/65486ca2-4214-55db-859a-1ddb4d146f07",
+              "label": "Public IP found",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "fad9ab8f-7c6c-5ff0-b5e1-84cef3f4a9c8"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Has Public IP -> Done",
+              "targetStep": "/api/3/workflow_steps/9ef4edf2-e119-504c-8086-d06232e65a1e",
+              "sourceStep": "/api/3/workflow_steps/65486ca2-4214-55db-859a-1ddb4d146f07",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "558d4359-7aa3-5608-bec0-eb1c4bbcaacd"
             },
             {
               "@type": "WorkflowRoute",
@@ -1128,7 +1175,7 @@
               "hideInLogs": true,
               "metadata": [],
               "reusable": false,
-              "top": "770",
+              "top": "900",
               "left": "540",
               "height": "94",
               "width": "440",
@@ -1145,7 +1192,7 @@
               "hideInLogs": true,
               "metadata": [],
               "reusable": false,
-              "top": "1420",
+              "top": "1550",
               "left": "880",
               "height": "116",
               "width": "440",
@@ -1162,7 +1209,7 @@
               "hideInLogs": true,
               "metadata": [],
               "reusable": false,
-              "top": "2460",
+              "top": "2590",
               "left": "1560",
               "height": "116",
               "width": "440",
