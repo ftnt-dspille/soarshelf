@@ -221,9 +221,14 @@ def intake(file: Path, form: dict[str, Any], author: str, content: Path,
     written = None
     if res.decision != "reject" and res.download is not None and kind in TYPE_DIRS:
         written = content / TYPE_DIRS[kind] / slug
+        kept: dict[str, bytes] = {}
         if update:
+            kept = _kept_on_update(written, res.files)
             shutil.rmtree(written)
         written.mkdir(parents=True)
+        for rel, raw in kept.items():
+            (written / rel).parent.mkdir(parents=True, exist_ok=True)
+            (written / rel).write_bytes(raw)
         meta.pop("slug")
         meta["version"] = meta.get("version") or res.detail.get("version") or "1.0.0"
         (written / "meta.yaml").write_text(yaml.safe_dump(meta, sort_keys=False, allow_unicode=True, width=100))
@@ -355,6 +360,23 @@ def _bump(v: str) -> str:
     parts[-1] += 1
     return ".".join(str(x) for x in parts)
 
+
+
+def _kept_on_update(item: Path, new_files: dict[str, bytes] | None) -> dict[str, bytes]:
+    """What an update must carry over from the item folder it replaces: the item's icon, and its pictures
+    (package images/) when the new package brings none. Without this an update that uploads only code wipes
+    the screenshots and the icon. Paths are relative to the item folder."""
+    kept: dict[str, bytes] = {}
+    icon = item / "icon.svg"
+    if icon.is_file():
+        kept["icon.svg"] = icon.read_bytes()
+    if new_files is not None and not any("/images/" in f"/{rel}" for rel in new_files):
+        old_pics = [p for p in (item / "package").rglob("*") if p.is_file() and p.parent.name == "images"]
+        tops = sorted({rel.split("/", 1)[0] for rel in new_files if "/" in rel})
+        top = tops[0] if len(tops) == 1 else ""
+        for p in old_pics:
+            kept[str(Path("package") / top / "images" / p.name)] = p.read_bytes()
+    return kept
 
 def _updated_meta(old: dict[str, Any], new: dict[str, Any], upload_version: str, form: dict[str, Any],
                   previous: str) -> tuple[dict[str, Any], CheckResult | None]:
