@@ -224,3 +224,23 @@ def test_to_meta_maps_solution_packs_and_official_fork():
     # absent when not declared, so existing items' meta.yaml does not change
     plain = to_meta(FORM, "alice")
     assert "solution_packs" not in plain and "official_fork" not in plain
+
+
+def test_update_keeps_icon_and_pictures_when_new_package_has_none(tmp_path):
+    from soarshelf.submission import _kept_on_update
+    item = tmp_path / "ztpf-group-timer"
+    (item / "package" / "ztpGroupTimer" / "images").mkdir(parents=True)
+    (item / "icon.svg").write_text("<svg/>")
+    (item / "package" / "ztpGroupTimer" / "images" / "01-overview.png").write_bytes(b"png")
+    new = {"ztpGroupTimer-1.0.7/info.json": b"{}", "ztpGroupTimer-1.0.7/view.html": b""}
+    kept = _kept_on_update(item, new)
+    assert kept == {"icon.svg": b"<svg/>", "package/ztpGroupTimer-1.0.7/images/01-overview.png": b"png"}
+
+
+def test_update_with_its_own_pictures_replaces_the_old_ones(tmp_path):
+    from soarshelf.submission import _kept_on_update
+    item = tmp_path / "w"
+    (item / "package" / "w" / "images").mkdir(parents=True)
+    (item / "package" / "w" / "images" / "old.png").write_bytes(b"old")
+    kept = _kept_on_update(item, {"w-1.0.1/images/new.png": b"new", "w-1.0.1/info.json": b"{}"})
+    assert kept == {}

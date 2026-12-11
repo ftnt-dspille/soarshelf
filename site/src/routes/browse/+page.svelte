@@ -37,8 +37,19 @@
   let searchEl: HTMLInputElement | undefined = $state();
 
   // URL → state on every real navigation (incl. the first). Never runs during prerender.
-  afterNavigate(() => {
-    f = parseFilters(page.url.searchParams);
+  // The shallow replaceState below is not SvelteKit's own URL, so Back to /browse can land on the bare URL:
+  // a session copy of the last filters puts them back (back/forward only; a plain /browse link starts clean).
+  const SAVED = 'soarshelf.browse.filters';
+  afterNavigate((nav) => {
+    let params: URLSearchParams = page.url.searchParams;
+    if (nav.type === 'popstate' && !page.url.search) {
+      const saved = sessionStorage.getItem(SAVED);
+      if (saved) {
+        params = new URLSearchParams(saved);
+        replaceState(`/browse${saved}`, {});
+      }
+    }
+    f = parseFilters(params);
     ready = true;
     if (page.url.searchParams.get('focus') === '1') searchEl?.focus();
   });
@@ -47,7 +58,8 @@
   $effect(() => {
     const qs = serializeFilters(f);
     if (!ready) return;
-    if (qs !== page.url.search) replaceState(`/browse${qs}`, {});
+    sessionStorage.setItem(SAVED, qs);
+    if (qs !== location.search) replaceState(`/browse${qs}`, {});
   });
 
   const results = $derived(applyFilters(index.items, f, search));
