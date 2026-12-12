@@ -315,7 +315,7 @@ def review_hints(files: dict[str, bytes]) -> list[CheckResult]:
     return out
 
 
-MAX_SCREENSHOTS = 12  # an item page is a feature overview; the site lays them out two per row
+MAX_SCREENSHOTS = 18  # an item page is a feature overview; the site lays them out as a carousel
 
 
 def screenshots(files: dict[str, bytes], top: str, icons: tuple[str, ...] = ()) -> list[tuple[str, bytes, int, int]]:

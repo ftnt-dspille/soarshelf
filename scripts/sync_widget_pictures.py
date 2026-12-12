@@ -4,8 +4,8 @@
 Source:  .docubot/staging/widgets/<slug>/NN-<feature>.png      (written by the docubot spec, gitignored)
 Target:  content/widgets/<slug>/package/<top>/images/NN-<feature>.png
 
-soarshelf takes at most twelve pictures and sorts them by file name (pipeline/src/soarshelf/package.py screenshots), so
-this copies the first twelve in name order and says which staged ones it left out. Every target picture is replaced:
+soarshelf takes at most CAP pictures and sorts them by file name (pipeline/src/soarshelf/package.py screenshots), so
+this copies the first CAP in name order and says which staged ones it left out. Every target picture is replaced:
 the images folder holds exactly what was synced. Pictures under 320x200 are refused, as the pipeline would refuse them.
 
 Usage: python3 scripts/sync_widget_pictures.py <slug>
@@ -16,7 +16,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CAP = 12
+CAP = 18
 NAME = re.compile(r"^\d{2}-[a-z0-9-]+\.png$")
 
 
