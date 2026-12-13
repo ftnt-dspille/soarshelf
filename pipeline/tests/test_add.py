@@ -32,7 +32,7 @@ def test_dry_run_writes_nothing(tmp_path, monkeypatch):
     monkeypatch.setattr(add_mod, "github_identity", lambda: ("me", 7))
     form = {"useCases": ["utility"], "source": "https://github.com/me/my-conn"}
     res, written = add_mod.add(str(manifest), form, content, dry_run=True)
-    assert res.decision == "review" and written is None
+    assert res.decision == "publish" and written is None
     assert not any((content / "connectors").iterdir())
     res, written = add_mod.add(str(manifest), dict(form), content, dry_run=False)
     assert written and (written / "info.json").exists()

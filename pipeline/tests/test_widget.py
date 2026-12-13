@@ -16,7 +16,7 @@ META = {"slug": "risk-gauge", "title": "Risk gauge widget", "summary": "Shows ri
 
 
 def test_widget_listed_by_manifest_and_always_reviewed(hub, write_json):
-    res = process(META, write_json(WIDGET, "info.json"), "maintainer", hub)
+    res = process(META, write_json(WIDGET, "info.json"), "trusted", hub)
     assert res.detail["type"] == "widget"
     assert res.decision == "review" and "Widgets are always reviewed" in res.reasons
     w = res.detail["widget"]

@@ -151,10 +151,11 @@ and a changelog entry from "What changed". Updates go through the same checks
 and review as new items. Items a maintainer added for you are updated by a
 maintainer.
 
-Widgets and connectors are always reviewed, with one exception: a new version of an existing widget or
-connector, uploaded by its author or a listed maintainer at trusted tier or above, publishes on its own
-when the automatic checks find nothing (no warnings about secrets, environment details or provenance, and
-no blocking findings). Anything they flag still goes to a maintainer.
+Widgets, connectors and playbooks with code steps are reviewed, with two exceptions: a new version of an
+existing item of any kind, uploaded by its author or a listed maintainer at trusted tier or above, publishes
+on its own when the automatic checks find nothing (no warnings about secrets, environment details or
+provenance, and no blocking findings); and a maintainer's upload publishes whenever nothing blocks it.
+Anything else they flag still goes to a maintainer.
 
 ### Release a widget from its GitHub repo with a tag
 
@@ -204,6 +205,43 @@ jobs:
     with:
       item: <your-item-slug>
 ```
+
+### Release a playbook or solution pack from its GitHub repo with a tag
+
+`.github/workflows/release-playbook.yml` uploads a playbook export (.json) or a solution pack (.zip) kept in a
+repo, as an update of its item, from a `v*.*.*` tag. Give it the item, the file and, if the file is built (for
+example compiled from YAML), the command that builds it:
+
+```yaml
+on:
+  push:
+    tags: ["v*.*.*"]
+jobs:
+  release:
+    uses: ftnt-dspille/soarshelf/.github/workflows/release-playbook.yml@main
+    permissions:
+      contents: write
+      id-token: write
+    with:
+      item: <your-item-slug>
+      file: playbooks/<your-export>.json
+```
+
+The repo must be the item's `source:` (or listed in its `trusted_publishers:`).
+
+### Update an item from your machine
+
+Without a repo or a workflow, one command updates an item you own, of any kind:
+
+```
+soarshelf login
+soarshelf submit <file> --item <slug> [--version 1.2.3] [--changes "what changed"]
+```
+
+It keeps the listing as it is on the site and sets the new version (from the package's own info.json for a
+connector or widget, otherwise a patch bump). An update of your own item at trusted tier or above publishes
+when the checks find nothing beyond its kind or its code steps; a maintainer's upload publishes whenever
+nothing blocks it. Either way no pull request waits for a reviewer.
 
 ## Maintainers and bundled packs
 

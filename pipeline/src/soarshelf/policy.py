@@ -7,10 +7,12 @@
 | trusted     | promoted by a maintainer               | no warnings about secrets or environment details     |
 | maintainer  | runs the site                          | no blocking findings                                 |
 
-Whatever the tier: blocking findings reject; connectors and anything that
-runs code go to a human. One exception (``own_update``): a new version of an
-existing widget or connector, uploaded by its author or a listed maintainer at
-trusted tier or above, publishes when review was asked for only because of its kind.
+Whatever the tier: blocking findings reject. Below maintainer, connectors, widgets
+and anything that runs code go to a human, with one exception (``own_update``): a
+new version of an existing item of any kind, uploaded by its author or a listed
+maintainer at trusted tier or above, publishes when review was asked for only
+because of its kind or its code steps. A maintainer's upload publishes whenever
+nothing blocks it: the maintainer is the reviewer.
 
 ``trust`` must come from an authenticated identity (the uploader's GitHub
 login, or the pull request author), never from the item's own meta.yaml.
@@ -36,7 +38,7 @@ def decide(results: list[CheckResult], *, trust: str, kind: str, has_code: bool)
     if has_code:
         reasons.append("Contains steps that run code")
     if trust == "maintainer":
-        return ("review", reasons) if reasons else ("publish", [])
+        return "publish", []
     if trust == "new":
         reasons.append("First submissions from new contributors are reviewed")
     warns = [r for r in results if r.severity is Severity.WARN]
@@ -49,11 +51,11 @@ def decide(results: list[CheckResult], *, trust: str, kind: str, has_code: bool)
 
 
 def own_update(decision: str, reasons: list[str], *, trust: str, kind: str, update: bool) -> tuple[str, list[str]]:
-    """A widget or connector update from the item's own author or maintainer, at trusted tier or above,
-    publishes when the only reason for review is "<Kind>s are always reviewed". New items, other
-    uploaders, lower tiers and any other reason (warnings, code steps) still go to a human."""
-    if (decision == "review" and update and kind in ("connector", "widget")
-            and trust in ("trusted", "maintainer")
-            and reasons == [f"{kind.capitalize()}s are always reviewed"]):
+    """An update of an item from its own author or maintainer, at trusted tier or above, publishes when the
+    only reasons for review are its kind ("<Kind>s are always reviewed") or its code steps. New items, other
+    uploaders, lower tiers and any other reason (warnings about secrets or provenance) still go to a human."""
+    allowed = {f"{kind.capitalize()}s are always reviewed", "Contains steps that run code"}
+    if (decision == "review" and update and trust in ("trusted", "maintainer")
+            and reasons and set(reasons) <= allowed):
         return "publish", []
     return decision, reasons
