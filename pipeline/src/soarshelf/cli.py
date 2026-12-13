@@ -290,6 +290,20 @@ def _submit(args: argparse.Namespace) -> int:
     return run_submit(args.file, args.meta, args.site)
 
 
+def _drift(args: argparse.Namespace) -> int:
+    from .drift import check
+
+    rows = check(Path(args.content))
+    if args.json:
+        print(json.dumps(rows, indent=2))
+    else:
+        show = [r for r in rows if args.all or r["state"] != "ok"]
+        for r in sorted(show, key=lambda r: (r["state"], r["item"])):
+            print(f'{r["state"]:<10} {r["item"]:<55} shelf {r["shelf"]:<8} latest {r["latest"] or "-":<8} tag {r["tag"] or "-":<8} {r["source"]}')
+        print(f'{sum(r["state"] == "behind" for r in rows)} behind, {len(rows)} checked')
+    return 1 if any(r["state"] == "behind" for r in rows) else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="soarshelf", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -365,6 +379,12 @@ def main(argv: list[str] | None = None) -> int:
     h.add_argument("--catalog", default=None, help="content-hub.json URL or file (default: the public catalog)")
     h.add_argument("--packs-dir", type=Path, help="unpacked official solution packs, for fingerprints")
     h.set_defaults(fn=_hub_index)
+
+    dr = sub.add_parser("drift", help="list connectors and widgets whose source repo has a newer version than the shelf")
+    dr.add_argument("--content", default="content", help="content folder (default: content)")
+    dr.add_argument("--all", action="store_true", help="also list items that are up to date")
+    dr.add_argument("--json", action="store_true", help="print JSON rows")
+    dr.set_defaults(fn=_drift)
 
     pp = sub.add_parser("pack-playbooks", help="record an official pack's playbook UUIDs from its zip (maintainers)")
     pp.add_argument("--zip", type=Path, required=True, help="the official solution pack .zip")
