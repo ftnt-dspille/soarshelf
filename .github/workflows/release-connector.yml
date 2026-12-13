@@ -43,7 +43,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: ubuntu-24.04  # ubuntu-latest (26.04) has no Python 3.9, the FortiSOAR connector runtime
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,7 +52,7 @@ jobs:
 
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.9"
+          python-version: "3.12"  # the FortiSOAR 8.x connector runtime
 
       - name: Version from the tag
         id: ver
@@ -169,6 +169,11 @@ jobs:
         run: |
           gh release view "$TAG" >/dev/null 2>&1 && gh release upload "$TAG" "${{ steps.pkg.outputs.tgz }}" --clobber \
             || gh release create "$TAG" "${{ steps.pkg.outputs.tgz }}" --title "$TAG" --notes-file notes.md
+
+      # The soarshelf tooling runs on Python 3.14; the connector's tests above ran on 3.12, as on FortiSOAR.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
 
       - name: Upload to soarshelf
         env:

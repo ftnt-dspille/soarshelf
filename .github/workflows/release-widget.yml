@@ -169,6 +169,10 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 && gh release upload "$TAG" "${{ steps.pkg.outputs.tgz }}" --clobber \
             || gh release create "$TAG" "${{ steps.pkg.outputs.tgz }}" --title "$TAG" --notes-file notes.md
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
       - name: Upload to soarshelf
         env:
           SOARSHELF_SITE: ${{ inputs.site }}
