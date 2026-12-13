@@ -161,7 +161,7 @@ no blocking findings). Anything they flag still goes to a maintainer.
 A widget repo can release by tag: push `v1.2.3` and the reusable workflow
 `.github/workflows/release-widget.yml` sets that version everywhere (info.json and the controller names),
 runs the tests, commits the version, publishes a GitHub release with the package, and uploads it here as
-an update of your item. Add this to the widget repo as `.github/workflows/release.yml`:
+an update of your item. The widget can live in `widget/` (the usual layout) or at the repo root. Add this to the widget repo as `.github/workflows/release.yml`:
 
 ```yaml
 on:
