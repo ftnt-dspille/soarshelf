@@ -5,11 +5,19 @@ Copyright (c) 2026 Fortinet Inc
 Copyright end
 """
 
-import validators
+import ipaddress
 from .const import *
 from .ciscoasaconnect import CiscoASAConnect
 from connectors.core.connector import get_logger, ConnectorError
 from .utils import block_ip_command, update_group_command, json_object
+
+
+def _is_ipv4(value):
+    try:
+        ipaddress.IPv4Address(str(value))
+        return True
+    except ValueError:
+        return False
 
 logger = get_logger('ciscoasa')
 
@@ -168,7 +176,7 @@ class Ciscoasa(CiscoASAConnect):
         if dest.lower() == 'any':
             dest = dest.lower()
             allow = True
-        if allow or (validators.ipv4(str(src)) and validators.ipv4(str(dest))):
+        if allow or (_is_ipv4(src) and _is_ipv4(dest)):
             if src == ANY_POLICY and dest == ANY_POLICY:
                 logger.exception(ERROR_SRC_DEST_ANY)
                 raise ConnectorError(ERROR_SRC_DEST_ANY)

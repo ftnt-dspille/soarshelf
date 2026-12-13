@@ -1,3 +1,7 @@
+#### Cisco ASA Connector 2.1.2
+
+- Block IP checks addresses with the Python standard library, so the connector no longer needs the validators package.
+
 #### Cisco ASA Connector 2.1.1
 
 - The sample playbooks now use documentation addresses (192.0.2.x) instead of real-looking addresses.
