@@ -63,7 +63,9 @@ jobs:
           node - "$NEW" <<'EOF'
           const fs = require("fs"), path = require("path");
           const next = process.argv[2];
-          const infoPath = "widget/info.json";
+          // widget/info.json is the usual layout; a repo that keeps the widget at its root works too.
+          const dir = fs.existsSync("widget/info.json") ? "widget/" : "";
+          const infoPath = dir + "info.json";
           const info = JSON.parse(fs.readFileSync(infoPath, "utf8"));
           const old = info.version, name = info.name;
           const digits = (v) => v.replace(/\./g, "");
@@ -81,7 +83,7 @@ jobs:
           for (const f of files) {
             let s = fs.readFileSync(f, "utf8"), t = s.replace(ctrl, "$1" + digits(next) + "DevCtrl");
             if (f === "README.md") t = t.split("`" + name + "` " + old).join("`" + name + "` " + next);
-            if (f.startsWith("widget/")) {
+            if (f.startsWith(dir) && !f.startsWith("tests/")) {
               // Versioned asset paths (<name>-<version>/widgetAssets/...) and a VERSION constant kept in step.
               t = t.split(name + "-" + old + "/").join(name + "-" + next + "/");
               t = t.replace(new RegExp("(VERSION\\s*=\\s*[\"'])" + old.replace(/\./g, "\\.") + "([\"'])", "g"), "$1" + next + "$2");
@@ -91,7 +93,7 @@ jobs:
           info.version = next;
           fs.writeFileSync(infoPath, JSON.stringify(info, null, 2) + "\n");
           console.log(`${name}: ${old} -> ${next} (${touched} files renamed)`);
-          fs.appendFileSync(process.env.GITHUB_OUTPUT, `name=${name}\nversion=${next}\nold=${old}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `name=${name}\nversion=${next}\nold=${old}\ndir=${dir || "."}\n`);
           EOF
 
       - name: Version is newer than soarshelf's
@@ -120,7 +122,7 @@ jobs:
           git checkout -- package-lock.json 2>/dev/null || true
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
-          git add widget README.md tests 2>/dev/null || true
+          git add -A -- '*.js' '*.ts' '*.html' '*.json' '*.md' ':!package-lock.json' 2>/dev/null || true
           if git diff --cached --quiet; then echo "version already $V"; else
             git commit -m "Release $V [skip ci]"
             git push origin "HEAD:$BRANCH"
@@ -131,10 +133,17 @@ jobs:
         env:
           NAME: ${{ steps.ver.outputs.name }}
           V: ${{ steps.ver.outputs.version }}
+          SRC: ${{ steps.ver.outputs.dir }}
         run: |
           dir="$NAME-$V"
           mkdir -p "dist/$dir"
-          cp -R widget/. "dist/$dir/"
+          if [ "$SRC" = "." ]; then
+            # Root layout: the tracked widget files, without repo tooling.
+            git ls-files | grep -vE '^(\.|tests/|test/|node_modules/|docs/|scripts/|tools/)|^(README\.md|LICENSE|package(-lock)?\.json|jest\.config\.(js|cjs)|tsconfig\.json)$' \
+              | while read -r f; do mkdir -p "dist/$dir/$(dirname "$f")"; cp "$f" "dist/$dir/$f"; done
+          else
+            cp -R widget/. "dist/$dir/"
+          fi
           (cd dist && tar -czf "$dir.tgz" "$dir")
           echo "tgz=dist/$dir.tgz" >> "$GITHUB_OUTPUT"
 

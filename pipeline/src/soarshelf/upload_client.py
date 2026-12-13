@@ -336,18 +336,93 @@ def run_logout(site_arg: str | None) -> int:
     return 0
 
 
-def run_submit(file: Path, meta: Path, site_arg: str | None) -> int:
+ITEM_DIRS = ("connectors", "widgets", "playbooks", "solution-packs")
+RAW_CONTENT = "https://raw.githubusercontent.com/ftnt-dspille/soarshelf/main/content"
+
+
+def _bump(v: str) -> str:
+    parts = (str(v or "1.0.0").split(".") + ["0", "0"])[:3]
+    try:
+        return f"{int(parts[0])}.{int(parts[1])}.{int(parts[2]) + 1}"
+    except ValueError:
+        return "1.0.1"
+
+
+def _package_version(file: Path) -> str | None:
+    """The version inside a connector or widget .tgz (its info.json), if there is one."""
+    import json
+    import tarfile
+    if not file.name.lower().endswith((".tgz", ".tar.gz")):
+        return None
+    try:
+        with tarfile.open(file) as t:
+            for m in t.getmembers():
+                if m.isfile() and m.name.count("/") <= 1 and m.name.endswith("info.json"):
+                    f = t.extractfile(m)
+                    return str(json.load(f).get("version") or "") or None if f else None
+    except (tarfile.TarError, OSError, ValueError):
+        return None
+    return None
+
+
+def meta_from_item(item: str, file: Path, version: str | None, changes: str | None) -> dict:
+    """The submission form for an update of an item already on the site: its listing text as it stands,
+    a new version and a changelog line."""
+    import urllib.error
+    import urllib.request
+
+    import yaml
+
+    current = None
+    for d in ITEM_DIRS:
+        try:
+            with urllib.request.urlopen(f"{RAW_CONTENT}/{d}/{item}/meta.yaml", timeout=20) as r:
+                current = yaml.safe_load(r.read().decode()) or {}
+                break
+        except urllib.error.HTTPError:
+            continue
+        except OSError as exc:
+            raise UploadError(f"cannot read item {item}: {exc}") from None
+    if current is None:
+        raise UploadError(f"no item '{item}' on soarshelf (looked in {', '.join(ITEM_DIRS)})")
+    new_version = version or _package_version(file) or _bump(str(current.get("version") or "1.0.0"))
+    e = current.get("enhances") or None
+    return {
+        "title": current.get("title", ""),
+        "summary": current.get("summary", ""),
+        "description": current.get("description", "") or current.get("summary", ""),
+        "useCases": (current.get("use_cases") or [])[:3],
+        "tags": (current.get("tags") or [])[:8],
+        "version": new_version,
+        "changes": (changes or f"Version {new_version}.")[:500],
+        "minVersion": current.get("min_version"),
+        "source": current.get("source"),
+        "enhances": ({"connector": e.get("connector"), "version": str(e.get("version") or ""),
+                      "changes": e.get("changes") or ""} if e else None),
+        "rightsConfirmed": True,
+    }
+
+
+def run_submit(file: Path, meta: Path | None, site_arg: str | None, *, item: str | None = None,
+               version: str | None = None, changes: str | None = None) -> int:
     try:
         base = resolve_site(site_arg)
         creds = load_token(base)
         if creds is None:
             raise UploadError("not signed in; run `soarshelf login`")
-        form = _read_meta(meta)
+        if meta is not None:
+            form = _read_meta(meta)
+        elif item:
+            form = meta_from_item(item, file, version, changes)
+        else:
+            raise UploadError("give --item <slug> (update an item) or --meta <form.json> (a new item)")
         try:
             payload = file.read_bytes()
         except OSError as exc:
             raise UploadError(f"cannot read {file}: {exc.strerror or exc}") from None
-        ctype = "application/zip" if file.suffix.lower() == ".zip" else "application/json"
+        low = file.name.lower()
+        ctype = ("application/zip" if low.endswith(".zip") else "application/gzip"
+                 if low.endswith((".tgz", ".tar.gz")) else "application/json")
         body, content_type = _multipart([
             ("file", file.name, ctype, payload),
             ("meta", None, "application/json", _json(form)),

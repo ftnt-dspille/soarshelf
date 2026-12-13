@@ -1,0 +1,119 @@
+name: release-playbook
+
+# Reusable release for a FortiSOAR playbook collection or solution pack kept in a GitHub repo. The repo calls
+# it from a workflow that runs when a v<major>.<minor>.<patch> tag is pushed:
+#
+#   on:
+#     push:
+#       tags: ["v*.*.*"]
+#   jobs:
+#     release:
+#       uses: ftnt-dspille/soarshelf/.github/workflows/release-playbook.yml@main
+#       with:
+#         item: virustotal-severity      # the soarshelf item slug
+#         file: playbooks/virustotal-severity.json   # the export (.json) or solution pack (.zip)
+#         build: ""                      # optional command that produces `file` first (e.g. an fsrpb compile)
+#   permissions:
+#     contents: write     # create the GitHub release
+#     id-token: write     # trusted publishing: GitHub's signed token for this run, no stored secret
+#
+# Steps: optionally build the file, publish a GitHub release with it, then upload it to soarshelf as an update
+# of `item` with trusted publishing (soarshelf checks GitHub's signed token: this workflow, a version tag, the
+# account that pushed it, and that the repository is the item's `source:` or in its `trusted_publishers:`).
+# The listing text is kept from the item on the site; the tag sets the version, and the tag message (or the
+# commit subjects since the previous tag) becomes the changelog entry.
+
+on:
+  workflow_call:
+    inputs:
+      item:
+        description: soarshelf item slug this file updates (content/playbooks/<slug> or content/solution-packs/<slug>)
+        required: true
+        type: string
+      file:
+        description: path of the playbook export (.json) or solution pack (.zip) in the repo, after `build`
+        required: true
+        type: string
+      build:
+        description: optional shell command that produces `file` (run from the repo root)
+        required: false
+        type: string
+        default: ""
+      site:
+        description: soarshelf site
+        required: false
+        type: string
+        default: https://soarshelf.cse-fortisoar.com
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Version from the tag
+        id: ver
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          case "$TAG" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "::error::tag $TAG is not v<major>.<minor>.<patch>"; exit 1;; esac
+          echo "version=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        if: inputs.build != ''
+        env:
+          BUILD: ${{ inputs.build }}
+        run: bash -euo pipefail -c "$BUILD"
+
+      - name: File is there
+        env:
+          FILE: ${{ inputs.file }}
+        run: |
+          [ -f "$FILE" ] || { echo "::error::$FILE does not exist"; exit 1; }
+          case "$FILE" in *.json|*.zip) ;; *) echo "::error::$FILE must be a playbook export (.json) or a solution pack (.zip)"; exit 1;; esac
+
+      - name: Release notes
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          msg=$(git tag -l --format='%(contents)' "$TAG" | sed '/^-----BEGIN PGP/,$d' | sed '/^$/d')
+          if [ -z "$msg" ] || [ "$msg" = "$(git log -1 --format=%s "$TAG")" ]; then
+            prev=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
+            msg=$(git log --no-merges --format='- %s' ${prev:+$prev..}"$TAG" | grep -v '\[skip ci\]' | head -15)
+          fi
+          [ -n "$msg" ] || msg="Release ${TAG#v}"
+          printf '%s\n' "$msg" > notes.md
+          cat notes.md
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          FILE: ${{ inputs.file }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 && gh release upload "$TAG" "$FILE" --clobber \
+            || gh release create "$TAG" "$FILE" --title "$TAG" --notes-file notes.md
+
+      - name: Upload to soarshelf
+        env:
+          SOARSHELF_SITE: ${{ inputs.site }}
+          ITEM: ${{ inputs.item }}
+          FILE: ${{ inputs.file }}
+          V: ${{ steps.ver.outputs.version }}
+        run: |
+          SOARSHELF_TOKEN=$(curl -fsSL -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=soarshelf" | python3 -c 'import json,sys;print(json.load(sys.stdin)["value"])')
+          echo "::add-mask::$SOARSHELF_TOKEN"
+          export SOARSHELF_TOKEN
+          pip install -q "soarshelf @ git+https://github.com/ftnt-dspille/soarshelf.git#subdirectory=pipeline"
+          soarshelf submit "$FILE" --item "$ITEM" --version "$V" --changes "$(head -c 500 notes.md)"

@@ -287,7 +287,7 @@ def _logout(args: argparse.Namespace) -> int:
 
 def _submit(args: argparse.Namespace) -> int:
     from .upload_client import run_submit
-    return run_submit(args.file, args.meta, args.site)
+    return run_submit(args.file, args.meta, args.site, item=args.item, version=args.version, changes=args.changes)
 
 
 def _drift(args: argparse.Namespace) -> int:
@@ -457,9 +457,13 @@ def main(argv: list[str] | None = None) -> int:
     lo.add_argument("--site", help="site URL (default: $SOARSHELF_SITE or the public site)")
     lo.set_defaults(fn=_logout)
 
-    sb = sub.add_parser("submit", help="upload a playbook .json or solution pack .zip to the site")
-    sb.add_argument("file", type=Path, help="the playbook .json or solution-pack .zip")
-    sb.add_argument("--meta", type=Path, required=True, help="submission form as a JSON object")
+    sb = sub.add_parser("submit", help="upload a playbook .json, connector or widget .tgz, or solution pack .zip "
+                                       "(--item <slug> updates an item already on the site)")
+    sb.add_argument("file", type=Path, help="the playbook .json, connector or widget .tgz, or solution-pack .zip")
+    sb.add_argument("--item", help="slug of the item this file updates: keeps its listing, sets the new version")
+    sb.add_argument("--version", help="with --item: the new version (default: the package's own, else a patch bump)")
+    sb.add_argument("--changes", help="with --item: the changelog line")
+    sb.add_argument("--meta", type=Path, help="submission form as a JSON object (a new item)")
     sb.add_argument("--site", help="site URL (default: $SOARSHELF_SITE or the public site)")
     sb.set_defaults(fn=_submit)
 

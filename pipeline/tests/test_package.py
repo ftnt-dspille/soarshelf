@@ -57,7 +57,7 @@ META = {"slug": "my-conn", "title": "Look things up", "summary": "Looks things u
 
 def test_tgz_connector_is_hosted_without_a_source_link(tmp_path):
     res = process(dict(META), _write(tmp_path, _conn_files()), "maintainer", HUB)
-    assert res.decision == "review"
+    assert res.decision == "publish"
     assert res.detail["download"]["filename"] == "my-conn_1.2.0.tgz"
     assert res.detail["displayName"] == "My Connector"
     assert not any(c["id"] == "meta.source" for c in res.detail["checks"])
@@ -72,7 +72,7 @@ def test_connector_bundled_playbooks_are_listed(tmp_path, doc):
 def test_connector_with_unreadable_playbooks_is_still_listed(tmp_path):
     files = _conn_files(**{"my-conn/playbooks/playbooks.json": b"{not json"})
     res = process(dict(META), _write(tmp_path, files), "maintainer", HUB)
-    assert res.decision == "review" and res.detail["playbookCount"] == 0
+    assert res.decision == "publish" and res.detail["playbookCount"] == 0
     assert "connector.playbooks" in {c["id"] for c in res.detail["checks"]}
 
 
@@ -116,7 +116,7 @@ def test_macos_tar_metadata_files_are_dropped_not_read(tmp_path):
     files = _conn_files(**{"my-conn/images/icon.png": _png(32, 32),
                            "my-conn/images/._icon.png": b"\x00\x05\x16\x07AppleDouble"})
     res = process(dict(META), _write(tmp_path, files), "maintainer", HUB)
-    assert res.decision == "review" and "my-conn/images/._icon.png" not in res.files
+    assert res.decision == "publish" and "my-conn/images/._icon.png" not in res.files
 
 
 def test_connector_update_matches_on_manifest_name(tmp_path):

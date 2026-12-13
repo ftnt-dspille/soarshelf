@@ -10,7 +10,7 @@ import { trustOf } from './trust';
 export const OIDC_ISSUER = 'https://token.actions.githubusercontent.com';
 export const OIDC_AUDIENCE = 'soarshelf';
 /** The only workflows allowed to publish this way. */
-export const RELEASE_WORKFLOWS = ['.github/workflows/release-widget.yml'];
+export const RELEASE_WORKFLOWS = ['.github/workflows/release-widget.yml', '.github/workflows/release-connector.yml', '.github/workflows/release-playbook.yml'];
 
 export interface Publisher {
   repository: string;
