@@ -1,0 +1,2311 @@
+{
+  "type": "connector",
+  "name": "microsoft-teams-v2",
+  "label": "Microsoft Teams v2",
+  "version": "4.1.3",
+  "description": "Microsoft Teams is a chat-based workspace in Office 365 that provides global, remote, and dispersed teams with the ability to work together and share information using a common space. This connector facilitates automated operation related to teams.",
+  "category": "Communication and Coordination",
+  "publisher": "Fortinet",
+  "operations": [
+    {
+      "operation": "create_user",
+      "title": "Create User",
+      "description": "Creates a new user in Microsoft Teams based on the display name, mail nickname, password, and other input parameters you have specified.",
+      "parameters": [
+        {
+          "name": "displayName",
+          "title": "Display Name",
+          "type": "text",
+          "required": true,
+          "description": "Specify the name to display in the address book for the user that you want to create in Microsoft Teams. NOTE: Maximum length for the user's display name is 256 characters."
+        },
+        {
+          "name": "accountEnabled",
+          "title": "Account Enabled",
+          "type": "checkbox",
+          "required": true,
+          "description": "Select this checkbox, i.e., set it to \"true\", to enable the newly created account in Microsoft Teams. By default, this is set as \"false\".",
+          "value": true
+        },
+        {
+          "name": "mailNickname",
+          "title": "Mail Nick Name",
+          "type": "text",
+          "required": true,
+          "description": "Specify the mail alias for the user that you want to create in Microsoft Teams."
+        },
+        {
+          "name": "userPrincipalName",
+          "title": "User Principal Name",
+          "type": "text",
+          "required": true,
+          "description": "Specify the principal name of the user, for example, someuser@example.com, that you want to create in Microsoft Teams."
+        },
+        {
+          "name": "password",
+          "title": "Password",
+          "type": "password",
+          "required": true,
+          "description": "Specify the password to be set for the user that you want to create in Microsoft Teams. You must set this password when you are creating a user in Microsoft Teams. Passwords can be updated. However, the user will be required to change the password on their next login. The password must satisfy minimum requirements as specified by the \"passwordPolicies\" parameters of the user. By default, a strong password is required."
+        },
+        {
+          "name": "forceChangePasswordNextSignIn",
+          "title": "Force Change Password Next SignIn",
+          "type": "checkbox",
+          "required": false,
+          "description": "Select this checkbox, i.e., set it to \"true\", to force users to change their password when they sign in to Microsoft Teams the next time. Once the user has changed their password, this parameter automatically resets to false. By default, this is set as \"false\"."
+        },
+        {
+          "name": "custom_attributes",
+          "title": "Custom Properties",
+          "type": "json",
+          "required": false,
+          "description": "(Optional) Specify the additional properties, in the JSON format, that you want to specify for the user you want to create in Microsoft Team. The additional properties signify additional fields associated with the user."
+        }
+      ],
+      "output": [
+        "id",
+        "mail",
+        "surname",
+        "jobTitle",
+        "givenName",
+        "displayName",
+        "mobilePhone",
+        "@odata.context",
+        "businessPhones",
+        "officeLocation",
+        "preferredLanguage",
+        "userPrincipalName"
+      ]
+    },
+    {
+      "operation": "list_users",
+      "title": "Get All Users",
+      "description": "Retrieves a list of users from Microsoft Teams based on the query for filtering users that you have specified.",
+      "parameters": [
+        {
+          "name": "$filter",
+          "title": "Filter Query",
+          "type": "text",
+          "required": false,
+          "description": "Specify the filter query based on which you want to retrieve groups. Refer to Azure Filter Query Parameters for information on the filter query syntax."
+        },
+        {
+          "name": "$select",
+          "title": "Select Query",
+          "type": "text",
+          "required": false,
+          "description": "Specify the $select query to retrieve groups from Microsoft Teams. The OData's Select query is supported on fields such as id, userPrincipalName, displayName, etc. Refer to OData system query options for more information."
+        },
+        {
+          "name": "$search",
+          "title": "Search Query",
+          "type": "text",
+          "required": false,
+          "description": "Specify the search query to retrieve user details from Azure Active Directory. The OData's Search query is supported on fields such as id, userPrincipalName, displayName, etc. Refer to OData system query options for more information."
+        },
+        {
+          "name": "$orderBy",
+          "title": "Order By",
+          "type": "text",
+          "required": false,
+          "description": "(Optional) Specify the order in which you want to sort the results retrieved from Microsoft Teams. You can specify asc or desc. By default, this is set to asc."
+        },
+        {
+          "name": "$top",
+          "title": "Number of Users to Fetch",
+          "type": "integer",
+          "required": false,
+          "description": "(Optional) Specify the maximum number of users that this operation should return from Microsoft Teams."
+        },
+        {
+          "name": "custom_attributes",
+          "title": "Custom Properties",
+          "type": "json",
+          "required": false,
+          "description": "(Optional) Specify the additional properties, in the JSON format, that you want to specify for the user you want to create in Microsoft Team. The additional properties signify additional fields associated with the user."
+        }
+      ],
+      "output": [
+        "data"
+      ]
+    },
+    {
+      "operation": "get_users",
+      "title": "Get User Details",
+      "description": "Retrieves details for users from Microsoft Teams based on the user ID or the user principal name you have specified",
+      "parameters": [
+        {
+          "name": "based_on",
+          "title": "Based On",
+          "type": "select",
+          "required": true,
+          "description": "Select the parameter using which you want to retrieve details for a user from Microsoft Teams. You can choose from the following options: User ID or User Principal Name.",
+          "value": "User Principal Name",
+          "options": [
+            "User ID",
+            "User Principal Name"
+          ],
+          "onchange": {
+            "User ID": [
+              {
+                "name": "id",
+                "title": "User ID",
+                "type": "text",
+                "required": true,
+                "description": "Specify the ID of the user whose details you want to retrieve from Microsoft Teams, in the User ID field."
+              }
+            ],
+            "User Principal Name": [
+              {
+                "name": "id",
+                "title": "User Principal Name",
+                "type": "text",
+                "required": true,
+                "description": "Specify the User Principal Name of the user whose details you want to retrieve from Microsoft Teams, in the User Principal Name field. If this parameter is not specified then it returns all user details."
+              }
+            ]
+          }
+        }
+      ],
+      "output": [
+        "id",
+        "mail",
+        "surname",
+        "jobTitle",
+        "givenName",
+        "displayName",
+        "mobilePhone",
+        "@odata.context",
+        "businessPhones",
+        "officeLocation",
+        "preferredLanguage",
+        "userPrincipalName"
+      ]
+    },
+    {
+      "operation": "update_user",
+      "title": "Update User Details",
+      "description": "Updates the details of an existing Microsoft Teams user based on the user ID or the user principal name, display name, and other input parameters you have specified",
+      "parameters": [
+        {
+          "name": "based_on",
+          "title": "Based On",
+          "type": "select",
+          "required": true,
+          "description": "Select the parameter using which you want to update details of a user in Microsoft Teams. You can choose from the following options: User ID or User Principal Name.",
+          "value": "User ID",
+          "options": [
+            "User ID",
+            "User Principal Name"
+          ],
+          "onchange": {
+            "User ID": [
+              {
+                "name": "id",
+                "title": "User ID",
+                "type": "text",
+                "required": true,
+                "description": "Specify the ID of the user whose details you want to update in the User ID field."
+              }
+            ],
+            "User Principal Name": [
+              {
+                "name": "id",
+                "title": "User Principal Name",
+                "type": "text",
+                "required": true,
+                "description": "Specify the User Principal Name of the user whose details you want to update in the User Principal Name field."
+              }
+            ]
+          }
+        },
+        {
+          "name": "displayName",
+          "title": "Display Name",
+          "type": "text",
+          "required": false,
+          "description": "Specify the display name that you want to update in the address book for the Microsoft Teams user."
+        },
+        {
+          "name": "givenName",
+          "title": "Given Name",
+          "type": "text",
+          "required": false,
+          "description": "Specify the given name (first name) that you want to update for the Microsoft Teams user."
+        },
+        {
+          "name": "surname",
+          "title": "Surname",
+          "type": "text",
+          "required": false,
+          "description": "Specify the surname that you want to update for the Microsoft Teams user."
+        },
+        {
+          "name": "jobTitle",
+          "title": "Job Title",
+          "type": "text",
+          "required": false,
+          "description": "Specify the job title that you want to update for the Microsoft Teams user."
+        },
+        {
+          "name": "officeLocation",
+          "title": "Office Location",
+          "type": "text",
+          "required": false,
+          "description": "Specify the office location, i.e., the user's place of business that you want to update for the Microsoft Teams user."
+        },
+        {
+          "name": "custom_attributes",
+          "title": "Custom Properties",
+          "type": "json",
+          "required": false,
+          "description": "(Optional) Specify the additional properties, in the JSON format, that you want to update for the Microsoft Teams user. The additional properties signify additional fields associated with the user."
+        }
+      ],
+      "output": [
+        "message"
+      ]
+    },
+    {
+      "operation": "delete_user",
+      "title": "Delete User",
+      "description": "Deletes an existing Microsoft Teams user based on the user ID or the user principal name you have specified. IMPORTANT: Once a user is deleted, the resources of the user are moved to a temporary container from which they can be restored within 30 days after which, they are permanently deleted",
+      "parameters": [
+        {
+          "name": "based_on",
+          "title": "Based On",
+          "type": "select",
+          "required": true,
+          "description": "Select the parameter using which you want to delete the user in Microsoft Teams. You can choose from the following options: User ID or User Principal Name.",
+          "value": "User ID",
+          "options": [
+            "User ID",
+            "User Principal Name"
+          ],
+          "onchange": {
+            "User ID": [
+              {
+                "name": "id",
+                "title": "User ID",
+                "type": "text",
+                "required": true,
+                "description": "Specify the ID of the user to delete in the User ID field."
+              }
+            ],
+            "User Principal Name": [
+              {
+                "name": "id",
+                "title": "User Principal Name",
+                "type": "text",
+                "required": true,
+                "description": "Specify the User Principal Name of the user whose details you want to delete in the User Principal Name field."
+              }
+            ]
+          }
+        }
+      ],
+      "output": [
+        "message"
+      ]
+    },
+    {
+      "operation": "create_group",
+      "title": "Create Group",
+      "description": "Creates a new group in Microsoft Teams based on the display name, mail nickname, and other input parameters you have specified. NOTE: You can create an Office 365 Group (Unified Group) or a Security Group",
+      "parameters": [
+        {
+          "name": "displayName",
+          "title": "Display Name",
+          "type": "text",
+          "required": true,
+          "description": "Specify the name to display in the address book for the group that you want to create in Microsoft Teams. NOTE: Maximum length for the group's display name is 256 characters."
+        },
+        {
+          "name": "mailNickname",
+          "title": "Mail Nickname",
+          "type": "text",
+          "required": true,
+          "description": "Specify the mail alias for the group that you want to create in Microsoft Teams. NOTE: Spaces are not allowed in the mail alias for the group."
+        },
+        {
+          "name": "mailEnabled",
+          "title": "Email Enabled",
+          "type": "checkbox",
+          "required": false,
+          "description": "Select this checkbox for mail-enabled groups.",
+          "value": true
+        },
+        {
+          "name": "securityEnabled",
+          "title": "Security Enabled",
+          "type": "checkbox",
+          "required": false,
+          "description": "Select this checkbox only for security-enabled groups, including Office 365 groups.",
+          "value": true
+        },
+        {
+          "name": "groupTypes",
+          "title": "Group Type",
+          "type": "text",
+          "required": false,
+          "description": "Specify the group type. If the collection contains Unified, the group is a Microsoft 365 group; otherwise, it's either a security group or distribution group. For details, see: https://learn.microsoft.com/en- us/graph/api/resources/groups-overview?view=graph-rest-1.0#group-types-in- azure-ad-and-microsoft-graph",
+          "value": "Unified"
+        },
+        {
+          "name": "description",
+          "title": "Description",
+          "type": "text",
+          "required": false,
+          "description": "Specify a Description of the group that you want to create in Microsoft Teams."
+        },
+        {
+          "name": "visibility",
+          "title": "Visibility",
+          "type": "select",
+          "required": false,
+          "description": "Specify the visibility to be set for the Office 365 group that you want to create in Microsoft Teams. You can choose from the following options: Private, Public, HiddenMembership, or \"empty\" (which is interpreted as Public).",
+          "options": [
+            "Private",
+            "Public",
+            "HiddenMembership"
+          ]
+        },
+        {
+          "name": "custom_attributes",
+          "title": "Custom Properties",
+          "type": "json",
+          "required": false,
+          "description": "Specify the additional properties, in JSON format, that you want to specify for the group you want to create in Microsoft Team. The additional properties signify additional fields associated with the group."
+        }
+      ],
+      "output": [
+        "id",
+        "mail",
+        "theme",
+        "groupTypes",
+        "visibility",
+        "description",
+        "displayName",
+        "mailEnabled",
+        "mailNickname",
+        "@odata.context",
+        "classification",
+        "membershipRule",
+        "proxyAddresses",
+        "createdDateTime",
+        "creationOptions",
+        "deletedDateTime",
+        "renewedDateTime",
+        "securityEnabled",
+        "preferredLanguage",
+        "expirationDateTime",
+        "isAssignableToRole",
+        "securityIdentifier",
+        "onPremisesDomainName",
+        "onPremisesNetBiosName",
+        "onPremisesSyncEnabled",
+        "preferredDataLocation",
+        "resourceBehaviorOptions",
+        "onPremisesSamAccountName",
+        "onPremisesLastSyncDateTime",
+        "resourceProvisioningOptions"
+      ]
+    },
+    {
+      "operation": "get_groups",
+      "title": "Get Groups",
+      "description": "Retrieves details for groups from Microsoft Teams based on the group ID you have specified. NOTE: If no parameter is specified, then this operation returns details of all the groups",
+      "parameters": [
+        {
+          "name": "group_id",
+          "title": "Group ID",
+          "type": "select",
+          "required": false,
+          "description": "Specify the Microsoft 365 group from the list. The bare group ID is also accepted."
+        },
+        {
+          "name": "custom_attributes",
+          "title": "Custom Properties",
+          "type": "json",
+          "required": false,
+          "description": "Specify the additional properties, in the JSON format, that you want to specify for the group you want to create in Microsoft Team. The additional properties signify additional fields associated with the group."
+        }
+      ]
+    },
+    {
+      "operation": "delete_group",
+      "title": "Delete Group",
+      "description": "Deletes an existing Microsoft Teams group based on the group ID you have specified. IMPORTANT:: Once a group is deleted, the Office 365 groups are moved to a temporary container from which they can be restored within 30 days after which, they are permanently deleted",
+      "parameters": [
+        {
+          "name": "group_id",
+          "title": "Group ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the Microsoft 365 group from the list. The bare group ID is also accepted."
+        }
+      ],
+      "output": [
+        "message"
+      ]
+    },
+    {
+      "operation": "add_owner",
+      "title": "Add Group's Owner",
+      "description": "Adds a user as an owner of a specific Office 365 or Security Group in Microsoft Teams based on the group ID and user ID you have specified",
+      "parameters": [
+        {
+          "name": "group_id",
+          "title": "Group ID",
+          "type": "text",
+          "required": true,
+          "description": "ID of the group in Microsoft Teams to which you want to add the specific user as a group owner."
+        },
+        {
+          "name": "user_id",
+          "title": "User ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of the group in Microsoft Teams to which you want to add the specific user as a group owner."
+        }
+      ],
+      "output": [
+        "result",
+        "status",
+        "message"
+      ]
+    },
+    {
+      "operation": "get_group_owner",
+      "title": "Get Group's Owner",
+      "description": "Retrieves a list of owners of a specified group from Microsoft Teams based on the group ID you have specified",
+      "parameters": [
+        {
+          "name": "group_id",
+          "title": "Group ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the Microsoft 365 group from the list. The bare group ID is also accepted."
+        },
+        {
+          "name": "custom_attributes",
+          "title": "Custom Properties",
+          "type": "json",
+          "required": false,
+          "description": "Specify the additional properties, in the JSON format, that you want to specify for the group you want to create in Microsoft Team. The additional properties signify additional fields associated with the group."
+        }
+      ],
+      "output": [
+        "data"
+      ]
+    },
+    {
+      "operation": "remove_group_owner",
+      "title": "Remove Group's Owner",
+      "description": "Removes the specified owner from the specified group in Microsoft Teams based on the group ID and owner ID you have specified.",
+      "parameters": [
+        {
+          "name": "group_id",
+          "title": "Group ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the Microsoft 365 group from the list. The bare group ID is also accepted."
+        },
+        {
+          "name": "owner_id",
+          "title": "Owner ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of the owner who you want to remove as the group owner of the specified group in Microsoft Teams."
+        }
+      ],
+      "output": [
+        "result",
+        "status",
+        "message"
+      ]
+    },
+    {
+      "operation": "add_member",
+      "title": "Add Group's Member",
+      "description": "Adds a user as a member of a specific Office 365 or Security Group in Microsoft Teams based on the group ID and user ID you have specified",
+      "parameters": [
+        {
+          "name": "group_id",
+          "title": "Group ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the Microsoft 365 group from the list. The bare group ID is also accepted."
+        },
+        {
+          "name": "user_id",
+          "title": "User ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the user from the list (display name and UPN). The bare user ID is also accepted."
+        }
+      ],
+      "output": [
+        "result",
+        "status",
+        "message"
+      ]
+    },
+    {
+      "operation": "get_group_member",
+      "title": "Get Group's Member",
+      "description": "Retrieves a list of the direct members of a group from Microsoft Teams based on the group ID and user ID you have specified. A group can have users, contacts, devices, service principals, and other groups as its members",
+      "parameters": [
+        {
+          "name": "group_id",
+          "title": "Group ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the Microsoft 365 group from the list. The bare group ID is also accepted."
+        },
+        {
+          "name": "user_id",
+          "title": "User ID",
+          "type": "select",
+          "required": false,
+          "description": "Specify the user from the list (display name and UPN). The bare user ID is also accepted."
+        },
+        {
+          "name": "custom_attributes",
+          "title": "Custom Properties",
+          "type": "json",
+          "required": false,
+          "description": "Specify the additional properties, in the JSON format, that you want to specify for the group you want to create in Microsoft Team. The additional properties signify additional fields associated with the group."
+        }
+      ]
+    },
+    {
+      "operation": "remove_group_member",
+      "title": "Remove Group's Member",
+      "description": "Removes the specified user from the specified group in Microsoft Teams based on the group ID and user ID you have specified",
+      "parameters": [
+        {
+          "name": "group_id",
+          "title": "Group ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the Microsoft 365 group from the list. The bare group ID is also accepted."
+        },
+        {
+          "name": "user_id",
+          "title": "User ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the user from the list (display name and UPN). The bare user ID is also accepted."
+        }
+      ],
+      "output": [
+        "result",
+        "status",
+        "message"
+      ]
+    },
+    {
+      "operation": "create_channel",
+      "title": "Create Channel",
+      "description": "Creates a new channel in Microsoft Teams based on the team or group name, channel name, membership type, and other input parameters you have specified",
+      "parameters": [
+        {
+          "name": "group_id",
+          "title": "Team/Group ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the team from the list. The list shows Microsoft Teams teams (not all groups); the bare team ID is also accepted."
+        },
+        {
+          "name": "displayName",
+          "title": "Channel Name",
+          "type": "text",
+          "required": true,
+          "description": "Specify the name of the channel that you want to create in Microsoft Teams."
+        },
+        {
+          "name": "description",
+          "title": "Description",
+          "type": "text",
+          "required": true,
+          "description": "Specify the description of the channel that you want to create in Microsoft Teams."
+        },
+        {
+          "name": "membershipType",
+          "title": "Membership Type",
+          "type": "select",
+          "required": true,
+          "description": "Select the type of membership that would be allowed for the channel that you want to create in Microsoft Teams.",
+          "options": [
+            "Private",
+            "Standard"
+          ]
+        },
+        {
+          "name": "custom_attributes",
+          "title": "Custom Properties",
+          "type": "json",
+          "required": false,
+          "description": "(Optional) Specify the additional properties, in the JSON format, that you want to specify for the channel you want to create in Microsoft Team. The additional properties signify additional fields associated with the channel."
+        }
+      ],
+      "output": [
+        "@odata.context",
+        "id",
+        "createdDateTime",
+        "displayName",
+        "description",
+        "isFavoriteByDefault",
+        "email",
+        "webUrl",
+        "membershipType"
+      ]
+    },
+    {
+      "operation": "get_channel",
+      "title": "Get Channel Details",
+      "description": "Retrieves information for a specified channel from Microsoft Teams based on the team or group ID and channel name you have specified",
+      "parameters": [
+        {
+          "name": "group_id",
+          "title": "Team/Group ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the team from the list. The list shows Microsoft Teams teams (not all groups); the bare team ID is also accepted."
+        },
+        {
+          "name": "channel_id",
+          "title": "Channel ID",
+          "type": "select",
+          "required": false,
+          "description": "Specify the channel of the selected team from the list. The list refreshes when the Team/Group ID changes. The bare channel ID is also accepted."
+        },
+        {
+          "name": "custom_attributes",
+          "title": "Custom Properties",
+          "type": "json",
+          "required": false,
+          "description": "(Optional) Specify the additional properties, in the JSON format, that you want to specify for the channel you want to create in Microsoft Team. The additional properties signify additional fields associated with the channel."
+        }
+      ]
+    },
+    {
+      "operation": "get_channel_messages",
+      "title": "Get Channel's Messages",
+      "description": "Retrieves a list of messages (without the replies) from a specific channel of a specific group in Microsoft Teams based on the team or group ID, channel ID, and optionally the message ID you have specified. NOTE: If you specify the message ID then details of the specific message will be retrieved from Microsoft Teams",
+      "parameters": [
+        {
+          "name": "group_id",
+          "title": "Team/Group ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the team from the list. The list shows Microsoft Teams teams (not all groups); the bare team ID is also accepted."
+        },
+        {
+          "name": "channel_id",
+          "title": "Channel ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the channel of the selected team from the list. The list refreshes when the Team/Group ID changes. The bare channel ID is also accepted."
+        },
+        {
+          "name": "message_id",
+          "title": "Message ID",
+          "type": "text",
+          "required": false,
+          "description": "(Optional) Specify the ID of the message whose details you want to retrieve from Microsoft Teams."
+        }
+      ]
+    },
+    {
+      "operation": "get_chat_messages",
+      "title": "Get Chat Messages",
+      "description": "Retrieves a list of messages in a chat based on the specified chat ID.",
+      "parameters": [
+        {
+          "name": "chat_id",
+          "title": "Chat ID",
+          "type": "text",
+          "required": true,
+          "description": "Provide ID of the chat messages to read the messages from. Note You can get the ID from the `Send Direct Message` action."
+        }
+      ],
+      "output": [
+        "@odata.context",
+        "@odata.count",
+        "@odata.nextLink",
+        "value"
+      ]
+    },
+    {
+      "operation": "get_replies_to_channel_message",
+      "title": "Get Replies to Channel Message",
+      "description": "Retrieves a list of replies to a specific message within a channel of a Microsoft Teams team.",
+      "parameters": [
+        {
+          "name": "group_id",
+          "title": "Team/Group ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the team from the list. The list shows Microsoft Teams teams (not all groups); the bare team ID is also accepted."
+        },
+        {
+          "name": "channel_id",
+          "title": "Channel ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the channel of the selected team from the list. The list refreshes when the Team/Group ID changes. The bare channel ID is also accepted."
+        },
+        {
+          "name": "message_id",
+          "title": "Message ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of the message in Microsoft Teams for which you want to retrieve a list of replies to the channel messages."
+        },
+        {
+          "name": "limit",
+          "title": "Limit",
+          "type": "integer",
+          "required": false,
+          "description": "(Optional) Specify the maximum number of messages this operation should return from Microsoft Teams."
+        }
+      ],
+      "output": [
+        "@odata.context",
+        "@odata.count",
+        "value"
+      ]
+    },
+    {
+      "operation": "get_users_all_messages",
+      "title": "Get User's all Chat Messages",
+      "description": "Get all messages from all chats that a user is a participant in, including one-on-one chats, group chats, and meeting chats.",
+      "parameters": [
+        {
+          "name": "based_on",
+          "title": "Based On",
+          "type": "select",
+          "required": true,
+          "description": "Select the parameter based on which you want to retrieve all chat messages. You can choose between User ID or User Principal Name.",
+          "value": "User ID",
+          "options": [
+            "User ID",
+            "User Principal Name"
+          ],
+          "onchange": {
+            "User ID": [
+              {
+                "name": "user_id",
+                "title": "User ID",
+                "type": "text",
+                "required": true,
+                "description": "If you select User ID, You must specify the ID of the User for which you want to retrieve all chat messages"
+              }
+            ],
+            "User Principal Name": [
+              {
+                "name": "user_id",
+                "title": "User Principal Name",
+                "type": "text",
+                "required": true,
+                "description": "If you choose User Principal Name, then in the User Principal Name field, you must specify the principal name of the user whose user you want to retrieve all chat messages."
+              }
+            ]
+          }
+        },
+        {
+          "name": "query_string",
+          "title": "Query",
+          "type": "text",
+          "required": false,
+          "description": "Specify the date range filter for the lastModifiedDateTime and createdDateTime properties. The lastModifiedDateTime property supports the gt and lt operators. The createdDateTime property supports the lt operator."
+        },
+        {
+          "name": "limit",
+          "title": "Limit",
+          "type": "integer",
+          "required": false,
+          "description": "Limit the number of items per response. Maximum allowed limit value is 50.",
+          "value": "50"
+        }
+      ],
+      "output": [
+        "@odata.context",
+        "@odata.count",
+        "@odata.nextLink",
+        "value"
+      ]
+    },
+    {
+      "operation": "send_message",
+      "title": "Send Message to Channel",
+      "description": "Sends chat messages to a specified channel in the specified group in Microsoft Teams based on the team or group ID, channel ID, and message you have specified",
+      "parameters": [
+        {
+          "name": "group_id",
+          "title": "Team/Group ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the team from the list. The list shows Microsoft Teams teams (not all groups); the bare team ID is also accepted."
+        },
+        {
+          "name": "channel_id",
+          "title": "Channel ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the channel of the selected team from the list. The list refreshes when the Team/Group ID changes. The bare channel ID is also accepted."
+        },
+        {
+          "name": "message_type",
+          "title": "Message Type",
+          "type": "select",
+          "required": true,
+          "description": "Select the type of message that you want to send to the Microsoft Teams channel. You can choose from the following options:",
+          "value": "Text",
+          "options": [
+            "Text",
+            "Adaptive Card Template"
+          ],
+          "onchange": {
+            "Text": [
+              {
+                "name": "message",
+                "title": "Message",
+                "type": "textarea",
+                "required": true,
+                "description": "Specify the content of the group message that you want to send to a specific channel on a specific group or team in Microsoft Teams, in the Message field."
+              }
+            ],
+            "Adaptive Card Template": [
+              {
+                "name": "adaptive_card_schema",
+                "title": "Adaptive Card Schema",
+                "type": "json",
+                "required": true,
+                "description": "Specify adaptive cards schema in json format. For more info, refer https://adaptivecards.io/designer/."
+              }
+            ]
+          }
+        }
+      ],
+      "output": [
+        "@odata.context",
+        "id",
+        "replyToId",
+        "etag",
+        "messageType",
+        "createdDateTime",
+        "lastModifiedDateTime",
+        "lastEditedDateTime",
+        "deletedDateTime",
+        "subject",
+        "summary",
+        "chatId",
+        "importance",
+        "locale",
+        "webUrl",
+        "policyViolation",
+        "eventDetail",
+        "from",
+        "body",
+        "channelIdentity",
+        "attachments",
+        "mentions",
+        "reactions"
+      ]
+    },
+    {
+      "operation": "reply_messages",
+      "title": "Reply Message",
+      "description": "Replies to a specified chat message of a specified channel in the specified group in Microsoft Teams based on the group ID, channel ID, message ID, and message you have specified",
+      "parameters": [
+        {
+          "name": "group_id",
+          "title": "Group ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of the group in Microsoft Teams whose conversation information you want to retrieve and to which you want to reply."
+        },
+        {
+          "name": "channel_id",
+          "title": "Channel ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of the channel in Microsoft Teams on which you want to send the reply to the specific message."
+        },
+        {
+          "name": "message_id",
+          "title": "Message ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of the message in Microsoft Teams to which you want to send a reply."
+        },
+        {
+          "name": "message",
+          "title": "Message",
+          "type": "text",
+          "required": true,
+          "description": "Specify the content of the message that you want to send as a reply to the specified message."
+        }
+      ],
+      "output": [
+        "@odata.context",
+        "id",
+        "replyToId",
+        "etag",
+        "messageType",
+        "createdDateTime",
+        "lastModifiedDateTime",
+        "deletedDateTime",
+        "subject",
+        "summary",
+        "importance",
+        "locale",
+        "webUrl",
+        "policyViolation",
+        "from",
+        "body",
+        "attachments",
+        "mentions",
+        "reactions"
+      ]
+    },
+    {
+      "operation": "messages_mention",
+      "title": "Tag User in Message",
+      "description": "Mentions a specific user to a specific message and channel in Microsoft Teams based on the team or group ID, channel ID, user ID, user display name, and message you have specified",
+      "parameters": [
+        {
+          "name": "group_id",
+          "title": "Team/Group ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of the team or group in Microsoft Teams in which you want to add a mention of the specific user. NOTE: Every team is associated with a group and the group has the same ID as the team."
+        },
+        {
+          "name": "channel_id",
+          "title": "Channel ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of the channel in Microsoft Teams in which you want to add a mention of the specific user."
+        },
+        {
+          "name": "message",
+          "title": "Message",
+          "type": "text",
+          "required": true,
+          "description": "Specify the content of the message in which you want to add a mention of the specific user."
+        },
+        {
+          "name": "user_id",
+          "title": "User ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of the user who you want to mention in the message."
+        },
+        {
+          "name": "displayName",
+          "title": "User Display Name",
+          "type": "text",
+          "required": true,
+          "description": "Specify the display name of the user who you want to mention in the message."
+        }
+      ],
+      "output": [
+        "@odata.context",
+        "replyToId",
+        "etag",
+        "messageType",
+        "createdDateTime",
+        "lastModifiedDateTime",
+        "lastEditedDateTime",
+        "deletedDateTime",
+        "subject",
+        "summary",
+        "chatId",
+        "importance",
+        "locale",
+        "webUrl",
+        "policyViolation",
+        "eventDetail",
+        "from",
+        "body",
+        "channelIdentity",
+        "attachments",
+        "mentions",
+        "reactions"
+      ]
+    },
+    {
+      "operation": "create_team",
+      "title": "Create Team",
+      "description": "Creates a new team in Microsoft Teams based on the display name, description, and other input parameters you have specified",
+      "parameters": [
+        {
+          "name": "displayName",
+          "title": "Display Name",
+          "type": "text",
+          "required": true,
+          "description": "Specify the display name of the team that you want to create in Microsoft Teams. NOTE: The maximum length for the team's display name is 256 characters."
+        },
+        {
+          "name": "description",
+          "title": "Description",
+          "type": "text",
+          "required": true,
+          "description": "Specify the description of the team that you want to create in Microsoft Teams."
+        },
+        {
+          "name": "user_id",
+          "title": "User ID",
+          "type": "text",
+          "required": false,
+          "description": "(Optional) Specify the ID of the user whose teams you want to create in Microsoft Teams. NOTE: If the connector is configured using authentication tokens retrieved using the \"Without a User – Application Permission\" option, then is action works for all users by specifying the specific user ID. If the connector is configured using authentication tokens retrieved using the \"On behalf of User – Delegate Permission\" option, then only the current user is considered, and there is no need to specify the user ID. For more information, see the Getting Access Tokens section."
+        },
+        {
+          "name": "teamsTemplates",
+          "title": "Bind Team Template",
+          "type": "text",
+          "required": false,
+          "description": "(Optional) Specify the name of the Bind Team Template for the team that you want to create in Microsoft Teams. Note: If you do not provide any value, the default template will be used."
+        },
+        {
+          "name": "visibility",
+          "title": "Visibility",
+          "type": "select",
+          "required": false,
+          "description": "Specify the visibility to be set for the Office 365 group that you want to create in Microsoft Teams. You can choose from the following options: Private, Public, HiddenMembership, or \"empty\" (which is interpreted as Public).",
+          "options": [
+            "Private",
+            "Public",
+            "HiddenMembership"
+          ]
+        },
+        {
+          "name": "custom_attributes",
+          "title": "Custom Properties",
+          "type": "json",
+          "required": false,
+          "description": "(Optional) Specify the additional properties, in the JSON format, that you want to specify for the team you want to create in Microsoft Teams. The additional properties signify additional fields associated with the team."
+        }
+      ],
+      "output": [
+        "status",
+        "message",
+        "displayName"
+      ]
+    },
+    {
+      "operation": "list_user_joined_teams",
+      "title": "Get User's Teams",
+      "description": "Retrieves the teams in which the specified user is a direct member from Microsoft Teams based on the user ID you have specified",
+      "parameters": [
+        {
+          "name": "user_id",
+          "title": "User ID",
+          "type": "select",
+          "required": false,
+          "description": "Specify the user from the list (display name and UPN). The bare user ID is also accepted."
+        }
+      ],
+      "output": [
+        "@odata.context",
+        "@odata.count",
+        "value"
+      ]
+    },
+    {
+      "operation": "get_team",
+      "title": "Get Team Details",
+      "description": "Retrieves detailed information about a team from Microsoft Teams based on the team or group ID you have specified",
+      "parameters": [
+        {
+          "name": "group_id",
+          "title": "Team/Group ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the team from the list. The list shows Microsoft Teams teams (not all groups); the bare team ID is also accepted."
+        },
+        {
+          "name": "custom_attributes",
+          "title": "Custom Properties",
+          "type": "json",
+          "required": false,
+          "description": "(Optional) Specify the additional properties, in the JSON format, that you want to specify for the team whose detailed information you want to retrieve from Microsoft Teams. The additional properties signify additional fields that you want to retrieve for the team from Microsoft Teams."
+        }
+      ],
+      "output": [
+        "@odata.context",
+        "id",
+        "createdDateTime",
+        "displayName",
+        "description",
+        "internalId",
+        "classification",
+        "specialization",
+        "visibility",
+        "webUrl",
+        "isArchived",
+        "isMembershipLimitedToOwners",
+        "discoverySettings",
+        "memberSettings",
+        "guestSettings",
+        "messagingSettings",
+        "funSettings",
+        "summary"
+      ]
+    },
+    {
+      "operation": "update_team",
+      "title": "Update Team Details",
+      "description": "Updates the properties for an existing team in Microsoft Teams based on the team ID and properties you have specified",
+      "parameters": [
+        {
+          "name": "id",
+          "title": "Team ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of an existing team whose properties you want to update in Microsoft Teams."
+        },
+        {
+          "name": "custom_attributes",
+          "title": "Custom Properties",
+          "type": "json",
+          "required": true,
+          "description": "(Optional) Specify the additional properties, in the JSON format, that you want to specify for the team you want to update in Microsoft Team. The additional properties signify additional fields associated with the team."
+        }
+      ],
+      "output": [
+        "status",
+        "message",
+        "result"
+      ]
+    },
+    {
+      "operation": "archive_team",
+      "title": "Archive Team",
+      "description": "Archives the specified team in Microsoft Teams based on the team ID you have specified. NOTE: When a team is archived, users can no longer send or like messages on any channel that is part of the archived team",
+      "parameters": [
+        {
+          "name": "id",
+          "title": "Team ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of an existing team that you want to archive in Microsoft Teams."
+        }
+      ],
+      "output": [
+        "status",
+        "message"
+      ]
+    },
+    {
+      "operation": "unarchive_team",
+      "title": "Unarchive Team",
+      "description": "Restores an archived team in Microsoft Teams based on the team ID you have specified. Unarchiving a team restores the user's ability to send messages to the team and edit the properties of the team",
+      "parameters": [
+        {
+          "name": "id",
+          "title": "Team ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of an existing team whose archive you want to restore from Microsoft Teams."
+        }
+      ],
+      "output": [
+        "status",
+        "message"
+      ]
+    },
+    {
+      "operation": "clone_team",
+      "title": "Clone Team",
+      "description": "Creates a copy of a specified team in Microsoft Teams based on the team ID, display name, mail nickname, and other input parameters you have specified. This operation also creates a copy of the team's corresponding group",
+      "parameters": [
+        {
+          "name": "id",
+          "title": "Team ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of the existing team whose clone you want to create in Microsoft Teams."
+        },
+        {
+          "name": "displayName",
+          "title": "Display Name",
+          "type": "text",
+          "required": true,
+          "description": "Specify the mail alias for the team that you have cloned in Microsoft Team, which must be unique in the organization. This parameter must be specified when a group is created or cloned. If this parameter is not specified, it will be computed from the Display Name. NOTE: Known issue: This parameter is currently being ignored."
+        },
+        {
+          "name": "mailNickname",
+          "title": "Mail Nick Name",
+          "type": "text",
+          "required": true,
+          "description": "Specify the mail alias for the group, unique in the organization. This property must be specified when a group is created. If this property is not specified, it will be computed from the displayName. NOTE: Known issue: This parameter is currently being ignored."
+        },
+        {
+          "name": "partsToClone",
+          "title": "Parts to clone",
+          "type": "text",
+          "required": true,
+          "description": "Specify a CSV list of the parts of the team you want to clone. Legal parts are \"apps\", \"tabs\", \"settings\", \"channels\", and \"members\"."
+        },
+        {
+          "name": "visibility",
+          "title": "Visibility",
+          "type": "select",
+          "required": false,
+          "description": "Specify the visibility to be set for the team that you want to clone in Microsoft Teams. You can choose from the following options: Private or Public (which is interpreted as Public).",
+          "options": [
+            "Private",
+            "Public"
+          ]
+        }
+      ],
+      "output": [
+        "status",
+        "message"
+      ]
+    },
+    {
+      "operation": "create_meeting",
+      "title": "Create Meeting",
+      "description": "Creates a new meeting in Microsoft Teams based on the user ID, subject, and other input parameters you have specified",
+      "parameters": [
+        {
+          "name": "subject",
+          "title": "Subject",
+          "type": "text",
+          "required": true,
+          "description": "Specify a subject of the meeting that you want to create in Microsoft Teams."
+        },
+        {
+          "name": "user_id",
+          "title": "User ID",
+          "type": "text",
+          "required": false,
+          "description": "Specify the ID of the user using whose ID you want to create a meeting in Microsoft Teams. NOTE: If the connector is configured using authentication tokens retrieved using the \"Without a User – Application Permission\" option, then is action works for all users by specifying the specific user ID. If the connector is configured using authentication tokens retrieved using the \"On behalf of User – Delegate Permission\" option, then only the current user is considered, and there is no need to specify the user ID. For more information, see the Getting Access Tokens section."
+        },
+        {
+          "name": "startDateTime",
+          "title": "Start Time",
+          "type": "datetime",
+          "required": false,
+          "description": "Specify the start time of the meeting that you want to create in Microsoft Teams."
+        },
+        {
+          "name": "endDateTime",
+          "title": "End Time",
+          "type": "datetime",
+          "required": false,
+          "description": "Specify the end time of the meeting that you want to create in Microsoft Teams."
+        },
+        {
+          "name": "custom_attributes",
+          "title": "Custom Properties",
+          "type": "json",
+          "required": false,
+          "description": "(Optional) Specify the additional properties, in the JSON format, that you want to specify for the meeting you want to create in Microsoft Team. The additional properties signify additional fields associated with the meeting."
+        }
+      ],
+      "output": [
+        "@odata.context",
+        "id",
+        "creationDateTime",
+        "startDateTime",
+        "endDateTime",
+        "joinUrl",
+        "joinWebUrl",
+        "meetingCode",
+        "subject",
+        "isBroadcast",
+        "autoAdmittedUsers",
+        "outerMeetingAutoAdmittedUsers",
+        "isEntryExitAnnounced",
+        "allowedPresenters",
+        "allowMeetingChat",
+        "allowTeamworkReactions",
+        "allowAttendeeToEnableMic",
+        "allowAttendeeToEnableCamera",
+        "recordAutomatically",
+        "anonymizeIdentityForRoles",
+        "capabilities",
+        "videoTeleconferenceId",
+        "externalId",
+        "broadcastSettings",
+        "joinMeetingIdSettings",
+        "audioConferencing",
+        "meetingInfo",
+        "participants",
+        "lobbyBypassSettings",
+        "chatInfo"
+      ]
+    },
+    {
+      "operation": "get_meeting",
+      "title": "Get Meeting Details",
+      "description": "Retrieves details for a specific meeting from Microsoft Teams based on the user ID, meeting ID, and other input parameters you have specified",
+      "parameters": [
+        {
+          "name": "meeting_id",
+          "title": "Meeting ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of the meeting whose details you want to retrieve from Microsoft Teams."
+        },
+        {
+          "name": "user_id",
+          "title": "User ID",
+          "type": "text",
+          "required": false,
+          "description": "Specify the ID of the user whose details you want to retrieve from Microsoft Teams. NOTE: If the connector is configured using authentication tokens retrieved using the \"Without a User – Application Permission\" option, then is action works for all users by specifying the specific user ID. If the connector is configured using authentication tokens retrieved using the \"On behalf of User – Delegate Permission\" option, then only the current user is considered, and there is no need to specify the user ID. For more information, see the Getting Access Tokens section."
+        },
+        {
+          "name": "custom_attributes",
+          "title": "Custom Properties",
+          "type": "json",
+          "required": false,
+          "description": "(Optional) Specify the additional properties, in the JSON format, that you want to specify for the meeting whose details you want to retrieve from Microsoft Teams. The additional properties signify additional fields associated with the meeting."
+        }
+      ],
+      "output": [
+        "@odata.context",
+        "id",
+        "creationDateTime",
+        "startDateTime",
+        "endDateTime",
+        "joinUrl",
+        "joinWebUrl",
+        "meetingCode",
+        "subject",
+        "isBroadcast",
+        "autoAdmittedUsers",
+        "outerMeetingAutoAdmittedUsers",
+        "isEntryExitAnnounced",
+        "allowedPresenters",
+        "allowMeetingChat",
+        "allowTeamworkReactions",
+        "allowAttendeeToEnableMic",
+        "allowAttendeeToEnableCamera",
+        "recordAutomatically",
+        "anonymizeIdentityForRoles",
+        "capabilities",
+        "videoTeleconferenceId",
+        "externalId",
+        "broadcastSettings",
+        "joinMeetingIdSettings",
+        "audioConferencing",
+        "meetingInfo",
+        "participants",
+        "lobbyBypassSettings",
+        "chatInfo"
+      ]
+    },
+    {
+      "operation": "update_meeting",
+      "title": "Update Meeting Details",
+      "description": "Updates the properties for an existing meeting in Microsoft Teams based on the user ID, meeting ID, and other input parameters you have specified",
+      "parameters": [
+        {
+          "name": "meeting_id",
+          "title": "Meeting ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of an existing meeting whose properties you want to update in Microsoft Teams."
+        },
+        {
+          "name": "user_id",
+          "title": "User ID",
+          "type": "text",
+          "required": false,
+          "description": "Specify the ID of a user whose associated meeting properties you want to update in Microsoft Teams. NOTE: If the connector is configured using authentication tokens retrieved using the \"Without a User – Application Permission\" option, then is action works for all users by specifying the specific user ID. If the connector is configured using authentication tokens retrieved using the \"On behalf of User – Delegate Permission\" option, then only the current user is considered, and there is no need to specify the user ID. For more information, see the Getting Access Tokens section."
+        },
+        {
+          "name": "startDateTime",
+          "title": "Start Time",
+          "type": "datetime",
+          "required": false,
+          "description": "Specify the start time of the meeting that you want to update in Microsoft Teams."
+        },
+        {
+          "name": "endDateTime",
+          "title": "End Time",
+          "type": "datetime",
+          "required": false,
+          "description": "Specify the end time of the meeting that you want to update in Microsoft Teams."
+        },
+        {
+          "name": "subject",
+          "title": "Subject",
+          "type": "text",
+          "required": false,
+          "description": "Specify the subject of the meeting that you want to update in Microsoft Teams."
+        },
+        {
+          "name": "allowAttendeeToEnableCamera",
+          "title": "Enable Camera",
+          "type": "checkbox",
+          "required": false,
+          "description": "Select this option if attendees can turn on their cameras.",
+          "value": false
+        },
+        {
+          "name": "allowAttendeeToEnableMic",
+          "title": "Enable Mic",
+          "type": "checkbox",
+          "required": false,
+          "description": "Select this option if attendees can turn on their microphones.",
+          "value": false
+        },
+        {
+          "name": "custom_attributes",
+          "title": "Custom Properties",
+          "type": "json",
+          "required": false,
+          "description": "(Optional) Specify the additional properties, in the JSON format, that you want to specify for the meeting you want to update in Microsoft Team. The additional properties signify additional fields associated with the meeting."
+        }
+      ],
+      "output": [
+        "@odata.context",
+        "id",
+        "creationDateTime",
+        "startDateTime",
+        "endDateTime",
+        "joinUrl",
+        "joinWebUrl",
+        "meetingCode",
+        "subject",
+        "isBroadcast",
+        "autoAdmittedUsers",
+        "outerMeetingAutoAdmittedUsers",
+        "isEntryExitAnnounced",
+        "allowedPresenters",
+        "allowMeetingChat",
+        "allowTeamworkReactions",
+        "allowAttendeeToEnableMic",
+        "allowAttendeeToEnableCamera",
+        "recordAutomatically",
+        "anonymizeIdentityForRoles",
+        "capabilities",
+        "videoTeleconferenceId",
+        "externalId",
+        "broadcastSettings",
+        "joinMeetingIdSettings",
+        "audioConferencing",
+        "meetingInfo",
+        "participants",
+        "lobbyBypassSettings",
+        "chatInfo"
+      ]
+    },
+    {
+      "operation": "delete_meeting",
+      "title": "Delete Meeting",
+      "description": "Deletes an existing meeting in Microsoft Teams based on the user ID and meeting ID you have specified",
+      "parameters": [
+        {
+          "name": "meeting_id",
+          "title": "Meeting ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of an existing meeting that you want to delete from Microsoft Teams."
+        },
+        {
+          "name": "user_id",
+          "title": "User ID",
+          "type": "text",
+          "required": false,
+          "description": "Specify the ID of a user whose associated meeting you want to delete in Microsoft Teams. NOTE: If the connector is configured using authentication tokens retrieved using the \"Without a User – Application Permission\" option, then is action works for all users by specifying the specific user ID. If the connector is configured using authentication tokens retrieved using the \"On behalf of User – Delegate Permission\" option, then only the current user is considered, and there is no need to specify the user ID. For more information, see the Getting Access Tokens section."
+        }
+      ],
+      "output": [
+        "message"
+      ]
+    },
+    {
+      "operation": "send_chat",
+      "title": "Send Direct Message",
+      "description": "Sends a new chat message to a specified user in Microsoft Teams based on the sender's and receiver's email address, and the message you have specified. NOTE: This action is not supported if the connector is configured using authentication tokens retrieved using the \"Without a User – Application Permission\" option. For more information, see the Getting Access Tokens section",
+      "parameters": [
+        {
+          "name": "sender_user_email",
+          "title": "Sender User Email",
+          "type": "text",
+          "required": true,
+          "description": "Specify the email address of your account from which you want to send a chat message."
+        },
+        {
+          "name": "receiver_user_email",
+          "title": "Receiver User Email",
+          "type": "text",
+          "required": true,
+          "description": "Specify the email address of the receiver who should receive the chat message."
+        },
+        {
+          "name": "message_type",
+          "title": "Message Type",
+          "type": "select",
+          "required": true,
+          "description": "Select if you need to send a simple text message or a formatted message. You can choose between Text and Card options.",
+          "value": "Text",
+          "options": [
+            "Text",
+            "Card",
+            "Custom Card"
+          ],
+          "onchange": {
+            "Text": [
+              {
+                "name": "message",
+                "title": "Message",
+                "type": "textarea",
+                "required": true,
+                "description": "Specify the content of the group message, in the Message field, that you want to send to a specific channel on a specific group or team in Microsoft Teams."
+              }
+            ],
+            "Card": [
+              {
+                "name": "title",
+                "title": "Title",
+                "type": "text",
+                "required": false,
+                "description": "Specify the title of the message card that you want to send to the specified user in Microsoft Teams."
+              },
+              {
+                "name": "subtitle",
+                "title": "Subtitle",
+                "type": "text",
+                "required": false,
+                "description": "Specify the sub-title of the message card that you want to send to the specified user in Microsoft Teams."
+              },
+              {
+                "name": "body",
+                "title": "Body",
+                "type": "textarea",
+                "required": true,
+                "description": "Specify the content of the message that you want to send to the specified user in Microsoft Teams."
+              },
+              {
+                "name": "subject",
+                "title": "Subject",
+                "type": "text",
+                "required": false,
+                "description": "Specify the subject of the message that you want to send to the specified user in Microsoft Teams."
+              },
+              {
+                "name": "buttons",
+                "title": "Buttons",
+                "type": "json",
+                "required": false,
+                "description": "Specify the list of button objects to be added to the message that you want to send to the specified user in Microsoft Teams."
+              }
+            ],
+            "Custom Card": [
+              {
+                "name": "card_definition",
+                "title": "Adaptive Card Schema",
+                "type": "json",
+                "required": true,
+                "description": "Provide a adaptive card schema definition in JSON format. See https://adaptivecards.io/designer/",
+                "value": "{\"type\": \"AdaptiveCard\", \"body\": [{\"type\": \"TextBlock\", \"text\": \"Provide IP to Block\", \"wrap\": true}, {\"type\": \"Input.Text\", \"placeholder\": \"Provide IP…"
+              }
+            ]
+          }
+        }
+      ],
+      "output": [
+        "@odata.context",
+        "replyToId",
+        "etag",
+        "messageType",
+        "createdDateTime",
+        "lastModifiedDateTime",
+        "lastEditedDateTime",
+        "deletedDateTime",
+        "subject",
+        "summary",
+        "chatId",
+        "importance",
+        "locale",
+        "webUrl",
+        "channelIdentity",
+        "policyViolation",
+        "eventDetail",
+        "from",
+        "body",
+        "attachments",
+        "mentions",
+        "reactions"
+      ]
+    },
+    {
+      "operation": "send_message_or_approval_form_to_bot",
+      "title": "Send Bot Message/Input Form",
+      "description": "Sends a manual input form or message to Teams based on the input object that you have specified. NOTE: This action works only if users have selected the 'Enable Bot Communication' option while configuring the connector and also configured the FortiSOAR for Microsoft Teams Application",
+      "parameters": [
+        {
+          "name": "type",
+          "title": "Message Type",
+          "type": "select",
+          "required": true,
+          "description": "Select the type of message you want to send to the Microsoft Teams",
+          "value": "Manual Input Form",
+          "options": [
+            "Manual Input Form",
+            "Text Message"
+          ],
+          "onchange": {
+            "Manual Input Form": [
+              {
+                "name": "input",
+                "title": "Input",
+                "type": "json",
+                "required": true,
+                "description": "Specify the FortiSOAR Manual Input object that you want to send to Microsoft Teams. The form can either be an input form or an approval request that you want to send to Microsoft Teams and get users' responses."
+              }
+            ],
+            "Text Message": [
+              {
+                "name": "conversation_id",
+                "title": "Conversation ID",
+                "type": "text",
+                "required": true,
+                "description": "Specify the ID of the conversation you want to send the message"
+              },
+              {
+                "name": "message",
+                "title": "Message",
+                "type": "textarea",
+                "required": true,
+                "description": "Specify the content of the message that you want to send to Microsoft Teams using the FortiSOAR for Microsoft Teams Application."
+              }
+            ]
+          }
+        }
+      ],
+      "output": [
+        "result"
+      ]
+    },
+    {
+      "operation": "execute_api_request",
+      "title": "Execute API Request",
+      "description": "Sends a request to a relative Microsoft Graph path (for example /users or /teams/{id}/channels) with this configuration's auth. Absolute URLs and path traversal are refused. Use it for Graph endpoints without a dedicated operation.",
+      "parameters": [
+        {
+          "name": "method",
+          "title": "Method",
+          "type": "select",
+          "required": true,
+          "description": "HTTP method.",
+          "options": [
+            "GET",
+            "POST",
+            "PATCH",
+            "PUT",
+            "DELETE"
+          ]
+        },
+        {
+          "name": "endpoint",
+          "title": "Endpoint",
+          "type": "text",
+          "required": true,
+          "description": "Relative Graph path starting with '/', for example /users?$top=5. Absolute URLs are refused."
+        },
+        {
+          "name": "body",
+          "title": "Body",
+          "type": "json",
+          "required": false,
+          "description": "JSON body for POST, PATCH or PUT."
+        },
+        {
+          "name": "query",
+          "title": "Query",
+          "type": "json",
+          "required": false,
+          "description": "Extra query parameters as a JSON object."
+        }
+      ]
+    },
+    {
+      "operation": "list_team_options",
+      "title": "Get Team Options (dropdown)",
+      "description": "Lists Microsoft Teams teams for the Team/Group dropdown."
+    },
+    {
+      "operation": "list_group_options",
+      "title": "Get Group Options (dropdown)",
+      "description": "Lists Microsoft 365 groups for the Group dropdown."
+    },
+    {
+      "operation": "list_user_options",
+      "title": "Get User Options (dropdown)",
+      "description": "Lists users for the User dropdown."
+    },
+    {
+      "operation": "list_channel_options",
+      "title": "Get Channel Options (dropdown)",
+      "description": "Lists the channels of the Team/Group ID sibling for the Channel dropdown.",
+      "parameters": [
+        {
+          "name": "group_id",
+          "title": "Team/Group ID",
+          "type": "text",
+          "required": false,
+          "description": "Sibling value supplied by the UI (apiOnchange)."
+        }
+      ]
+    },
+    {
+      "operation": "create_chat",
+      "title": "Create Chat",
+      "description": "Creates a one-on-one or group chat in Microsoft Teams with the members you list, and optionally posts a first message. A one-on-one chat needs exactly two members. With application permission Graph creates the chat, but it cannot post the first message (chat messages are not available to application permission), so the first message needs a delegated connection.",
+      "parameters": [
+        {
+          "name": "chat_type",
+          "title": "Chat Type",
+          "type": "select",
+          "required": true,
+          "description": "Select the chat type: oneOnOne (exactly two members) or group.",
+          "options": [
+            "group",
+            "oneOnOne"
+          ]
+        },
+        {
+          "name": "topic",
+          "title": "Topic",
+          "type": "text",
+          "required": false,
+          "description": "Specify the chat topic (group chats only). Leave empty for no topic."
+        },
+        {
+          "name": "members",
+          "title": "Members",
+          "type": "text",
+          "required": true,
+          "description": "Specify the members as a comma-separated list. Specify a user principal name (for example user@contoso.com) or the user's object ID. Use a UPN you can verify in the tenant. For a group chat the first member is made an owner."
+        },
+        {
+          "name": "first_message",
+          "title": "First Message",
+          "type": "text",
+          "required": false,
+          "description": "Specify the first message to post in the new chat as plain text. Needs a delegated connection."
+        }
+      ],
+      "output": [
+        "id",
+        "chatType",
+        "topic",
+        "webUrl",
+        "firstMessageId"
+      ]
+    },
+    {
+      "operation": "add_chat_member",
+      "title": "Add Chat Member",
+      "description": "Adds a user to an existing group chat in Microsoft Teams. One-on-one chats cannot take more members.",
+      "parameters": [
+        {
+          "name": "chat_id",
+          "title": "Chat ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the chat ID, for example 19:...@thread.v2."
+        },
+        {
+          "name": "member",
+          "title": "Member",
+          "type": "text",
+          "required": true,
+          "description": "Specify the member to add. Specify a user principal name (for example user@contoso.com) or the user's object ID. Use a UPN you can verify in the tenant."
+        },
+        {
+          "name": "owner",
+          "title": "Owner",
+          "type": "checkbox",
+          "required": false,
+          "description": "Select this checkbox to add the member as an owner of the chat.",
+          "value": false
+        }
+      ],
+      "output": [
+        "id",
+        "displayName",
+        "roles",
+        "userId",
+        "email"
+      ]
+    },
+    {
+      "operation": "list_chat_members",
+      "title": "List Chat Members",
+      "description": "Lists the members of a chat in Microsoft Teams.",
+      "parameters": [
+        {
+          "name": "chat_id",
+          "title": "Chat ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the chat ID whose members you want to list."
+        }
+      ],
+      "output": [
+        "value"
+      ]
+    },
+    {
+      "operation": "list_chats",
+      "title": "List Chats",
+      "description": "Lists the chats a user is part of. With application permission the User ID or UPN is required. With delegated permission it lists the signed-in user's chats when the field is left empty.",
+      "parameters": [
+        {
+          "name": "user_id",
+          "title": "User ID or UPN",
+          "type": "text",
+          "required": false,
+          "description": "Specify the user ID or user principal name whose chats you want to list. Required with application permission."
+        }
+      ],
+      "output": [
+        "value"
+      ]
+    },
+    {
+      "operation": "update_message",
+      "title": "Update Message",
+      "description": "Replaces the text of a chat or channel message in Microsoft Teams. Graph allows this only with delegated permission (an application token is refused).",
+      "parameters": [
+        {
+          "name": "scope",
+          "title": "Message Location",
+          "type": "select",
+          "required": true,
+          "description": "Select where the message is: a chat or a channel.",
+          "options": [
+            "chat",
+            "channel"
+          ],
+          "onchange": {
+            "chat": [
+              {
+                "name": "chat_id",
+                "title": "Chat ID",
+                "type": "text",
+                "required": true,
+                "description": "Specify the chat ID that holds the message."
+              },
+              {
+                "name": "user_id",
+                "title": "User ID or UPN",
+                "type": "text",
+                "required": true,
+                "description": "Specify the user ID or user principal name that owns the chat (needed for the soft delete path)."
+              }
+            ],
+            "channel": [
+              {
+                "name": "team_id",
+                "title": "Team ID",
+                "type": "select",
+                "required": true,
+                "description": "Specify the team from the list. The bare team ID is also accepted."
+              },
+              {
+                "name": "channel_id",
+                "title": "Channel ID",
+                "type": "select",
+                "required": true,
+                "description": "Specify the channel from the list (it follows the Team you chose). The bare channel ID is also accepted."
+              }
+            ]
+          }
+        },
+        {
+          "name": "message_id",
+          "title": "Message ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of the message to update."
+        },
+        {
+          "name": "message",
+          "title": "Message",
+          "type": "text",
+          "required": true,
+          "description": "Specify the new message text."
+        }
+      ],
+      "output": [
+        "status",
+        "message",
+        "messageId"
+      ]
+    },
+    {
+      "operation": "delete_message",
+      "title": "Delete Message",
+      "description": "Soft-deletes a chat or channel message in Microsoft Teams: the message is replaced by a 'This message has been deleted' marker. Graph allows this only with delegated permission (an application token is refused). Use this to remove a malicious message with delegated permission.",
+      "parameters": [
+        {
+          "name": "scope",
+          "title": "Message Location",
+          "type": "select",
+          "required": true,
+          "description": "Select where the message is: a chat or a channel.",
+          "options": [
+            "chat",
+            "channel"
+          ],
+          "onchange": {
+            "chat": [
+              {
+                "name": "chat_id",
+                "title": "Chat ID",
+                "type": "text",
+                "required": true,
+                "description": "Specify the chat ID that holds the message."
+              },
+              {
+                "name": "user_id",
+                "title": "User ID or UPN",
+                "type": "text",
+                "required": true,
+                "description": "Specify the user ID or user principal name that owns the chat (needed for the soft delete path)."
+              }
+            ],
+            "channel": [
+              {
+                "name": "team_id",
+                "title": "Team ID",
+                "type": "select",
+                "required": true,
+                "description": "Specify the team from the list. The bare team ID is also accepted."
+              },
+              {
+                "name": "channel_id",
+                "title": "Channel ID",
+                "type": "select",
+                "required": true,
+                "description": "Specify the channel from the list (it follows the Team you chose). The bare channel ID is also accepted."
+              }
+            ]
+          }
+        },
+        {
+          "name": "message_id",
+          "title": "Message ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of the message to soft-delete."
+        }
+      ],
+      "output": [
+        "message",
+        "messageId"
+      ]
+    },
+    {
+      "operation": "pin_message",
+      "title": "Pin Chat Message",
+      "description": "Pins a message in a chat. Graph documents pinning for chats only; there is no channel pin in the v1.0 API. Requires delegated permission in this connector.",
+      "parameters": [
+        {
+          "name": "chat_id",
+          "title": "Chat ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the chat ID that holds the message."
+        },
+        {
+          "name": "message_id",
+          "title": "Message ID",
+          "type": "text",
+          "required": true,
+          "description": "Specify the ID of the message to pin."
+        }
+      ],
+      "output": [
+        "id",
+        "@odata.context"
+      ]
+    },
+    {
+      "operation": "add_channel_member",
+      "title": "Add Channel Member",
+      "description": "Adds a user to a private or shared channel. Standard channels take their members from the team. With application permission Graph uses the team-scoped ChannelMember.ReadWrite.Group role.",
+      "parameters": [
+        {
+          "name": "team_id",
+          "title": "Team ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the team from the list. The bare team ID is also accepted."
+        },
+        {
+          "name": "channel_id",
+          "title": "Channel ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the channel from the list (it follows the Team you chose). The bare channel ID is also accepted."
+        },
+        {
+          "name": "member",
+          "title": "Member",
+          "type": "text",
+          "required": true,
+          "description": "Specify the member to add. Specify a user principal name (for example user@contoso.com) or the user's object ID. Use a UPN you can verify in the tenant."
+        },
+        {
+          "name": "owner",
+          "title": "Owner",
+          "type": "checkbox",
+          "required": false,
+          "description": "Select this checkbox to add the member as a channel owner.",
+          "value": false
+        }
+      ],
+      "output": [
+        "id",
+        "displayName",
+        "roles",
+        "userId",
+        "email"
+      ]
+    },
+    {
+      "operation": "list_channel_members",
+      "title": "List Channel Members",
+      "description": "Lists the members of a channel in a team, including private and shared channels.",
+      "parameters": [
+        {
+          "name": "team_id",
+          "title": "Team ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the team from the list. The bare team ID is also accepted."
+        },
+        {
+          "name": "channel_id",
+          "title": "Channel ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the channel from the list (it follows the Team you chose). The bare channel ID is also accepted."
+        }
+      ],
+      "output": [
+        "value"
+      ]
+    },
+    {
+      "operation": "archive_channel",
+      "title": "Archive Channel",
+      "description": "Archives a channel in a team. Users can no longer post or change the channel, but members can still be listed and the channel can be deleted. Graph runs the archive asynchronously; the team must be active and the channel needs an owner.",
+      "parameters": [
+        {
+          "name": "team_id",
+          "title": "Team ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the team from the list. The bare team ID is also accepted."
+        },
+        {
+          "name": "channel_id",
+          "title": "Channel ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the channel from the list (it follows the Team you chose). The bare channel ID is also accepted."
+        }
+      ],
+      "output": [
+        "status",
+        "message"
+      ]
+    },
+    {
+      "operation": "delete_channel",
+      "title": "Delete Channel",
+      "description": "Deletes a channel from a team. This cannot be undone. The General channel cannot be deleted. With application permission Graph uses the resource-specific Channel.Delete.Group role.",
+      "parameters": [
+        {
+          "name": "team_id",
+          "title": "Team ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the team from the list. The bare team ID is also accepted."
+        },
+        {
+          "name": "channel_id",
+          "title": "Channel ID",
+          "type": "select",
+          "required": true,
+          "description": "Specify the channel from the list (it follows the Team you chose). The bare channel ID is also accepted."
+        }
+      ],
+      "output": [
+        "status",
+        "message"
+      ]
+    },
+    {
+      "operation": "get_user_presence",
+      "title": "Get User Presence",
+      "description": "Gets a user's availability and activity in Microsoft Teams (for example Available, Busy, Away, Offline).",
+      "parameters": [
+        {
+          "name": "user_id",
+          "title": "User ID or UPN",
+          "type": "text",
+          "required": true,
+          "description": "Specify the user ID or user principal name whose presence you want."
+        }
+      ],
+      "output": [
+        "id",
+        "availability",
+        "activity",
+        "outOfOfficeSettings"
+      ]
+    }
+  ],
+  "configuration": {
+    "fields": [
+      {
+        "name": "auth_type",
+        "title": "Get Access Token",
+        "type": "select",
+        "required": true,
+        "description": "Select the method used to get authentication tokens for accessing the security graph APIs. You can choose from the following options: Without a User – Application Permission The 'Without a User - Application Permission' flow refers to a process in which there is no user sign-in; instead, the administrator provides consent on behalf of all user's inboxes in a given tenant. Azure applications require 'full_app' permissions for granting your admin's consent. On behalf of User – Delegate Permission The 'On behalf of User - Delegated Permission' flow refers to a process in which users access the…",
+        "options": [
+          "On behalf of User - Delegate Permission",
+          "Without a User - Application Permission"
+        ],
+        "onchange": {
+          "Without a User - Application Permission": [
+            {
+              "name": "resource",
+              "title": "Server URL",
+              "type": "text",
+              "required": true,
+              "description": "Specify the service-based URI to which you will connect and perform the automated operations.",
+              "value": "https://graph.microsoft.com"
+            },
+            {
+              "name": "tenant_id",
+              "title": "Tenant ID",
+              "type": "text",
+              "required": true,
+              "description": "Specify the ID of the tenant that is assigned to you by the Azure application registration portal."
+            },
+            {
+              "name": "client_id",
+              "title": "Client ID",
+              "type": "text",
+              "required": true,
+              "description": "Specify the unique ID of the Azure application that is used to create an authentication token required to access the API. The client ID comes from registering the application with the Microsoft Azure portal. It is in the UUID format."
+            },
+            {
+              "name": "client_secret",
+              "title": "Client Secret",
+              "type": "password",
+              "required": true,
+              "description": "Specify the unique Client Secret of the Azure application that is used to create an authentication token required to access the API. Sometimes called an application password, the client secret is set from the 'Certificates & Secrets' section of the Microsoft Azure portal. For information on how to get the secret key, see the 'Create an app to access Microsoft Defender for Endpoint without a user' article."
+            }
+          ],
+          "On behalf of User - Delegate Permission": [
+            {
+              "name": "resource",
+              "title": "Server URL",
+              "type": "text",
+              "required": true,
+              "description": "Specify the service-based URI to which you will connect and perform the automated operations.",
+              "value": "https://graph.microsoft.com"
+            },
+            {
+              "name": "tenant_id",
+              "title": "Tenant ID",
+              "type": "text",
+              "required": true,
+              "description": "Specify the ID of the tenant that is assigned to you by the Azure application registration portal."
+            },
+            {
+              "name": "client_id",
+              "title": "Client ID",
+              "type": "text",
+              "required": true,
+              "description": "Specify the unique ID of the Azure application that is used to create an authentication token required to access the API. The client ID comes from registering the application with the Microsoft Azure portal. It is in the UUID format."
+            },
+            {
+              "name": "client_secret",
+              "title": "Client Secret",
+              "type": "password",
+              "required": true,
+              "description": "Specify the unique Client Secret of the Azure application that is used to create an authentication token required to access the API. Sometimes called an application password, the client secret is set from the 'Certificates & Secrets' section of the Microsoft Azure portal. For information on how to get the secret key, see the 'Create an app to access Microsoft Defender for Endpoint without a user' article."
+            },
+            {
+              "name": "code",
+              "title": "Authorization Code",
+              "type": "password",
+              "required": true,
+              "description": "(Only Applicable to On behalf of User – Delegate Permission) The authorization code that you acquired during the authorization step. For more information, see the Getting Access Tokens using the Delegate Permissions method topic."
+            },
+            {
+              "name": "redirect_url",
+              "title": "Redirect URL",
+              "type": "text",
+              "required": false,
+              "description": "(Only Applicable to On behalf of User – Delegate Permission) The redirect_uri of your app, where authentication responses can be sent and received by your app. It must exactly match one of the redirect_uri's you registered in the app registration portal."
+            }
+          ]
+        }
+      },
+      {
+        "name": "enable_teams_bot",
+        "title": "Enable Bot Communication",
+        "type": "checkbox",
+        "required": false,
+        "description": "Select this option if you want to enable bi-directional communication between MS Teams and FortiSOAR. If you select this option, then specify the following parameters based on your configured FortiSOAR for Microsoft Teams Application. Please refer the 'Prerequisites to configuring the connector section' for more details.",
+        "onchange": {
+          "true": [
+            {
+              "name": "app_service_url",
+              "title": "App Service URL",
+              "type": "text",
+              "required": true,
+              "description": "Specify the service URL of the FortiSOAR for Microsoft Teams Application.",
+              "value": "https://smba.trafficmanager.net/amer/"
+            },
+            {
+              "name": "app_id",
+              "title": "App ID",
+              "type": "text",
+              "required": true,
+              "description": "Specify the Application ID of your configured FortiSOAR for Microsoft Teams Application."
+            },
+            {
+              "name": "app_pass",
+              "title": "App Password",
+              "type": "password",
+              "required": true,
+              "description": "Specify the Application Secret of your FortiSOAR for Microsoft Teams Application."
+            }
+          ]
+        }
+      },
+      {
+        "name": "verify_ssl",
+        "title": "Verify SSL",
+        "type": "checkbox",
+        "required": false,
+        "description": "Specifies whether the SSL certificate for the server is to be verified or not. By default, this option is set to True.",
+        "value": true
+      }
+    ]
+  }
+}
