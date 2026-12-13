@@ -8,11 +8,11 @@
 (function () {
     angular
         .module('cybersponse')
-        .controller('fortiGuardThreatMapEnhanced201Ctrl', fortiGuardThreatMapEnhanced201Ctrl);
+        .controller('fortiGuardThreatMapEnhanced202Ctrl', fortiGuardThreatMapEnhanced202Ctrl);
 
-    fortiGuardThreatMapEnhanced201Ctrl.$inject = ['$scope', '$interval', '$q', '$rootScope', 'threatMapService', 'widgetBasePath', 'config', '$http'];
+    fortiGuardThreatMapEnhanced202Ctrl.$inject = ['$scope', '$interval', '$q', '$rootScope', 'threatMapService', 'widgetBasePath', 'config'];
 
-    function fortiGuardThreatMapEnhanced201Ctrl($scope, $interval, $q, $rootScope, threatMapService, widgetBasePath, config, $http) {
+    function fortiGuardThreatMapEnhanced202Ctrl($scope, $interval, $q, $rootScope, threatMapService, widgetBasePath, config) {
         var refreshTimer;
         var attackQueue = [];
         var currentQueueIndex = 0;
@@ -26,6 +26,8 @@
         $scope.widgetBasePath = widgetBasePath;
         $scope.currentTheme = $rootScope.theme.id;
         $scope.filter = { selectedOutbreakID: null };
+        // Message shown in the widget when loading fails (never left in the console only)
+        $scope.loadError = null;
         // Widget configuration (set from the widget's edit dialog)
         $scope.config = config || {};
         $scope.demoMode = !!$scope.config.demoMode;
@@ -36,12 +38,6 @@
         $scope.toggleHeat = function() { $scope.showHeat = !$scope.showHeat; };
 
         function init() {
-            // Strings: read this widget's own en.json and bind the resolved values as scope vars. The translate filter
-            // is unreliable on a dashboard: the widget renders before the platform's async locale table is populated,
-            // and a one-time binding then keeps the raw key on screen. A served file read is deterministic.
-            $http.get($scope.widgetBasePath + 'widgetAssets/locales/en.json').then(
-                function(r) { $scope.i18n = ((r.data || {}).threatMap) || {}; },
-                function() { $scope.i18n = {}; });
             // Load external dependencies first
             $q.all([
                 loadSafeTopojson(widgetBasePath + 'widgetAssets/lib/topojson-client.min.js')
@@ -56,7 +52,18 @@
                 }
             }).catch(function(err) {
                 console.error("Initialization Error:", err);
+                _setLoadError(err);
             });
+        }
+
+        // Turn any failure into text the analyst sees in the widget: the service's own
+        // message when it has one (missing connector, no default configuration), else a
+        // generic line plus the platform's reason when there is one.
+        function _setLoadError(err) {
+            var reason = (err && (err.message || (err.data && (err.data.message || err.data.error)))) || '';
+            $scope.loadError = reason || 'The threat map could not be loaded.';
+            $scope.showProcessing = false;
+            $scope.showError = false;
         }
 
         /**
@@ -71,6 +78,7 @@
             currentQueueIndex = 0;
             $scope.showProcessing = true;
             $scope.showError = false;
+            $scope.loadError = null;
 
             var demoMode = !!$scope.config.demoMode;
 
@@ -121,6 +129,9 @@
                 } else {
                     $scope.showError = true;
                 }
+            }).catch(function(err) {
+                console.error("Map data error:", err);
+                _setLoadError(err);
             });
         }
 

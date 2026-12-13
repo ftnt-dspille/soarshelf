@@ -7,16 +7,11 @@
 (function () {
     angular
         .module('cybersponse')
-        .controller('editFortiGuardThreatMapEnhanced201Ctrl', editFortiGuardThreatMapEnhanced201Ctrl);
+        .controller('editFortiGuardThreatMapEnhanced202Ctrl', editFortiGuardThreatMapEnhanced202Ctrl);
 
-    editFortiGuardThreatMapEnhanced201Ctrl.$inject = ['$scope', '$uibModalInstance', 'config', '$http'];
+    editFortiGuardThreatMapEnhanced202Ctrl.$inject = ['$scope', '$uibModalInstance', 'config'];
 
-    function editFortiGuardThreatMapEnhanced201Ctrl($scope, $uibModalInstance, config, $http) {
-        // Strings: this widget's own en.json, bound as plain values (a one-time translate binding keeps raw keys).
-        $scope.i18n = {};
-        $http.get('/widgets/installed/fortiGuardThreatMapEnhanced-2.0.1/widgetAssets/locales/en.json').then(
-            function (r) { $scope.i18n = ((r.data || {}).threatMap) || {}; },
-            function () { $scope.i18n = {}; });
+    function editFortiGuardThreatMapEnhanced202Ctrl($scope, $uibModalInstance, config) {
         $scope.cancel = cancel;
         $scope.save = save;
         $scope.config = config;
