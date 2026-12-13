@@ -1,3 +1,7 @@
+#### Cisco ASA Connector 2.1.6
+
+- Released through the soarshelf release workflow: the published package holds only the files FortiSOAR runs.
+
 #### Cisco ASA Connector 2.1.2
 
 - Block IP checks addresses with the Python standard library, so the connector no longer needs the validators package.
