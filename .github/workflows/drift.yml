@@ -1,0 +1,56 @@
+name: drift
+
+# Daily: list shelf connectors and widgets whose source repo's info.json (default branch)
+# holds a different version than the shelf (`soarshelf drift`, one GraphQL request per 40
+# items). The result goes into a single open issue labelled "drift", which is created,
+# updated or closed. Nothing on the shelf is changed here.
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: drift
+  cancel-in-progress: true
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+      - name: Install pipeline
+        working-directory: pipeline
+        run: |
+          uv venv
+          uv pip install -e .
+
+      - name: Check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          pipeline/.venv/bin/soarshelf drift --content content > /tmp/drift.txt || true
+          cat /tmp/drift.txt
+          { echo '```'; cat /tmp/drift.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Update the drift issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh label create drift --color FBCA04 --description "Shelf item differs from its source repo" 2>/dev/null || true
+          n=$(gh issue list --label drift --state open --json number -q '.[0].number')
+          if grep -qE '^(behind|ahead) ' /tmp/drift.txt; then
+            { echo "Shelf items whose source repo's info.json differs from the shelf (daily check)."; echo;
+              echo "- behind: the repo has a newer version; publish it to the shelf."
+              echo "- ahead: the shelf is newer than the repo's default branch; push the repo."; echo;
+              echo '```'; grep -vE '^(ok|no-release) ' /tmp/drift.txt; echo '```'; } > /tmp/body.md
+            if [ -n "$n" ]; then gh issue edit "$n" --body-file /tmp/body.md
+            else gh issue create --title "Shelf items out of sync with their repos" --label drift --body-file /tmp/body.md; fi
+          elif [ -n "$n" ]; then
+            gh issue close "$n" --comment "Every shelf item matches its source repo."
+          fi

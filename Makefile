@@ -28,6 +28,9 @@ ci: pipeline-venv ## Everything ci.yml runs (pipeline tests, content build and g
 	cd site && pnpm install --frozen-lockfile && pnpm audit --prod --audit-level high && pnpm run check && pnpm test && pnpm run build
 	cd worker && pnpm install --frozen-lockfile && pnpm audit --prod --audit-level high && pnpm run check && pnpm test
 
+drift: pipeline-venv ## Shelf items whose source repo has a different version (one GitHub query; ALL=1 shows matches too)
+	pipeline/.venv/bin/soarshelf drift --content content $(if $(ALL),--all)
+
 grade: pipeline-venv ## The connector grade gate ci.yml runs, against origin/main (a new branch's PR is checked this way)
 	pipeline/.venv/bin/soarshelf grade --content content --gate --min-quality 70 --min-use-case 70 --base origin/main
 
