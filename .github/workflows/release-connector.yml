@@ -170,6 +170,11 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 && gh release upload "$TAG" "${{ steps.pkg.outputs.tgz }}" --clobber \
             || gh release create "$TAG" "${{ steps.pkg.outputs.tgz }}" --title "$TAG" --notes-file notes.md
 
+      # The soarshelf CLI needs Python 3.11; the connector's tests above ran on 3.9.
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
       - name: Upload to soarshelf
         env:
           SOARSHELF_SITE: ${{ inputs.site }}
