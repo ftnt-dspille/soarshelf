@@ -8,7 +8,7 @@
 # in tests/ without a module record behind it. Every operation used here is
 # exercised against a live site by tests/test_live.py.
 
-collection: Sample - Jira v2 - 1.0.2
+collection: Sample - Jira v2 - 1.0.3
 description: Create, work and poll Jira Cloud tickets and Jira Service Management requests with the Jira v2 connector.
 visible: true
 
@@ -200,3 +200,1046 @@ playbooks:
         vars:
           request_key: "{{ vars.steps.Open_Request.data.issueKey }}"
           request_status: "{{ vars.steps.Read_Request.data.currentStatus.status }}"
+
+  - name: "Jira v2: Update Ticket"
+    description: >-
+      Runs the Update Ticket operation of the Jira v2 connector and returns a readable
+      summary. Inputs: issue_key, summary, description, priority, labels, comment, status, other_fields, notify_users. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [issue_key, summary, description, priority, labels, comment, status, other_fields, notify_users]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: Update Ticket"
+        inputVariables:
+          - {name: issue_key, type: string, label: "Issue Key"}
+          - {name: summary, type: string, label: "Summary"}
+          - {name: description, type: string, label: "Description"}
+          - {name: priority, type: string, label: "Priority"}
+          - {name: labels, type: string, label: "Labels"}
+          - {name: comment, type: string, label: "Comment"}
+          - {name: status, type: string, label: "Status"}
+          - {name: other_fields, type: string, label: "Other Fields"}
+          - {name: notify_users, type: boolean, label: "Notify Users"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: update_ticket
+        params:
+          issue_key: "{{ vars.input.params.issue_key }}"
+          summary: "{{ vars.input.params.summary }}"
+          description: "{{ vars.input.params.description }}"
+          priority: "{{ vars.input.params.priority }}"
+          labels: "{{ vars.input.params.labels }}"
+          comment: "{{ vars.input.params.comment }}"
+          status: "{{ vars.input.params.status }}"
+          other_fields: "{{ vars.input.params.other_fields }}"
+          notify_users: "{{ vars.input.params.notify_users }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Update Ticket result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: Delete Ticket"
+    description: >-
+      Runs the Delete Ticket operation of the Jira v2 connector and returns a readable
+      summary. Inputs: issue_key, delete_subtask. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [issue_key, delete_subtask]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: Delete Ticket"
+        inputVariables:
+          - {name: issue_key, type: string, label: "Issue Key"}
+          - {name: delete_subtask, type: boolean, label: "Delete Sub-tasks"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: delete_ticket
+        params:
+          issue_key: "{{ vars.input.params.issue_key }}"
+          delete_subtask: "{{ vars.input.params.delete_subtask }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Delete Ticket result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: Assign Issue"
+    description: >-
+      Runs the Assign Issue operation of the Jira v2 connector and returns a readable
+      summary. Inputs: issue_key, accountId. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [issue_key, accountId]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: Assign Issue"
+        inputVariables:
+          - {name: issue_key, type: string, label: "Issue Key"}
+          - {name: accountId, type: string, label: "Assignee"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: assign_issue
+        params:
+          issue_key: "{{ vars.input.params.issue_key }}"
+          accountId: "{{ vars.input.params.accountId }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Assign Issue result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: Get Changelog"
+    description: >-
+      Runs the Get Changelog operation of the Jira v2 connector and returns a readable
+      summary. Inputs: issue_key, startAt, maxResults. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [issue_key, startAt, maxResults]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: Get Changelog"
+        inputVariables:
+          - {name: issue_key, type: string, label: "Issue Key"}
+          - {name: startAt, type: integer, label: "Start At"}
+          - {name: maxResults, type: integer, label: "Max Results"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: get_changelog
+        params:
+          issue_key: "{{ vars.input.params.issue_key }}"
+          startAt: "{{ vars.input.params.startAt }}"
+          maxResults: "{{ vars.input.params.maxResults }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Get Changelog result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: Add Worklog"
+    description: >-
+      Runs the Add Worklog operation of the Jira v2 connector and returns a readable
+      summary. Inputs: issue_key, time_spent, started, comment. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [issue_key, time_spent, started, comment]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: Add Worklog"
+        inputVariables:
+          - {name: issue_key, type: string, label: "Issue Key"}
+          - {name: time_spent, type: string, label: "Time Spent"}
+          - {name: started, type: string, label: "Started"}
+          - {name: comment, type: string, label: "Comment"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: add_worklog
+        params:
+          issue_key: "{{ vars.input.params.issue_key }}"
+          time_spent: "{{ vars.input.params.time_spent }}"
+          started: "{{ vars.input.params.started }}"
+          comment: "{{ vars.input.params.comment }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Add Worklog result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: Get Comments"
+    description: >-
+      Runs the Get Comments operation of the Jira v2 connector and returns a readable
+      summary. Inputs: issue_key, orderBy, include_text, startAt, maxResults. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [issue_key, orderBy, include_text, startAt, maxResults]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: Get Comments"
+        inputVariables:
+          - {name: issue_key, type: string, label: "Issue Key"}
+          - {name: orderBy, type: string, label: "Order By"}
+          - {name: include_text, type: boolean, label: "Include Plain Text"}
+          - {name: startAt, type: integer, label: "Start At"}
+          - {name: maxResults, type: integer, label: "Max Results"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: get_comments
+        params:
+          issue_key: "{{ vars.input.params.issue_key }}"
+          orderBy: "{{ vars.input.params.orderBy }}"
+          include_text: "{{ vars.input.params.include_text }}"
+          startAt: "{{ vars.input.params.startAt }}"
+          maxResults: "{{ vars.input.params.maxResults }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Get Comments result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: Update Comment"
+    description: >-
+      Runs the Update Comment operation of the Jira v2 connector and returns a readable
+      summary. Inputs: issue_key, comment_id, comment. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [issue_key, comment_id, comment]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: Update Comment"
+        inputVariables:
+          - {name: issue_key, type: string, label: "Issue Key"}
+          - {name: comment_id, type: string, label: "Comment ID"}
+          - {name: comment, type: string, label: "Comment"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: update_comment
+        params:
+          issue_key: "{{ vars.input.params.issue_key }}"
+          comment_id: "{{ vars.input.params.comment_id }}"
+          comment: "{{ vars.input.params.comment }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Update Comment result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: Delete Comment"
+    description: >-
+      Runs the Delete Comment operation of the Jira v2 connector and returns a readable
+      summary. Inputs: issue_key, comment_id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [issue_key, comment_id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: Delete Comment"
+        inputVariables:
+          - {name: issue_key, type: string, label: "Issue Key"}
+          - {name: comment_id, type: string, label: "Comment ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: delete_comment
+        params:
+          issue_key: "{{ vars.input.params.issue_key }}"
+          comment_id: "{{ vars.input.params.comment_id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Delete Comment result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: Add Attachment"
+    description: >-
+      Runs the Add Attachment operation of the Jira v2 connector and returns a readable
+      summary. Inputs: issue_key, path, value. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [issue_key, path, value]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: Add Attachment"
+        inputVariables:
+          - {name: issue_key, type: string, label: "Issue Key"}
+          - {name: path, type: string, label: "Reference Type"}
+          - {name: value, type: string, label: "Reference Value"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: submit_file
+        params:
+          issue_key: "{{ vars.input.params.issue_key }}"
+          path: "{{ vars.input.params.path }}"
+          value: "{{ vars.input.params.value }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Add Attachment result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: Add Remote Link"
+    description: >-
+      Runs the Add Remote Link operation of the Jira v2 connector and returns a readable
+      summary. Inputs: issue_key, url, title. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [issue_key, url, title]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: Add Remote Link"
+        inputVariables:
+          - {name: issue_key, type: string, label: "Issue Key"}
+          - {name: url, type: string, label: "URL"}
+          - {name: title, type: string, label: "Title"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: add_remote_link
+        params:
+          issue_key: "{{ vars.input.params.issue_key }}"
+          url: "{{ vars.input.params.url }}"
+          title: "{{ vars.input.params.title }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Add Remote Link result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: Link Issues"
+    description: >-
+      Runs the Link Issues operation of the Jira v2 connector and returns a readable
+      summary. Inputs: link_type, inward_issue, outward_issue, comment. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [link_type, inward_issue, outward_issue, comment]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: Link Issues"
+        inputVariables:
+          - {name: link_type, type: string, label: "Link Type"}
+          - {name: inward_issue, type: string, label: "Inward Issue"}
+          - {name: outward_issue, type: string, label: "Outward Issue"}
+          - {name: comment, type: string, label: "Comment"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: link_issues
+        params:
+          link_type: "{{ vars.input.params.link_type }}"
+          inward_issue: "{{ vars.input.params.inward_issue }}"
+          outward_issue: "{{ vars.input.params.outward_issue }}"
+          comment: "{{ vars.input.params.comment }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Link Issues result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: List Link Types"
+    description: >-
+      Runs the List Link Types operation of the Jira v2 connector and returns a readable
+      summary. Inputs: none. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: []
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: List Link Types"
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: list_link_types
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "List Link Types result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: Validate JQL Query"
+    description: >-
+      Runs the Validate JQL Query operation of the Jira v2 connector and returns a readable
+      summary. Inputs: jql_query. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [jql_query]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: Validate JQL Query"
+        inputVariables:
+          - {name: jql_query, type: string, label: "JQL Query"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: validate_jql_query
+        params:
+          jql_query: "{{ vars.input.params.jql_query }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Validate JQL Query result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: List Projects"
+    description: >-
+      Runs the List Projects operation of the Jira v2 connector and returns a readable
+      summary. Inputs: query, fetch_all, startAt, maxResults. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [query, fetch_all, startAt, maxResults]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: List Projects"
+        inputVariables:
+          - {name: query, type: string, label: "Query"}
+          - {name: fetch_all, type: boolean, label: "Fetch All Pages"}
+          - {name: startAt, type: integer, label: "Start At"}
+          - {name: maxResults, type: integer, label: "Max Results"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: list_projects
+        params:
+          query: "{{ vars.input.params.query }}"
+          fetch_all: "{{ vars.input.params.fetch_all }}"
+          startAt: "{{ vars.input.params.startAt }}"
+          maxResults: "{{ vars.input.params.maxResults }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "List Projects result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: Get Project"
+    description: >-
+      Runs the Get Project operation of the Jira v2 connector and returns a readable
+      summary. Inputs: project_key. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [project_key]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: Get Project"
+        inputVariables:
+          - {name: project_key, type: string, label: "Project Key"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: get_project
+        params:
+          project_key: "{{ vars.input.params.project_key }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Get Project result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: Search Users"
+    description: >-
+      Runs the Search Users operation of the Jira v2 connector and returns a readable
+      summary. Inputs: query, startAt, maxResults. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [query, startAt, maxResults]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: Search Users"
+        inputVariables:
+          - {name: query, type: string, label: "Query"}
+          - {name: startAt, type: integer, label: "Start At"}
+          - {name: maxResults, type: integer, label: "Max Results"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: search_users
+        params:
+          query: "{{ vars.input.params.query }}"
+          startAt: "{{ vars.input.params.startAt }}"
+          maxResults: "{{ vars.input.params.maxResults }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Search Users result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: Get User Details"
+    description: >-
+      Runs the Get User Details operation of the Jira v2 connector and returns a readable
+      summary. Inputs: accountId. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [accountId]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: Get User Details"
+        inputVariables:
+          - {name: accountId, type: string, label: "User"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: get_user_details
+        params:
+          accountId: "{{ vars.input.params.accountId }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Get User Details result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: List Issue Types"
+    description: >-
+      Runs the List Issue Types operation of the Jira v2 connector and returns a readable
+      summary. Inputs: project_key. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [project_key]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: List Issue Types"
+        inputVariables:
+          - {name: project_key, type: string, label: "Project Key"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: list_issue_types
+        params:
+          project_key: "{{ vars.input.params.project_key }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "List Issue Types result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: Get Create Metadata"
+    description: >-
+      Runs the Get Create Metadata operation of the Jira v2 connector and returns a readable
+      summary. Inputs: project_key, issue_type_id, startAt, maxResults. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [project_key, issue_type_id, startAt, maxResults]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: Get Create Metadata"
+        inputVariables:
+          - {name: project_key, type: string, label: "Project Key"}
+          - {name: issue_type_id, type: string, label: "Issue Type ID"}
+          - {name: startAt, type: integer, label: "Start At"}
+          - {name: maxResults, type: integer, label: "Max Results"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: get_create_metadata
+        params:
+          project_key: "{{ vars.input.params.project_key }}"
+          issue_type_id: "{{ vars.input.params.issue_type_id }}"
+          startAt: "{{ vars.input.params.startAt }}"
+          maxResults: "{{ vars.input.params.maxResults }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Get Create Metadata result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: List Priorities"
+    description: >-
+      Runs the List Priorities operation of the Jira v2 connector and returns a readable
+      summary. Inputs: startAt, maxResults. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [startAt, maxResults]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: List Priorities"
+        inputVariables:
+          - {name: startAt, type: integer, label: "Start At"}
+          - {name: maxResults, type: integer, label: "Max Results"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: list_priorities
+        params:
+          startAt: "{{ vars.input.params.startAt }}"
+          maxResults: "{{ vars.input.params.maxResults }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "List Priorities result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: List Fields"
+    description: >-
+      Runs the List Fields operation of the Jira v2 connector and returns a readable
+      summary. Inputs: none. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: []
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: List Fields"
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: list_fields
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "List Fields result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: List Service Desks"
+    description: >-
+      Runs the List Service Desks operation of the Jira v2 connector and returns a readable
+      summary. Inputs: start, limit. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [start, limit]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: List Service Desks"
+        inputVariables:
+          - {name: start, type: integer, label: "Start"}
+          - {name: limit, type: integer, label: "Limit"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: list_service_desks
+        params:
+          start: "{{ vars.input.params.start }}"
+          limit: "{{ vars.input.params.limit }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "List Service Desks result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: List Request Types"
+    description: >-
+      Runs the List Request Types operation of the Jira v2 connector and returns a readable
+      summary. Inputs: service_desk_id, search_query, start, limit. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [service_desk_id, search_query, start, limit]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: List Request Types"
+        inputVariables:
+          - {name: service_desk_id, type: string, label: "Service Desk"}
+          - {name: search_query, type: string, label: "Search Query"}
+          - {name: start, type: integer, label: "Start"}
+          - {name: limit, type: integer, label: "Limit"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: list_request_types
+        params:
+          service_desk_id: "{{ vars.input.params.service_desk_id }}"
+          search_query: "{{ vars.input.params.search_query }}"
+          start: "{{ vars.input.params.start }}"
+          limit: "{{ vars.input.params.limit }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "List Request Types result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: Get Request Type Fields"
+    description: >-
+      Runs the Get Request Type Fields operation of the Jira v2 connector and returns a readable
+      summary. Inputs: service_desk_id, request_type_id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [service_desk_id, request_type_id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: Get Request Type Fields"
+        inputVariables:
+          - {name: service_desk_id, type: string, label: "Service Desk"}
+          - {name: request_type_id, type: string, label: "Request Type"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: get_request_type_fields
+        params:
+          service_desk_id: "{{ vars.input.params.service_desk_id }}"
+          request_type_id: "{{ vars.input.params.request_type_id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Get Request Type Fields result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: List Queues"
+    description: >-
+      Runs the List Queues operation of the Jira v2 connector and returns a readable
+      summary. Inputs: service_desk_id, include_count, start, limit. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [service_desk_id, include_count, start, limit]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: List Queues"
+        inputVariables:
+          - {name: service_desk_id, type: string, label: "Service Desk"}
+          - {name: include_count, type: boolean, label: "Include Issue Count"}
+          - {name: start, type: integer, label: "Start"}
+          - {name: limit, type: integer, label: "Limit"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: list_queues
+        params:
+          service_desk_id: "{{ vars.input.params.service_desk_id }}"
+          include_count: "{{ vars.input.params.include_count }}"
+          start: "{{ vars.input.params.start }}"
+          limit: "{{ vars.input.params.limit }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "List Queues result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: List Queue Issues"
+    description: >-
+      Runs the List Queue Issues operation of the Jira v2 connector and returns a readable
+      summary. Inputs: service_desk_id, queue_id, start, limit. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [service_desk_id, queue_id, start, limit]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: List Queue Issues"
+        inputVariables:
+          - {name: service_desk_id, type: string, label: "Service Desk"}
+          - {name: queue_id, type: string, label: "Queue"}
+          - {name: start, type: integer, label: "Start"}
+          - {name: limit, type: integer, label: "Limit"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: list_queue_issues
+        params:
+          service_desk_id: "{{ vars.input.params.service_desk_id }}"
+          queue_id: "{{ vars.input.params.queue_id }}"
+          start: "{{ vars.input.params.start }}"
+          limit: "{{ vars.input.params.limit }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "List Queue Issues result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Jira v2: Execute an API Request"
+    description: >-
+      Runs the Execute an API Request operation of the Jira v2 connector and returns a readable
+      summary. Inputs: endpoint, method, content_type, query_params, payload. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [endpoint, method, content_type, query_params, payload]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Jira v2: Execute an API Request"
+        inputVariables:
+          - {name: endpoint, type: string, label: "Endpoint"}
+          - {name: method, type: string, label: "Method"}
+          - {name: content_type, type: string, label: "Content Type"}
+          - {name: query_params, type: string, label: "Query Parameters"}
+          - {name: payload, type: string, label: "Payload"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: jirav2
+        operation: execute_api_request
+        params:
+          endpoint: "{{ vars.input.params.endpoint }}"
+          method: "{{ vars.input.params.method }}"
+          content_type: "{{ vars.input.params.content_type }}"
+          query_params: "{{ vars.input.params.query_params }}"
+          payload: "{{ vars.input.params.payload }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Execute an API Request result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end

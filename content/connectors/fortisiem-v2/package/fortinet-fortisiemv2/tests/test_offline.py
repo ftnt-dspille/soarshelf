@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import types
 
 import httpx
 import pytest
@@ -442,3 +443,95 @@ class TestOperationsRegistry:
 
         for name in ["list_oauth_credentials", "create_oauth_credential", "revoke_oauth_credential"]:
             assert name in ops_mod
+
+
+class _FakeSync:
+    """Records which credential path the MCP auto-credential flow took."""
+
+    def __init__(self, existing):
+        self._existing = existing          # list of {name,id,clientId} dicts
+        self.created = []
+        self.reset_ids = []
+
+    def list_oauth_credentials(self):
+        return list(self._existing)
+
+    def reset_oauth_secret(self, cred_id):
+        self.reset_ids.append(cred_id)
+        return "reset-secret-%s" % cred_id
+
+    def create_oauth_credential(self, name):
+        # The appliance 400s on a duplicate name; mirror that so a flow that
+        # re-creates an existing credential fails the way the live box did.
+        if any(c.get("name") == name for c in self._existing):
+            raise RuntimeError("400 Bad Request: credential name already exists")
+        self.created.append(name)
+        return types.SimpleNamespace(client_id="new-id", client_secret="new-secret")
+
+
+class TestAutoCredentialReuse:
+    """The MCP auto-credential must survive a cold cache on a box that already
+    has the named credential -- the bug that 400'd every MCP op on a
+    provisioned appliance (duplicate-name create)."""
+
+    def test_reuses_and_resets_an_existing_credential(self):
+        from fortisiemv2 import connections as C
+        sync = _FakeSync([{"name": C.AUTO_CRED_NAME, "id": 3, "clientId": "cid-3"}])
+        cid, secret = C._ensure_auto_credential(sync)
+        assert cid == "cid-3"                       # reused the existing credential
+        assert secret == "reset-secret-3"           # fresh secret so mint works again
+        assert sync.reset_ids == [3]                # reset, not re-created
+        assert sync.created == []                    # never tried the duplicate create (no 400)
+
+    def test_creates_when_absent(self):
+        from fortisiemv2 import connections as C
+        sync = _FakeSync([])
+        cid, secret = C._ensure_auto_credential(sync)
+        assert (cid, secret) == ("new-id", "new-secret")
+        assert sync.created == [C.AUTO_CRED_NAME]
+
+
+class _MintCountingSync:
+    def __init__(self, counter):
+        self._c = counter
+
+    def login(self):
+        pass
+
+    def list_oauth_credentials(self):
+        return [{"name": "fortisoar_mcp_auto", "id": 7, "clientId": "cid7"}]
+
+    def reset_oauth_secret(self, cred_id):
+        return "sec"
+
+    def mint_token(self, client_id, client_secret):
+        self._c["n"] += 1
+        return "tok-%d" % self._c["n"]
+
+    def mcp_session(self, token):
+        return (token, "session")
+
+    def close(self):
+        pass
+
+
+class TestSharedTokenCache:
+    """A FortiSIEM OAuth credential mints once; the box runs each /execute from
+    any of several worker processes. Without a shared cache every cold worker
+    re-mints and 400s (the repeated-poll symptom the live gate hit). The on-disk
+    cache must let a second cold worker reuse the first worker's token."""
+
+    def test_cold_workers_reuse_one_minted_token(self, tmp_path, monkeypatch):
+        from fortisiemv2 import connections as C
+        monkeypatch.setattr(C, "_TOKEN_DIR", str(tmp_path / "tok"))
+        C._TOKEN_CACHE.clear()
+        counter = {"n": 0}
+        monkeypatch.setattr(C, "get_sync_client", lambda config: _MintCountingSync(counter))
+        cfg = {"server": "https://fsm.example:13001"}
+
+        sess1, _ = C.get_mcp_session(cfg)       # worker 1: cold -> mints, shares to disk
+        C._TOKEN_CACHE.clear()                   # worker 2: fresh process, empty memory
+        sess2, _ = C.get_mcp_session(cfg)        # must read the shared token, not re-mint
+
+        assert counter["n"] == 1                 # exactly one mint across both cold workers
+        assert sess1[0] == sess2[0] == "tok-1"   # same bearer reused

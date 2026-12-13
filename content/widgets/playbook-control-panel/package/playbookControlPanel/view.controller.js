@@ -27,13 +27,13 @@
 (function () {
   angular
     .module("cybersponse")
-    .controller("playbookControlPanel104Ctrl", playbookControlPanel104Ctrl);
+    .controller("playbookControlPanel1011Ctrl", playbookControlPanel1011Ctrl);
 
-  playbookControlPanel104Ctrl.$inject = ["$scope", "config", "$http", "$q", "$timeout", "$window", "$injector", "$uibModal"];
+  playbookControlPanel1011Ctrl.$inject = ["$scope", "config", "$http", "$q", "$timeout", "$window", "$injector", "$uibModal"];
 
-  function playbookControlPanel104Ctrl($scope, config, $http, $q, $timeout, $window, $injector, $uibModal) {
+  function playbookControlPanel1011Ctrl($scope, config, $http, $q, $timeout, $window, $injector, $uibModal) {
     var pcp = $window.pcp;
-    var PANELS = ["settings", "actions", "runs", "records", "inputs", "history"];
+    var PANELS = ["readiness", "settings", "actions", "runs", "records", "inputs", "history"];
     var RUN_PAGE = 25;
     var RECORD_RUNS_PER_PLAYBOOK = 10;
     var CONCURRENCY = 4;
@@ -93,9 +93,12 @@
     // ------------------------------------------------------------ permission
     // Platform RBAC service (KB section 21). The harness stubs it; SOAR provides it.
     function canUpdatePlaybooks() {
+      return canUpdate(PLAYBOOK_PERMISSION_MODULE);
+    }
+    function canUpdate(module) {
       var perms = $injector.has("currentPermissionsService") ? $injector.get("currentPermissionsService") : null;
       if (!perms || typeof perms.availablePermission !== "function") return false;
-      return !!perms.availablePermission(PLAYBOOK_PERMISSION_MODULE, "update");
+      return !!perms.availablePermission(module, "update");
     }
 
     // ------------------------------------------------------------- transport
@@ -149,6 +152,8 @@
         return loadSettings();
       }).then(function () {
         return loadActions();
+      }).then(function () {
+        return $scope.loadReadiness({});
       }).catch(function (e) {
         $scope.error = "Could not load the collection: " + describe(e);
       }).finally(function () { $scope.loading = false; });
@@ -937,6 +942,476 @@
       }).finally(function () { $scope.history.busy = false; });
     };
 
+    // ----------------------------------------------------------- readiness
+    // What must be true before the collection works. Cheap checks come from one
+    // batch (the installed connectors, the system settings, one count per record
+    // check) and show at once. Healthchecks and connector actions run after first
+    // paint, with a spinner per row, and are cached for the session.
+    $scope.readiness = { items: [], results: {}, state: {}, ctx: null, connectors: {}, merged: null,
+      loading: false, slowBusy: false, busy: {}, notes: {}, error: null, cheapAt: null, slowAt: null,
+      groups: [], open: {}, toggled: {} };
+    $scope.wizard = { open: false, index: 0, list: [], busy: false, message: "" };
+    $scope.canFixConnectors = canUpdate("connectors");
+    $scope.readinessActor = "someone";
+
+    function readinessInputs() {
+      return $scope.playbooks.map(function (pb) {
+        var cfgStep = (pb.steps || []).filter(function (s) { return s.name === "Configuration"; })[0];
+        if (!cfgStep) return null;
+        return {
+          playbook: { uuid: pb.uuid, name: pb.name, stepUuid: cfgStep.uuid },
+          decl: pcp.readReadinessDecl(cfgStep.arguments),
+          state: pcp.readReadinessState(cfgStep.arguments)
+        };
+      }).filter(function (p) { return p && p.decl; });
+    }
+
+    function rowsOf(resp) {
+      if (Array.isArray(resp)) return resp;
+      return (resp && (resp.data || resp["hydra:member"])) || [];
+    }
+
+    // Every installed connector with its configurations: the connectors list pages
+    // at 30 by default and ignores $limit, so walk the pages at 100.
+    function loadInstalled() {
+      var rows = [];
+      function page(p) {
+        return get("/api/integration/connectors/?page=" + p + "&page_size=100").then(function (resp) {
+          var list = rowsOf(resp);
+          rows = rows.concat(list);
+          if (list.length >= 100 && p < 50) return page(p + 1);
+          return rows;
+        });
+      }
+      return page(1);
+    }
+
+    // Content Hub ids of the installed connectors named, so "Open connector" opens the
+    // connector's own page. A failed read only costs the deep link.
+    function loadHubIds(names) {
+      if (!names.length) return $q.when({});
+      return post("/api/query/solutionpacks?$limit=" + Math.max(names.length, 1), {
+        logic: "AND",
+        filters: [
+          { field: "type", operator: "in", value: ["connector"] },
+          { field: "installed", operator: "eq", value: true },
+          { field: "name", operator: "in", value: names }
+        ],
+        __selectFields: ["uuid", "name"]
+      }).then(function (resp) {
+        var out = {};
+        members(resp).forEach(function (r) { if (r && r.name && r.uuid) out[r.name] = r.uuid; });
+        return out;
+      }).catch(function () { return {}; });
+    }
+
+    function countRecords(item) {
+      var where = item.where || {};
+      var filters = Object.keys(where).map(function (f) { return { field: f, operator: "eq", value: where[f] }; });
+      return post("/api/query/" + encodeURIComponent(item.module) + "?$limit=1", { logic: "AND", filters: filters })
+        .then(function (resp) {
+          var total = resp && resp["hydra:totalItems"];
+          return { count: typeof total === "number" ? total : members(resp).length };
+        }).catch(function (e) { return { error: describe(e) }; });
+    }
+
+    function fieldsByName() {
+      var m = {};
+      ($scope.settings.fields || []).forEach(function (f) { m[f.name] = f; });
+      return m;
+    }
+
+    function readCache(key) {
+      try { return JSON.parse($window.sessionStorage.getItem(key)) || null; } catch (e) { return null; }
+    }
+    function writeCache(key, value) {
+      try { $window.sessionStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* storage off: checks run again next time */ }
+    }
+
+    // Load the declared checks. opts: { force, only: [ids] }. Cheap checks always
+    // re-read the box; slow ones re-run when the cache is stale, forced, or named.
+    $scope.loadReadiness = function (opts) {
+      var R = $scope.readiness;
+      var o = opts || {};
+      var merged = pcp.mergeReadiness(readinessInputs());
+      R.merged = merged;
+      R.items = pcp.orderReadiness(pcp.expandReadiness(merged));
+      R.state = merged.state || {};
+      R.error = null;
+      if (!R.items.length) {
+        R.results = {}; R.ctx = null; R.connectors = {}; R.cheapAt = null; R.slowAt = null;
+        return $q.when();
+      }
+      R.loading = true;
+      var failed = {};
+      var wantConnectors = R.items.some(function (it) { return !!it.connector; });
+      var wantSettings = R.items.some(function (it) { return it.kind === "system_setting"; });
+      var records = R.items.filter(function (it) { return it.kind === "record_exists"; });
+      return $q.all({
+        connectors: wantConnectors ? loadInstalled().catch(function (e) { failed.connectors = describe(e); return []; }) : $q.when([]),
+        hubIds: loadHubIds(R.items.reduce(function (acc, it) {
+          if (it.connector && acc.indexOf(it.connector) < 0) acc.push(it.connector);
+          return acc;
+        }, [])),
+        settings: wantSettings ? get("/api/3/system_settings?$relationships=true").then(members).catch(function (e) {
+          failed.settings = describe(e); return [];
+        }) : $q.when([]),
+        counts: mapLimit(records, function (it) {
+          return countRecords(it).then(function (r) { return [it.id, r]; });
+        })
+      }).then(function (parts) {
+        var counts = {};
+        (parts.counts || []).forEach(function (pair) { if (pair && pair[0]) counts[pair[0]] = pair[1]; });
+        var ctx = {
+          connectors: pcp.indexConnectors(parts.connectors), records: counts, settings: parts.settings,
+          fields: fieldsByName(), state: R.state, failed: failed
+        };
+        R.ctx = ctx;
+        R.connectors = ctx.connectors;
+        pcp.applyHubLinks(R.items, parts.hubIds);
+        R.items.forEach(function (it) {
+          var kept = pcp.isSlowItem(it) && R.results[it.id] && R.results[it.id].state !== "pending";
+          if (!kept) R.results[it.id] = pcp.evaluateCheap(it, ctx);
+        });
+        R.groups = pcp.groupReadiness(R.items, ctx.connectors);
+        openFailingGroups();
+        gateSetup();
+        R.cheapAt = Date.now();
+        R.loading = false;
+        return runSlow(o).then(function () { openFailingGroups(); gateSetup(); });
+      }).catch(function (e) {
+        R.error = "Could not read the box: " + describe(e);
+      }).finally(function () { R.loading = false; });
+    };
+
+    // The slow checks, through the session cache. A full run stamps the cache; a
+    // named re-check only merges its own results into it.
+    function runSlow(o) {
+      var R = $scope.readiness;
+      var slow = R.items.filter(pcp.isSlowItem).filter(function (it) { return !o.only || o.only.indexOf(it.id) >= 0; });
+      if (!slow.length) return $q.when();
+      var key = pcp.readinessCacheKey($scope.collection.uuid);
+      if (!o.force && !o.only) {
+        var cached = readCache(key);
+        if (cached && pcp.cacheFresh(cached, Date.now())) {
+          slow.forEach(function (it) { if (cached.results && cached.results[it.id]) R.results[it.id] = cached.results[it.id]; });
+          R.slowAt = cached.at;
+          return $q.when();
+        }
+      }
+      R.slowBusy = true;
+      slow.forEach(function (it) { R.results[it.id] = { state: "pending", detail: "" }; });
+      var at = Date.now();
+      return mapLimit(slow, function (it) {
+        return checkSlow(it).then(function (res) { R.results[it.id] = res; });
+      }).then(function () {
+        var prev = readCache(key);
+        var results = (prev && prev.results) || {};
+        slow.forEach(function (it) { results[it.id] = R.results[it.id]; });
+        var stamp = (o.only && prev && prev.at) ? prev.at : at;
+        writeCache(key, { at: stamp, results: results });
+        R.slowAt = stamp;
+      }).finally(function () { R.slowBusy = false; });
+    }
+
+    function checkSlow(it) {
+      var R = $scope.readiness;
+      var conn = R.connectors[it.connector];
+      if (!conn) return $q.when({ state: "fail", detail: "Not installed on this box" });
+      // Installed version first: a version recorded when the playbooks were pushed goes stale after a connector upgrade.
+      var version = conn.version || it.version;
+      if (it.kind === pcp.HEALTH) {
+        if (!version) return $q.when({ state: "fail", detail: "Version unknown" });
+        var targets = pcp.healthTargets(it, conn);
+        if (!targets.length) return $q.when({ state: "fail", detail: "No configuration yet" });
+        return mapLimit(targets, function (t) {
+          var url = "/api/integration/connectors/healthcheck/" + encodeURIComponent(it.connector) + "/" +
+            encodeURIComponent(version) + "/" + (t.configId ? "?config=" + encodeURIComponent(t.configId) : "");
+          return get(url).then(function (r) {
+            return { name: t.name || "default configuration", status: r && r.status, message: r && r.message };
+          }).catch(function (e) {
+            return { name: t.name || "default configuration", status: e && e.status === 404 ? "no-config" : "error", message: describe(e) };
+          });
+        }).then(function (replies) { return pcp.healthVerdict(replies); });
+      }
+      if (!(conn.configs || []).length) return $q.when({ state: "fail", detail: "No configuration yet" });
+      return post("/api/integration/execute/", {
+        connector: it.connector, operation: it.operation, version: version || "", config: "", params: it.params || {}
+      }).then(function (resp) { return pcp.actionVerdict(it, resp); })
+        .catch(function (e) { return { state: "fail", detail: describe(e) }; });
+    }
+
+    // A group starts open when something in it is not passing; once the operator
+    // opens or closes a group, that choice stays for the session.
+    function openFailingGroups() {
+      var R = $scope.readiness;
+      R.groups.forEach(function (g) {
+        if (R.toggled[g.name]) return;
+        var sum = pcp.summarizeReadiness(g.items, R.results);
+        R.open[g.name] = sum.failing > 0;
+      });
+    }
+    // ------------------------------------------------------- setup gate
+    // A collection whose checks are not all ready opens on the setup wizard, with the
+    // other tabs hidden. The operator may skip it after a warning; the skip lasts for
+    // the browser session, per collection. Every check passing lifts the gate.
+    $scope.gate = { on: false, confirm: false, skipped: false, shown: false };
+    // The widget config holds the collection as an object ({uuid, name}) or a bare uuid.
+    function gateKey() {
+      var c = $scope.collection;
+      return "pcp.setupSkipped." + ((c && typeof c === "object") ? (c.uuid || c["@id"] || c.name || "") : (c || ""));
+    }
+    function gateSkipped() {
+      try { return $window.sessionStorage.getItem(gateKey()) === "1"; } catch (e) { return false; }
+    }
+    function gateSetup() {
+      var G = $scope.gate;
+      var R = $scope.readiness;
+      if (!R.items.length || $scope.panels.indexOf("readiness") < 0) { G.on = false; return; }
+      var s = pcp.summarizeReadiness(R.items, R.results);
+      G.skipped = gateSkipped();
+      if (G.on && s.failing === 0 && s.pending === 0) { G.on = false; G.confirm = false; return; }
+      // Checks that were still pending when the wizard opened may have passed since:
+      // until the operator moves, keep the wizard on the first check that is not ready.
+      var W = $scope.wizard;
+      if (G.on && W.open && !W.moved) W.index = firstOpenIndex(W.list);
+      if (G.shown || G.skipped || s.failing === 0) return;
+      G.shown = true;
+      G.on = true;
+      $scope.setActive("readiness");
+      $scope.openWizard();
+    }
+    $scope.gateSkip = function () { $scope.gate.confirm = true; };
+    $scope.gateStay = function () { $scope.gate.confirm = false; };
+    $scope.gateSkipAnyway = function () {
+      var G = $scope.gate;
+      try { $window.sessionStorage.setItem(gateKey(), "1"); } catch (e) { /* storage off: skipped for this view only */ }
+      G.on = false; G.confirm = false; G.skipped = true;
+      $scope.wizard.open = false;
+    };
+    $scope.gateResume = function () {
+      var G = $scope.gate;
+      try { $window.sessionStorage.removeItem(gateKey()); } catch (e) { /* nothing to clear */ }
+      G.skipped = false; G.on = true; G.confirm = false;
+      $scope.setActive("readiness");
+      $scope.openWizard();
+    };
+    $scope.gateOpenChecks = function () {
+      var R = $scope.readiness;
+      return R.items.filter(function (it) { var r = R.results[it.id]; return r && r.state !== "pass" && r.state !== "pending"; });
+    };
+
+    $scope.readinessGroupSummary = function (g) {
+      return pcp.summarizeReadiness(g.items, $scope.readiness.results);
+    };
+    $scope.readinessGroupTone = function (g) {
+      var sum = $scope.readinessGroupSummary(g);
+      if (sum.failing) return "bad";
+      return sum.pending ? "info" : "ok";
+    };
+    $scope.readinessToggleGroup = function (g) {
+      var R = $scope.readiness;
+      R.toggled[g.name] = true;
+      R.open[g.name] = !R.open[g.name];
+    };
+    $scope.readinessSummary = function () {
+      return pcp.summarizeReadiness($scope.readiness.items, $scope.readiness.results);
+    };
+    $scope.readinessResult = function (it) {
+      return $scope.readiness.results[it.id] || { state: "pending", detail: "" };
+    };
+    $scope.readinessPassing = function (it) { return $scope.readinessResult(it).state === "pass"; };
+    $scope.readinessPending = function (it) { return $scope.readinessResult(it).state === "pending"; };
+    $scope.readinessWord = function (it) {
+      var st = $scope.readinessResult(it).state;
+      if (st === "pass") return "Ready";
+      if (st === "pending") return "Checking";
+      if (st === "error") return "Unknown";
+      return it.kind === "manual" ? "To confirm" : "Not ready";
+    };
+    $scope.readinessTone = function (it) {
+      var st = $scope.readinessResult(it).state;
+      if (st === "pass") return "ok";
+      if (st === "pending") return "info";
+      if (st === "error" || (it.kind === "manual")) return "warn";
+      return "bad";
+    };
+    // A fix button is shown while the check fails and the fix is one this widget does.
+    $scope.readinessCanFix = function (it) {
+      var t = it.fix && it.fix.type;
+      var r = $scope.readinessResult(it);
+      if (r.state !== "fail") return false;
+      if (t === "set-default") return !!r.target;
+      return t === "run";
+    };
+    // The reason a control is off, shown as its tooltip; empty when it may be used.
+    $scope.readinessBlocked = function (it) {
+      if (it.kind === "manual" && !$scope.canSave) return "You need permission to update playbooks to confirm this.";
+      var t = it.fix && it.fix.type;
+      if (t === "set-default" && !$scope.canFixConnectors) return "You need permission to change connector configurations.";
+      if (t === "run" && !$scope.canSave) return "You need permission to update playbooks to run this step.";
+      return "";
+    };
+    $scope.readinessAgo = function () {
+      var t = $scope.readiness.slowAt || $scope.readiness.cheapAt;
+      return t ? pcp.relativeTime(t) : "";
+    };
+    $scope.readinessAgoTitle = function () {
+      var t = $scope.readiness.slowAt || $scope.readiness.cheapAt;
+      return t ? new Date(t).toISOString() : "";
+    };
+
+    // "Take me there": a settings field, or a link (the connector page, the settings page).
+    $scope.readinessGo = function (it) {
+      if (it.target === "settings") { $scope.setActive("settings"); return; }
+      if (!it.linkUrl) return;
+      var path = pcp.appPath(it.linkUrl);
+      var loc = $injector.has("$location") ? $injector.get("$location") : null;
+      if (loc) loc.url(path); else $window.location.href = path;
+    };
+
+    $scope.readinessFix = function (it) {
+      if ($scope.readinessBlocked(it) || !$scope.readinessCanFix(it)) return $q.when();
+      if (it.fix.type === "set-default") return setConnectorDefault(it);
+      return runSetupStep(it);
+    };
+
+    // Mark a configuration the default. The record is read, changed in its default
+    // flag only, written back, then the connector is checked again.
+    function setConnectorDefault(it) {
+      var R = $scope.readiness;
+      var target = (R.results[it.id] || {}).target;
+      var conn = R.connectors[it.connector];
+      if (!target) { R.notes[it.id] = "No configuration to make the default."; return $q.when(); }
+      var url = "/api/integration/configuration/" + encodeURIComponent(target) + "/";
+      R.busy[it.id] = true;
+      R.notes[it.id] = "";
+      return get(url).then(function (cur) {
+        var built = pcp.promoteBody(cur, it.connector, conn && conn.version);
+        if (built.error) { R.notes[it.id] = built.error; return null; }
+        return put(url, built.body).then(function () {
+          return $scope.loadReadiness({ only: [it.id] });
+        }).then(function () {
+          var ok = $scope.readinessPassing(it);
+          R.notes[it.id] = ok ? "Set as default." : "The box did not keep the default. Check the connector page.";
+        });
+      }).catch(function (e) {
+        R.notes[it.id] = "Not changed: " + describe(e);
+      }).finally(function () { R.busy[it.id] = false; });
+    }
+
+    // Run the collection's own setup playbook (a manual action), then check again.
+    // A start form with required fields is filled on the Actions tab instead.
+    function runSetupStep(it) {
+      var R = $scope.readiness;
+      var row = $scope.actions.rows.filter(function (r) { return r.name === it.fix.playbook; })[0];
+      if (!row) { R.notes[it.id] = "No active manual playbook named " + it.fix.playbook + " in this collection."; return $q.when(); }
+      if (Object.keys(pcp.actionErrors(row.fields, actionValues(row))).length) {
+        $scope.setActive("actions");
+        R.notes[it.id] = "Fill in the start form on Actions, then Re-check.";
+        return $q.when();
+      }
+      R.busy[it.id] = true;
+      R.notes[it.id] = "";
+      return $scope.runAction(row).then(function () {
+        return $scope.loadReadiness({ force: true, only: [it.id] });
+      }).then(function () {
+        if (!$scope.readinessPassing(it)) R.notes[it.id] = "Started. Re-check when the run finishes.";
+      }).finally(function () { R.busy[it.id] = false; });
+    }
+
+    $scope.readinessRecheck = function (it) {
+      return $scope.loadReadiness({ force: true, only: [it.id] });
+    };
+
+    // A manual check: tick it or untick it. The tick is written on the Configuration
+    // step of the playbook that declares it, then read back.
+    $scope.readinessTick = function (it) {
+      var R = $scope.readiness;
+      if (it.kind !== "manual" || !it.home || $scope.readinessBlocked(it)) return $q.when();
+      var on = !R.state[it.id];
+      var stamp = new Date().toISOString();
+      var url = "/api/3/workflow_steps/" + it.home.stepUuid;
+      R.busy[it.id] = true;
+      R.notes[it.id] = "";
+      return get(url).then(function (step) {
+        var args = pcp.argsWithReadinessState(step.arguments, it.id, on ? { by: $scope.readinessActor, at: stamp } : null);
+        return put(url, { arguments: args }).then(function () { return get(url); }).then(function (back) {
+          var got = pcp.readReadinessState(back.arguments)[it.id];
+          if (!!got !== on) { R.notes[it.id] = "The box did not keep the tick."; return; }
+          if (on) R.state[it.id] = got; else delete R.state[it.id];
+          if (R.ctx) R.ctx.state = R.state;
+          R.results[it.id] = pcp.evaluateCheap(it, R.ctx || { state: R.state });
+        });
+      }).catch(function (e) {
+        R.notes[it.id] = "Not saved: " + describe(e);
+      }).finally(function () { R.busy[it.id] = false; });
+    };
+
+    // Tab label "Readiness 5/7" and the failing count on the Settings tab.
+    $scope.tabLabel = function (p) {
+      if (p === "readiness") {
+        var s = $scope.readinessSummary();
+        return s.total ? "Readiness " + s.passing + "/" + s.total : "Readiness";
+      }
+      return p.charAt(0).toUpperCase() + p.slice(1);
+    };
+    $scope.tabBadge = function (p) {
+      if (p !== "settings") return "";
+      var s = $scope.readinessSummary();
+      return s.failing ? String(s.failing) : "";
+    };
+
+    // ------------------------------------------------------- setup wizard
+    // One check per screen, in `after` order. Next re-checks the screen's check
+    // before it moves on; Skip moves on without a re-check.
+    function passingId(id) {
+      var r = $scope.readiness.results[id];
+      return !!r && r.state === "pass";
+    }
+    function firstOpenIndex(list) {
+      for (var i = 0; i < list.length; i++) { if (!passingId(list[i].id)) return i; }
+      return list.length;
+    }
+    $scope.openWizard = function () {
+      var W = $scope.wizard;
+      W.list = $scope.readiness.items.slice();
+      W.index = firstOpenIndex(W.list);
+      W.message = "";
+      W.moved = false;
+      W.open = true;
+    };
+    $scope.closeWizard = function () { $scope.wizard.open = false; };
+    $scope.wizardItem = function () { return $scope.wizard.list[$scope.wizard.index] || null; };
+    $scope.wizardOpenItems = function () {
+      return $scope.wizard.list.filter(function (it) { return !passingId(it.id); });
+    };
+    $scope.wizardDone = function () { return $scope.wizard.index >= $scope.wizard.list.length; };
+    $scope.wizardBack = function () {
+      if ($scope.wizard.index > 0) { $scope.wizard.index -= 1; $scope.wizard.message = ""; $scope.wizard.moved = true; }
+    };
+    $scope.wizardNext = function (skip) {
+      var W = $scope.wizard;
+      var it = $scope.wizardItem();
+      if (!it) return $q.when();
+      W.moved = true;
+      if (skip) { W.index += 1; W.message = ""; return $q.when(); }
+      W.busy = true;
+      return $scope.loadReadiness({ force: true, only: [it.id] }).then(function () {
+        if (passingId(it.id)) { W.index += 1; W.message = ""; } else { W.message = "Still not set. Fix it, or skip for now."; }
+      }).finally(function () { W.busy = false; });
+    };
+    // The collection's test action (a manual playbook whose name says "test"), if it has one.
+    $scope.readinessTestAction = function () {
+      return ($scope.actions.rows || []).filter(function (r) { return /\btest\b/i.test(r.name || ""); })[0] || null;
+    };
+    $scope.runTestAction = function () {
+      var row = $scope.readinessTestAction();
+      if (!row) return $q.when();
+      if (Object.keys(pcp.actionErrors(row.fields, actionValues(row))).length) { $scope.setActive("actions"); return $q.when(); }
+      return $scope.runAction(row);
+    };
+
     // ------------------------------------------------------------ boot
     $scope.$watch("active", function (p) {
       if (p === "runs" && !$scope.runs.rows.length && $scope.playbooks.length) $scope.loadRuns();
@@ -946,6 +1421,9 @@
     });
 
     actor().then(function (who) { $scope.currentUserIri = who; });
+    get("/api/3/actors/current").then(function (me) {
+      if (me && me.username) $scope.readinessActor = me.username;
+    }).catch(function () { /* keep "someone" */ });
     $timeout(function () { $scope.load(); }, 0);
   }
 })();

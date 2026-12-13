@@ -111,6 +111,53 @@ misleading:
   and Unblock IP refuses to delete the address object while a policy it did
   not create still references it.
 
+## Use-case playbooks
+
+The connector ships the collection "Sample - FortiGate Cloud - <version>". The single-product playbooks
+(contain, release, backup, triage, fleet audit, diagnose) need only this connector. The cross-product
+ones tie FortiGate Cloud to the rest of the security stack:
+
+| Playbook | Also uses | What it proves before it reports |
+|---|---|---|
+| Respond: Enrich Alert IP and Contain Across Fleet | FortiGuard IOC, VirusTotal | each FortiGate's banned list contains the IP |
+| Respond: Isolate Endpoint and Quarantine on FortiGate | FortiEDR | collector state (or pending isolation) and each banned list |
+| Release: Unisolate Endpoint and Lift Quarantine | FortiEDR | collector released and the IP gone from each banned list |
+| Change: Backup and Firmware Readiness with Change Approval | ServiceNow (optional), manual approval | auto backup read back after the change |
+| Audit: Fleet Compliance Drift Report | SMTP (optional) | read-only; raises one alert listing the findings |
+
+Screenshots of a run of every sample playbook, working and refused cases, are in the repository's
+`docs/use-cases.md`. API behavior the vendor docs do not cover (found by comparing the console's
+requests with the connector's) is in `docs/api-notes.md`.
+
+Job playbooks chain the connector's own operations, so nobody has to stitch calls together:
+
+| Playbook | Chains | Proves |
+|---|---|---|
+| Diagnose: Run CLI Commands and Get Output | create_script, run_script, delete_script | each device's output; the temporary script is always removed |
+| Diagnose: Script Run History and Output | list_script_tasks, get_script_task_output | newest finished runs with their CLI output |
+| Objects: Create or Delete a Firewall Address | list/create/delete_firewall_address | address present or gone in a fresh list; refuses duplicates |
+| Reporting: Schedule or Remove a Device Report | get_report_schedules, add/get/delete_report_schedule | schedule read back, or confirmed gone |
+| Onboard: Add a FortiGate to FortiGate Cloud | add_device, update_device_management, get_device | device record, firmware, tunnel and management state |
+| Investigate: Where Is This IP on the FortiGate | generic_api_call, fos_api_call (route, ARP, sessions), list_banned_ips | read-only: route, ARP, live sessions, banned |
+
+Things the playbooks handle because the APIs behave this way:
+
+- Only devices with a live tunnel **and** `licenseType: PAID` accept changes. A `BASIC` device answers
+  writes with 403 `permission_deny`, so the action playbooks skip it and name it in the summary.
+- A looped connector step stops at its first failing item, which is why targets are filtered up front.
+- FortiEDR `isolate_collector` answers success even when nothing is isolated. Isolation shows in `state`
+  for an online collector and in `stateAdditionalInfo` for an offline one; an online Linux server collector
+  was seen to accept the call and stay `Running`. The playbooks read the collector back and say which it is.
+- FortiSOAR turns numeric text inputs into integers and its Jinja sandbox refuses `range()` over 100000 values;
+  the playbooks cast ids to strings before testing them.
+- Report configurations cannot be listed through the API: take the id from the report in FortiGate Cloud.
+- The auto backup setting must be written whole: FortiGate Cloud answers HTTP 500 to a body that lacks
+  backupOption, alert or alertLang. The connector fills any left out the way the console does (current
+  interval, alerts off, en_US).
+- CLI script runs and run cancels answer HTTP 500 through the public API, with the same request body that
+  succeeds from the FortiGate Cloud console. This is on the FortiGate Cloud side; the run playbooks report
+  it, name any run left Scheduled, and still remove their temporary script.
+
 ## Tests
 
 ```bash

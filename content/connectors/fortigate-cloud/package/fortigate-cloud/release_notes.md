@@ -1,3 +1,33 @@
+#### 1.4.2
+
+##### What's Changed
+
+- Contain: Block IP and Triage read the policy names and count from the policy list's `results`. Block had reported a confirmed block as not found, and Triage counted the reply's fields as policies.
+- **Cross-product use-case playbooks** in "Sample - FortiGate Cloud - 1.4.2":
+  - Respond: Enrich Alert IP and Contain Across Fleet - scores the alert's IP with FortiGuard IOC and
+    VirusTotal; when malicious, quarantines it for a set time on every FortiGate with a live cloud tunnel,
+    reads each banned list back and comments the verdict and per-device result on the alert.
+  - Respond: Isolate Endpoint and Quarantine on FortiGate - isolates the host in FortiEDR and quarantines its
+    IP on the FortiGates, then reads both back. Release: Unisolate Endpoint and Lift Quarantine undoes both.
+  - Change: Backup and Firmware Readiness with Change Approval - gathers readiness evidence, opens a
+    ServiceNow change, waits for approval, turns config auto backup on and records the read-back.
+  - Audit: Fleet Compliance Drift Report - offline devices, auto backup off, any-to-any accept policies and
+    mixed FortiOS versions across the fleet; raises one alert and emails the report.
+- **Job playbooks** so no one has to chain operations: Run CLI Commands and Get Output (temporary script,
+  run, output, cleanup), Script Run History and Output, Create or Delete a Firewall Address (with
+  read-back and duplicate guard), Schedule or Remove a Device Report, Add a FortiGate to FortiGate Cloud,
+  and Where Is This IP on the FortiGate (route, ARP, sessions, banned; read-only). Every connector
+  operation is now used by at least one sample playbook.
+- **Update Auto Backup Setting** no longer fails with HTTP 500 when only some fields are given: FortiGate
+  Cloud rejects a body without backupOption, alert and alertLang, so the connector now fills them the way
+  the console does (current interval, alerts off, en_US). The backup playbooks now turn auto backup on.
+- **Schedule or Remove a Device Report** picks the report by name from the built-in FortiGate Cloud
+  reports (the API cannot list report configurations); a custom report still takes its id.
+- Every sample playbook decision now renders a strict true or false, so a value that renders empty no
+  longer fails the run.
+- **Run CLI Script**: when FortiGate Cloud stores a run but fails to start it (HTTP 500), the error now names
+  the runs it left Scheduled so they can be cancelled in the console.
+
 #### 1.4.1
 
 ##### What's Changed

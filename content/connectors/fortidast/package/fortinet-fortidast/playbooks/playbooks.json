@@ -12,17 +12,2411 @@
   "data": [
     {
       "@type": "WorkflowCollection",
-      "name": "Sample - Fortinet FortiDAST - 1.0.0",
+      "name": "Sample - Fortinet FortiDAST - 1.0.1",
       "description": "Sample playbooks for the \"Fortinet FortiDAST\" connector. If you are planning to use the sample playbooks in your environment, ensure that you clone those playbooks and move them to a different collection, since the sample playbook collection gets deleted during connector upgrade and delete.",
       "visible": true,
       "image": null,
-      "uuid": "fc74c089-bd0f-5400-90a8-637092179714",
+      "uuid": "e2af17bb-8655-5c22-bb64-02f8bfd8efcf",
       "recordTags": [
         "fortinet-fortidast",
         "Fortinet",
         "dataingestion"
       ],
       "workflows": [
+        {
+          "@type": "Workflow",
+          "name": "FortiDAST: Read Scan Status",
+          "aliasName": null,
+          "tag": "#Fortinet FortiDAST",
+          "recordTags": [],
+          "description": "Helper for \"FortiDAST: Scan, Wait and Triage Findings\". Reads one status snapshot for an asset and exports whether the scan is complete. Run by the parent's retry loop; not started by hand.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [
+            "url",
+            "uuid"
+          ],
+          "synchronous": false,
+          "lastModifyDate": 1796685883,
+          "collection": "/api/3/workflow_collections/e2af17bb-8655-5c22-bb64-02f8bfd8efcf",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/ec47148f-b29a-551b-9532-eacfb92f47cc",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "step_variables": {
+                  "input": {
+                    "params": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/b348f017-9a94-471f-87f8-ce88b6a7ad62",
+              "group": null,
+              "uuid": "ec47148f-b29a-551b-9532-eacfb92f47cc"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Read Status",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "get_scan_status",
+                "params": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Get Scan Status",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "3a51d68a-b437-5a8e-a5e7-90410787aec9"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Export Status",
+              "description": null,
+              "arguments": {
+                "scan_status": "{{ vars.steps.Read_Status.data[0].scan_status | default('') }}",
+                "scan_complete": "{{ 'yes' if 'complete' in ((vars.steps.Read_Status.data[0].scan_status | default('')) | lower) else 'no' }}"
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "3f6638b8-20da-56eb-8f91-d87ecef1d1f9"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Read Status",
+              "targetStep": "/api/3/workflow_steps/3a51d68a-b437-5a8e-a5e7-90410787aec9",
+              "sourceStep": "/api/3/workflow_steps/ec47148f-b29a-551b-9532-eacfb92f47cc",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0b19f674-4c10-57f5-841f-9c4eddb1d778"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Read Status -> Export Status",
+              "targetStep": "/api/3/workflow_steps/3f6638b8-20da-56eb-8f91-d87ecef1d1f9",
+              "sourceStep": "/api/3/workflow_steps/3a51d68a-b437-5a8e-a5e7-90410787aec9",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "c3faf9d1-8044-52af-92f6-fac8d6562333"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "a00ff5cc-6822-5238-9166-b1dab4ae7c2e",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "FortiDAST: Scan, Wait and Triage Findings",
+          "aliasName": null,
+          "tag": "#Fortinet FortiDAST",
+          "recordTags": [],
+          "description": "Problem solved: a new web app needs a DAST scan and someone has to turn the scan into work. Starts the scan, waits for it to complete (polls every five minutes, gives up after three hours), pulls the severity summary and the findings, and opens a High-priority task when Critical or High findings exist.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1796685883,
+          "collection": "/api/3/workflow_collections/e2af17bb-8655-5c22-bb64-02f8bfd8efcf",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/1c484488-6be3-5ff6-9aa7-a78cc9a96416",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "url",
+                    "label": "Asset URL (from Inventory and Coverage)",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "uuid",
+                    "label": "Asset UUID",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "scan_type",
+                    "label": "Scan type: Quick Scan or Full Scan",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "FortiDAST: Scan, Wait and Triage",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "da8ff69f-e6cc-5ba5-9041-2b8877f434b9",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "url": "{{vars.request.data[\"url\"]}}",
+                      "uuid": "{{vars.request.data[\"uuid\"]}}",
+                      "scan_type": "{{vars.request.data[\"scan_type\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "1c484488-6be3-5ff6-9aa7-a78cc9a96416"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Prepare",
+              "description": null,
+              "arguments": {
+                "scan_type": "{{ vars.input.params.scan_type or 'Full Scan' }}"
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "9853fba8-396d-508a-b255-a3ce89744961"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Start Scan",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "start_scan",
+                "params": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}",
+                  "scan_type": "{{ vars.scan_type }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Start Scan",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "fc12186a-42aa-537a-962b-179aae4366fb"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Await Scan",
+              "description": null,
+              "arguments": {
+                "apply_async": false,
+                "pass_parent_env": false,
+                "pass_input_record": false,
+                "do_until": {
+                  "condition": "{{ vars.steps.Await_Scan.scan_complete == 'yes' }}",
+                  "retries": 36,
+                  "delay": 300
+                },
+                "arguments": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}"
+                },
+                "workflowReference": "/api/3/workflows/a00ff5cc-6822-5238-9166-b1dab4ae7c2e"
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
+              "group": null,
+              "uuid": "577976ec-cd8f-5a38-9a1c-375689a5692d"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Scan Finished",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "scan complete",
+                    "condition": "{{ vars.steps.Await_Scan.scan_complete == 'yes' }}",
+                    "step_iri": "/api/3/workflow_steps/40cda50f-263f-5e37-953e-fa17419bdb93",
+                    "step_name": "Get Summary"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/96078b64-a1b0-558c-9171-477698f54e09",
+                    "step_name": "Timed Out"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "dae9124d-9df4-59cf-b7a7-94971c05d0dd"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Timed Out",
+              "description": null,
+              "arguments": {
+                "summary": "The FortiDAST scan of {{ vars.input.params.url }} did not complete within three hours (last status: {{ vars.steps.Await_Scan.scan_status | default('unknown') }}). Check the scan in the FortiDAST console."
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "96078b64-a1b0-558c-9171-477698f54e09"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Summary",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "get_scan_summary",
+                "params": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Get Scan Summary",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "40cda50f-263f-5e37-953e-fa17419bdb93"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Findings",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "get_scan_results",
+                "params": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Get Scan Results",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "3660f8e3-088f-5193-bc22-6fab42d77c97"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Count Findings",
+              "description": null,
+              "arguments": {
+                "findings": "{{ vars.steps.Get_Findings.data.results | default([]) }}",
+                "critical_count": "{{ vars.steps.Get_Findings.data.results | default([]) | map(attribute='severity', default='') | map('lower') | select('equalto', 'critical') | list | length }}",
+                "high_count": "{{ vars.steps.Get_Findings.data.results | default([]) | map(attribute='severity', default='') | map('lower') | select('equalto', 'high') | list | length }}"
+              },
+              "status": null,
+              "top": "1030",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "da9e5302-33b0-5a7e-9120-75490ef9df27"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Build Summary",
+              "description": null,
+              "arguments": {
+                "summary": "FortiDAST scan of {{ vars.input.params.url }} ({{ vars.scan_type }}).\nFindings: {{ vars.findings | length }} total, {{ vars.critical_count }} Critical, {{ vars.high_count }} High.\n{% for row in vars.steps.Get_Summary.data | default([]) -%}\n- {{ row.vulnerabilitytype }}: {{ row.severitycount | default({}) }}\n{% endfor -%}\n"
+              },
+              "status": null,
+              "top": "1160",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "e97dbbd1-d109-5d4c-9bdc-a9394acfe217"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Critical Or High",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "needs triage",
+                    "condition": "{{ (vars.critical_count | int) + (vars.high_count | int) > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/3a347fe8-824d-5428-b766-abec6ce3c9ac",
+                    "step_name": "Open Triage Task"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/dd149698-073f-5053-a37f-527614680f39",
+                    "step_name": "End"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "1290",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "0236016f-6d4f-5465-8363-12a4d48c91b2"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Open Triage Task",
+              "description": null,
+              "arguments": {
+                "resource": {
+                  "name": "Triage FortiDAST findings: {{ vars.input.params.url }} ({{ vars.critical_count }} Critical, {{ vars.high_count }} High)",
+                  "status": "Open",
+                  "priority": "{{ 'High' if (vars.critical_count | int) > 0 else 'Medium' }}"
+                },
+                "collection": "tasks"
+              },
+              "status": null,
+              "top": "1420",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/dc6ac63d-c5a5-472f-9eb4-6b18473a98b8",
+              "group": null,
+              "uuid": "3a347fe8-824d-5428-b766-abec6ce3c9ac"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1550",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "dd149698-073f-5053-a37f-527614680f39"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Prepare",
+              "targetStep": "/api/3/workflow_steps/9853fba8-396d-508a-b255-a3ce89744961",
+              "sourceStep": "/api/3/workflow_steps/1c484488-6be3-5ff6-9aa7-a78cc9a96416",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "07fbd60d-7bc9-59b0-bb15-49bb34195f4e"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Prepare -> Start Scan",
+              "targetStep": "/api/3/workflow_steps/fc12186a-42aa-537a-962b-179aae4366fb",
+              "sourceStep": "/api/3/workflow_steps/9853fba8-396d-508a-b255-a3ce89744961",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "15e9eb2e-4099-5e32-beeb-81d0bc3e76ed"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start Scan -> Await Scan",
+              "targetStep": "/api/3/workflow_steps/577976ec-cd8f-5a38-9a1c-375689a5692d",
+              "sourceStep": "/api/3/workflow_steps/fc12186a-42aa-537a-962b-179aae4366fb",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "db810b20-276e-5f78-b1f6-6344659211bb"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Await Scan -> Scan Finished",
+              "targetStep": "/api/3/workflow_steps/dae9124d-9df4-59cf-b7a7-94971c05d0dd",
+              "sourceStep": "/api/3/workflow_steps/577976ec-cd8f-5a38-9a1c-375689a5692d",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "667ba892-a8ea-5955-9aa5-13a559d2381e"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Scan Finished -> Get Summary",
+              "targetStep": "/api/3/workflow_steps/40cda50f-263f-5e37-953e-fa17419bdb93",
+              "sourceStep": "/api/3/workflow_steps/dae9124d-9df4-59cf-b7a7-94971c05d0dd",
+              "label": "scan complete",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "91bbc29c-8bf0-58c5-a6fe-b6397d2a4511"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Scan Finished -> Timed Out",
+              "targetStep": "/api/3/workflow_steps/96078b64-a1b0-558c-9171-477698f54e09",
+              "sourceStep": "/api/3/workflow_steps/dae9124d-9df4-59cf-b7a7-94971c05d0dd",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "686a0930-1e8f-5312-98d4-36976afeddb4"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Timed Out -> End",
+              "targetStep": "/api/3/workflow_steps/dd149698-073f-5053-a37f-527614680f39",
+              "sourceStep": "/api/3/workflow_steps/96078b64-a1b0-558c-9171-477698f54e09",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "580eeebd-cab8-5c21-91c5-cf9fd9be58e5"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Summary -> Get Findings",
+              "targetStep": "/api/3/workflow_steps/3660f8e3-088f-5193-bc22-6fab42d77c97",
+              "sourceStep": "/api/3/workflow_steps/40cda50f-263f-5e37-953e-fa17419bdb93",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "e4509ed7-bb0e-516c-aa9d-cbff9aeccbe9"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Findings -> Count Findings",
+              "targetStep": "/api/3/workflow_steps/da9e5302-33b0-5a7e-9120-75490ef9df27",
+              "sourceStep": "/api/3/workflow_steps/3660f8e3-088f-5193-bc22-6fab42d77c97",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0b713948-4aac-575f-9a9b-fc6d3be3bd51"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Count Findings -> Build Summary",
+              "targetStep": "/api/3/workflow_steps/e97dbbd1-d109-5d4c-9bdc-a9394acfe217",
+              "sourceStep": "/api/3/workflow_steps/da9e5302-33b0-5a7e-9120-75490ef9df27",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "3f20d257-01f1-5090-8c07-00de836acfa7"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Build Summary -> Critical Or High",
+              "targetStep": "/api/3/workflow_steps/0236016f-6d4f-5465-8363-12a4d48c91b2",
+              "sourceStep": "/api/3/workflow_steps/e97dbbd1-d109-5d4c-9bdc-a9394acfe217",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "b4c30e5a-3a69-58e8-9454-08a065475abf"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Critical Or High -> Open Triage Task",
+              "targetStep": "/api/3/workflow_steps/3a347fe8-824d-5428-b766-abec6ce3c9ac",
+              "sourceStep": "/api/3/workflow_steps/0236016f-6d4f-5465-8363-12a4d48c91b2",
+              "label": "needs triage",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "741468b7-666b-5174-9651-a3403a72b454"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Critical Or High -> End",
+              "targetStep": "/api/3/workflow_steps/dd149698-073f-5053-a37f-527614680f39",
+              "sourceStep": "/api/3/workflow_steps/0236016f-6d4f-5465-8363-12a4d48c91b2",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "172821a7-6a41-5475-8d87-ad41abb02e60"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Open Triage Task -> End",
+              "targetStep": "/api/3/workflow_steps/dd149698-073f-5053-a37f-527614680f39",
+              "sourceStep": "/api/3/workflow_steps/3a347fe8-824d-5428-b766-abec6ce3c9ac",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "b11b7469-78de-501c-a1a0-ba710c24a43a"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "04e2984e-8786-531d-94b1-963a1212dae3",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "FortiDAST: Stop a Running Scan After Review",
+          "aliasName": null,
+          "tag": "#Fortinet FortiDAST",
+          "recordTags": [],
+          "description": "Problem solved: a scan is running against the wrong target, is hammering a fragile app, or has stalled. Reads the live status and the authentication state, asks the analyst to confirm, then stops the scan only if confirmed and reads the status back to prove it stopped.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1796685883,
+          "collection": "/api/3/workflow_collections/e2af17bb-8655-5c22-bb64-02f8bfd8efcf",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/77dad607-77db-53c5-9462-e530930c1da3",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "url",
+                    "label": "Asset URL",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "uuid",
+                    "label": "Asset UUID",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "FortiDAST: Stop a Running Scan After Review",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "924d4216-40ae-54fe-b97b-22200f477d4d",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "url": "{{vars.request.data[\"url\"]}}",
+                      "uuid": "{{vars.request.data[\"uuid\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "77dad607-77db-53c5-9462-e530930c1da3"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Status",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "get_scan_status",
+                "params": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Get Scan Status",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "43459b48-eac3-5c84-a06f-9568257d634d"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Auth Status",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "get_auth_status",
+                "params": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Get Auth Status",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "cce12979-5b53-5e7b-a296-16179f31fbc6"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Running Check",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "scan running",
+                    "condition": "{{ 'progress' in ((vars.steps.Get_Status.data[0].scan_status | default('')) | lower) }}",
+                    "step_iri": "/api/3/workflow_steps/a227fce6-9427-59db-905f-05a631ed204e",
+                    "step_name": "Confirm Stop"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/104050a9-ce41-59ee-b3ce-4a8995ba77e7",
+                    "step_name": "Not Running"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "35776a2c-e495-5ef5-9605-ae0933606c73"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Not Running",
+              "description": null,
+              "arguments": {
+                "outcome": "No scan is running for {{ vars.input.params.url }} (status: {{ vars.steps.Get_Status.data[0].scan_status | default('none') }}). Nothing was stopped."
+              },
+              "status": null,
+              "top": "640",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "104050a9-ce41-59ee-b3ce-4a8995ba77e7"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Confirm Stop",
+              "description": "Scan of {{ vars.input.params.url }} is in progress. Authentication status rows: {{ vars.steps.Get_Auth_Status.data | default([]) | length }}. Stopping cannot be undone; the partial results stay in FortiDAST.",
+              "arguments": {
+                "type": "DecisionBased",
+                "input": {
+                  "schema": {
+                    "title": "Stop the running FortiDAST scan?",
+                    "description": "Scan of {{ vars.input.params.url }} is in progress. Authentication status rows: {{ vars.steps.Get_Auth_Status.data | default([]) | length }}. Stopping cannot be undone; the partial results stay in FortiDAST.",
+                    "inputVariables": []
+                  }
+                },
+                "record": "",
+                "is_approval": false,
+                "isRecordLinked": false,
+                "owner_detail": {
+                  "isAssigned": false
+                },
+                "step_variables": [],
+                "response_mapping": {
+                  "options": [
+                    {
+                      "option": "Stop scan",
+                      "primary": true,
+                      "step_iri": "/api/3/workflow_steps/4185c6d5-1e19-5f3b-a7cc-79900534ffdd"
+                    },
+                    {
+                      "option": "Keep running",
+                      "step_iri": "/api/3/workflow_steps/6e416350-6644-5308-8a1e-8bea70ab7772"
+                    }
+                  ],
+                  "duplicateOption": false,
+                  "customSuccessMessage": "Awaiting Playbook resumed successfully."
+                },
+                "email_notification": {
+                  "enabled": false,
+                  "smtpParameters": []
+                },
+                "inline_channel_list": [],
+                "external_channel_list": [],
+                "unauthenticated_input": false
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/fc04082a-d7dc-4299-96fb-6837b1baa0fe",
+              "group": null,
+              "uuid": "a227fce6-9427-59db-905f-05a631ed204e"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Stop Scan",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "stop_scan",
+                "params": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Stop Scan",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "4185c6d5-1e19-5f3b-a7cc-79900534ffdd"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Verify Stopped",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "get_scan_status",
+                "params": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Get Scan Status",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "900",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "e0638d06-b967-597f-abd2-445611632d83"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Stop Result",
+              "description": null,
+              "arguments": {
+                "outcome": "Stop requested for {{ vars.input.params.url }}. Status now: {{ vars.steps.Verify_Stopped.data[0].scan_status | default('unknown') }}."
+              },
+              "status": null,
+              "top": "1030",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "a0b1bdc0-82bc-5434-bf95-33121bbbc898"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Keep Running",
+              "description": null,
+              "arguments": {
+                "outcome": "Scan of {{ vars.input.params.url }} left running at the analyst's request."
+              },
+              "status": null,
+              "top": "770",
+              "left": "880",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "6e416350-6644-5308-8a1e-8bea70ab7772"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1160",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "4d348b28-cf36-5d93-9868-ae43b80254bc"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Get Status",
+              "targetStep": "/api/3/workflow_steps/43459b48-eac3-5c84-a06f-9568257d634d",
+              "sourceStep": "/api/3/workflow_steps/77dad607-77db-53c5-9462-e530930c1da3",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "a5eebb0d-7d6a-5a5c-9831-149bf2f7b0fd"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Status -> Get Auth Status",
+              "targetStep": "/api/3/workflow_steps/cce12979-5b53-5e7b-a296-16179f31fbc6",
+              "sourceStep": "/api/3/workflow_steps/43459b48-eac3-5c84-a06f-9568257d634d",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "87acb809-be2e-5ae7-9478-250f3d0061ad"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Auth Status -> Running Check",
+              "targetStep": "/api/3/workflow_steps/35776a2c-e495-5ef5-9605-ae0933606c73",
+              "sourceStep": "/api/3/workflow_steps/cce12979-5b53-5e7b-a296-16179f31fbc6",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "6b06a37f-474a-5d7a-8cec-fc556dff277f"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Running Check -> Confirm Stop",
+              "targetStep": "/api/3/workflow_steps/a227fce6-9427-59db-905f-05a631ed204e",
+              "sourceStep": "/api/3/workflow_steps/35776a2c-e495-5ef5-9605-ae0933606c73",
+              "label": "scan running",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "58f30e01-87d6-5047-a89d-d084458887df"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Running Check -> Not Running",
+              "targetStep": "/api/3/workflow_steps/104050a9-ce41-59ee-b3ce-4a8995ba77e7",
+              "sourceStep": "/api/3/workflow_steps/35776a2c-e495-5ef5-9605-ae0933606c73",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "16c4b686-4c09-54e3-b4e2-abce7b58e0a9"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Not Running -> End",
+              "targetStep": "/api/3/workflow_steps/4d348b28-cf36-5d93-9868-ae43b80254bc",
+              "sourceStep": "/api/3/workflow_steps/104050a9-ce41-59ee-b3ce-4a8995ba77e7",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "9401f4f0-c630-5838-b45c-f09aa0095ecc"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Confirm Stop -> End",
+              "targetStep": "/api/3/workflow_steps/4d348b28-cf36-5d93-9868-ae43b80254bc",
+              "sourceStep": "/api/3/workflow_steps/a227fce6-9427-59db-905f-05a631ed204e",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "8e56d6ad-a8f1-5b47-bcf9-5c547388dda7"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Confirm Stop -> Stop Scan",
+              "targetStep": "/api/3/workflow_steps/4185c6d5-1e19-5f3b-a7cc-79900534ffdd",
+              "sourceStep": "/api/3/workflow_steps/a227fce6-9427-59db-905f-05a631ed204e",
+              "label": "Stop scan",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "432b7c85-4451-57a5-8663-de02fb3b020e"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Confirm Stop -> Keep Running",
+              "targetStep": "/api/3/workflow_steps/6e416350-6644-5308-8a1e-8bea70ab7772",
+              "sourceStep": "/api/3/workflow_steps/a227fce6-9427-59db-905f-05a631ed204e",
+              "label": "Keep running",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "2b48ecbc-a157-5492-980d-f87de3459cee"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Stop Scan -> Verify Stopped",
+              "targetStep": "/api/3/workflow_steps/e0638d06-b967-597f-abd2-445611632d83",
+              "sourceStep": "/api/3/workflow_steps/4185c6d5-1e19-5f3b-a7cc-79900534ffdd",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "186e83c0-d613-5b20-b8fd-2b3173945314"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Verify Stopped -> Stop Result",
+              "targetStep": "/api/3/workflow_steps/a0b1bdc0-82bc-5434-bf95-33121bbbc898",
+              "sourceStep": "/api/3/workflow_steps/e0638d06-b967-597f-abd2-445611632d83",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "29d31e26-668d-5eb0-8341-b8f102e8511e"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Stop Result -> End",
+              "targetStep": "/api/3/workflow_steps/4d348b28-cf36-5d93-9868-ae43b80254bc",
+              "sourceStep": "/api/3/workflow_steps/a0b1bdc0-82bc-5434-bf95-33121bbbc898",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "cb5b2af6-96fc-5de4-953f-295444485a35"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Keep Running -> End",
+              "targetStep": "/api/3/workflow_steps/4d348b28-cf36-5d93-9868-ae43b80254bc",
+              "sourceStep": "/api/3/workflow_steps/6e416350-6644-5308-8a1e-8bea70ab7772",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "9a1854b8-57b8-54a6-8ff2-016495fcb514"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "527d3177-7ca0-5ea8-9647-ed785486108a",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "FortiDAST: Inventory and Coverage",
+          "aliasName": null,
+          "tag": "#Fortinet FortiDAST",
+          "recordTags": [],
+          "description": "Problem solved: the team does not know which web apps FortiDAST is testing or which ones have never been scanned. Lists the user's assets, then the completed scans with their severity rollup, and reports the assets that have no completed scan. Use the URL and UUID from the output to start a scan or review one asset.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1796685883,
+          "collection": "/api/3/workflow_collections/e2af17bb-8655-5c22-bb64-02f8bfd8efcf",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/faa539a6-d1f1-53a6-b509-11c1ebe909b8",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "user",
+                    "label": "FortiDAST user (the account whose assets to list)",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "FortiDAST: Inventory and Coverage",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "75d8df22-4620-5ddf-a03b-b0fc83e2e943",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "user": "{{vars.request.data[\"user\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "faa539a6-d1f1-53a6-b509-11c1ebe909b8"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "List Assets",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "get_assets",
+                "params": {
+                  "user": "{{ vars.input.params.user }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Get Assets",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "4b4ae91f-38f1-5d83-9907-70d2b9dfe649"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "List Completed Scans",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "get_completed_scans",
+                "params": {
+                  "user": "{{ vars.input.params.user }}",
+                  "include_findings": "false",
+                  "max_scans": 200
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Get Completed Scans",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "6d150185-f373-57a0-869f-0cd0796010e6"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Build Coverage Report",
+              "description": null,
+              "arguments": {
+                "scanned_names": "{{ vars.steps.List_Completed_Scans.data | default([]) | map(attribute='asset_name') | list }}",
+                "summary": "{%- set assets = vars.steps.List_Assets.data | default([]) -%}\n{%- set scans = vars.steps.List_Completed_Scans.data | default([]) -%}\n{{ assets | length }} asset(s) for user {{ vars.input.params.user }}, {{ scans | length }} with a completed scan.\n{% for s in scans -%}\n- {{ s.asset_name }} | uuid {{ s.uuid }} | completed {{ s.scan_at or 'unknown' }} | {{ s.summary_text or 'no summary' }}\n{% endfor -%}\n"
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "58d93d96-fc61-5741-adc6-ebba5f8db6bc"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Coverage Gap",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "gaps",
+                    "condition": "{{ (vars.steps.List_Assets.data | default([]) | length) > (vars.steps.List_Completed_Scans.data | default([]) | length) }}",
+                    "step_iri": "/api/3/workflow_steps/3971055d-c97d-5752-9ee3-4139a6d7d5b1",
+                    "step_name": "Gap Summary"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/edb79331-df03-5672-bb0b-b3123a50d5f3",
+                    "step_name": "Full Coverage"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "d58985cd-21ad-59b1-be35-9545d9e98e01"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Gap Summary",
+              "description": null,
+              "arguments": {
+                "outcome": "{{ vars.summary }}Assets with no completed scan: {% for a in vars.steps.List_Assets.data | default([]) if a.asset_name not in vars.scanned_names %}{{ a.asset_name }} (uuid {{ a.uuid }}); {% endfor %}"
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "3971055d-c97d-5752-9ee3-4139a6d7d5b1"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Full Coverage",
+              "description": null,
+              "arguments": {
+                "outcome": "{{ vars.summary }}Every asset has a completed scan."
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "edb79331-df03-5672-bb0b-b3123a50d5f3"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "bb9b0c20-d341-58d2-bbda-cd5bb0c23c03"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> List Assets",
+              "targetStep": "/api/3/workflow_steps/4b4ae91f-38f1-5d83-9907-70d2b9dfe649",
+              "sourceStep": "/api/3/workflow_steps/faa539a6-d1f1-53a6-b509-11c1ebe909b8",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "ee5ba3da-ae0d-520b-8ac3-7505eca6dc05"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "List Assets -> List Completed Scans",
+              "targetStep": "/api/3/workflow_steps/6d150185-f373-57a0-869f-0cd0796010e6",
+              "sourceStep": "/api/3/workflow_steps/4b4ae91f-38f1-5d83-9907-70d2b9dfe649",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "a3fe2a52-d579-570a-b9ca-577138f390ae"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "List Completed Scans -> Build Coverage Report",
+              "targetStep": "/api/3/workflow_steps/58d93d96-fc61-5741-adc6-ebba5f8db6bc",
+              "sourceStep": "/api/3/workflow_steps/6d150185-f373-57a0-869f-0cd0796010e6",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "5414d3ff-cf96-5333-8655-3b797ca0e006"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Build Coverage Report -> Coverage Gap",
+              "targetStep": "/api/3/workflow_steps/d58985cd-21ad-59b1-be35-9545d9e98e01",
+              "sourceStep": "/api/3/workflow_steps/58d93d96-fc61-5741-adc6-ebba5f8db6bc",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "e2209c47-a1b7-5055-b041-0575e4ec59c2"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Coverage Gap -> Gap Summary",
+              "targetStep": "/api/3/workflow_steps/3971055d-c97d-5752-9ee3-4139a6d7d5b1",
+              "sourceStep": "/api/3/workflow_steps/d58985cd-21ad-59b1-be35-9545d9e98e01",
+              "label": "gaps",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "fa1750ed-b185-5a3e-9971-9ef04da9ca9b"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Coverage Gap -> Full Coverage",
+              "targetStep": "/api/3/workflow_steps/edb79331-df03-5672-bb0b-b3123a50d5f3",
+              "sourceStep": "/api/3/workflow_steps/d58985cd-21ad-59b1-be35-9545d9e98e01",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "f38d2d3e-9ad3-5d9c-aff3-ec0e867a42a7"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Gap Summary -> End",
+              "targetStep": "/api/3/workflow_steps/bb9b0c20-d341-58d2-bbda-cd5bb0c23c03",
+              "sourceStep": "/api/3/workflow_steps/3971055d-c97d-5752-9ee3-4139a6d7d5b1",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "9d1b97f0-d26b-5970-9fc3-383fa529733c"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Full Coverage -> End",
+              "targetStep": "/api/3/workflow_steps/bb9b0c20-d341-58d2-bbda-cd5bb0c23c03",
+              "sourceStep": "/api/3/workflow_steps/edb79331-df03-5672-bb0b-b3123a50d5f3",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "fe5cfa89-3cd3-5fe7-901c-44475f31bb40"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "dbfb5119-bc04-51f8-9fbf-768c7c58ff6b",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "FortiDAST: Attack Surface Review",
+          "aliasName": null,
+          "tag": "#Fortinet FortiDAST",
+          "recordTags": [],
+          "description": "Problem solved: before a pentest or a release sign-off, someone must explain what a scanned app exposes. Pulls the recon fingerprint (technologies), the OWASP categories the scan covers, the per-URI scan timing and error counts, and the FortiDAST console link, and writes one review the analyst can paste into the change record.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1796685883,
+          "collection": "/api/3/workflow_collections/e2af17bb-8655-5c22-bb64-02f8bfd8efcf",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/121405b3-fe21-5e40-9056-9a97e811c377",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "url",
+                    "label": "Asset URL",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "uuid",
+                    "label": "Asset UUID",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "FortiDAST: Attack Surface Review",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "25b5bff4-35d4-5680-a9b2-ebc3397b2eea",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "url": "{{vars.request.data[\"url\"]}}",
+                      "uuid": "{{vars.request.data[\"uuid\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "121405b3-fe21-5e40-9056-9a97e811c377"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Recon",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "get_recon_results",
+                "params": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Get Recon Results",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "24ca72d5-d7d8-5456-aedb-b640e5a8ff47"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get OWASP Categories",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "get_owasp_categories",
+                "params": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Get OWASP Categories",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "d52c1120-6bd4-5dba-ab4f-90c780fff44f"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get URI Summary",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "get_uri_scan_summary",
+                "params": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}",
+                  "summary_type": "uri"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Get URI Scan Summary",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "e6d71c13-8bf4-5270-bb8e-bd4cae79a6f0"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Console Link",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "get_ui_link",
+                "params": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}",
+                  "link_type": "scan_result"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Get UI Link",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "ed2a5d23-0012-5652-9c87-8f4ccda44660"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Write Review",
+              "description": null,
+              "arguments": {
+                "outcome": "Attack surface review for {{ vars.input.params.url }}\nRecon data: {{ (vars.steps.Get_Recon.data.recon_data or {}) | length }} fingerprint section(s), status {{ vars.steps.Get_Recon.data.status | default('unknown') }}.\nOWASP categories covered: {{ vars.steps.Get_OWASP_Categories.data.owasp_category | default([]) | join(', ') or 'none reported' }}.\nURIs scanned: {{ vars.steps.Get_URI_Summary.data | default([]) | length }}.\n{% for u in vars.steps.Get_URI_Summary.data | default([]) if u.uri -%}\n- {{ u.uri }} | severity counts {{ u.severitycount | default([]) }} | fuzzer errors {{ u.fuzzererror | default([]) | length }}\n{% endfor -%}\nConsole: {{ vars.steps.Get_Console_Link.data.url | default('not available') }}\n"
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "75097bdd-5c3f-557f-9b29-571893fe30db"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "05aefe92-9579-505d-91b6-e44d3bfa1803"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Get Recon",
+              "targetStep": "/api/3/workflow_steps/24ca72d5-d7d8-5456-aedb-b640e5a8ff47",
+              "sourceStep": "/api/3/workflow_steps/121405b3-fe21-5e40-9056-9a97e811c377",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "00d9774e-dbce-5cfc-be8e-03c911d71d6c"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Recon -> Get OWASP Categories",
+              "targetStep": "/api/3/workflow_steps/d52c1120-6bd4-5dba-ab4f-90c780fff44f",
+              "sourceStep": "/api/3/workflow_steps/24ca72d5-d7d8-5456-aedb-b640e5a8ff47",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "8b976688-1adc-5e4c-8f81-1d0a6f63feab"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get OWASP Categories -> Get URI Summary",
+              "targetStep": "/api/3/workflow_steps/e6d71c13-8bf4-5270-bb8e-bd4cae79a6f0",
+              "sourceStep": "/api/3/workflow_steps/d52c1120-6bd4-5dba-ab4f-90c780fff44f",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d056257b-9d02-531f-9b9d-c80e34fcfa61"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get URI Summary -> Get Console Link",
+              "targetStep": "/api/3/workflow_steps/ed2a5d23-0012-5652-9c87-8f4ccda44660",
+              "sourceStep": "/api/3/workflow_steps/e6d71c13-8bf4-5270-bb8e-bd4cae79a6f0",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "96c69051-9b50-56ad-b5d1-c9be5f8e8906"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Console Link -> Write Review",
+              "targetStep": "/api/3/workflow_steps/75097bdd-5c3f-557f-9b29-571893fe30db",
+              "sourceStep": "/api/3/workflow_steps/ed2a5d23-0012-5652-9c87-8f4ccda44660",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "834d7d73-daca-5c89-bdc7-6ce81b444529"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Write Review -> End",
+              "targetStep": "/api/3/workflow_steps/05aefe92-9579-505d-91b6-e44d3bfa1803",
+              "sourceStep": "/api/3/workflow_steps/75097bdd-5c3f-557f-9b29-571893fe30db",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "fb7c8165-cec2-54be-8b1c-fa24862b0ab3"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "d0b30452-2566-5273-911b-7f776e70b192",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "FortiDAST: Export Scan Reports",
+          "aliasName": null,
+          "tag": "#Fortinet FortiDAST",
+          "recordTags": [],
+          "description": "Problem solved: an auditor or the app owner needs the full scan in a machine readable form. Pulls the JSON and XML reports for an asset's scan, checks both came back, and reports their sizes with the console link for the human view.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1796685883,
+          "collection": "/api/3/workflow_collections/e2af17bb-8655-5c22-bb64-02f8bfd8efcf",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/f0d994ab-687e-505b-b122-33a24da09430",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "url",
+                    "label": "Asset URL",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "uuid",
+                    "label": "Asset UUID",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "FortiDAST: Export Scan Reports",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "41c66410-3c3e-597f-8a74-6650a1d4e4ef",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "url": "{{vars.request.data[\"url\"]}}",
+                      "uuid": "{{vars.request.data[\"uuid\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "f0d994ab-687e-505b-b122-33a24da09430"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get JSON Report",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "get_json_report",
+                "params": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Get JSON Report",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "e8ea159b-a8a6-5a51-ada5-8994fe2cf7de"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get XML Report",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "get_xml_report",
+                "params": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Get XML Report",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "8ac1ac6d-d611-5e4d-bd60-e448af1d873a"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Report Ready",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "both reports",
+                    "condition": "{{ vars.steps.Get_JSON_Report.data is defined and vars.steps.Get_XML_Report.data is defined }}",
+                    "step_iri": "/api/3/workflow_steps/4b6ca34a-b626-546f-9a95-b469124eef0f",
+                    "step_name": "Write Export Summary"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/0ccc827d-79e5-5086-b720-0f9e53543d50",
+                    "step_name": "End"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "aa1e508d-2d88-5a2d-ae14-e627b0df4f5f"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Write Export Summary",
+              "description": null,
+              "arguments": {
+                "outcome": "Exported reports for {{ vars.input.params.url }}. JSON report returned {{ vars.steps.Get_JSON_Report.data | tojson | length }} characters; XML report returned {{ (vars.steps.Get_XML_Report.data.scanresult | default('')) | length }} characters. Open the scan in FortiDAST for the formatted view."
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "4b6ca34a-b626-546f-9a95-b469124eef0f"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "0ccc827d-79e5-5086-b720-0f9e53543d50"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Get JSON Report",
+              "targetStep": "/api/3/workflow_steps/e8ea159b-a8a6-5a51-ada5-8994fe2cf7de",
+              "sourceStep": "/api/3/workflow_steps/f0d994ab-687e-505b-b122-33a24da09430",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0de38714-0855-5dd0-8231-e84738f77e54"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get JSON Report -> Get XML Report",
+              "targetStep": "/api/3/workflow_steps/8ac1ac6d-d611-5e4d-bd60-e448af1d873a",
+              "sourceStep": "/api/3/workflow_steps/e8ea159b-a8a6-5a51-ada5-8994fe2cf7de",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "46e068c2-6252-5e70-9f4a-2d8356d7dcc1"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get XML Report -> Report Ready",
+              "targetStep": "/api/3/workflow_steps/aa1e508d-2d88-5a2d-ae14-e627b0df4f5f",
+              "sourceStep": "/api/3/workflow_steps/8ac1ac6d-d611-5e4d-bd60-e448af1d873a",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "930c56de-6394-595b-97c1-a9669ec2629b"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Report Ready -> Write Export Summary",
+              "targetStep": "/api/3/workflow_steps/4b6ca34a-b626-546f-9a95-b469124eef0f",
+              "sourceStep": "/api/3/workflow_steps/aa1e508d-2d88-5a2d-ae14-e627b0df4f5f",
+              "label": "both reports",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "72625d08-bd7f-58c6-aacd-186dec612a0c"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Report Ready -> End",
+              "targetStep": "/api/3/workflow_steps/0ccc827d-79e5-5086-b720-0f9e53543d50",
+              "sourceStep": "/api/3/workflow_steps/aa1e508d-2d88-5a2d-ae14-e627b0df4f5f",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "7b72d29e-04d7-53e2-882b-62756f0a5cd3"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Write Export Summary -> End",
+              "targetStep": "/api/3/workflow_steps/0ccc827d-79e5-5086-b720-0f9e53543d50",
+              "sourceStep": "/api/3/workflow_steps/4b6ca34a-b626-546f-9a95-b469124eef0f",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "1995e0db-b323-576c-893a-04914b7b2e2b"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "14d84d1b-7057-5672-91c3-d4702166234a",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "FortiDAST: Scan Schedule Governance",
+          "aliasName": null,
+          "tag": "#Fortinet FortiDAST",
+          "recordTags": [],
+          "description": "Problem solved: a production app is scanned ad hoc, or not at all. Reads the current schedule, and when no schedule is active, sets a weekly scan with the values the operator typed. Optionally applies one scan-configuration section (for example the HTTP or WAF tab) so the scan profile matches the app.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1796685883,
+          "collection": "/api/3/workflow_collections/e2af17bb-8655-5c22-bb64-02f8bfd8efcf",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/70e4804e-817b-555d-a10b-e2aafc4a67b6",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "url",
+                    "label": "Asset URL",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "uuid",
+                    "label": "Asset UUID",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "scandate",
+                    "label": "Scan date (YYYY-MM-DD) when enabling a schedule",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "scantime",
+                    "label": "Scan time (HH:MM:SS)",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "interval",
+                    "label": "Weekly interval, 1 (Sunday) to 7 (Saturday)",
+                    "formType": "integer",
+                    "dataType": "integer",
+                    "type": "integer"
+                  },
+                  {
+                    "name": "config_section",
+                    "label": "Scan config section to update (optional)",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "config_value",
+                    "label": "New config for that section (JSON, optional)",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "FortiDAST: Scan Schedule Governance",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "ca8bddd1-afe3-5496-8dd4-01db6d06b167",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "url": "{{vars.request.data[\"url\"]}}",
+                      "uuid": "{{vars.request.data[\"uuid\"]}}",
+                      "scandate": "{{vars.request.data[\"scandate\"]}}",
+                      "scantime": "{{vars.request.data[\"scantime\"]}}",
+                      "interval": "{{vars.request.data[\"interval\"]}}",
+                      "config_section": "{{vars.request.data[\"config_section\"]}}",
+                      "config_value": "{{vars.request.data[\"config_value\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "70e4804e-817b-555d-a10b-e2aafc4a67b6"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Get Schedule",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "get_scan_schedule",
+                "params": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Get Scan Schedule",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "c75b127c-c764-5ea4-ba15-56cda7b48068"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Remember Schedule",
+              "description": null,
+              "arguments": {
+                "verified_schedule": "{{ vars.steps.Get_Schedule.data | tojson }}"
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "09762f5c-8129-514e-9b59-47d655665802"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Schedule Enabled",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "already scheduled",
+                    "condition": "{{ (vars.steps.Get_Schedule.data.enabled | default(false)) == true }}",
+                    "step_iri": "/api/3/workflow_steps/fc028a3f-3ed8-50fb-9b9f-49c94cdd333c",
+                    "step_name": "Config Change Check"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/99977f20-3dbd-5a4c-b899-8194edb2b280",
+                    "step_name": "Enable Schedule"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "2ca786dd-469c-51ae-b9cf-9141974ad495"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Enable Schedule",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "set_scan_schedule",
+                "params": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}",
+                  "enable": true,
+                  "scandate": "{{ vars.input.params.scandate }}",
+                  "scantime": "{{ vars.input.params.scantime }}",
+                  "frequency": "W",
+                  "interval": "{{ vars.input.params.interval or 1 }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Set Scan Schedule",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "640",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "99977f20-3dbd-5a4c-b899-8194edb2b280"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Verify Schedule",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "get_scan_schedule",
+                "params": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Get Scan Schedule",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "eeb7cc58-1bf1-5479-8ba8-5c1c404686d1"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Remember Verified Schedule",
+              "description": null,
+              "arguments": {
+                "verified_schedule": "{{ vars.steps.Verify_Schedule.data | tojson }}"
+              },
+              "status": null,
+              "top": "900",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "756e3f62-2642-5056-895d-36191ba16b39"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Config Change Check",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "config requested",
+                    "condition": "{{ vars.input.params.config_section is defined and (vars.input.params.config_section or '') | length > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/3872412b-228a-58e2-891c-272fd3fd6244",
+                    "step_name": "Update Config"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/f95ad6f0-ae7a-5976-98b6-e08219242e5b",
+                    "step_name": "Write Governance Summary"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "1030",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "fc028a3f-3ed8-50fb-9b9f-49c94cdd333c"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Update Config",
+              "description": null,
+              "arguments": {
+                "connector": "fortinet-fortidast",
+                "operation": "update_scan_config",
+                "params": {
+                  "url": "{{ vars.input.params.url }}",
+                  "uuid": "{{ vars.input.params.uuid }}",
+                  "section": "{{ vars.input.params.config_section }}",
+                  "config": "{{ vars.input.params.config_value }}"
+                },
+                "version": "1.0.0",
+                "name": "Fortinet FortiDAST",
+                "operationTitle": "Update Scan Config",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "1160",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "3872412b-228a-58e2-891c-272fd3fd6244"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Write Governance Summary",
+              "description": null,
+              "arguments": {
+                "outcome": "Schedule for {{ vars.input.params.url }}: {{ 'already enabled, left unchanged' if vars.steps.Get_Schedule.data.enabled | default(false) else 'enabled as weekly' }}. Current schedule: {{ vars.verified_schedule }}. {% if vars.steps.Update_Config is defined %}Config section {{ vars.input.params.config_section }} updated.{% endif %}"
+              },
+              "status": null,
+              "top": "1290",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "f95ad6f0-ae7a-5976-98b6-e08219242e5b"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1420",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "58f4ee99-ac45-56d1-9cae-36108a8a15dc"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Get Schedule",
+              "targetStep": "/api/3/workflow_steps/c75b127c-c764-5ea4-ba15-56cda7b48068",
+              "sourceStep": "/api/3/workflow_steps/70e4804e-817b-555d-a10b-e2aafc4a67b6",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "afa46fbc-c0ae-5c76-bd7e-a48802971214"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Get Schedule -> Remember Schedule",
+              "targetStep": "/api/3/workflow_steps/09762f5c-8129-514e-9b59-47d655665802",
+              "sourceStep": "/api/3/workflow_steps/c75b127c-c764-5ea4-ba15-56cda7b48068",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "c7d9545e-572b-56f5-a689-9312ac6d5c41"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Remember Schedule -> Schedule Enabled",
+              "targetStep": "/api/3/workflow_steps/2ca786dd-469c-51ae-b9cf-9141974ad495",
+              "sourceStep": "/api/3/workflow_steps/09762f5c-8129-514e-9b59-47d655665802",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "380259dd-8c46-5925-9f69-75190f403e97"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Schedule Enabled -> Config Change Check",
+              "targetStep": "/api/3/workflow_steps/fc028a3f-3ed8-50fb-9b9f-49c94cdd333c",
+              "sourceStep": "/api/3/workflow_steps/2ca786dd-469c-51ae-b9cf-9141974ad495",
+              "label": "already scheduled",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "7f7781ca-b165-5417-b087-6d9afd1d9373"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Schedule Enabled -> Enable Schedule",
+              "targetStep": "/api/3/workflow_steps/99977f20-3dbd-5a4c-b899-8194edb2b280",
+              "sourceStep": "/api/3/workflow_steps/2ca786dd-469c-51ae-b9cf-9141974ad495",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "ab68a38e-14aa-5ac2-b632-ed0e66659ad3"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Enable Schedule -> Verify Schedule",
+              "targetStep": "/api/3/workflow_steps/eeb7cc58-1bf1-5479-8ba8-5c1c404686d1",
+              "sourceStep": "/api/3/workflow_steps/99977f20-3dbd-5a4c-b899-8194edb2b280",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "093d5afc-efff-596a-9751-60617f924db8"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Verify Schedule -> Remember Verified Schedule",
+              "targetStep": "/api/3/workflow_steps/756e3f62-2642-5056-895d-36191ba16b39",
+              "sourceStep": "/api/3/workflow_steps/eeb7cc58-1bf1-5479-8ba8-5c1c404686d1",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "60901e58-fe65-594d-b65e-7e749528a3c9"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Remember Verified Schedule -> Config Change Check",
+              "targetStep": "/api/3/workflow_steps/fc028a3f-3ed8-50fb-9b9f-49c94cdd333c",
+              "sourceStep": "/api/3/workflow_steps/756e3f62-2642-5056-895d-36191ba16b39",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0fd7244a-781f-5125-80e5-5d6087691143"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Config Change Check -> Update Config",
+              "targetStep": "/api/3/workflow_steps/3872412b-228a-58e2-891c-272fd3fd6244",
+              "sourceStep": "/api/3/workflow_steps/fc028a3f-3ed8-50fb-9b9f-49c94cdd333c",
+              "label": "config requested",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "23dc8ac4-f9a6-5be4-84c9-c73157d6d848"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Config Change Check -> Write Governance Summary",
+              "targetStep": "/api/3/workflow_steps/f95ad6f0-ae7a-5976-98b6-e08219242e5b",
+              "sourceStep": "/api/3/workflow_steps/fc028a3f-3ed8-50fb-9b9f-49c94cdd333c",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "271aa269-f684-5451-a3fa-82e71f89c8c7"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Update Config -> Write Governance Summary",
+              "targetStep": "/api/3/workflow_steps/f95ad6f0-ae7a-5976-98b6-e08219242e5b",
+              "sourceStep": "/api/3/workflow_steps/3872412b-228a-58e2-891c-272fd3fd6244",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "6614b602-43d0-5264-ac50-c74c34876f6b"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Write Governance Summary -> End",
+              "targetStep": "/api/3/workflow_steps/58f4ee99-ac45-56d1-9cae-36108a8a15dc",
+              "sourceStep": "/api/3/workflow_steps/f95ad6f0-ae7a-5976-98b6-e08219242e5b",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d68262c7-a5c7-5398-9a56-8a82522dec20"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "4fa2dc88-fd16-5493-845b-3964aca2e190",
+          "owners": [],
+          "isPrivate": false
+        },
         {
           "@type": "Workflow",
           "name": ">> Fortinet FortiDAST > Init Macros",
@@ -43,10 +2437,10 @@
             "overrideIfNoMatch"
           ],
           "synchronous": false,
-          "lastModifyDate": 1793927061,
-          "collection": "/api/3/workflow_collections/fc74c089-bd0f-5400-90a8-637092179714",
+          "lastModifyDate": 1796685883,
+          "collection": "/api/3/workflow_collections/e2af17bb-8655-5c22-bb64-02f8bfd8efcf",
           "versions": [],
-          "triggerStep": "/api/3/workflow_steps/c2f683cc-ecf5-5c9c-a934-64f9a5991392",
+          "triggerStep": "/api/3/workflow_steps/7e6fe890-f3c4-5068-987d-479fcfe219d4",
           "steps": [
             {
               "@type": "WorkflowStep",
@@ -64,7 +2458,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/b348f017-9a94-471f-87f8-ce88b6a7ad62",
               "group": null,
-              "uuid": "c2f683cc-ecf5-5c9c-a934-64f9a5991392"
+              "uuid": "7e6fe890-f3c4-5068-987d-479fcfe219d4"
             },
             {
               "@type": "WorkflowStep",
@@ -90,7 +2484,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
-              "uuid": "a7357a83-88e3-5e65-ad92-689a8a302eee"
+              "uuid": "3d355cf0-6e4f-56a9-9028-4830749af21c"
             },
             {
               "@type": "WorkflowStep",
@@ -101,13 +2495,13 @@
                   {
                     "option": "Not Exist",
                     "condition": "{{ vars.steps.Get_Macros.data['hydra:totalItems'] == 0 }}",
-                    "step_iri": "/api/3/workflow_steps/1ad4995b-48ed-5e4d-b508-b89a3e1d8e8f",
+                    "step_iri": "/api/3/workflow_steps/154ce042-8993-5d9c-a32b-dc6c22eebc6c",
                     "step_name": "Create Macro"
                   },
                   {
                     "option": "Exist",
                     "default": true,
-                    "step_iri": "/api/3/workflow_steps/ca89ebca-09be-5bb8-ba6f-16aa493a3365",
+                    "step_iri": "/api/3/workflow_steps/df5965e2-9b0b-579a-a255-18c5252b9b2d",
                     "step_name": "Fetch Macro Current Value"
                   }
                 ]
@@ -117,7 +2511,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
               "group": null,
-              "uuid": "dcbb43ad-d01f-5401-8641-f71228cf4bcd"
+              "uuid": "f0900fc5-8c5b-5feb-87f1-15894b09e40f"
             },
             {
               "@type": "WorkflowStep",
@@ -143,7 +2537,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
-              "uuid": "1ad4995b-48ed-5e4d-b508-b89a3e1d8e8f"
+              "uuid": "154ce042-8993-5d9c-a32b-dc6c22eebc6c"
             },
             {
               "@type": "WorkflowStep",
@@ -157,7 +2551,7 @@
               "left": "540",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
-              "uuid": "ca89ebca-09be-5bb8-ba6f-16aa493a3365"
+              "uuid": "df5965e2-9b0b-579a-a255-18c5252b9b2d"
             },
             {
               "@type": "WorkflowStep",
@@ -184,66 +2578,66 @@
               "left": "540",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
-              "uuid": "06777e09-1666-5e63-8681-32c8029e1584"
+              "uuid": "47f643cd-d3fd-5f49-befd-78d99faf9f6e"
             }
           ],
           "routes": [
             {
               "@type": "WorkflowRoute",
               "name": "Start -> Get Macros",
-              "targetStep": "/api/3/workflow_steps/a7357a83-88e3-5e65-ad92-689a8a302eee",
-              "sourceStep": "/api/3/workflow_steps/c2f683cc-ecf5-5c9c-a934-64f9a5991392",
+              "targetStep": "/api/3/workflow_steps/3d355cf0-6e4f-56a9-9028-4830749af21c",
+              "sourceStep": "/api/3/workflow_steps/7e6fe890-f3c4-5068-987d-479fcfe219d4",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "68f4890c-b8fc-54f0-b01c-360fcbf16c42"
+              "uuid": "ba52c8d6-5fed-5d3f-b96b-ae613f51eabd"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Get Macros -> Macro Exists",
-              "targetStep": "/api/3/workflow_steps/dcbb43ad-d01f-5401-8641-f71228cf4bcd",
-              "sourceStep": "/api/3/workflow_steps/a7357a83-88e3-5e65-ad92-689a8a302eee",
+              "targetStep": "/api/3/workflow_steps/f0900fc5-8c5b-5feb-87f1-15894b09e40f",
+              "sourceStep": "/api/3/workflow_steps/3d355cf0-6e4f-56a9-9028-4830749af21c",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "ecb829b2-a17b-5efd-8332-35bd7c83d4ec"
+              "uuid": "aa1fbe7c-b78f-5aec-bb2c-3666af0aaa3c"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Macro Exists -> Create Macro",
-              "targetStep": "/api/3/workflow_steps/1ad4995b-48ed-5e4d-b508-b89a3e1d8e8f",
-              "sourceStep": "/api/3/workflow_steps/dcbb43ad-d01f-5401-8641-f71228cf4bcd",
+              "targetStep": "/api/3/workflow_steps/154ce042-8993-5d9c-a32b-dc6c22eebc6c",
+              "sourceStep": "/api/3/workflow_steps/f0900fc5-8c5b-5feb-87f1-15894b09e40f",
               "label": "Not Exist",
               "isExecuted": false,
               "group": null,
-              "uuid": "f78942c0-f7d1-57d8-86fe-cfadfc8e1033"
+              "uuid": "dc5ce934-3b92-5180-b9ff-1930602b98b1"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Macro Exists -> Fetch Macro Current Value",
-              "targetStep": "/api/3/workflow_steps/ca89ebca-09be-5bb8-ba6f-16aa493a3365",
-              "sourceStep": "/api/3/workflow_steps/dcbb43ad-d01f-5401-8641-f71228cf4bcd",
+              "targetStep": "/api/3/workflow_steps/df5965e2-9b0b-579a-a255-18c5252b9b2d",
+              "sourceStep": "/api/3/workflow_steps/f0900fc5-8c5b-5feb-87f1-15894b09e40f",
               "label": "Exist",
               "isExecuted": false,
               "group": null,
-              "uuid": "c98acb24-9827-5161-a62a-6d1fe93f8d13"
+              "uuid": "df60af89-008f-5032-b71f-8fc4e09f7ddd"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Fetch Macro Current Value -> Update Macro If Required",
-              "targetStep": "/api/3/workflow_steps/06777e09-1666-5e63-8681-32c8029e1584",
-              "sourceStep": "/api/3/workflow_steps/ca89ebca-09be-5bb8-ba6f-16aa493a3365",
+              "targetStep": "/api/3/workflow_steps/47f643cd-d3fd-5f49-befd-78d99faf9f6e",
+              "sourceStep": "/api/3/workflow_steps/df5965e2-9b0b-579a-a255-18c5252b9b2d",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "2fa44eea-34e3-5d38-b9d7-cf783a463974"
+              "uuid": "4715f735-8c1f-5021-97d4-af16db6b8562"
             }
           ],
           "groups": [],
           "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
           "playbookOrigin": null,
           "isEditable": true,
-          "uuid": "2309a728-38d9-5927-8459-02099936bfed",
+          "uuid": "de029b3d-9511-5f77-b0b2-bf36ac0b8127",
           "owners": [],
           "isPrivate": false
         },
@@ -264,10 +2658,10 @@
           "remoteExecutableFlag": 0,
           "parameters": [],
           "synchronous": false,
-          "lastModifyDate": 1793927061,
-          "collection": "/api/3/workflow_collections/fc74c089-bd0f-5400-90a8-637092179714",
+          "lastModifyDate": 1796685883,
+          "collection": "/api/3/workflow_collections/e2af17bb-8655-5c22-bb64-02f8bfd8efcf",
           "versions": [],
-          "triggerStep": "/api/3/workflow_steps/9ceaafc8-2cbd-5b04-83ef-2b9d56839aa4",
+          "triggerStep": "/api/3/workflow_steps/9058a25f-f88e-5342-bd61-776a0b0c1b51",
           "steps": [
             {
               "@type": "WorkflowStep",
@@ -286,7 +2680,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/b348f017-9a94-471f-87f8-ce88b6a7ad62",
               "group": null,
-              "uuid": "9ceaafc8-2cbd-5b04-83ef-2b9d56839aa4"
+              "uuid": "9058a25f-f88e-5342-bd61-776a0b0c1b51"
             },
             {
               "@type": "WorkflowStep",
@@ -303,7 +2697,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
-              "uuid": "1cb08c11-e488-57a2-9ed5-74a8cafd9a3a"
+              "uuid": "372c2844-578b-5dd7-98df-6870717a5dab"
             },
             {
               "@type": "WorkflowStep",
@@ -329,7 +2723,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
-              "uuid": "9cc0f5ad-3bf8-5183-83d9-54d7531a8eb4"
+              "uuid": "3419d989-667e-5919-aefe-6fbb70a3f5e1"
             },
             {
               "@type": "WorkflowStep",
@@ -345,14 +2739,14 @@
                   "FortinetFortiDASTMacroValue": "0",
                   "overrideIfNoMatch": "false"
                 },
-                "workflowReference": "/api/3/workflows/2309a728-38d9-5927-8459-02099936bfed"
+                "workflowReference": "/api/3/workflows/de029b3d-9511-5f77-b0b2-bf36ac0b8127"
               },
               "status": null,
               "top": "510",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
               "group": null,
-              "uuid": "5a01b547-768e-59d0-b21d-11a2df75024a"
+              "uuid": "acf9eea7-bc28-533e-8820-78637a117bcf"
             },
             {
               "@type": "WorkflowStep",
@@ -368,7 +2762,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
-              "uuid": "e985c768-69aa-5ee6-96f7-945a3913c17e"
+              "uuid": "7e4d0399-16b3-5e46-b450-750ae8368ffb"
             },
             {
               "@type": "WorkflowStep",
@@ -396,7 +2790,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
-              "uuid": "ceef282d-ea0f-5f1d-85c3-725bc98d757e"
+              "uuid": "fdcd6736-15bd-5967-9193-75d7064ea4dd"
             },
             {
               "@type": "WorkflowStep",
@@ -407,13 +2801,13 @@
                   {
                     "option": "Over Cap",
                     "condition": "{{ (vars.steps.Fetch.data | default([]) | length) >= (vars.max_items | int) }}",
-                    "step_iri": "/api/3/workflow_steps/387643ba-ebb2-50e4-b9bb-b9840ae661b5",
+                    "step_iri": "/api/3/workflow_steps/837063e4-422b-56b1-93af-ac100cdeef92",
                     "step_name": "Window Over Cap"
                   },
                   {
                     "option": "Within Cap",
                     "default": true,
-                    "step_iri": "/api/3/workflow_steps/c05af3d2-58eb-519a-82cf-264b2cc69f9f",
+                    "step_iri": "/api/3/workflow_steps/a571ef83-3744-5226-a418-3a15a6ea0b82",
                     "step_name": "Save Result"
                   }
                 ]
@@ -423,7 +2817,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
               "group": null,
-              "uuid": "27297a6a-0bb6-5809-82ab-b127d72e976f"
+              "uuid": "d632b706-9e8b-5b57-bab5-4369c88fc8de"
             },
             {
               "@type": "WorkflowStep",
@@ -448,7 +2842,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
-              "uuid": "387643ba-ebb2-50e4-b9bb-b9840ae661b5"
+              "uuid": "837063e4-422b-56b1-93af-ac100cdeef92"
             },
             {
               "@type": "WorkflowStep",
@@ -464,89 +2858,89 @@
               "left": "540",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
-              "uuid": "c05af3d2-58eb-519a-82cf-264b2cc69f9f"
+              "uuid": "a571ef83-3744-5226-a418-3a15a6ea0b82"
             }
           ],
           "routes": [
             {
               "@type": "WorkflowRoute",
               "name": "Start -> Configuration",
-              "targetStep": "/api/3/workflow_steps/1cb08c11-e488-57a2-9ed5-74a8cafd9a3a",
-              "sourceStep": "/api/3/workflow_steps/9ceaafc8-2cbd-5b04-83ef-2b9d56839aa4",
+              "targetStep": "/api/3/workflow_steps/372c2844-578b-5dd7-98df-6870717a5dab",
+              "sourceStep": "/api/3/workflow_steps/9058a25f-f88e-5342-bd61-776a0b0c1b51",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "2a0a71e6-35c2-55c5-b264-8643485f3a5c"
+              "uuid": "2449ab02-75ff-5829-ac3b-6e5234a9e3ba"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Configuration -> Get Macro Value",
-              "targetStep": "/api/3/workflow_steps/9cc0f5ad-3bf8-5183-83d9-54d7531a8eb4",
-              "sourceStep": "/api/3/workflow_steps/1cb08c11-e488-57a2-9ed5-74a8cafd9a3a",
+              "targetStep": "/api/3/workflow_steps/3419d989-667e-5919-aefe-6fbb70a3f5e1",
+              "sourceStep": "/api/3/workflow_steps/372c2844-578b-5dd7-98df-6870717a5dab",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "d93609dc-d822-5101-86cc-d34d493edc2c"
+              "uuid": "46bb24d7-5541-5bfd-8a60-6628a2b64f18"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Get Macro Value -> Environment Setup",
-              "targetStep": "/api/3/workflow_steps/5a01b547-768e-59d0-b21d-11a2df75024a",
-              "sourceStep": "/api/3/workflow_steps/9cc0f5ad-3bf8-5183-83d9-54d7531a8eb4",
+              "targetStep": "/api/3/workflow_steps/acf9eea7-bc28-533e-8820-78637a117bcf",
+              "sourceStep": "/api/3/workflow_steps/3419d989-667e-5919-aefe-6fbb70a3f5e1",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "5df8deb7-cef2-5932-b104-105695cf7ab9"
+              "uuid": "25460b12-955e-5132-b034-210d2f5c8e32"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Environment Setup -> Set Time Configuration",
-              "targetStep": "/api/3/workflow_steps/e985c768-69aa-5ee6-96f7-945a3913c17e",
-              "sourceStep": "/api/3/workflow_steps/5a01b547-768e-59d0-b21d-11a2df75024a",
+              "targetStep": "/api/3/workflow_steps/7e4d0399-16b3-5e46-b450-750ae8368ffb",
+              "sourceStep": "/api/3/workflow_steps/acf9eea7-bc28-533e-8820-78637a117bcf",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "d493fd37-9b2c-5500-a5df-e5ef9b104e22"
+              "uuid": "30ea7171-2909-59da-8d7a-b4696c17ac20"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Set Time Configuration -> Fetch",
-              "targetStep": "/api/3/workflow_steps/ceef282d-ea0f-5f1d-85c3-725bc98d757e",
-              "sourceStep": "/api/3/workflow_steps/e985c768-69aa-5ee6-96f7-945a3913c17e",
+              "targetStep": "/api/3/workflow_steps/fdcd6736-15bd-5967-9193-75d7064ea4dd",
+              "sourceStep": "/api/3/workflow_steps/7e4d0399-16b3-5e46-b450-750ae8368ffb",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "6b6bdacc-a4be-50b4-94ac-f0476f637727"
+              "uuid": "05b3fc3d-7555-525e-acff-613d18c85c4f"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Fetch -> Within Cap",
-              "targetStep": "/api/3/workflow_steps/27297a6a-0bb6-5809-82ab-b127d72e976f",
-              "sourceStep": "/api/3/workflow_steps/ceef282d-ea0f-5f1d-85c3-725bc98d757e",
+              "targetStep": "/api/3/workflow_steps/d632b706-9e8b-5b57-bab5-4369c88fc8de",
+              "sourceStep": "/api/3/workflow_steps/fdcd6736-15bd-5967-9193-75d7064ea4dd",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "bf46d731-4ef2-59bf-a445-fc5e2fa02253"
+              "uuid": "a49e4df5-e224-54ad-8e89-a21880a8d26a"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Within Cap -> Window Over Cap",
-              "targetStep": "/api/3/workflow_steps/387643ba-ebb2-50e4-b9bb-b9840ae661b5",
-              "sourceStep": "/api/3/workflow_steps/27297a6a-0bb6-5809-82ab-b127d72e976f",
+              "targetStep": "/api/3/workflow_steps/837063e4-422b-56b1-93af-ac100cdeef92",
+              "sourceStep": "/api/3/workflow_steps/d632b706-9e8b-5b57-bab5-4369c88fc8de",
               "label": "Over Cap",
               "isExecuted": false,
               "group": null,
-              "uuid": "3d4e7f8a-125f-5a7e-8be6-2eb63e21efd6"
+              "uuid": "bbe8a2a9-7e0b-51e6-a7c1-f905ab9e5ad0"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Within Cap -> Save Result",
-              "targetStep": "/api/3/workflow_steps/c05af3d2-58eb-519a-82cf-264b2cc69f9f",
-              "sourceStep": "/api/3/workflow_steps/27297a6a-0bb6-5809-82ab-b127d72e976f",
+              "targetStep": "/api/3/workflow_steps/a571ef83-3744-5226-a418-3a15a6ea0b82",
+              "sourceStep": "/api/3/workflow_steps/d632b706-9e8b-5b57-bab5-4369c88fc8de",
               "label": "Within Cap",
               "isExecuted": false,
               "group": null,
-              "uuid": "061f9dd4-38d2-59e6-9d08-24a060ec02a4"
+              "uuid": "95bac4f3-b97c-587d-a63a-844279311f62"
             }
           ],
           "groups": [
@@ -564,7 +2958,7 @@
               "left": "540",
               "height": "204",
               "width": "440",
-              "uuid": "e8dab38e-f5fe-5b3f-819b-35d53cd1883e",
+              "uuid": "e183e9f1-96b6-5c13-bece-b20b3a3db47d",
               "recordTags": []
             },
             {
@@ -581,7 +2975,7 @@
               "left": "540",
               "height": "204",
               "width": "440",
-              "uuid": "e389d61c-481b-515d-88b3-bb01cea7cfd4",
+              "uuid": "e96b5dff-cb91-581e-8c7b-3516f12e4b88",
               "recordTags": []
             },
             {
@@ -598,7 +2992,7 @@
               "left": "880",
               "height": "248",
               "width": "440",
-              "uuid": "4987fe90-4c7d-5686-b2a0-1c6eb7ecc57a",
+              "uuid": "e493c4c0-f04f-59a6-8265-685ffa084dce",
               "recordTags": []
             },
             {
@@ -615,7 +3009,7 @@
               "left": "880",
               "height": "248",
               "width": "440",
-              "uuid": "be062a56-d90e-5f58-a636-a12759e4aa81",
+              "uuid": "7d588c6b-482e-5105-8e95-d6c8b26d3f54",
               "recordTags": []
             },
             {
@@ -632,7 +3026,7 @@
               "left": "540",
               "height": "204",
               "width": "440",
-              "uuid": "a5ef75dc-1551-543f-b174-5031cf06641b",
+              "uuid": "f0e00b94-a787-510a-a935-0593d4ca3334",
               "recordTags": []
             },
             {
@@ -649,14 +3043,14 @@
               "left": "880",
               "height": "94",
               "width": "440",
-              "uuid": "8100a0fa-0c51-5a49-8360-c6870fa0848d",
+              "uuid": "e721c63c-c4e8-51a3-a934-b895c34c6dcf",
               "recordTags": []
             }
           ],
           "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
           "playbookOrigin": null,
           "isEditable": true,
-          "uuid": "dec20f52-4e0f-5ff9-945d-b122c6fe8106",
+          "uuid": "731c5950-8e84-542b-8a53-1d7eac67b17c",
           "owners": [],
           "isPrivate": false
         },
@@ -678,10 +3072,10 @@
           "remoteExecutableFlag": 0,
           "parameters": [],
           "synchronous": false,
-          "lastModifyDate": 1793927061,
-          "collection": "/api/3/workflow_collections/fc74c089-bd0f-5400-90a8-637092179714",
+          "lastModifyDate": 1796685883,
+          "collection": "/api/3/workflow_collections/e2af17bb-8655-5c22-bb64-02f8bfd8efcf",
           "versions": [],
-          "triggerStep": "/api/3/workflow_steps/7552a27b-66b6-52d3-b1a5-487e706cbd91",
+          "triggerStep": "/api/3/workflow_steps/52f16c93-c91f-5793-8ae9-bd4220c04388",
           "steps": [
             {
               "@type": "WorkflowStep",
@@ -724,7 +3118,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
               "group": null,
-              "uuid": "7552a27b-66b6-52d3-b1a5-487e706cbd91"
+              "uuid": "52f16c93-c91f-5793-8ae9-bd4220c04388"
             },
             {
               "@type": "WorkflowStep",
@@ -734,14 +3128,14 @@
                 "apply_async": false,
                 "pass_parent_env": false,
                 "pass_input_record": false,
-                "workflowReference": "/api/3/workflows/dec20f52-4e0f-5ff9-945d-b122c6fe8106"
+                "workflowReference": "/api/3/workflows/731c5950-8e84-542b-8a53-1d7eac67b17c"
               },
               "status": null,
               "top": "250",
               "left": "200",
               "stepType": "/api/3/workflow_step_types/74932bdc-b8b6-4d24-88c4-1a4dfbc524f3",
               "group": null,
-              "uuid": "24a7ca92-2305-57c5-8df9-556d3cbf55e2"
+              "uuid": "46e47e9c-48c5-5721-ac78-1dcee8e3a4da"
             },
             {
               "@type": "WorkflowStep",
@@ -752,13 +3146,13 @@
                   {
                     "option": "Mapping Preview",
                     "condition": "{{ vars.request.env_setup | default(false) | bool }}",
-                    "step_iri": "/api/3/workflow_steps/fa629b68-ccc8-5609-a90b-502c3a2a84dd",
+                    "step_iri": "/api/3/workflow_steps/d7cf9d2a-fcc9-52e3-b0e0-97a41e1de7b4",
                     "step_name": "Return Sample"
                   },
                   {
                     "option": "Ingest",
                     "default": true,
-                    "step_iri": "/api/3/workflow_steps/f200d604-8375-500f-ae66-d63eb4331d85",
+                    "step_iri": "/api/3/workflow_steps/09d4a756-9829-5764-9182-ded78827a842",
                     "step_name": "Configuration"
                   }
                 ]
@@ -768,7 +3162,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
               "group": null,
-              "uuid": "89db582d-e97e-57d6-bfbb-80ab40a65ffc"
+              "uuid": "3d9505d5-be7e-5a3d-ae14-513a090dba89"
             },
             {
               "@type": "WorkflowStep",
@@ -782,7 +3176,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
-              "uuid": "fa629b68-ccc8-5609-a90b-502c3a2a84dd"
+              "uuid": "d7cf9d2a-fcc9-52e3-b0e0-97a41e1de7b4"
             },
             {
               "@type": "WorkflowStep",
@@ -798,7 +3192,7 @@
               "left": "540",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
-              "uuid": "f200d604-8375-500f-ae66-d63eb4331d85"
+              "uuid": "09d4a756-9829-5764-9182-ded78827a842"
             },
             {
               "@type": "WorkflowStep",
@@ -831,7 +3225,7 @@
               "left": "540",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
-              "uuid": "7f563c46-bab5-5b05-bbd0-8dc2c04d3193"
+              "uuid": "0e849419-ff59-50f8-8b18-874c007b4dd5"
             },
             {
               "@type": "WorkflowStep",
@@ -856,69 +3250,69 @@
               "left": "540",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
-              "uuid": "25997601-0763-5774-92c0-9362c01cc368"
+              "uuid": "015c29b6-a071-521c-91d2-8695ef0fe2ee"
             }
           ],
           "routes": [
             {
               "@type": "WorkflowRoute",
               "name": "Start -> Fetch Records",
-              "targetStep": "/api/3/workflow_steps/24a7ca92-2305-57c5-8df9-556d3cbf55e2",
-              "sourceStep": "/api/3/workflow_steps/7552a27b-66b6-52d3-b1a5-487e706cbd91",
+              "targetStep": "/api/3/workflow_steps/46e47e9c-48c5-5721-ac78-1dcee8e3a4da",
+              "sourceStep": "/api/3/workflow_steps/52f16c93-c91f-5793-8ae9-bd4220c04388",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "0ef085d0-3567-5109-9522-fe233854bca5"
+              "uuid": "95d670f1-bdd1-507f-ace4-b1599c1b1ae3"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Fetch Records -> Mapping Preview",
-              "targetStep": "/api/3/workflow_steps/89db582d-e97e-57d6-bfbb-80ab40a65ffc",
-              "sourceStep": "/api/3/workflow_steps/24a7ca92-2305-57c5-8df9-556d3cbf55e2",
+              "targetStep": "/api/3/workflow_steps/3d9505d5-be7e-5a3d-ae14-513a090dba89",
+              "sourceStep": "/api/3/workflow_steps/46e47e9c-48c5-5721-ac78-1dcee8e3a4da",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "7b4fcbe0-3ffb-5ba7-8b8d-1c18e123e5a8"
+              "uuid": "00561b18-efee-50b5-b5ca-ecaab461fc11"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Mapping Preview -> Return Sample",
-              "targetStep": "/api/3/workflow_steps/fa629b68-ccc8-5609-a90b-502c3a2a84dd",
-              "sourceStep": "/api/3/workflow_steps/89db582d-e97e-57d6-bfbb-80ab40a65ffc",
+              "targetStep": "/api/3/workflow_steps/d7cf9d2a-fcc9-52e3-b0e0-97a41e1de7b4",
+              "sourceStep": "/api/3/workflow_steps/3d9505d5-be7e-5a3d-ae14-513a090dba89",
               "label": "Mapping Preview",
               "isExecuted": false,
               "group": null,
-              "uuid": "df707374-f9af-5218-8d10-96f8aadd63cc"
+              "uuid": "96b28a31-92b5-55af-ae08-e0f3fff985e8"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Mapping Preview -> Configuration",
-              "targetStep": "/api/3/workflow_steps/f200d604-8375-500f-ae66-d63eb4331d85",
-              "sourceStep": "/api/3/workflow_steps/89db582d-e97e-57d6-bfbb-80ab40a65ffc",
+              "targetStep": "/api/3/workflow_steps/09d4a756-9829-5764-9182-ded78827a842",
+              "sourceStep": "/api/3/workflow_steps/3d9505d5-be7e-5a3d-ae14-513a090dba89",
               "label": "Ingest",
               "isExecuted": false,
               "group": null,
-              "uuid": "62325eb6-ca90-5329-98eb-68207963b446"
+              "uuid": "82ae8758-3fcc-5b5f-be41-2579ce294c38"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Configuration -> Create Record",
-              "targetStep": "/api/3/workflow_steps/7f563c46-bab5-5b05-bbd0-8dc2c04d3193",
-              "sourceStep": "/api/3/workflow_steps/f200d604-8375-500f-ae66-d63eb4331d85",
+              "targetStep": "/api/3/workflow_steps/0e849419-ff59-50f8-8b18-874c007b4dd5",
+              "sourceStep": "/api/3/workflow_steps/09d4a756-9829-5764-9182-ded78827a842",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "4612a9b5-1a8c-58d0-bf83-779b53eb4e61"
+              "uuid": "dec1afa7-dbe7-5815-87b4-0723d0e02f9f"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Create Record -> Update Last Pull Time",
-              "targetStep": "/api/3/workflow_steps/25997601-0763-5774-92c0-9362c01cc368",
-              "sourceStep": "/api/3/workflow_steps/7f563c46-bab5-5b05-bbd0-8dc2c04d3193",
+              "targetStep": "/api/3/workflow_steps/015c29b6-a071-521c-91d2-8695ef0fe2ee",
+              "sourceStep": "/api/3/workflow_steps/0e849419-ff59-50f8-8b18-874c007b4dd5",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "cb1bf4bf-0076-52eb-a2a8-9d57da4c2485"
+              "uuid": "35552ed0-f0ae-53be-a9c0-9e733663cc94"
             }
           ],
           "groups": [
@@ -936,7 +3330,7 @@
               "left": "880",
               "height": "226",
               "width": "440",
-              "uuid": "4bcd462c-3d66-5e6b-8861-37941f25b7a8",
+              "uuid": "185b52ee-a337-5302-a840-fcfc425917b5",
               "recordTags": []
             },
             {
@@ -953,7 +3347,7 @@
               "left": "880",
               "height": "204",
               "width": "440",
-              "uuid": "06224a50-3984-500e-8573-62a7836c085a",
+              "uuid": "f9a80fb9-761a-56f5-b0d4-18a9937da734",
               "recordTags": []
             },
             {
@@ -970,7 +3364,7 @@
               "left": "880",
               "height": "204",
               "width": "440",
-              "uuid": "50445113-6695-5f10-af88-d812b5cb92e2",
+              "uuid": "9e3dcecc-265e-5265-86c5-9a88b5e4f35b",
               "recordTags": []
             },
             {
@@ -987,7 +3381,7 @@
               "left": "880",
               "height": "360",
               "width": "440",
-              "uuid": "3308a6a4-0626-5460-806e-9e3596908a74",
+              "uuid": "e30e1dc6-93d2-5292-adcb-1199e5ef6518",
               "recordTags": []
             },
             {
@@ -1004,14 +3398,14 @@
               "left": "880",
               "height": "138",
               "width": "440",
-              "uuid": "19efa2c1-f755-5dfc-b901-ec683cdc0f84",
+              "uuid": "9e1f9fcb-7295-5caf-a2ee-1b4950b12d56",
               "recordTags": []
             }
           ],
           "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
           "playbookOrigin": null,
           "isEditable": true,
-          "uuid": "4bf12de3-90dc-5826-b788-f97a811af521",
+          "uuid": "e4935998-725e-5b2a-bb13-32724d306c69",
           "owners": [],
           "isPrivate": false
         }

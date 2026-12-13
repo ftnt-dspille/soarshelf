@@ -1,3 +1,11 @@
+# Release notes
+
+#### 1.0.3
+
+Sample playbooks now cover every operation: 27 per-operation playbooks were added beside the existing use-case playbooks. Each one takes its operation's parameters as typed inputs, makes one connector call and returns a summary. The sample collection is renamed to "Sample - Jira v2 - 1.0.3".
+
+No connector code changed. Verification: offline tests and compile/validate. The new playbooks have not been run against a live box.
+
 #### 1.0.2
 
 - Fixed: the Issue Type, Issue Type ID, Request Type and Queue dropdowns came back empty once you

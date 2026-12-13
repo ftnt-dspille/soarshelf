@@ -1,0 +1,727 @@
+{
+  "type": "workflow_collections",
+  "macros": [],
+  "exported_tags": [],
+  "data": [
+    {
+      "@type": "WorkflowCollection",
+      "name": "Sample - Code Runner (Unrestricted) - 1.0.2",
+      "description": "Use-case playbooks for the Code Runner connector. They validate and score an event posted as JSON text and open an alert only when the score passes the threshold, and they classify a batch of indicators into block candidates and items to review.",
+      "visible": true,
+      "image": null,
+      "uuid": "108b374e-26c2-5711-9580-83db6fa52431",
+      "recordTags": [],
+      "workflows": [
+        {
+          "@type": "Workflow",
+          "name": "Triage: Validate, Score and Escalate Event",
+          "aliasName": null,
+          "tag": "#Code Runner",
+          "recordTags": [],
+          "description": "Problem: a sensor or script posts an event as JSON text, and the SOC cannot trust a malformed event or let a slow analyst miss a high score. This playbook first validates the JSON (required fields, types, score range) and normalises it. Invalid events are rejected with the exact problems. Valid events are scored: the highest score is compared with the threshold given at run time. Only events at or above the threshold open an alert; the rest are recorded in the summary.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1796688719,
+          "collection": "/api/3/workflow_collections/108b374e-26c2-5711-9580-83db6fa52431",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/027840bb-59ef-56fd-b691-98b983c4b062",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "payload",
+                    "label": "Event JSON (object with id, source, host and events)",
+                    "formType": "textarea",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "escalate_score",
+                    "label": "Escalate at this score, 0 to 100 (default 70)",
+                    "formType": "integer",
+                    "dataType": "integer",
+                    "type": "integer"
+                  }
+                ],
+                "title": "Triage: Validate, Score and Escalate Event",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "25427cc3-a53b-5c59-adb1-f034445f85bf",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "payload": "{{vars.request.data[\"payload\"]}}",
+                      "escalate_score": "{{vars.request.data[\"escalate_score\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "027840bb-59ef-56fd-b691-98b983c4b062"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Validate",
+              "description": null,
+              "arguments": {
+                "connector": "code-runner",
+                "operation": "run_python",
+                "params": {
+                  "code": "import json\nraw = params.get('event')\nif isinstance(raw, dict):\n    event = raw\nelse:\n    if not isinstance(raw, str) or not raw.strip():\n        return {'valid': False, 'problems': ['payload is empty'], 'normalized': None}\n    try:\n        event = json.loads(raw)\n    except ValueError as err:\n        return {'valid': False, 'problems': ['payload is not JSON: ' + str(err)], 'normalized': None}\nif not isinstance(event, dict):\n    return {'valid': False, 'problems': ['top level must be a JSON object'], 'normalized': None}\nproblems = []\nfor key in ('id', 'source', 'host', 'events'):\n    if key not in event:\n        problems.append('missing field: ' + key)\nfor key in ('id', 'source', 'host'):\n    if key in event and (not isinstance(event[key], str) or not event[key].strip()):\n        problems.append(key + ' must be a non-empty string')\nif 'events' in event:\n    events = event['events']\n    if not isinstance(events, list) or not events:\n        problems.append('events must be a non-empty list')\n    else:\n        for index, item in enumerate(events):\n            if not isinstance(item, dict):\n                problems.append('events[' + str(index) + '] must be an object')\n                continue\n            if not isinstance(item.get('name'), str) or not item.get('name', '').strip():\n                problems.append('events[' + str(index) + '].name must be a non-empty string')\n            score = item.get('score')\n            if isinstance(score, bool) or not isinstance(score, (int, float)) or not 0 <= score <= 100:\n                problems.append('events[' + str(index) + '].score must be a number from 0 to 100')\nif problems:\n    return {'valid': False, 'problems': problems, 'normalized': None}\nnormalized = {\n    'id': event['id'].strip(),\n    'source': event['source'].strip().lower(),\n    'host': event['host'].strip().lower(),\n    'events': [{'name': item['name'].strip(), 'score': float(item['score'])} for item in event['events']],\n}\nreturn {'valid': True, 'problems': [], 'normalized': normalized}\n",
+                  "input": {
+                    "event": "{{ vars.input.params.payload }}",
+                    "threshold": "{{ vars.input.params.escalate_score }}"
+                  }
+                },
+                "ignore_errors": true,
+                "mock_result": "{\n  \"data\": {\n    \"code_output\": {\n      \"valid\": true,\n      \"problems\": [],\n      \"normalized\": {\n        \"id\": \"mock-1\",\n        \"source\": \"edr\",\n        \"host\": \"ws-1\",\n        \"events\": [\n          {\n            \"name\": \"mock\",\n            \"score\": 10.0\n          }\n        ]\n      }\n    }\n  }\n}",
+                "version": "1.0.2",
+                "name": "Code Runner (Unrestricted)",
+                "operationTitle": "Run Python (Unrestricted)",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "05141fc0-09ba-5d5b-9827-2261bdc0ae97"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Input Valid",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "valid",
+                    "condition": "{{ (vars.steps.Validate.data is defined and vars.steps.Validate.data is not none and vars.steps.Validate.data.code_output.valid) | bool }}",
+                    "step_iri": "/api/3/workflow_steps/fa7d10ec-d05f-5922-b30e-4356cfab9265",
+                    "step_name": "Score"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/c3c10836-1c7d-523a-bebc-968ecea34ebe",
+                    "step_name": "Summarise Rejected"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "e93c441a-c601-5a03-994b-f709aed2bcd6"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Score",
+              "description": null,
+              "arguments": {
+                "connector": "code-runner",
+                "operation": "run_python",
+                "params": {
+                  "code": "import json\nevent = params.get('event') or {}\nif isinstance(event, str):\n    event = json.loads(event)\nthreshold = params.get('threshold')\ntry:\n    threshold = float(threshold) if threshold not in (None, '') else 70.0\nexcept (TypeError, ValueError):\n    threshold = 70.0\nscored = sorted(event['events'], key=lambda item: item['score'], reverse=True)\ntop = scored[0]\nreturn {\n    'id': event['id'],\n    'source': event['source'],\n    'host': event['host'],\n    'event_count': len(scored),\n    'max_score': top['score'],\n    'top_event': top['name'],\n    'threshold': threshold,\n    'escalate': top['score'] >= threshold,\n    'critical_events': [item['name'] for item in scored if item['score'] >= threshold],\n}\n",
+                  "input": {
+                    "event": "{{ vars.steps.Validate.data.code_output.normalized | tojson }}",
+                    "threshold": "{{ vars.input.params.escalate_score }}"
+                  }
+                },
+                "mock_result": "{\n  \"data\": {\n    \"code_output\": {\n      \"id\": \"mock-1\",\n      \"source\": \"edr\",\n      \"host\": \"ws-1\",\n      \"event_count\": 1,\n      \"max_score\": 10.0,\n      \"top_event\": \"mock\",\n      \"threshold\": 70.0,\n      \"escalate\": false,\n      \"critical_events\": []\n    }\n  }\n}",
+                "version": "1.0.2",
+                "name": "Code Runner (Unrestricted)",
+                "operationTitle": "Run Python (Unrestricted)",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "fa7d10ec-d05f-5922-b30e-4356cfab9265"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Needs Escalation",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "at or above threshold",
+                    "condition": "{{ vars.steps.Score.data.code_output.escalate | bool }}",
+                    "step_iri": "/api/3/workflow_steps/45c17341-ea48-5d22-ab66-ffa1f2c6bd64",
+                    "step_name": "Name Alert"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/a717e886-ec0d-5246-9e55-445a9a339a54",
+                    "step_name": "Summarise Recorded"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "46944e2d-d5fd-569e-8a31-b00afbe70f62"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Name Alert",
+              "description": null,
+              "arguments": {
+                "alert_name": "Triage: {{ vars.steps.Score.data.code_output.host }} score {{ vars.steps.Score.data.code_output.max_score | int }} ({{ vars.steps.Score.data.code_output.top_event }})",
+                "alert_source": "code-runner-triage-{{ vars.steps.Score.data.code_output.id }}"
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "45c17341-ea48-5d22-ab66-ffa1f2c6bd64"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Open Alert",
+              "description": null,
+              "arguments": {
+                "ignore_errors": true,
+                "resource": {
+                  "name": "{{ vars.alert_name }}",
+                  "severity": "/api/3/picklists/40187287-89fc-4e9c-b717-e9443d57eedb",
+                  "sourceId": "{{ vars.alert_source }}",
+                  "description": "Opened by the Triage playbook because the event score reached the escalation threshold. The event payload and the scoring output are in the playbook run."
+                },
+                "collection": "/api/3/alerts"
+              },
+              "status": null,
+              "top": "900",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
+              "group": null,
+              "uuid": "2726a881-cfd9-5a0c-93b7-1c8587936313"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Summarise Escalated",
+              "description": null,
+              "arguments": {
+                "summary": "ESCALATED: event {{ vars.steps.Score.data.code_output.id }} from {{ vars.steps.Score.data.code_output.source }} on {{ vars.steps.Score.data.code_output.host }}: {{ vars.steps.Score.data.code_output.event_count }} item(s), top score {{ vars.steps.Score.data.code_output.max_score | int }} from '{{ vars.steps.Score.data.code_output.top_event }}' (threshold {{ vars.steps.Score.data.code_output.threshold | int }}). {% if vars.steps.Open_Alert.data is defined %}Alert '{{ vars.alert_name }}' opened for the analyst.{% else %}The alert could NOT be created: open it by hand.{% endif %}\n"
+              },
+              "status": null,
+              "top": "1030",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "9fb489ed-0354-5fd3-9c7b-4716b4cff36a"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Summarise Recorded",
+              "description": null,
+              "arguments": {
+                "summary": "RECORDED: event {{ vars.steps.Score.data.code_output.id }} from {{ vars.steps.Score.data.code_output.source }} on {{ vars.steps.Score.data.code_output.host }} is valid. Top score {{ vars.steps.Score.data.code_output.max_score | int }} is below the threshold {{ vars.steps.Score.data.code_output.threshold | int }}, so no alert was opened.\n"
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "a717e886-ec0d-5246-9e55-445a9a339a54"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Summarise Rejected",
+              "description": null,
+              "arguments": {
+                "summary": "REJECTED: {% if vars.steps.Validate.data is defined %}{{ vars.steps.Validate.data.code_output.problems | join('; ') }}{% else %}the validation step could not run; the payload was not used{% endif %}. Fix the event at its source and send it again.\n"
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "c3c10836-1c7d-523a-bebc-968ecea34ebe"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "1160",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "3e07d7ef-498e-5276-8777-b6ce458831f2"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Validate",
+              "targetStep": "/api/3/workflow_steps/05141fc0-09ba-5d5b-9827-2261bdc0ae97",
+              "sourceStep": "/api/3/workflow_steps/027840bb-59ef-56fd-b691-98b983c4b062",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "16d2d5dd-09cb-5040-bd45-4913e458197a"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Validate -> Input Valid",
+              "targetStep": "/api/3/workflow_steps/e93c441a-c601-5a03-994b-f709aed2bcd6",
+              "sourceStep": "/api/3/workflow_steps/05141fc0-09ba-5d5b-9827-2261bdc0ae97",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "c8b8d318-4706-5ad5-9a0b-636d1e6b68f7"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Input Valid -> Score",
+              "targetStep": "/api/3/workflow_steps/fa7d10ec-d05f-5922-b30e-4356cfab9265",
+              "sourceStep": "/api/3/workflow_steps/e93c441a-c601-5a03-994b-f709aed2bcd6",
+              "label": "valid",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "756a8b94-e630-5eba-9c82-10ecdf92e48c"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Input Valid -> Summarise Rejected",
+              "targetStep": "/api/3/workflow_steps/c3c10836-1c7d-523a-bebc-968ecea34ebe",
+              "sourceStep": "/api/3/workflow_steps/e93c441a-c601-5a03-994b-f709aed2bcd6",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "008c1ec2-454a-5019-8bda-92feac532c14"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Score -> Needs Escalation",
+              "targetStep": "/api/3/workflow_steps/46944e2d-d5fd-569e-8a31-b00afbe70f62",
+              "sourceStep": "/api/3/workflow_steps/fa7d10ec-d05f-5922-b30e-4356cfab9265",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d5ebc30b-c71d-5225-a8bd-e575b371701e"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Needs Escalation -> Name Alert",
+              "targetStep": "/api/3/workflow_steps/45c17341-ea48-5d22-ab66-ffa1f2c6bd64",
+              "sourceStep": "/api/3/workflow_steps/46944e2d-d5fd-569e-8a31-b00afbe70f62",
+              "label": "at or above threshold",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "e658506b-5794-5438-bdb6-97f7f3ec7769"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Needs Escalation -> Summarise Recorded",
+              "targetStep": "/api/3/workflow_steps/a717e886-ec0d-5246-9e55-445a9a339a54",
+              "sourceStep": "/api/3/workflow_steps/46944e2d-d5fd-569e-8a31-b00afbe70f62",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "250157d2-271b-5485-9a56-73c232b409b7"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Name Alert -> Open Alert",
+              "targetStep": "/api/3/workflow_steps/2726a881-cfd9-5a0c-93b7-1c8587936313",
+              "sourceStep": "/api/3/workflow_steps/45c17341-ea48-5d22-ab66-ffa1f2c6bd64",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "50f884c6-0d7a-5bd9-ab5b-18e8a2444096"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Open Alert -> Summarise Escalated",
+              "targetStep": "/api/3/workflow_steps/9fb489ed-0354-5fd3-9c7b-4716b4cff36a",
+              "sourceStep": "/api/3/workflow_steps/2726a881-cfd9-5a0c-93b7-1c8587936313",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "9784aa28-d20f-5a86-b3bc-207670a92620"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Summarise Escalated -> End",
+              "targetStep": "/api/3/workflow_steps/3e07d7ef-498e-5276-8777-b6ce458831f2",
+              "sourceStep": "/api/3/workflow_steps/9fb489ed-0354-5fd3-9c7b-4716b4cff36a",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "733b60b8-823f-5538-a938-621fbe6d5790"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Summarise Recorded -> End",
+              "targetStep": "/api/3/workflow_steps/3e07d7ef-498e-5276-8777-b6ce458831f2",
+              "sourceStep": "/api/3/workflow_steps/a717e886-ec0d-5246-9e55-445a9a339a54",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "9aa31960-6860-5b74-bbce-6547a95e3f43"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Summarise Rejected -> End",
+              "targetStep": "/api/3/workflow_steps/3e07d7ef-498e-5276-8777-b6ce458831f2",
+              "sourceStep": "/api/3/workflow_steps/c3c10836-1c7d-523a-bebc-968ecea34ebe",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "9df98808-0a51-5658-b6e9-ffb0ff8c58c5"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "94cdee45-da9a-5a7c-8779-29e9c4ad117b",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "Enrich: Classify and Prioritise Indicators",
+          "aliasName": null,
+          "tag": "#Code Runner",
+          "recordTags": [],
+          "description": "Problem: an analyst pastes a batch of indicators (IPs, domains, URLs, hashes) from a report and needs to know which ones are safe to block and which need a human look. This playbook drops duplicates and comments, classifies each indicator, then sorts the batch into block candidates (public IPv4, SHA256, domains) and review items (private IPs, URLs, MD5, unknown values). The summary gives the counts and the list to block.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1796688719,
+          "collection": "/api/3/workflow_collections/108b374e-26c2-5711-9580-83db6fa52431",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/add9b627-a12e-59f9-b22b-a3583e315d4d",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "indicators",
+                    "label": "Indicators, one per line (IP, domain, URL, MD5 or SHA256)",
+                    "formType": "textarea",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "Enrich: Classify and Prioritise Indicators",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "8acbaf34-85c8-58c3-893e-ce06223652cc",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "indicators": "{{vars.request.data[\"indicators\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "add9b627-a12e-59f9-b22b-a3583e315d4d"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Classify",
+              "description": null,
+              "arguments": {
+                "connector": "code-runner",
+                "operation": "run_python",
+                "params": {
+                  "code": "import ipaddress\nimport re\ntext = params.get('indicators') or ''\nif not isinstance(text, str):\n    text = str(text)\nseen = set()\nout = {'total': 0, 'duplicates': 0, 'public_ipv4': [], 'private_ipv4': [], 'sha256': [],\n       'md5': [], 'domains': [], 'urls': [], 'unknown': []}\ndomain_re = re.compile(r'([a-z0-9-]+\\.)+[a-z]{2,63}')\nfor raw in text.splitlines():\n    value = raw.strip()\n    if not value or value.startswith('#'):\n        continue\n    key = value.lower()\n    if key in seen:\n        out['duplicates'] += 1\n        continue\n    seen.add(key)\n    out['total'] += 1\n    if key.startswith('http://') or key.startswith('https://'):\n        out['urls'].append(key)\n        continue\n    if re.fullmatch(r'[0-9a-f]{64}', key):\n        out['sha256'].append(key)\n        continue\n    if re.fullmatch(r'[0-9a-f]{32}', key):\n        out['md5'].append(key)\n        continue\n    try:\n        address = ipaddress.IPv4Address(key)\n    except ValueError:\n        address = None\n    if address is not None:\n        if address.is_private or address.is_loopback:\n            out['private_ipv4'].append(key)\n        else:\n            out['public_ipv4'].append(key)\n        continue\n    if domain_re.fullmatch(key):\n        out['domains'].append(key)\n        continue\n    out['unknown'].append(value)\nreturn out\n",
+                  "input": {
+                    "indicators": "{{ vars.input.params.indicators }}"
+                  }
+                },
+                "ignore_errors": true,
+                "mock_result": "{\n  \"data\": {\n    \"code_output\": {\n      \"total\": 1,\n      \"duplicates\": 0,\n      \"public_ipv4\": [],\n      \"private_ipv4\": [],\n      \"sha256\": [],\n      \"md5\": [],\n      \"domains\": [],\n      \"urls\": [],\n      \"unknown\": []\n    }\n  }\n}",
+                "version": "1.0.2",
+                "name": "Code Runner (Unrestricted)",
+                "operationTitle": "Run Python (Unrestricted)",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "8bf23dee-e6dc-56a2-969e-12b58e9b1e98"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Prioritise",
+              "description": null,
+              "arguments": {
+                "connector": "code-runner",
+                "operation": "run_python",
+                "params": {
+                  "code": "import json\nclassified = params.get('classified') or {}\nif isinstance(classified, str):\n    classified = json.loads(classified)\nblock = list(classified.get('public_ipv4', [])) + list(classified.get('sha256', [])) + list(classified.get('domains', []))\nreview = (list(classified.get('private_ipv4', [])) + list(classified.get('urls', []))\n          + list(classified.get('md5', [])) + list(classified.get('unknown', [])))\nreturn {\n    'total': classified.get('total', 0),\n    'duplicates': classified.get('duplicates', 0),\n    'block_candidates': block,\n    'review_items': review,\n    'block_count': len(block),\n    'review_count': len(review),\n}\n",
+                  "input": {
+                    "classified": "{{ vars.steps.Classify.data.code_output | tojson }}"
+                  }
+                },
+                "mock_result": "{\n  \"data\": {\n    \"code_output\": {\n      \"total\": 1,\n      \"duplicates\": 0,\n      \"block_candidates\": [],\n      \"review_items\": [],\n      \"block_count\": 0,\n      \"review_count\": 0\n    }\n  }\n}",
+                "version": "1.0.2",
+                "name": "Code Runner (Unrestricted)",
+                "operationTitle": "Run Python (Unrestricted)",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "7d1fe34d-e725-54d0-b626-debd28a47bc8"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Block Candidates Found",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "block candidates found",
+                    "condition": "{{ vars.steps.Prioritise.data is defined and vars.steps.Prioritise.data is not none and vars.steps.Prioritise.data.code_output.block_count > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/b7812e43-4125-514c-8d9c-23b72c0a3a20",
+                    "step_name": "Summarise Block List"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/3248e5e2-3b06-57f4-9fe9-12c9a588af92",
+                    "step_name": "Summarise Nothing To Block"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "93ffadb0-4c44-5ba0-a344-991afbb12a48"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Summarise Block List",
+              "description": null,
+              "arguments": {
+                "summary": "BLOCK CANDIDATES: {{ vars.steps.Prioritise.data.code_output.block_count }} of {{ vars.steps.Prioritise.data.code_output.total }} unique indicators ({{ vars.steps.Prioritise.data.code_output.duplicates }} duplicates dropped). Block or sinkhole: {{ vars.steps.Prioritise.data.code_output.block_candidates | join(', ') }}. Review by hand: {{ vars.steps.Prioritise.data.code_output.review_count }} item(s).\n"
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "b7812e43-4125-514c-8d9c-23b72c0a3a20"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Summarise Nothing To Block",
+              "description": null,
+              "arguments": {
+                "summary": "NOTHING TO BLOCK: {{ vars.steps.Prioritise.data.code_output.total }} unique indicators, none of them a public IPv4 address, a SHA256 or a domain. Review by hand: {{ vars.steps.Prioritise.data.code_output.review_count }} item(s).\n"
+              },
+              "status": null,
+              "top": "640",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "3248e5e2-3b06-57f4-9fe9-12c9a588af92"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.2",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "b513a959-2db6-5c97-b2e8-038746dafa96"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Classify",
+              "targetStep": "/api/3/workflow_steps/8bf23dee-e6dc-56a2-969e-12b58e9b1e98",
+              "sourceStep": "/api/3/workflow_steps/add9b627-a12e-59f9-b22b-a3583e315d4d",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "7a64121d-408a-5550-a8be-5a12708c8946"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Classify -> Prioritise",
+              "targetStep": "/api/3/workflow_steps/7d1fe34d-e725-54d0-b626-debd28a47bc8",
+              "sourceStep": "/api/3/workflow_steps/8bf23dee-e6dc-56a2-969e-12b58e9b1e98",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d93a2b15-626f-56e8-bfc3-9e532544ecc1"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Prioritise -> Block Candidates Found",
+              "targetStep": "/api/3/workflow_steps/93ffadb0-4c44-5ba0-a344-991afbb12a48",
+              "sourceStep": "/api/3/workflow_steps/7d1fe34d-e725-54d0-b626-debd28a47bc8",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "fb7962e4-dd83-5c65-826f-ab78c6d05407"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Block Candidates Found -> Summarise Block List",
+              "targetStep": "/api/3/workflow_steps/b7812e43-4125-514c-8d9c-23b72c0a3a20",
+              "sourceStep": "/api/3/workflow_steps/93ffadb0-4c44-5ba0-a344-991afbb12a48",
+              "label": "block candidates found",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0d118b9b-0b2c-594b-94fe-5dd5aabd069c"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Block Candidates Found -> Summarise Nothing To Block",
+              "targetStep": "/api/3/workflow_steps/3248e5e2-3b06-57f4-9fe9-12c9a588af92",
+              "sourceStep": "/api/3/workflow_steps/93ffadb0-4c44-5ba0-a344-991afbb12a48",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "933c535a-6a0c-56b4-9372-b335e98893ff"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Summarise Block List -> End",
+              "targetStep": "/api/3/workflow_steps/b513a959-2db6-5c97-b2e8-038746dafa96",
+              "sourceStep": "/api/3/workflow_steps/b7812e43-4125-514c-8d9c-23b72c0a3a20",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d3357efc-4da8-53b2-a5ec-07901408f017"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Summarise Nothing To Block -> End",
+              "targetStep": "/api/3/workflow_steps/b513a959-2db6-5c97-b2e8-038746dafa96",
+              "sourceStep": "/api/3/workflow_steps/3248e5e2-3b06-57f4-9fe9-12c9a588af92",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "3b1614b5-ff40-5838-8e4a-9152b430f010"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "97f1fc8d-3023-59b5-8f6d-baced1cd5385",
+          "owners": [],
+          "isPrivate": false
+        }
+      ]
+    }
+  ]
+}

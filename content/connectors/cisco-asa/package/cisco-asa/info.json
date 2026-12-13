@@ -1,12 +1,12 @@
 {
   "name": "cisco-asa",
   "label": "Cisco ASA",
-  "description": "Cisco ASA connector that you can use to Get Version of the device, Block and Unblock IP Address, List and Terminate Sessions etc.",
+  "description": "Cisco ASA connector for FortiSOAR. Get the device version, block and unblock IP addresses with access-list rules, add or remove addresses in network object groups, list and terminate VPN sessions, run custom CLI commands, and call any ASA REST API endpoint.",
   "publisher": "Fortinet",
   "cs_approved": true,
   "cs_compatible": true,
-  "version": "2.1.0",
-  "category": "Firewall",
+  "version": "2.1.2",
+  "category": "Firewall and Network Protection",
   "icon_small_name": "cisco_small.png",
   "icon_large_name": "cisco_large.png",
   "help_online": "https://docs.fortinet.com/document/fortisoar/2.1.0/cisco-asa/1751974111/cisco-asa-v2-1-0",
@@ -141,7 +141,7 @@
             "Out",
             "Both"
           ],
-          "description": "The direction in which you want the access list rules to work, i.e whether you want to block communication from source to destination (Out) or from destination to source (In) or from Both, i.e., block communication from source to destination and also from destination to source."
+          "description": "The direction in which you want the access list rules to work, i.e. whether you want to block communication from source to destination (Out) or from destination to source (In) or from Both, i.e., block communication from source to destination and also from destination to source."
         },
         {
           "title": "Access List Name",
@@ -208,7 +208,7 @@
             "Out",
             "Both"
           ],
-          "description": "The direction in which you want the access list rules to work, i.e whether you want to unblock communication from source to destination (Out) or from destination to source (In) or from Both, i.e., unblock communication from source to destination and also from destination to source."
+          "description": "The direction in which you want the access list rules to work, i.e. whether you want to unblock communication from source to destination (Out) or from destination to source (In) or from Both, i.e., unblock communication from source to destination and also from destination to source."
         },
         {
           "title": "Access List Name",
@@ -248,10 +248,12 @@
     {
       "operation": "terminate_sessions",
       "title": "Terminate Sessions",
-      "category": "Remediation",
+      "category": "remediation",
       "annotation": "terminate_sessions",
-      "description": "Terminates all VPN sessions running on the Cisco ASA server of the user you have specified.",
-      "output_schema": {},
+      "description": "Terminates all running VPN sessions of the user you have specified on the Cisco ASA server. Returns the number of sessions terminated, or a message when the user has no active session.",
+      "output_schema": {
+        "Sessions Terminated": 0
+      },
       "enabled": true,
       "parameters": [
         {
@@ -298,7 +300,7 @@
       "description": "Updates a specific network object group in Cisco ASA by adding or removing a specified IP address from the network group you have specified.",
       "output_schema": {
         "status": "",
-        "command": ""
+        "command": []
       },
       "enabled": true,
       "parameters": [
@@ -341,9 +343,11 @@
       "title": "Run Custom Commands",
       "category": "containment",
       "annotation": "run_custom_commands",
-      "description": "Run custom commands on the Cisco ASA server.",
+      "description": "Runs one or more Cisco ASA CLI commands in the order given, separated by semicolons, and returns the output of each command. The run stops at the first command whose output contains an error.",
       "output_schema": {
-        "message": ""
+        "show version": "",
+        "status": true,
+        "commands": []
       },
       "enabled": true,
       "parameters": [
@@ -355,8 +359,8 @@
           "type": "text",
           "name": "custom_commands",
           "value": "",
-          "description": "Specify the Cisco ASA custom commands separated by a semicolon(;) separated. E.g. <command1>;<command2>;<command3>",
-          "tooltip": "Specify the Cisco ASA custom commands separated by a semicolon(;) separated. E.g. <command1>;<command2>;<command3>",
+          "description": "Specify the Cisco ASA custom commands separated by a semicolon (;). E.g. <command1>;<command2>;<command3>",
+          "tooltip": "Specify the Cisco ASA custom commands separated by a semicolon (;). E.g. <command1>;<command2>;<command3>",
           "placeholder": "E.g. <command1>; <command2>; <command3>"
         }
       ]
@@ -366,8 +370,10 @@
       "title": "Execute API Request",
       "category": "miscellaneous",
       "annotation": "execute_api_request",
-      "description": "Calls any Cisco ASA REST API endpoint with the configured credentials. A full URL is refused so the credentials only ever go to the configured server.",
-      "output_schema": {},
+      "description": "Calls any Cisco ASA REST API endpoint with the configured credentials. A full URL is refused, so the credentials only ever go to the configured server. Returns the JSON response of the endpoint as-is; a response that is not JSON is returned under raw.",
+      "output_schema": {
+        "raw": ""
+      },
       "enabled": true,
       "parameters": [
         {
