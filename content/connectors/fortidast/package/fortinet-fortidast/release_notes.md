@@ -1,3 +1,19 @@
+## 1.0.1
+
+- Sample playbooks: five use-case playbooks chain the FortiDAST operations
+  with decisions, so all 17 operations are used by a sample playbook. Scan,
+  Wait and Triage starts a scan, waits for it through a helper child that
+  reads the status (retried every five minutes for up to three hours), pulls
+  the severity summary and the findings, and opens a High-priority task when
+  Critical or High findings exist. Stop a Running Scan Only After Review asks
+  the analyst to approve the stop before calling stop_scan. Inventory and
+  Coverage lists assets and completed scans and names the assets never
+  scanned. Attack Surface Review pulls recon, OWASP categories, URI timing and
+  the console link. Export Scan Reports reads the JSON and XML reports. Scan
+  Schedule Governance enables a weekly schedule only when none is active and
+  can apply one scan-configuration section.
+- The ingestion chain is unchanged.
+
 # fortinet-fortidast release notes
 
 ## 1.0.0

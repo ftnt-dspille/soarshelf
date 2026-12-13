@@ -1,0 +1,310 @@
+# Source of truth for the sample playbook collection shipped with the Code Runner connector.
+# Build playbooks/playbooks.json from this file:
+#   fsrpb compile playbooks/playbooks.yaml -o playbooks/playbooks.json
+#
+# Each playbook chains several Run Python steps. Between them, decisions read what the snippet
+# returned (code_output), so a bad input stops early and a risky one opens an alert. Snippets get
+# their data as "params" (the Input JSON) and return a dict that lands in code_output.
+# Only run these for operator-authored playbooks: Run Python is unrestricted.
+
+collection: Sample - Code Runner (Unrestricted) - 1.0.2
+description: >-
+  Use-case playbooks for the Code Runner connector. They validate and score an event posted as
+  JSON text and open an alert only when the score passes the threshold, and they classify a batch
+  of indicators into block candidates and items to review.
+visible: true
+
+playbooks:
+
+  # ---------------------------------------------------------------------------
+  # Triage
+  # ---------------------------------------------------------------------------
+
+  - name: "Triage: Validate, Score and Escalate Event"
+    description: "Problem: a sensor or script posts an event as JSON text, and the SOC cannot trust a malformed event or let a slow analyst miss a high score. This playbook first validates the JSON (required fields, types, score range) and normalises it. Invalid events are rejected with the exact problems. Valid events are scored: the highest score is compared with the threshold given at run time. Only events at or above the threshold open an alert; the rest are recorded in the summary."
+    tag: "#Code Runner"
+    steps:
+      - name: Start
+        type: start
+        module: alerts
+        button_label: "Triage: Validate, Score and Escalate Event"
+        requires_record: false
+        inputVariables:
+          - {name: payload, label: "Event JSON (object with id, source, host and events)", formType: textarea}
+          - {name: escalate_score, label: "Escalate at this score, 0 to 100 (default 70)", formType: integer}
+        next: Validate
+
+      - name: Validate
+        type: connector
+        connector: code-runner
+        operation: run_python
+        params:
+          code: |
+            import json
+            raw = params.get('event')
+            if isinstance(raw, dict):
+                event = raw
+            else:
+                if not isinstance(raw, str) or not raw.strip():
+                    return {'valid': False, 'problems': ['payload is empty'], 'normalized': None}
+                try:
+                    event = json.loads(raw)
+                except ValueError as err:
+                    return {'valid': False, 'problems': ['payload is not JSON: ' + str(err)], 'normalized': None}
+            if not isinstance(event, dict):
+                return {'valid': False, 'problems': ['top level must be a JSON object'], 'normalized': None}
+            problems = []
+            for key in ('id', 'source', 'host', 'events'):
+                if key not in event:
+                    problems.append('missing field: ' + key)
+            for key in ('id', 'source', 'host'):
+                if key in event and (not isinstance(event[key], str) or not event[key].strip()):
+                    problems.append(key + ' must be a non-empty string')
+            if 'events' in event:
+                events = event['events']
+                if not isinstance(events, list) or not events:
+                    problems.append('events must be a non-empty list')
+                else:
+                    for index, item in enumerate(events):
+                        if not isinstance(item, dict):
+                            problems.append('events[' + str(index) + '] must be an object')
+                            continue
+                        if not isinstance(item.get('name'), str) or not item.get('name', '').strip():
+                            problems.append('events[' + str(index) + '].name must be a non-empty string')
+                        score = item.get('score')
+                        if isinstance(score, bool) or not isinstance(score, (int, float)) or not 0 <= score <= 100:
+                            problems.append('events[' + str(index) + '].score must be a number from 0 to 100')
+            if problems:
+                return {'valid': False, 'problems': problems, 'normalized': None}
+            normalized = {
+                'id': event['id'].strip(),
+                'source': event['source'].strip().lower(),
+                'host': event['host'].strip().lower(),
+                'events': [{'name': item['name'].strip(), 'score': float(item['score'])} for item in event['events']],
+            }
+            return {'valid': True, 'problems': [], 'normalized': normalized}
+          input:
+            event: "{{ vars.input.params.payload }}"
+            threshold: "{{ vars.input.params.escalate_score }}"
+        ignore_errors: true
+        mock_result:
+          data: {code_output: {valid: true, problems: [], normalized: {id: mock-1, source: edr, host: ws-1, events: [{name: mock, score: 10.0}]}}}
+        next: Input Valid
+
+      - name: Input Valid
+        type: decision
+        conditions:
+          - display: valid
+            when: "{{ (vars.steps.Validate.data is defined and vars.steps.Validate.data is not none and vars.steps.Validate.data.code_output.valid) | bool }}"
+            next: Score
+        default: Summarise Rejected
+
+      - name: Score
+        type: connector
+        connector: code-runner
+        operation: run_python
+        params:
+          code: |
+            import json
+            event = params.get('event') or {}
+            if isinstance(event, str):
+                event = json.loads(event)
+            threshold = params.get('threshold')
+            try:
+                threshold = float(threshold) if threshold not in (None, '') else 70.0
+            except (TypeError, ValueError):
+                threshold = 70.0
+            scored = sorted(event['events'], key=lambda item: item['score'], reverse=True)
+            top = scored[0]
+            return {
+                'id': event['id'],
+                'source': event['source'],
+                'host': event['host'],
+                'event_count': len(scored),
+                'max_score': top['score'],
+                'top_event': top['name'],
+                'threshold': threshold,
+                'escalate': top['score'] >= threshold,
+                'critical_events': [item['name'] for item in scored if item['score'] >= threshold],
+            }
+          input:
+            event: "{{ vars.steps.Validate.data.code_output.normalized | tojson }}"
+            threshold: "{{ vars.input.params.escalate_score }}"
+        mock_result:
+          data: {code_output: {id: mock-1, source: edr, host: ws-1, event_count: 1, max_score: 10.0, top_event: mock, threshold: 70.0, escalate: false, critical_events: []}}
+        next: Needs Escalation
+
+      - name: Needs Escalation
+        type: decision
+        conditions:
+          - display: at or above threshold
+            when: "{{ vars.steps.Score.data.code_output.escalate | bool }}"
+            next: Name Alert
+        default: Summarise Recorded
+
+      - name: Name Alert
+        type: set_variable
+        vars:
+          alert_name: "Triage: {{ vars.steps.Score.data.code_output.host }} score {{ vars.steps.Score.data.code_output.max_score | int }} ({{ vars.steps.Score.data.code_output.top_event }})"
+          alert_source: "code-runner-triage-{{ vars.steps.Score.data.code_output.id }}"
+        next: Open Alert
+
+      - name: Open Alert
+        type: create_record
+        module: alerts
+        fields:
+          name: "{{ vars.alert_name }}"
+          severity: High
+          sourceId: "{{ vars.alert_source }}"
+          description: "Opened by the Triage playbook because the event score reached the escalation threshold. The event payload and the scoring output are in the playbook run."
+        ignore_errors: true
+        next: Summarise Escalated
+
+      - name: Summarise Escalated
+        type: set_variable
+        vars:
+          summary: |
+            ESCALATED: event {{ vars.steps.Score.data.code_output.id }} from {{ vars.steps.Score.data.code_output.source }} on {{ vars.steps.Score.data.code_output.host }}: {{ vars.steps.Score.data.code_output.event_count }} item(s), top score {{ vars.steps.Score.data.code_output.max_score | int }} from '{{ vars.steps.Score.data.code_output.top_event }}' (threshold {{ vars.steps.Score.data.code_output.threshold | int }}). {% if vars.steps.Open_Alert.data is defined %}Alert '{{ vars.alert_name }}' opened for the analyst.{% else %}The alert could NOT be created: open it by hand.{% endif %}
+        next: End
+
+      - name: Summarise Recorded
+        type: set_variable
+        vars:
+          summary: |
+            RECORDED: event {{ vars.steps.Score.data.code_output.id }} from {{ vars.steps.Score.data.code_output.source }} on {{ vars.steps.Score.data.code_output.host }} is valid. Top score {{ vars.steps.Score.data.code_output.max_score | int }} is below the threshold {{ vars.steps.Score.data.code_output.threshold | int }}, so no alert was opened.
+        next: End
+
+      - name: Summarise Rejected
+        type: set_variable
+        vars:
+          summary: |
+            REJECTED: {% if vars.steps.Validate.data is defined %}{{ vars.steps.Validate.data.code_output.problems | join('; ') }}{% else %}the validation step could not run; the payload was not used{% endif %}. Fix the event at its source and send it again.
+        next: End
+
+      - name: End
+        type: end
+
+  # ---------------------------------------------------------------------------
+  # Enrich
+  # ---------------------------------------------------------------------------
+
+  - name: "Enrich: Classify and Prioritise Indicators"
+    description: "Problem: an analyst pastes a batch of indicators (IPs, domains, URLs, hashes) from a report and needs to know which ones are safe to block and which need a human look. This playbook drops duplicates and comments, classifies each indicator, then sorts the batch into block candidates (public IPv4, SHA256, domains) and review items (private IPs, URLs, MD5, unknown values). The summary gives the counts and the list to block."
+    tag: "#Code Runner"
+    steps:
+      - name: Start
+        type: start
+        module: alerts
+        button_label: "Enrich: Classify and Prioritise Indicators"
+        requires_record: false
+        inputVariables:
+          - {name: indicators, label: "Indicators, one per line (IP, domain, URL, MD5 or SHA256)", formType: textarea}
+        next: Classify
+
+      - name: Classify
+        type: connector
+        connector: code-runner
+        operation: run_python
+        params:
+          code: |
+            import ipaddress
+            import re
+            text = params.get('indicators') or ''
+            if not isinstance(text, str):
+                text = str(text)
+            seen = set()
+            out = {'total': 0, 'duplicates': 0, 'public_ipv4': [], 'private_ipv4': [], 'sha256': [],
+                   'md5': [], 'domains': [], 'urls': [], 'unknown': []}
+            domain_re = re.compile(r'([a-z0-9-]+\.)+[a-z]{2,63}')
+            for raw in text.splitlines():
+                value = raw.strip()
+                if not value or value.startswith('#'):
+                    continue
+                key = value.lower()
+                if key in seen:
+                    out['duplicates'] += 1
+                    continue
+                seen.add(key)
+                out['total'] += 1
+                if key.startswith('http://') or key.startswith('https://'):
+                    out['urls'].append(key)
+                    continue
+                if re.fullmatch(r'[0-9a-f]{64}', key):
+                    out['sha256'].append(key)
+                    continue
+                if re.fullmatch(r'[0-9a-f]{32}', key):
+                    out['md5'].append(key)
+                    continue
+                try:
+                    address = ipaddress.IPv4Address(key)
+                except ValueError:
+                    address = None
+                if address is not None:
+                    if address.is_private or address.is_loopback:
+                        out['private_ipv4'].append(key)
+                    else:
+                        out['public_ipv4'].append(key)
+                    continue
+                if domain_re.fullmatch(key):
+                    out['domains'].append(key)
+                    continue
+                out['unknown'].append(value)
+            return out
+          input:
+            indicators: "{{ vars.input.params.indicators }}"
+        ignore_errors: true
+        mock_result:
+          data: {code_output: {total: 1, duplicates: 0, public_ipv4: [], private_ipv4: [], sha256: [], md5: [], domains: [], urls: [], unknown: []}}
+        next: Prioritise
+
+      - name: Prioritise
+        type: connector
+        connector: code-runner
+        operation: run_python
+        params:
+          code: |
+            import json
+            classified = params.get('classified') or {}
+            if isinstance(classified, str):
+                classified = json.loads(classified)
+            block = list(classified.get('public_ipv4', [])) + list(classified.get('sha256', [])) + list(classified.get('domains', []))
+            review = (list(classified.get('private_ipv4', [])) + list(classified.get('urls', []))
+                      + list(classified.get('md5', [])) + list(classified.get('unknown', [])))
+            return {
+                'total': classified.get('total', 0),
+                'duplicates': classified.get('duplicates', 0),
+                'block_candidates': block,
+                'review_items': review,
+                'block_count': len(block),
+                'review_count': len(review),
+            }
+          input:
+            classified: "{{ vars.steps.Classify.data.code_output | tojson }}"
+        mock_result:
+          data: {code_output: {total: 1, duplicates: 0, block_candidates: [], review_items: [], block_count: 0, review_count: 0}}
+        next: Block Candidates Found
+
+      - name: Block Candidates Found
+        type: decision
+        conditions:
+          - display: block candidates found
+            when: "{{ vars.steps.Prioritise.data is defined and vars.steps.Prioritise.data is not none and vars.steps.Prioritise.data.code_output.block_count > 0 }}"
+            next: Summarise Block List
+        default: Summarise Nothing To Block
+
+      - name: Summarise Block List
+        type: set_variable
+        vars:
+          summary: |
+            BLOCK CANDIDATES: {{ vars.steps.Prioritise.data.code_output.block_count }} of {{ vars.steps.Prioritise.data.code_output.total }} unique indicators ({{ vars.steps.Prioritise.data.code_output.duplicates }} duplicates dropped). Block or sinkhole: {{ vars.steps.Prioritise.data.code_output.block_candidates | join(', ') }}. Review by hand: {{ vars.steps.Prioritise.data.code_output.review_count }} item(s).
+        next: End
+
+      - name: Summarise Nothing To Block
+        type: set_variable
+        vars:
+          summary: |
+            NOTHING TO BLOCK: {{ vars.steps.Prioritise.data.code_output.total }} unique indicators, none of them a public IPv4 address, a SHA256 or a domain. Review by hand: {{ vars.steps.Prioritise.data.code_output.review_count }} item(s).
+        next: End
+
+      - name: End
+        type: end

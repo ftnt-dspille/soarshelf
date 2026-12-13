@@ -6,7 +6,7 @@
      the widget with their own controller scope. -->
 <!-- Pure playbook-data module (namespace global window.pcp, no define()).
      Path prefix is <name>-<version>/widgetAssets/...; bump rewrites the version. -->
-<script src="playbookControlPanel-1.0.4/widgetAssets/js/pcp.js"></script>
+<script src="playbookControlPanel-1.0.11/widgetAssets/js/pcp.js"></script>
 <style>
 .pcp-widget {
   --soar-bg: var(--default-body-bg-color, #111317);
@@ -197,6 +197,39 @@
 @media (max-width: 760px) {
   .pcp-widget { padding: 16px 14px; }
 }
+/* Readiness: tab badge, state pills, live-check spinner, rows, setup wizard. */
+.pcp-widget .pcp-tab-badge { display: inline-block; margin-left: 6px; min-width: 18px; padding: 0 6px; border-radius: 999px;
+  font-size: 10.5px; line-height: 17px; text-align: center; color: var(--bad-text); background: var(--bad-dim); border: 1px solid var(--bad-line); }
+.pcp-widget .pcp-rd-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.pcp-widget .pcp-rd-state { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 500;
+  white-space: nowrap; border: 1px solid transparent; }
+.pcp-widget .pcp-rd-state.ok { color: var(--ok-text); background: var(--ok-dim); border-color: color-mix(in srgb, var(--ok) 30%, transparent); }
+.pcp-widget .pcp-rd-state.bad { color: var(--bad-text); background: var(--bad-dim); border-color: var(--bad-line); }
+.pcp-widget .pcp-rd-state.warn { color: var(--warn-text); background: var(--warn-dim); border-color: color-mix(in srgb, var(--warn) 30%, transparent); }
+.pcp-widget .pcp-rd-state.info { color: var(--info); background: color-mix(in srgb, var(--info) 14%, transparent); border-color: color-mix(in srgb, var(--info) 30%, transparent); }
+.pcp-widget .pcp-ic-chevron-right { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9 6l6 6-6 6%22/%3E%3C/svg%3E"); }
+.pcp-widget .pcp-ic-chevron-down { --ic: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22black%22 stroke-width=%222%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 9l6 6 6-6%22/%3E%3C/svg%3E"); }
+.pcp-widget tr.pcp-rd-group { cursor: pointer; }
+.pcp-widget tr.pcp-rd-group td { background: var(--surface-hi); }
+.pcp-widget .pcp-rd-group-btn { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0; margin-right: 10px; color: inherit; font: inherit; cursor: pointer; }
+.pcp-widget .pcp-rd-spin { width: 10px; height: 10px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: pcp-spin .7s linear infinite; }
+/* Buttons wrap inside a capped column so a narrow tile keeps room for the check names. */
+.pcp-widget .pcp-rd-actions { text-align: right; width: 1%; }
+.pcp-widget .pcp-rd-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 230px; margin-left: auto; }
+.pcp-widget .pcp-rd-check { min-width: 190px; }
+.pcp-widget .pcp-gate { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); padding: 12px 14px; margin-bottom: 12px; }
+.pcp-widget .pcp-gate-head { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+.pcp-widget .pcp-gate-warn { margin-top: 10px; align-items: flex-start; }
+.pcp-widget .pcp-gate-warn .pcp-btn { margin-left: auto; }
+.pcp-widget .pcp-rd-note { font-size: 11.5px; color: var(--text-dim); margin-top: 4px; }
+.pcp-widget .pcp-wizard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 12px; }
+.pcp-widget .pcp-wizard-title { font-size: 15px; font-weight: 600; margin: 4px 0 6px; color: var(--text); }
+.pcp-widget .pcp-wizard-now { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
+.pcp-widget .pcp-wizard-actions, .pcp-widget .pcp-wizard-nav { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.pcp-widget .pcp-wizard-nav { justify-content: space-between; padding-top: 12px; border-top: 1px solid var(--border); }
+.pcp-widget .pcp-wizard-warn { margin-top: 10px; margin-bottom: 0; }
+.pcp-widget .pcp-wizard-open { margin: 6px 0 0; padding-left: 18px; color: var(--text-dim); }
+.pcp-widget .pcp-btn.ghost[disabled] { opacity: .5; }
 </style>
 
 <div class="pcp-widget" data-testid="pcp-root">
@@ -216,9 +249,169 @@
     Pick a playbook collection in the widget settings.
   </div>
 
-  <div class="pcp-tabs" role="tablist" data-testid="pcp-tabs">
+  <div class="pcp-gate" data-ng-if="gate.on" data-testid="pcp-gate">
+    <div class="pcp-gate-head">
+      <div>
+        <strong>Set up this use case first</strong>
+        <div class="pcp-small">These checks make sure the playbooks can run. The other tabs open when setup is done.</div>
+      </div>
+      <button type="button" class="pcp-btn ghost" data-ng-if="!gate.confirm" data-ng-click="gateSkip()" data-testid="pcp-gate-skip">Skip setup</button>
+    </div>
+    <div class="pcp-banner pcp-gate-warn" role="alert" data-ng-if="gate.confirm" data-testid="pcp-gate-confirm">
+      <i class="pcp-ic pcp-ic-alert" aria-hidden="true"></i>
+      <div>
+        <strong>Skipping setup can make this use case fail.</strong>
+        <div class="pcp-small">{{ gateOpenChecks().length }} check(s) are not ready:</div>
+        <ul class="pcp-wizard-open" data-testid="pcp-gate-open-list"><li data-ng-repeat="it in gateOpenChecks()">{{ it.label }}</li></ul>
+        <div class="pcp-wizard-actions">
+          <button type="button" class="pcp-btn primary" data-ng-click="gateStay()" data-testid="pcp-gate-stay">Continue setup</button>
+          <button type="button" class="pcp-btn" data-ng-click="gateSkipAnyway()" data-testid="pcp-gate-skip-anyway">Skip anyway</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="pcp-banner pcp-gate-warn" role="status" data-ng-if="!gate.on && gate.skipped && gateOpenChecks().length" data-testid="pcp-gate-skipped">
+    <i class="pcp-ic pcp-ic-alert" aria-hidden="true"></i>
+    <span>Setup was skipped: {{ gateOpenChecks().length }} check(s) not ready, so the use case may not work.</span>
+    <button type="button" class="pcp-btn" data-ng-click="gateResume()" data-testid="pcp-gate-resume">Open setup</button>
+  </div>
+
+  <div class="pcp-tabs" role="tablist" data-testid="pcp-tabs" data-ng-if="!gate.on">
     <button type="button" role="tab" class="pcp-tab" data-ng-repeat="p in panels" data-ng-class="{active: isPanel(p)}"
-            data-ng-click="setActive(p)" data-ng-attr-aria-selected="{{ isPanel(p) ? 'true' : 'false' }}" data-testid="pcp-tab-{{ p }}">{{ p | titlecase }}</button>
+            data-ng-click="setActive(p)" data-ng-attr-aria-selected="{{ isPanel(p) ? 'true' : 'false' }}" data-testid="pcp-tab-{{ p }}">{{ tabLabel(p) }}<span class="pcp-tab-badge" data-ng-if="tabBadge(p)" data-testid="pcp-tab-badge-{{ p }}">{{ tabBadge(p) }}</span></button>
+  </div>
+
+  <!-- 0. READINESS: the checklist, and the setup wizard that walks the same checks -->
+  <div data-ng-if="isPanel('readiness')" data-testid="pcp-panel-readiness">
+    <div class="pcp-banner" role="alert" data-ng-if="readiness.error" data-testid="pcp-readiness-error"><i class="pcp-ic pcp-ic-alert" aria-hidden="true"></i><span>{{ readiness.error }}</span></div>
+
+    <div class="pcp-wizard" data-ng-if="wizard.open" data-testid="pcp-wizard">
+      <div class="pcp-rd-top">
+        <span class="pcp-small" data-testid="pcp-wizard-progress" data-ng-if="!wizardDone()">Step {{ wizard.index + 1 }} of {{ wizard.list.length }}</span>
+        <span class="pcp-small" data-ng-if="wizardDone()">Done</span>
+        <button type="button" class="pcp-btn ghost" data-ng-if="!gate.on" data-testid="pcp-wizard-close" data-ng-click="closeWizard()">Back to checklist</button>
+      </div>
+
+      <div data-ng-if="!wizardDone() && wizardItem()" data-testid="pcp-wizard-step">
+        <h4 class="pcp-wizard-title" data-testid="pcp-wizard-title">{{ wizardItem().label }}</h4>
+        <p class="pcp-small" data-ng-if="wizardItem().help" data-testid="pcp-wizard-why">{{ wizardItem().help }}</p>
+        <p class="pcp-wizard-now">
+          <span class="pcp-rd-state" data-ng-class="readinessTone(wizardItem())" data-testid="pcp-wizard-state">{{ readinessWord(wizardItem()) }}</span>
+          <span class="pcp-small" data-testid="pcp-wizard-detail">{{ readinessResult(wizardItem()).detail }}</span>
+        </p>
+        <div class="pcp-wizard-actions">
+          <button type="button" class="pcp-btn primary" data-ng-if="readinessCanFix(wizardItem())" data-ng-click="readinessFix(wizardItem())"
+                  data-ng-disabled="!!readinessBlocked(wizardItem()) || readiness.busy[wizardItem().id]"
+                  title="{{ readinessBlocked(wizardItem()) }}" data-testid="pcp-wizard-fix">{{ wizardItem().fix.type === 'set-default' ? 'Set as default' : 'Run setup' }}</button>
+          <button type="button" class="pcp-btn" data-ng-if="wizardItem().kind === 'manual'" data-ng-click="readinessTick(wizardItem())"
+                  data-ng-disabled="!!readinessBlocked(wizardItem()) || readiness.busy[wizardItem().id]"
+                  title="{{ readinessBlocked(wizardItem()) }}" data-testid="pcp-wizard-tick">{{ readinessResult(wizardItem()).state === 'pass' ? 'Undo' : 'I did it' }}</button>
+          <button type="button" class="pcp-btn" data-ng-if="wizardItem().target === 'settings' || wizardItem().linkUrl" data-ng-click="readinessGo(wizardItem())"
+                  data-testid="pcp-wizard-go">{{ wizardItem().target === 'settings' ? 'Take me to the field' : (wizardItem().linkLabel || 'Take me there') }}</button>
+        </div>
+        <p class="pcp-small pcp-rd-note" data-ng-if="readiness.notes[wizardItem().id]" data-testid="pcp-wizard-note">{{ readiness.notes[wizardItem().id] }}</p>
+        <div class="pcp-banner pcp-wizard-warn" role="status" data-ng-if="wizard.message" data-testid="pcp-wizard-message">{{ wizard.message }}</div>
+        <div class="pcp-wizard-nav">
+          <button type="button" class="pcp-btn" data-ng-click="wizardBack()" data-ng-disabled="wizard.index === 0 || wizard.busy" data-testid="pcp-wizard-back">Back</button>
+          <button type="button" class="pcp-btn" data-ng-click="wizardNext(true)" data-ng-disabled="wizard.busy" data-testid="pcp-wizard-skip">Skip for now</button>
+          <button type="button" class="pcp-btn primary" data-ng-click="wizardNext(false)" data-ng-disabled="wizard.busy || readiness.loading" data-testid="pcp-wizard-next">{{ wizard.busy ? 'Checking...' : 'Re-check and next' }}</button>
+        </div>
+      </div>
+
+      <div data-ng-if="wizardDone()" data-testid="pcp-wizard-ready">
+        <div data-ng-if="!wizardOpenItems().length">
+          <h4 class="pcp-wizard-title" data-testid="pcp-wizard-ready-title">Ready</h4>
+          <p class="pcp-small">Every check passes. The collection can run.</p>
+          <div class="pcp-wizard-actions" data-ng-if="readinessTestAction()">
+            <button type="button" class="pcp-btn primary" data-ng-click="runTestAction()" data-ng-disabled="!canSave"
+                    title="{{ canSave ? '' : 'You need permission to update playbooks to run this.' }}" data-testid="pcp-wizard-test">Run {{ readinessTestAction().name }}</button>
+          </div>
+        </div>
+        <div data-ng-if="wizardOpenItems().length">
+          <h4 class="pcp-wizard-title" data-testid="pcp-wizard-open-title">{{ wizardOpenItems().length }} check(s) still open</h4>
+          <ul class="pcp-wizard-open" data-testid="pcp-wizard-open-list">
+            <li data-ng-repeat="it in wizardOpenItems()">{{ it.label }}</li>
+          </ul>
+          <div class="pcp-wizard-actions">
+            <button type="button" class="pcp-btn" data-ng-click="openWizard()" data-testid="pcp-wizard-restart">Start again from the first open check</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div data-ng-if="!wizard.open">
+      <div class="pcp-rd-top">
+        <span class="pcp-small" data-testid="pcp-readiness-stamp">
+          <span data-ng-if="readiness.loading">Checking the box...</span>
+          <span data-ng-if="!readiness.loading && (readiness.cheapAt || readiness.slowAt)" title="{{ readinessAgoTitle() }}">Checked {{ readinessAgo() }}</span>
+          <span data-ng-if="readiness.slowBusy"> · running live checks</span>
+        </span>
+        <div class="pcp-header-actions">
+          <button type="button" class="pcp-btn" data-testid="pcp-readiness-recheck" data-ng-click="loadReadiness({force: true})"
+                  data-ng-disabled="readiness.loading || readiness.slowBusy">
+            <i class="pcp-ic pcp-ic-refresh" aria-hidden="true"></i>Re-check
+          </button>
+          <button type="button" class="pcp-btn primary" data-testid="pcp-readiness-wizard" data-ng-click="openWizard()"
+                  data-ng-disabled="!readiness.items.length">Setup wizard</button>
+        </div>
+      </div>
+
+      <div class="pcp-loading" data-ng-if="readiness.loading && !readiness.items.length" data-testid="pcp-readiness-loading">Checking the box</div>
+      <div class="pcp-empty" data-ng-if="!readiness.loading && !readiness.items.length" data-testid="pcp-readiness-empty">
+        <i class="pcp-ic pcp-ic-list" aria-hidden="true"></i>
+        No readiness checks are declared for this collection.
+      </div>
+
+      <div class="pcp-table-wrap" data-ng-if="readiness.items.length">
+        <table class="pcp-table" data-testid="pcp-readiness-table">
+          <thead><tr><th>Check</th><th>State</th><th>Detail</th><th></th></tr></thead>
+          <tbody data-ng-repeat="g in readiness.groups track by g.name" data-testid="pcp-readiness-group-{{ g.name }}">
+            <tr class="pcp-rd-group" data-ng-click="readinessToggleGroup(g)" data-testid="pcp-readiness-grouprow-{{ g.name }}">
+              <td colspan="4">
+                <button type="button" class="pcp-rd-group-btn" aria-expanded="{{ !!readiness.open[g.name] }}"
+                        data-testid="pcp-readiness-grouptoggle-{{ g.name }}">
+                  <i class="pcp-ic" data-ng-class="readiness.open[g.name] ? 'pcp-ic-chevron-down' : 'pcp-ic-chevron-right'" aria-hidden="true"></i>
+                  <strong>{{ g.name }}</strong>
+                </button>
+                <span class="pcp-rd-state" data-ng-class="readinessGroupTone(g)" data-testid="pcp-readiness-groupcount-{{ g.name }}">
+                  {{ readinessGroupSummary(g).passing }}/{{ readinessGroupSummary(g).total }} ready
+                </span>
+              </td>
+            </tr>
+            <tr data-ng-repeat="it in g.items" data-ng-if="readiness.open[g.name]" data-testid="pcp-readiness-row-{{ it.id }}">
+              <td class="pcp-rd-check">
+                <strong>{{ it.label }}</strong>
+                <div class="pcp-small" data-ng-if="it.help">{{ it.help }}</div>
+              </td>
+              <td>
+                <span class="pcp-rd-state" data-ng-class="readinessTone(it)" data-testid="pcp-readiness-state-{{ it.id }}">
+                  <i class="pcp-rd-spin" data-ng-if="readinessPending(it)" aria-hidden="true"></i>{{ readinessWord(it) }}
+                </span>
+              </td>
+              <td class="pcp-small" data-testid="pcp-readiness-detail-{{ it.id }}">
+                {{ readinessResult(it).detail }}
+                <div class="pcp-rd-note" data-ng-if="readiness.notes[it.id]" data-testid="pcp-readiness-note-{{ it.id }}">{{ readiness.notes[it.id] }}</div>
+              </td>
+              <td class="pcp-rd-actions">
+                <div class="pcp-rd-btns">
+                <button type="button" class="pcp-btn primary" data-ng-if="readinessCanFix(it)" data-ng-click="readinessFix(it)"
+                        data-ng-disabled="!!readinessBlocked(it) || readiness.busy[it.id]"
+                        title="{{ readinessBlocked(it) }}" data-testid="pcp-readiness-fix-{{ it.id }}">{{ it.fix.type === 'set-default' ? 'Set as default' : 'Run setup' }}</button>
+                <button type="button" class="pcp-btn" data-ng-if="it.kind === 'manual'" data-ng-click="readinessTick(it)"
+                        data-ng-disabled="!!readinessBlocked(it) || readiness.busy[it.id]"
+                        title="{{ readinessBlocked(it) }}" data-testid="pcp-readiness-tick-{{ it.id }}">{{ readiness.state[it.id] ? 'Undo' : 'I did it' }}</button>
+                <button type="button" class="pcp-btn ghost" data-ng-if="readinessResult(it).state === 'fail' && (it.target === 'settings' || it.linkUrl)"
+                        data-ng-click="readinessGo(it)" data-testid="pcp-readiness-go-{{ it.id }}">{{ it.target === 'settings' ? 'Take me to the field' : (it.linkLabel || 'Take me there') }}</button>
+                <button type="button" class="pcp-btn ghost" data-ng-if="!readinessPending(it) && it.kind !== 'manual'"
+                        data-ng-click="readinessRecheck(it)" data-ng-disabled="readiness.loading || readiness.busy[it.id]"
+                        data-testid="pcp-readiness-recheck-{{ it.id }}">Re-check</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 
   <!-- 1. SETTINGS -->

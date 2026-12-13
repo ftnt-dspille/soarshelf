@@ -1,3 +1,7 @@
+#### Cisco ASA Connector 2.1.1
+
+- The sample playbooks now use documentation addresses (192.0.2.x) instead of real-looking addresses.
+
 #### The following enhancements have been made to the Cisco ASA Connector in version 2.1.0:
 
 - Added the following operation:
