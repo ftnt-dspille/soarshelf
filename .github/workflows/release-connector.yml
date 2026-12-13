@@ -111,7 +111,7 @@ jobs:
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add -A -- '*info.json'
           if git diff --cached --quiet; then echo "version already $V"; else
-            git commit -m "Release $V [skip ci]"
+            git commit -m "Release $V"
             git push origin "HEAD:$BRANCH"
           fi
 
@@ -156,7 +156,7 @@ jobs:
           msg=$(git tag -l --format='%(contents)' "$TAG" | sed '/^-----BEGIN PGP/,$d' | sed '/^$/d')
           if [ -z "$msg" ] || [ "$msg" = "$(git log -1 --format=%s "$TAG")" ]; then
             prev=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
-            msg=$(git log --no-merges --format='- %s' ${prev:+$prev..}"$TAG" | grep -v '\[skip ci\]' | head -15)
+            msg=$(git log --no-merges --format='- %s' ${prev:+$prev..}"$TAG" | grep -vE '^- Release [0-9]' | head -15)
           fi
           [ -n "$msg" ] || msg="Release ${TAG#v}"
           printf '%s\n' "$msg" > notes.md
