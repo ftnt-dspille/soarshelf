@@ -183,6 +183,28 @@ author or maintainer of the item (the account that pushed the tag), and only to 
 `source:` (or `trusted_publishers:` list) names the repository. The tag must be newer than the version on the site. The tag message, or
 the commit subjects since the previous tag, becomes the changelog entry.
 
+### Release a connector from its GitHub repo with a tag
+
+Connectors release the same way with `.github/workflows/release-connector.yml`. It finds the connector's
+`info.json` (at the repo root or one folder down), sets the version from the tag, runs the repo's pytest tests
+if it has any, commits the version, and packages only what FortiSOAR runs: tests, fixtures, tooling, reference
+copies and compiled binaries stay out. The listing text and the enhanced-fork details are kept from the item
+already on the site. Add this to the connector repo as `.github/workflows/release.yml`:
+
+```yaml
+on:
+  push:
+    tags: ["v*.*.*"]
+jobs:
+  release:
+    uses: ftnt-dspille/soarshelf/.github/workflows/release-connector.yml@main
+    permissions:
+      contents: write
+      id-token: write
+    with:
+      item: <your-item-slug>
+```
+
 ## Maintainers and bundled packs
 
 An item can list other GitHub accounts that may update it in place, with their numeric ids,

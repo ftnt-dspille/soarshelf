@@ -52,6 +52,10 @@ describe('GitHub OIDC trusted publishing', () => {
     expect(verifyOidc(await jwt({ ...good(), ...patch }, key), REPO, now, fetcher)).rejects.toThrow(msg);
 
   it('refuses a token signed by another key', () => refuse({}, /signature/, other));
+  it('accepts a token from the connector release workflow', async () => {
+    const c = await verifyOidc(await jwt({ ...good(), job_workflow_ref: `${REPO}/.github/workflows/release-connector.yml@refs/heads/main` }), REPO, now, fetcher);
+    expect(c.actor).toBe('someone');
+  });
   it('refuses another issuer', () => refuse({ iss: 'https://evil.example' }, /not from GitHub Actions/));
   it('refuses another audience', () => refuse({ aud: 'pypi' }, /audience/));
   it('refuses an expired token', () => refuse({ exp: now / 1000 - 1 }, /expired/));
