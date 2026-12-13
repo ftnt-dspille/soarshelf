@@ -1,0 +1,1396 @@
+# Microsoft Graph Mail use-case playbooks.
+#
+# Build with `python3 playbooks/build.py`; do not hand-edit playbooks.json.
+#
+# Delivery: start steps declare module + inputVariables, so values arrive as
+# vars.input.params.<name> when run with top-level body keys (pyfsr
+# run_and_wait(env={...})). Every connector step carries mock_result, the
+# operation's real output shape (tests/test_playbooks.py validates each against
+# typed/models.py).
+#
+# Runs against the connector configuration "M365 Lab". Pinned to microsoft-graph-mail-v2
+# 3.0.1 and microsoft-graph-api-security-v2 4.0.1 (the compiler stamps the version from
+# the warmed catalog). See release_notes.md for the connector changes.
+#
+# connectors: microsoft-graph-mail-v2
+
+collection: Sample - Microsoft Graph Mail v2 - 3.0.6
+description: >-
+  Use-case playbooks for the Microsoft Graph Mail connector on a Microsoft 365
+  tenant: triage of a user-reported phishing message (quarantine and tag, or clear
+  and reply), and a reusable notify-owner helper that sends through Graph.
+visible: true
+tags:
+  - microsoft-graph-mail-v2
+  - Microsoft
+  - use-case
+playbooks:
+
+# ---------------------------------------------------------------------------
+# UC-1 Phishing report triage
+# ---------------------------------------------------------------------------
+- name: "Graph Mail - Phishing report triage"
+  description: >-
+    Pulls a user-reported message with its headers, reads the Authentication-Results
+    header and the subject and preview for phishing keywords, and derives a verdict.
+    Suspicious: moves the message to Junk, tags it, logs an alert and replies to the
+    reporter. Clean: tags it as reviewed, logs an alert and tells the reporter.
+  is_active: false
+  parameters:
+    mailbox: string
+    message_id: string
+    reporter: string
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    requires_record: false
+    button_label: Graph Mail - Phishing report triage
+    inputVariables:
+      - {name: mailbox}
+      - {name: message_id}
+      - {name: reporter}
+    next: Fetch Reported Message
+
+  - name: Fetch Reported Message
+    type: connector
+    connector: microsoft-graph-mail-v2
+    operation: get_message
+    config: "M365 Lab"
+    params:
+      user_id: "{{ vars.input.params.mailbox }}"
+      message_id: "{{ vars.input.params.message_id }}"
+    mock_result:
+      data:
+        id: AAMkFAKE-reported-1
+        subject: Project Falcon wire transfer
+        bodyPreview: Wire the funds today.
+        from: {emailAddress: {address: admin@example.com.test}}
+        replyTo: []
+        receivedDateTime: "2026-11-26T19:00:00Z"
+        hasAttachments: false
+        internetMessageHeaders:
+          - {name: Authentication-Results, value: "spf=pass; dkim=pass; dmarc=fail action=none"}
+        attachments: []
+        categories: []
+        parentFolderId: AAMkFAKE-inbox
+    next: Derive Indicators
+
+  - name: Derive Indicators
+    type: set_variable
+    vars:
+      auth_results: "{{ (vars.steps.Fetch_Reported_Message.data.internetMessageHeaders | selectattr('name', 'equalto', 'Authentication-Results') | map(attribute='value') | first | default('')) | lower }}"
+      dmarc_failed: "{{ 'dmarc=fail' in ((vars.steps.Fetch_Reported_Message.data.internetMessageHeaders | selectattr('name', 'equalto', 'Authentication-Results') | map(attribute='value') | first | default('')) | lower) }}"
+      sender_address: "{{ vars.steps.Fetch_Reported_Message.data.from.emailAddress.address | default('') }}"
+      subject_text: "{{ ((vars.steps.Fetch_Reported_Message.data.subject | default('')) ~ ' ' ~ (vars.steps.Fetch_Reported_Message.data.bodyPreview | default(''))) | lower }}"
+      keyword_hits: "{{ ['wire transfer', 'password expires', 'invoice', 'verify your account', 'shared document', 'urgent'] | select('in', ((vars.steps.Fetch_Reported_Message.data.subject | default('')) ~ ' ' ~ (vars.steps.Fetch_Reported_Message.data.bodyPreview | default(''))) | lower) | list }}"
+    next: Verdict
+
+  - name: Verdict
+    type: decision
+    conditions:
+      - display: suspicious (DMARC failed or phishing keywords)
+        when: "{{ (vars.dmarc_failed | string | lower == 'true') or ((vars.keyword_hits | length) > 0) }}"
+        next: Quarantine Message
+    default: Clear Message
+
+  - name: Quarantine Message
+    type: connector
+    connector: microsoft-graph-mail-v2
+    operation: move_email
+    config: "M365 Lab"
+    params:
+      user_id: "{{ vars.input.params.mailbox }}"
+      destination_folder: "Folder Path"
+      folder_id: "Junk Email"
+      message_id: "{{ vars.input.params.message_id }}"
+    mock_result:
+      data:
+        id: AAMkFAKE-reported-quarantined
+        subject: Project Falcon wire transfer
+        parentFolderId: AAMkFAKE-junk
+        categories: []
+        isRead: false
+    next: Tag Quarantined
+
+  - name: Tag Quarantined
+    type: connector
+    connector: microsoft-graph-mail-v2
+    operation: add_email_category
+    config: "M365 Lab"
+    params:
+      user_id: "{{ vars.input.params.mailbox }}"
+      message_id: "{{ vars.steps.Quarantine_Message.data.id }}"
+      category: "FS-Phish-Quarantined"
+    mock_result:
+      data:
+        id: AAMkFAKE-reported-quarantined
+        subject: Project Falcon wire transfer
+        parentFolderId: AAMkFAKE-junk
+        categories: ["FS-Phish-Quarantined"]
+        isRead: false
+    next: Log Quarantine
+
+  - name: Log Quarantine
+    type: create_record
+    module: alerts
+    fields:
+      name: "Phishing report quarantined: {{ vars.steps.Fetch_Reported_Message.data.subject }}"
+      description: "Reported by {{ vars.input.params.reporter }}. DMARC failed: {{ vars.dmarc_failed }}. Keyword hits: {{ vars.keyword_hits | join(', ') }}. Moved to Junk and tagged FS-Phish-Quarantined."
+    next: Reply To Reporter Quarantined
+
+  - name: Reply To Reporter Quarantined
+    type: connector
+    connector: microsoft-graph-mail-v2
+    operation: send_email
+    config: "M365 Lab"
+    params:
+      from: "{{ vars.input.params.mailbox }}"
+      body_type: "Rich Text"
+      to_recipients: "{{ vars.input.params.reporter }}"
+      subject: "Re: reported message quarantined"
+      body: "<p>Thanks for reporting. The message was moved to Junk and tagged for review. Do not click links or open attachments from it.</p>"
+    mock_result:
+      data:
+        status: success
+        message: Email successfully sent
+    next: End
+
+  - name: Clear Message
+    type: connector
+    connector: microsoft-graph-mail-v2
+    operation: add_email_category
+    config: "M365 Lab"
+    params:
+      user_id: "{{ vars.input.params.mailbox }}"
+      message_id: "{{ vars.input.params.message_id }}"
+      category: "FS-Reviewed-Clean"
+    mock_result:
+      data:
+        id: AAMkFAKE-reported-1
+        subject: Project Falcon wire transfer
+        parentFolderId: AAMkFAKE-inbox
+        categories: ["FS-Reviewed-Clean"]
+        isRead: false
+    next: Log Clear
+
+  - name: Log Clear
+    type: create_record
+    module: alerts
+    fields:
+      name: "Phishing report reviewed, no indicators: {{ vars.steps.Fetch_Reported_Message.data.subject }}"
+      description: "Reported by {{ vars.input.params.reporter }}. DMARC failed: {{ vars.dmarc_failed }}. No phishing keywords. Tagged FS-Reviewed-Clean; message left in place."
+    next: Reply To Reporter Clean
+
+  - name: Reply To Reporter Clean
+    type: connector
+    connector: microsoft-graph-mail-v2
+    operation: send_email
+    config: "M365 Lab"
+    params:
+      from: "{{ vars.input.params.mailbox }}"
+      body_type: "Rich Text"
+      to_recipients: "{{ vars.input.params.reporter }}"
+      subject: "Re: reported message reviewed"
+      body: "<p>Thanks for reporting. We reviewed the message and found no phishing indicators. It stays in your mailbox.</p>"
+    mock_result:
+      data:
+        status: success
+        message: Email successfully sent
+    next: End
+
+  - name: End
+    type: end
+
+# ---------------------------------------------------------------------------
+# Helper: notify owner through Microsoft Graph
+# ---------------------------------------------------------------------------
+- name: "Graph Mail - Notify owner (helper)"
+  description: >-
+    Sends one plain notification through Microsoft Graph from a mailbox to an owner.
+    Callable on its own (manual inputs) and suitable for other playbooks, for example
+    the SharePoint oversharing response. Does not reply to anything; it sends a new
+    message.
+  is_active: false
+  parameters:
+    from_mailbox: string
+    to_address: string
+    subject: string
+    body: string
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    requires_record: false
+    button_label: Graph Mail - Notify owner
+    inputVariables:
+      - {name: from_mailbox}
+      - {name: to_address}
+      - {name: subject}
+      - {name: body}
+    next: Send Notification
+
+  - name: Send Notification
+    type: connector
+    connector: microsoft-graph-mail-v2
+    operation: send_email
+    config: "M365 Lab"
+    params:
+      from: "{{ vars.input.params.from_mailbox }}"
+      body_type: "Rich Text"
+      to_recipients: "{{ vars.input.params.to_address }}"
+      subject: "{{ vars.input.params.subject }}"
+      body: "{{ vars.input.params.body }}"
+    mock_result:
+      data:
+        status: success
+        message: Email successfully sent
+    next: End
+
+  - name: End
+    type: end
+
+# ---------------------------------------------------------------------------
+# UC-2 Mailbox rule forensics (post-compromise forwarding rules)
+# ---------------------------------------------------------------------------
+- name: "Graph Mail - Mailbox rule forensics"
+  description: >-
+    After an account compromise, lists the Inbox rules of a mailbox and removes every
+    rule that forwards mail to another address (the usual exfiltration pattern). Logs
+    an alert with the removed rule names and notifies the owner. A mailbox with no
+    forwarding rules logs a clean result.
+  is_active: false
+  parameters:
+    mailbox: string
+    notify: string
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    requires_record: false
+    button_label: Graph Mail - Mailbox rule forensics
+    inputVariables:
+      - {name: mailbox}
+      - {name: notify}
+    next: List Inbox Rules
+
+  - name: List Inbox Rules
+    type: connector
+    connector: microsoft-graph-mail-v2
+    operation: list_inbox_rules
+    config: "M365 Lab"
+    params:
+      user_id: "{{ vars.input.params.mailbox }}"
+    mock_result:
+      data:
+        - id: AQAAAFAKE-rule-1
+          displayName: "FS-GM-SEED forward invoices"
+          sequence: 2
+          isEnabled: true
+          conditions: {subjectContains: [invoice]}
+          actions:
+            forwardTo: [{emailAddress: {address: user@example.test}}]
+            stopProcessingRules: true
+          forwardsOrRedirects: true
+          deletesMail: false
+    next: Count Forwarding Rules
+
+  - name: Count Forwarding Rules
+    type: set_variable
+    vars:
+      forward_count: "{{ vars.steps.List_Inbox_Rules.data | selectattr('forwardsOrRedirects') | list | length }}"
+    next: Any Forwarding Rule
+
+  - name: Any Forwarding Rule
+    type: decision
+    conditions:
+      - display: forwarding rules present
+        when: "{{ (vars.forward_count | int) > 0 }}"
+        next: Remove Forwarding Rules
+    default: Log Clean Mailbox
+
+  - name: Remove Forwarding Rules
+    type: connector
+    connector: microsoft-graph-mail-v2
+    operation: delete_inbox_rule
+    config: "M365 Lab"
+    params:
+      user_id: "{{ vars.input.params.mailbox }}"
+      rule_id: "{{ vars.item.id }}"
+    for_each:
+      item: "{{ vars.steps.List_Inbox_Rules.data | selectattr('forwardsOrRedirects') | list }}"
+      parallel: false
+    mock_result:
+      data:
+        status: success
+        message: Inbox rule deleted
+        rule_id: AQAAAFAKE-rule-1
+    next: Log Rule Removal
+
+  - name: Log Rule Removal
+    type: create_record
+    module: alerts
+    fields:
+      name: "Mailbox forwarding rules removed: {{ vars.input.params.mailbox }}"
+      description: "Removed {{ vars.forward_count }} inbox rule(s) that forwarded mail: {{ vars.steps.List_Inbox_Rules.data | selectattr('forwardsOrRedirects') | map(attribute='displayName') | join(', ') }}. Account should be reset and sessions revoked."
+    next: Notify Mailbox Owner
+
+  - name: Notify Mailbox Owner
+    type: connector
+    connector: microsoft-graph-mail-v2
+    operation: send_email
+    config: "M365 Lab"
+    params:
+      from: "{{ vars.input.params.notify }}"
+      body_type: "Rich Text"
+      to_recipients: "{{ vars.input.params.notify }}"
+      subject: "Forwarding rules removed from {{ vars.input.params.mailbox }}"
+      body: "<p>Inbox rules that forwarded mail were removed from {{ vars.input.params.mailbox }}. Review the account; sign-in sessions should be revoked and the password reset.</p>"
+    mock_result:
+      data:
+        status: success
+        message: Email successfully sent
+    next: End
+
+  - name: Log Clean Mailbox
+    type: create_record
+    module: alerts
+    fields:
+      name: "Mailbox rule check clean: {{ vars.input.params.mailbox }}"
+      description: "No inbox rule forwarded mail on {{ vars.input.params.mailbox }}."
+    next: End
+
+  - name: End
+    type: end
+
+# ---------------------------------------------------------------------------
+# UC-3 Suspicious sender sweep across mailboxes (parent + per-mailbox child)
+# ---------------------------------------------------------------------------
+- name: "Graph Mail - Suspicious sender sweep"
+  description: >-
+    Sweeps the Inbox of several mailboxes for every message from one sender and moves
+    the matches to Junk. One child playbook run per mailbox; the parent sums the moved
+    counts and notifies the caller.
+  is_active: false
+  parameters:
+    sender: string
+    mailboxes: string
+    notify: string
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    requires_record: false
+    button_label: Graph Mail - Suspicious sender sweep
+    inputVariables:
+      - {name: sender}
+      - {name: mailboxes}
+      - {name: notify}
+    next: Split Mailboxes
+
+  - name: Split Mailboxes
+    type: set_variable
+    vars:
+      mailbox_list: "{{ vars.input.params.mailboxes.split(',') | map('trim') | reject('equalto', '') | list }}"
+    next: Sweep Each Mailbox
+
+  - name: Sweep Each Mailbox
+    type: workflow_reference
+    target: "Graph Mail - Sender sweep (one mailbox)"
+    apply_async: false
+    mailbox: "{{ vars.item }}"
+    sender: "{{ vars.input.params.sender }}"
+    for_each:
+      item: "{{ vars.mailbox_list }}"
+      parallel: false
+    next: Notify Caller
+
+  - name: Notify Caller
+    type: connector
+    connector: microsoft-graph-mail-v2
+    operation: send_email
+    config: "M365 Lab"
+    params:
+      from: "{{ vars.input.params.notify }}"
+      body_type: "Rich Text"
+      to_recipients: "{{ vars.input.params.notify }}"
+      subject: "Sender sweep finished: {{ vars.input.params.sender }}"
+      body: "<p>Sender sweep for {{ vars.input.params.sender }} finished. Moved messages per mailbox: {{ vars.steps.Sweep_Each_Mailbox | map(attribute='moved_count') | list | tojson }}.</p>"
+    mock_result:
+      data:
+        status: success
+        message: Email successfully sent
+    next: End
+
+  - name: End
+    type: end
+
+# Child: one mailbox. Its last step is a set_variable so the parent can read moved_count.
+- name: "Graph Mail - Sender sweep (one mailbox)"
+  description: >-
+    Finds every Inbox message from one sender in one mailbox and moves each to Junk
+    Email. Exports moved_count to the parent playbook.
+  is_active: true
+  parameters:
+    mailbox: string
+    sender: string
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    requires_record: false
+    button_label: Graph Mail - Sender sweep (one mailbox)
+    inputVariables:
+      - {name: mailbox}
+      - {name: sender}
+    next: Find Sender Mail
+
+  - name: Find Sender Mail
+    type: connector
+    connector: microsoft-graph-mail-v2
+    operation: search_emails
+    config: "M365 Lab"
+    params:
+      user_id: "{{ vars.input.params.mailbox }}"
+      source: "Folder Path"
+      folder_id: "Inbox"
+      odata_query: "$filter=from/emailAddress/address eq '{{ vars.input.params.sender }}'"
+      limit: 50
+      mark_read: false
+      parse_inline: false
+    mock_result:
+      data:
+        - id: AAMkFAKE-sweep-1
+          subject: "Invoice overdue"
+          isRead: false
+          categories: []
+          attachments: []
+    next: Move Sender Mail
+
+  - name: Move Sender Mail
+    type: connector
+    connector: microsoft-graph-mail-v2
+    operation: move_email
+    config: "M365 Lab"
+    params:
+      user_id: "{{ vars.input.params.mailbox }}"
+      destination_folder: "Folder Path"
+      folder_id: "Junk Email"
+      message_id: "{{ vars.item.id }}"
+    for_each:
+      item: "{{ vars.steps.Find_Sender_Mail.data }}"
+      parallel: false
+    mock_result:
+      data:
+        id: AAMkFAKE-sweep-1-moved
+        subject: "Invoice overdue"
+        parentFolderId: AAMkFAKE-junk
+        categories: []
+        isRead: false
+    next: Export Count
+
+  - name: Export Count
+    type: set_variable
+    vars:
+      moved_count: "{{ vars.steps.Find_Sender_Mail.data | length }}"
+      mailbox: "{{ vars.input.params.mailbox }}"
+
+# ---------------------------------------------------------------------------
+# UC-5 Purge reported phishing mail (ported from microsoft-graph_dev and rewired
+# to this connector and the security connector for the alert comment)
+# ---------------------------------------------------------------------------
+- name: "Purge Reported Phishing Mail"
+  description: >-
+    Removes a reported phishing message from every mailbox the reporter listed. One
+    child run per mailbox searches the Inbox for the exact subject (search_emails). The
+    matches are gathered into one target list, the run pauses for an approval card
+    showing how many messages matched, and on approval delete_messages_bulk deletes
+    them in one call. Each deletion is reported on its own, so an already-gone copy
+    shows as an error without stopping the others. The outcome is written to the
+    reported alert as a comment through the Graph Security connector (add_alert_comment).
+
+    Inputs: approver (who receives the approval card), phishing_subject (the exact
+    subject to match), user_list (comma-separated mailboxes to sweep), alert_id (the
+    alerts_v2 id to comment on). Outputs: outcome (purged, purged_with_errors,
+    not_approved or no_mail_found), deleted_count, error_count, targets.
+
+    Scope: the search reads the Inbox of each mailbox (search_emails reads one folder per
+    call). Copies moved to other folders by rules are not matched.
+
+    Live prerequisites: Mail.Read and Mail.ReadWrite on the mailboxes in user_list
+    (application permissions with an application access policy), and
+    SecurityAlert.ReadWrite.All on the Graph Security connector configuration.
+  is_active: true
+  debug: true
+  parameters: [approver, phishing_subject, user_list, alert_id]
+  steps:
+
+    - name: Start
+      type: start
+      module: alerts
+      requires_record: false
+      button_label: Purge Reported Phishing Mail
+      inputVariables:
+        - {name: approver}
+        - {name: phishing_subject}
+        - {name: user_list}
+        - {name: alert_id}
+      next: Resolve Inputs
+
+    - name: Resolve Inputs
+      type: set_variable
+      next: Split Mailboxes
+      vars:
+        approver: "{{ vars.input.params.approver | default('soc-oncall@example.com', true) }}"
+        phishing_subject: "{{ vars.input.params.phishing_subject | default('Action required: payroll update', true) }}"
+        user_list: "{{ vars.input.params.user_list | default('user1@example.com, user2@example.com', true) }}"
+        alert_id: "{{ vars.input.params.alert_id | default('00000000-0000-0000-0000-000000000b01', true) }}"
+
+    - name: Split Mailboxes
+      type: set_variable
+      next: Search Each Mailbox
+      vars:
+        mailbox_list: "{{ vars.user_list.split(',') | map('trim') | reject('equalto', '') | list }}"
+
+    - name: Search Each Mailbox
+      type: workflow_reference
+      target: "Purge Reported Phishing Mail - Search (one mailbox)"
+      apply_async: false
+      mailbox: "{{ vars.item }}"
+      phishing_subject: "{{ vars.phishing_subject }}"
+      for_each:
+        item: "{{ vars.mailbox_list }}"
+        parallel: false
+      next: Collect Targets
+
+    - name: Collect Targets
+      type: set_variable
+      next: Messages Found
+      comment: >-
+        Each child run exports its matches as found_targets ({user_id, message_id}
+        pairs). A child that failed exports nothing and contributes no targets.
+      vars:
+        purge_targets: "{{ vars.steps.Search_Each_Mailbox | map(attribute='found_targets') | map('default', [], true) | sum(start=[]) }}"
+        found_count: "{{ (vars.steps.Search_Each_Mailbox | map(attribute='found_targets') | map('default', [], true) | sum(start=[])) | length }}"
+
+    - name: Messages Found
+      type: decision
+      conditions:
+        - display: Matched messages found
+          when: "{{ vars.found_count | int > 0 }}"
+          next: Approval
+        - display: No matched mail
+          default: true
+          next: No Mail Found
+
+    - name: Approval
+      type: manual_input
+      options:
+        - display: approve
+          primary: true
+          next: Purge Mail
+        - display: reject
+          next: Reject Comment
+      title: "Approve purge of '{{ vars.phishing_subject }}' mail?"
+      description: >-
+        The subject search matched {{ vars.found_count }} message(s) across the
+        mailboxes in the sweep. On <b>approve</b> those messages are deleted with one
+        bulk call (each deleted message stays recoverable in the mailbox's Deleted
+        Items). On <b>reject</b> nothing is deleted and the alert records that the
+        purge was not approved.
+      owner_detail:
+        isAssigned: false
+        externalRecipients: "{{ vars.approver }}"
+      inputInternalUsers: true
+      unauthenticated_input: true
+
+    - name: Purge Mail
+      type: connector
+      connector: microsoft-graph-mail-v2
+      operation: delete_messages_bulk
+      config: "M365 Lab"
+      comment: >-
+        One call for every mailbox: the op deletes each {user_id, message_id} pair and
+        reports each failure in Error_List. A 404 (the copy was already gone) is a normal
+        outcome for phishing sweeps and does not fail the run.
+      params:
+        user_list: "{{ vars.purge_targets }}"
+      ignore_errors: true
+      mock_result:
+        data:
+          Message_Deleted_List:
+            - user_id: user1@example.com
+              message_id: AAMkSYNTH0001AAA=
+              msg_deleted: "Yes"
+          Error_List: []
+          Total_Requested: 1
+          Total_Users_Processed: 1
+        status: success
+        message: ""
+        operation: delete_messages_bulk
+      next: Purge Checked
+
+    - name: Purge Checked
+      type: decision
+      conditions:
+        - display: Every matched message was deleted
+          when: "{{ (vars.steps.Purge_Mail.data.Error_List | default([], true)) | length == 0 and (vars.steps.Purge_Mail.data.Message_Deleted_List | default([], true)) | length == vars.found_count | int }}"
+          next: Close Out Purged
+        - display: Some deletions failed or the call failed
+          default: true
+          next: Close Out Partial
+
+    - name: Close Out Purged
+      type: connector
+      connector: microsoft-graph-api-security-v2
+      operation: add_alert_comment
+      config: "M365 Lab"
+      params:
+        alertID: "{{ vars.alert_id }}"
+        comment: >-
+          Phishing mail purge (approved): deleted
+          {{ (vars.steps.Purge_Mail.data.Message_Deleted_List | default([], true)) | length }}
+          message(s) matching "{{ vars.phishing_subject }}"; 0 deletions failed.
+      mock_result:
+        data:
+          "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#security/alerts_v2('00000000-0000-0000-0000-000000000b01')/comments"
+          value:
+            - comment: "Phishing mail purge (approved): deleted 1 message(s) matching \"Action required: payroll update\"; 0 deletions failed."
+              createdByDisplayName: Analyst One
+              createdDateTime: "2026-01-15T09:50:00Z"
+        status: success
+        message: ""
+        operation: add_alert_comment
+      next: Purged
+
+    - name: Close Out Partial
+      type: connector
+      connector: microsoft-graph-api-security-v2
+      operation: add_alert_comment
+      config: "M365 Lab"
+      comment: >-
+        A partial purge is still a purge: the comment says how many deletions failed so a
+        person can chase the stragglers (usually copies that were already gone).
+      params:
+        alertID: "{{ vars.alert_id }}"
+        comment: >-
+          Phishing mail purge (approved, partial): deleted
+          {{ (vars.steps.Purge_Mail.data.Message_Deleted_List | default([], true)) | length }}
+          message(s) matching "{{ vars.phishing_subject }}";
+          {{ (vars.steps.Purge_Mail.data.Error_List | default([], true)) | length }}
+          deletion(s) failed and need follow-up (typically already-purged copies answering 404).
+      mock_result:
+        data:
+          "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#security/alerts_v2('00000000-0000-0000-0000-000000000b01')/comments"
+          value:
+            - comment: "Phishing mail purge (approved, partial): deleted 1 message(s) matching \"Action required: payroll update\"; 1 deletion(s) failed and need follow-up."
+              createdByDisplayName: Analyst One
+              createdDateTime: "2026-01-15T09:51:00Z"
+        status: success
+        message: ""
+        operation: add_alert_comment
+      next: Purged With Errors
+
+    - name: Reject Comment
+      type: connector
+      connector: microsoft-graph-api-security-v2
+      operation: add_alert_comment
+      config: "M365 Lab"
+      params:
+        alertID: "{{ vars.alert_id }}"
+        comment: >-
+          Phishing mail purge REJECTED at approval: no mail matching
+          "{{ vars.phishing_subject }}" was deleted. The report stays with the analyst for
+          follow-up.
+      mock_result:
+        data:
+          "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#security/alerts_v2('00000000-0000-0000-0000-000000000b01')/comments"
+          value:
+            - comment: "Phishing mail purge REJECTED at approval: no mail matching \"Action required: payroll update\" was deleted."
+              createdByDisplayName: Analyst One
+              createdDateTime: "2026-01-15T09:52:00Z"
+        status: success
+        message: ""
+        operation: add_alert_comment
+      next: Not Approved
+
+    - name: Purged
+      type: set_variable
+      next: End
+      vars:
+        outcome: purged
+        deleted_count: "{{ (vars.steps.Purge_Mail.data.Message_Deleted_List | default([], true)) | length }}"
+        error_count: 0
+        targets: "{{ vars.purge_targets }}"
+
+    - name: Purged With Errors
+      type: set_variable
+      next: End
+      vars:
+        outcome: purged_with_errors
+        deleted_count: "{{ (vars.steps.Purge_Mail.data.Message_Deleted_List | default([], true)) | length }}"
+        error_count: "{{ (vars.steps.Purge_Mail.data.Error_List | default([], true)) | length }}"
+        targets: "{{ vars.purge_targets }}"
+
+    - name: Not Approved
+      type: set_variable
+      next: End
+      vars:
+        outcome: not_approved
+        deleted_count: 0
+        error_count: 0
+        targets: []
+
+    - name: No Mail Found
+      type: set_variable
+      next: End
+      comment: >-
+        Nothing matched the subject in any reported mailbox: the sweep ran and the answer
+        is "already gone". The run outcome says so; no alert comment is written.
+      vars:
+        outcome: no_mail_found
+        deleted_count: 0
+        error_count: 0
+        targets: []
+
+    - name: End
+      type: end
+
+# Child: one mailbox. Exports the matched {user_id, message_id} pairs to the parent.
+- name: "Purge Reported Phishing Mail - Search (one mailbox)"
+  description: >-
+    Finds every Inbox message in one mailbox whose subject matches exactly and exports the
+    {user_id, message_id} pairs to the parent purge run. A search error exports no targets
+    so one broken mailbox does not stop the sweep of the others.
+  is_active: true
+  parameters:
+    mailbox: string
+    phishing_subject: string
+  steps:
+
+    - name: Start
+      type: start
+      module: alerts
+      requires_record: false
+      button_label: Purge Reported Phishing Mail - Search (one mailbox)
+      inputVariables:
+        - {name: mailbox}
+        - {name: phishing_subject}
+      next: Find Subject Mail
+
+    - name: Find Subject Mail
+      type: connector
+      connector: microsoft-graph-mail-v2
+      operation: search_emails
+      config: "M365 Lab"
+      ignore_errors: true
+      params:
+        user_id: "{{ vars.input.params.mailbox }}"
+        source: "Folder Path"
+        folder_id: "Inbox"
+        odata_query: "$filter=subject eq '{{ vars.input.params.phishing_subject | replace(\"'\", \"''\") }}'"
+        limit: 50
+        mark_read: false
+        parse_inline: false
+      mock_result:
+        data:
+          - id: AAMkSYNTH0001AAA=
+            subject: "Action required: payroll update"
+            isRead: false
+            categories: []
+            attachments: []
+      next: Build Targets
+
+    - name: Build Targets
+      type: code_snippet
+      next: Export Targets
+      comment: >-
+        The snippet body is a Jinja template: its for-loops emit one append per matched
+        message, so the Python source holds only literals and no imports.
+      code: |
+        targets = []
+        {% for message in vars.steps.Find_Subject_Mail.data | default([], true) %}
+        targets.append({"user_id": {{ vars.input.params.mailbox | tojson }}, "message_id": {{ message.id | tojson }}})
+        {% endfor %}
+        print({"targets": targets, "found": len(targets)})
+      mock_result:
+        data:
+          code_output:
+            found: 1
+            targets:
+              - user_id: user1@example.com
+                message_id: AAMkSYNTH0001AAA=
+        status: success
+        message: ""
+        operation: python_inline_code_editor
+
+    - name: Export Targets
+      type: set_variable
+      vars:
+        found_targets: "{{ vars.steps.Build_Targets.data.code_output.targets | default([], true) }}"
+        mailbox: "{{ vars.input.params.mailbox }}"
+
+- name: "Microsoft Graph Mail v2: Get Unread Emails"
+  description: >-
+    Runs the Get Unread Emails operation of the Microsoft Graph Mail v2 connector and returns a readable
+    summary. Inputs: user_id, folder_id, mark_as_read, parse_inline, save_email, limit. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs. This sample sends source = Folder ID (fixed; the fields for that value are the inputs).
+  is_active: true
+  parameters: [user_id, folder_id, mark_as_read, parse_inline, save_email, limit]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Graph Mail v2: Get Unread Emails"
+      inputVariables:
+        - {name: user_id, type: string, label: "User ID/User Principal Name"}
+        - {name: folder_id, type: string, label: "Folder ID"}
+        - {name: mark_as_read, type: boolean, label: "Mark as Read"}
+        - {name: parse_inline, type: boolean, label: "Parse Inline Images"}
+        - {name: save_email, type: boolean, label: "Save Email"}
+        - {name: limit, type: integer, label: "Limit"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-graph-mail-v2
+      operation: get_unread_emails
+      params:
+        source: "Folder ID"
+        user_id: "{{ vars.input.params.user_id }}"
+        folder_id: "{{ vars.input.params.folder_id }}"
+        mark_as_read: "{{ vars.input.params.mark_as_read }}"
+        parse_inline: "{{ vars.input.params.parse_inline }}"
+        save_email: "{{ vars.input.params.save_email }}"
+        limit: "{{ vars.input.params.limit }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "Get Unread Emails result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Graph Mail v2: Get Folders"
+  description: >-
+    Runs the Get Folders operation of the Microsoft Graph Mail v2 connector and returns a readable
+    summary. Inputs: user_id, limit. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs.
+  is_active: true
+  parameters: [user_id, limit]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Graph Mail v2: Get Folders"
+      inputVariables:
+        - {name: user_id, type: string, label: "User ID/User Principal Name"}
+        - {name: limit, type: integer, label: "Limit"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-graph-mail-v2
+      operation: get_folders
+      params:
+        user_id: "{{ vars.input.params.user_id }}"
+        limit: "{{ vars.input.params.limit }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "Get Folders result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Graph Mail v2: Get Child Folders"
+  description: >-
+    Runs the Get Child Folders operation of the Microsoft Graph Mail v2 connector and returns a readable
+    summary. Inputs: user_id, folder_id, limit. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs. This sample sends source_folder = Folder ID (fixed; the fields for that value are the inputs).
+  is_active: true
+  parameters: [user_id, folder_id, limit]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Graph Mail v2: Get Child Folders"
+      inputVariables:
+        - {name: user_id, type: string, label: "User ID/User Principal Name"}
+        - {name: folder_id, type: string, label: "Folder ID"}
+        - {name: limit, type: integer, label: "Limit"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-graph-mail-v2
+      operation: get_child_folders
+      params:
+        source_folder: "Folder ID"
+        user_id: "{{ vars.input.params.user_id }}"
+        folder_id: "{{ vars.input.params.folder_id }}"
+        limit: "{{ vars.input.params.limit }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "Get Child Folders result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Graph Mail v2: Copy Email"
+  description: >-
+    Runs the Copy Email operation of the Microsoft Graph Mail v2 connector and returns a readable
+    summary. Inputs: user_id, folder_id, message_id. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs. This sample sends destination_folder = Folder ID (fixed; the fields for that value are the inputs).
+  is_active: true
+  parameters: [user_id, folder_id, message_id]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Graph Mail v2: Copy Email"
+      inputVariables:
+        - {name: user_id, type: string, label: "User ID/User Principal Name"}
+        - {name: folder_id, type: string, label: "Folder ID"}
+        - {name: message_id, type: string, label: "Message ID"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-graph-mail-v2
+      operation: copy_email
+      params:
+        destination_folder: "Folder ID"
+        user_id: "{{ vars.input.params.user_id }}"
+        folder_id: "{{ vars.input.params.folder_id }}"
+        message_id: "{{ vars.input.params.message_id }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "Copy Email result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Graph Mail v2: Delete Email"
+  description: >-
+    Runs the Delete Email operation of the Microsoft Graph Mail v2 connector and returns a readable
+    summary. Inputs: user_id, folder_id, message_id. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs. This sample sends source = Folder ID (fixed; the fields for that value are the inputs).
+  is_active: true
+  parameters: [user_id, folder_id, message_id]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Graph Mail v2: Delete Email"
+      inputVariables:
+        - {name: user_id, type: string, label: "User ID/User Principal Name"}
+        - {name: folder_id, type: string, label: "Folder ID"}
+        - {name: message_id, type: string, label: "Message ID"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-graph-mail-v2
+      operation: delete_email
+      params:
+        source: "Folder ID"
+        user_id: "{{ vars.input.params.user_id }}"
+        folder_id: "{{ vars.input.params.folder_id }}"
+        message_id: "{{ vars.input.params.message_id }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "Delete Email result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Graph Mail v2: Forward Email"
+  description: >-
+    Runs the Forward Email operation of the Microsoft Graph Mail v2 connector and returns a readable
+    summary. Inputs: to_recipients, from_recipients, message_id, body. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs.
+  is_active: true
+  parameters: [to_recipients, from_recipients, message_id, body]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Graph Mail v2: Forward Email"
+      inputVariables:
+        - {name: to_recipients, type: string, label: "To Recipients"}
+        - {name: from_recipients, type: string, label: "From Recipients"}
+        - {name: message_id, type: string, label: "Message ID"}
+        - {name: body, type: string, label: "Body"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-graph-mail-v2
+      operation: forward_email
+      params:
+        to_recipients: "{{ vars.input.params.to_recipients }}"
+        from_recipients: "{{ vars.input.params.from_recipients }}"
+        message_id: "{{ vars.input.params.message_id }}"
+        body: "{{ vars.input.params.body }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "Forward Email result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Graph Mail v2: Send Mail as Reply"
+  description: >-
+    Runs the Send Mail as Reply operation of the Microsoft Graph Mail v2 connector and returns a readable
+    summary. Inputs: message_id, from_recipients, to, cc_recipients, bcc_recipients, body, iri_list. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs.
+  is_active: true
+  parameters: [message_id, from_recipients, to, cc_recipients, bcc_recipients, body, iri_list]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Graph Mail v2: Send Mail as Reply"
+      inputVariables:
+        - {name: message_id, type: string, label: "Message ID"}
+        - {name: from_recipients, type: string, label: "From Recipients"}
+        - {name: to, type: string, label: "To Recipients"}
+        - {name: cc_recipients, type: string, label: "Cc Recipients"}
+        - {name: bcc_recipients, type: string, label: "Bcc Recipients"}
+        - {name: body, type: string, label: "Body"}
+        - {name: iri_list, type: string, label: "Attachment IRIs"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-graph-mail-v2
+      operation: send_email_as_reply
+      params:
+        message_id: "{{ vars.input.params.message_id }}"
+        from_recipients: "{{ vars.input.params.from_recipients }}"
+        to: "{{ vars.input.params.to }}"
+        cc_recipients: "{{ vars.input.params.cc_recipients }}"
+        bcc_recipients: "{{ vars.input.params.bcc_recipients }}"
+        body: "{{ vars.input.params.body }}"
+        iri_list: "{{ vars.input.params.iri_list }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "Send Mail as Reply result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Graph Mail v2: Create Email Threat Submission"
+  description: >-
+    Runs the Create Email Threat Submission operation of the Microsoft Graph Mail v2 connector and returns a readable
+    summary. Inputs: @odata.type, category, recipientEmailAddress, fileContent, other_params. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs. This sample sends input = Email Content Threat Submission (fixed; the fields for that value are the inputs).
+  is_active: true
+  parameters: ["@odata.type", category, recipientEmailAddress, fileContent, other_params]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Graph Mail v2: Create Email Threat Submission"
+      inputVariables:
+        - {name: "@odata.type", type: string, label: "Data Type"}
+        - {name: category, type: string, label: "Category"}
+        - {name: recipientEmailAddress, type: string, label: "Recipient Email Address"}
+        - {name: fileContent, type: string, label: "File Content"}
+        - {name: other_params, type: string, label: "Other Parameters"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-graph-mail-v2
+      operation: create_email_threat_submission
+      params:
+        input: "Email Content Threat Submission"
+        "@odata.type": "{{ vars.input.params['@odata.type'] }}"
+        category: "{{ vars.input.params.category }}"
+        recipientEmailAddress: "{{ vars.input.params.recipientEmailAddress }}"
+        fileContent: "{{ vars.input.params.fileContent }}"
+        other_params: "{{ vars.input.params.other_params }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "Create Email Threat Submission result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Graph Mail v2: Get Email Categories"
+  description: >-
+    Runs the Get Email Categories operation of the Microsoft Graph Mail v2 connector and returns a readable
+    summary. Inputs: user_id, message_id. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs.
+  is_active: true
+  parameters: [user_id, message_id]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Graph Mail v2: Get Email Categories"
+      inputVariables:
+        - {name: user_id, type: string, label: "User ID/User Principal Name"}
+        - {name: message_id, type: string, label: "Message ID"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-graph-mail-v2
+      operation: get_email_categories
+      params:
+        user_id: "{{ vars.input.params.user_id }}"
+        message_id: "{{ vars.input.params.message_id }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "Get Email Categories result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Graph Mail v2: Remove Email Category"
+  description: >-
+    Runs the Remove Email Category operation of the Microsoft Graph Mail v2 connector and returns a readable
+    summary. Inputs: user_id, message_id, category. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs.
+  is_active: true
+  parameters: [user_id, message_id, category]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Graph Mail v2: Remove Email Category"
+      inputVariables:
+        - {name: user_id, type: string, label: "User ID/User Principal Name"}
+        - {name: message_id, type: string, label: "Message ID"}
+        - {name: category, type: string, label: "Category"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-graph-mail-v2
+      operation: remove_email_category
+      params:
+        user_id: "{{ vars.input.params.user_id }}"
+        message_id: "{{ vars.input.params.message_id }}"
+        category: "{{ vars.input.params.category }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "Remove Email Category result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Graph Mail v2: Execute an API Request"
+  description: >-
+    Runs the Execute an API Request operation of the Microsoft Graph Mail v2 connector and returns a readable
+    summary. Inputs: endpoint, method, query_params, payload. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs.
+  is_active: true
+  parameters: [endpoint, method, query_params, payload]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Graph Mail v2: Execute an API Request"
+      inputVariables:
+        - {name: endpoint, type: string, label: "Endpoint"}
+        - {name: method, type: string, label: "Method"}
+        - {name: query_params, type: string, label: "Query Parameters"}
+        - {name: payload, type: string, label: "Payload"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-graph-mail-v2
+      operation: execute_api_request
+      params:
+        endpoint: "{{ vars.input.params.endpoint }}"
+        method: "{{ vars.input.params.method }}"
+        query_params: "{{ vars.input.params.query_params }}"
+        payload: "{{ vars.input.params.payload }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "Execute an API Request result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Graph Mail v2: List Attachments"
+  description: >-
+    Runs the List Attachments operation of the Microsoft Graph Mail v2 connector and returns a readable
+    summary. Inputs: user_id, message_id. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs.
+  is_active: true
+  parameters: [user_id, message_id]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Graph Mail v2: List Attachments"
+      inputVariables:
+        - {name: user_id, type: string, label: "User ID/User Principal Name"}
+        - {name: message_id, type: string, label: "Message ID"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-graph-mail-v2
+      operation: list_attachments
+      params:
+        user_id: "{{ vars.input.params.user_id }}"
+        message_id: "{{ vars.input.params.message_id }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "List Attachments result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Graph Mail v2: Get Attachment"
+  description: >-
+    Runs the Get Attachment operation of the Microsoft Graph Mail v2 connector and returns a readable
+    summary. Inputs: user_id, message_id, attachment_id. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs.
+  is_active: true
+  parameters: [user_id, message_id, attachment_id]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Graph Mail v2: Get Attachment"
+      inputVariables:
+        - {name: user_id, type: string, label: "User ID/User Principal Name"}
+        - {name: message_id, type: string, label: "Message ID"}
+        - {name: attachment_id, type: string, label: "Attachment ID"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-graph-mail-v2
+      operation: get_attachment
+      params:
+        user_id: "{{ vars.input.params.user_id }}"
+        message_id: "{{ vars.input.params.message_id }}"
+        attachment_id: "{{ vars.input.params.attachment_id }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "Get Attachment result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Graph Mail v2: Get Message as EML"
+  description: >-
+    Runs the Get Message as EML operation of the Microsoft Graph Mail v2 connector and returns a readable
+    summary. Inputs: user_id, message_id. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs.
+  is_active: true
+  parameters: [user_id, message_id]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Graph Mail v2: Get Message as EML"
+      inputVariables:
+        - {name: user_id, type: string, label: "User ID/User Principal Name"}
+        - {name: message_id, type: string, label: "Message ID"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-graph-mail-v2
+      operation: get_message_eml
+      params:
+        user_id: "{{ vars.input.params.user_id }}"
+        message_id: "{{ vars.input.params.message_id }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "Get Message as EML result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end

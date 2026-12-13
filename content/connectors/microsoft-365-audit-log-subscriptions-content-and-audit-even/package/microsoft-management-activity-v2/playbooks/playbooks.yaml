@@ -1,0 +1,382 @@
+# Management Activity use-case playbooks.
+#
+# Build with `python3 playbooks/build.py`; do not hand-edit playbooks.json.
+#
+# Delivery: the start step declares module + inputVariables, so values arrive as
+# vars.input.params.<name> when run with top-level body keys (pyfsr run_and_wait(env={...})).
+# Every connector step carries mock_result, the operation's real output shape
+# (tests/test_playbooks.py validates each one against typed/microsoft_management_activity.py).
+#
+# Audit content types: SharePoint sharing is in Audit.SharePoint and mailbox rule changes
+# are in Audit.Exchange. Audit.General does not carry those workloads, so this playbook
+# reads both feeds.
+#
+# connectors: microsoft-management-activity-v2 (config: M365 Lab Management Activity)
+
+collection: Sample - Microsoft Management Activity v2 - 2.0.2
+description: >-
+  Audit-driven detections over the Office 365 Management Activity feed: pull the
+  SharePoint and Exchange audit records since a time and raise one alert when they
+  include suspicious sharing or mailbox rule events.
+visible: true
+tags:
+  - microsoft-management-activity-v2
+  - Microsoft
+  - use-case
+playbooks:
+
+# ---------------------------------------------------------------------------
+# UC-A Suspicious sharing and mailbox rule events -> alert
+# ---------------------------------------------------------------------------
+- name: "Audit - Suspicious sharing and mailbox rule events"
+  description: >-
+    Pull the Audit.SharePoint and Audit.Exchange records since a time (each paged in
+    24-hour windows). Keep the records whose operation creates or extends access
+    (SharingSet, AnonymousLinkCreated, SecureLinkCreated, SharingInvitationCreated) or
+    changes a mailbox rule (New-InboxRule, Set-InboxRule, UpdateInboxRules). When any
+    remain, log one alert with the operations and the actors. A clean window ends
+    without an alert.
+  is_active: false
+  parameters:
+    since: string
+  steps:
+  - name: Start
+    type: start
+    module: alerts
+    requires_record: false
+    button_label: Audit - Suspicious sharing and rule events
+    inputVariables:
+      - {name: since}
+    next: Pull SharePoint Events
+
+  - name: Pull SharePoint Events
+    type: connector
+    connector: microsoft-management-activity-v2
+    operation: pull_audit_events
+    config: ''
+    params:
+      content_type: Audit.SharePoint
+      since: "{{ vars.input.params.since }}"
+      limit: 5000
+    mock_result:
+      data:
+        content_type: Audit.SharePoint
+        records:
+          - CreationTime: "2000-01-01T22:26:50"
+            Id: 0a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d
+            Operation: SharingSet
+            RecordType: 4
+            UserId: analyst@contoso.example
+            Workload: SharePoint
+            ObjectId: https://contoso.sharepoint.example/sites/lab/Shared%20Documents/report.docx
+        count: 1
+        blobs_fetched: 1
+        windows: 1
+        window_start: "2000-01-01T16:00:00"
+        window_end: "2000-01-01T22:31:02"
+        truncated: false
+    next: Pull Exchange Events
+
+  - name: Pull Exchange Events
+    type: connector
+    connector: microsoft-management-activity-v2
+    operation: pull_audit_events
+    config: ''
+    params:
+      content_type: Audit.Exchange
+      since: "{{ vars.input.params.since }}"
+      limit: 5000
+    mock_result:
+      data:
+        content_type: Audit.Exchange
+        records:
+          - CreationTime: "2000-01-01T22:40:11"
+            Id: 1b2c3d4e-5f6a-4b7c-9d8e-0f1a2b3c4d5e
+            Operation: New-InboxRule
+            RecordType: 1
+            UserId: analyst@contoso.example
+            Workload: Exchange
+            ObjectId: analyst@contoso.example
+        count: 1
+        blobs_fetched: 1
+        windows: 1
+        window_start: "2000-01-01T16:00:00"
+        window_end: "2000-01-01T22:41:00"
+        truncated: false
+    next: Find Suspicious Events
+
+  - name: Find Suspicious Events
+    type: set_variable
+    vars:
+      suspicious_count: "{{ (vars.steps.Pull_SharePoint_Events.data.records + vars.steps.Pull_Exchange_Events.data.records) | selectattr('Operation', 'in', ['SharingSet', 'AnonymousLinkCreated', 'SecureLinkCreated', 'SharingInvitationCreated', 'New-InboxRule', 'Set-InboxRule', 'UpdateInboxRules']) | list | length }}"
+      suspicious_ops: "{{ (vars.steps.Pull_SharePoint_Events.data.records + vars.steps.Pull_Exchange_Events.data.records) | selectattr('Operation', 'in', ['SharingSet', 'AnonymousLinkCreated', 'SecureLinkCreated', 'SharingInvitationCreated', 'New-InboxRule', 'Set-InboxRule', 'UpdateInboxRules']) | map(attribute='Operation') | unique | join(', ') }}"
+      suspicious_actors: "{{ (vars.steps.Pull_SharePoint_Events.data.records + vars.steps.Pull_Exchange_Events.data.records) | selectattr('Operation', 'in', ['SharingSet', 'AnonymousLinkCreated', 'SecureLinkCreated', 'SharingInvitationCreated', 'New-InboxRule', 'Set-InboxRule', 'UpdateInboxRules']) | map(attribute='UserId') | unique | join(', ') }}"
+    next: Any Suspicious
+
+  - name: Any Suspicious
+    type: decision
+    conditions:
+      - display: suspicious events found
+        when: "{{ vars.suspicious_count | int > 0 }}"
+        next: Log Suspicious Events
+    default: End
+
+  - name: Log Suspicious Events
+    type: create_record
+    module: alerts
+    fields:
+      name: "Suspicious sharing or mailbox rule activity since {{ vars.input.params.since }}"
+      description: "{{ vars.suspicious_count }} suspicious audit events since {{ vars.input.params.since }}. Operations: {{ vars.suspicious_ops }}. Actors: {{ vars.suspicious_actors }}. Review the SharePoint and Exchange audit records for these actors before any remediation."
+    next: End
+
+  - name: End
+    type: end
+
+- name: "Microsoft Management Activity v2: Health Check"
+  description: >-
+    Runs the Health Check operation of the Microsoft Management Activity v2 connector and returns a readable
+    summary. Inputs: none. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs.
+  is_active: true
+  parameters: []
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Management Activity v2: Health Check"
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-management-activity-v2
+      operation: health_check
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "Health Check result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Management Activity v2: List Subscriptions"
+  description: >-
+    Runs the List Subscriptions operation of the Microsoft Management Activity v2 connector and returns a readable
+    summary. Inputs: none. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs.
+  is_active: true
+  parameters: []
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Management Activity v2: List Subscriptions"
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-management-activity-v2
+      operation: list_subscriptions
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "List Subscriptions result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Management Activity v2: Start Subscription"
+  description: >-
+    Runs the Start Subscription operation of the Microsoft Management Activity v2 connector and returns a readable
+    summary. Inputs: content_type. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs.
+  is_active: true
+  parameters: [content_type]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Management Activity v2: Start Subscription"
+      inputVariables:
+        - {name: content_type, type: string, label: "Content Type"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-management-activity-v2
+      operation: start_subscription
+      params:
+        content_type: "{{ vars.input.params.content_type }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "Start Subscription result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Management Activity v2: Stop Subscription"
+  description: >-
+    Runs the Stop Subscription operation of the Microsoft Management Activity v2 connector and returns a readable
+    summary. Inputs: content_type. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs.
+  is_active: true
+  parameters: [content_type]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Management Activity v2: Stop Subscription"
+      inputVariables:
+        - {name: content_type, type: string, label: "Content Type"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-management-activity-v2
+      operation: stop_subscription
+      params:
+        content_type: "{{ vars.input.params.content_type }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "Stop Subscription result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Management Activity v2: List Available Content"
+  description: >-
+    Runs the List Available Content operation of the Microsoft Management Activity v2 connector and returns a readable
+    summary. Inputs: content_type, start_time, end_time, limit. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs.
+  is_active: true
+  parameters: [content_type, start_time, end_time, limit]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Management Activity v2: List Available Content"
+      inputVariables:
+        - {name: content_type, type: string, label: "Content Type"}
+        - {name: start_time, type: string, label: "Start Time"}
+        - {name: end_time, type: string, label: "End Time"}
+        - {name: limit, type: integer, label: "Limit"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-management-activity-v2
+      operation: list_content
+      params:
+        content_type: "{{ vars.input.params.content_type }}"
+        start_time: "{{ vars.input.params.start_time }}"
+        end_time: "{{ vars.input.params.end_time }}"
+        limit: "{{ vars.input.params.limit }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "List Available Content result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Management Activity v2: Get Content Blob"
+  description: >-
+    Runs the Get Content Blob operation of the Microsoft Management Activity v2 connector and returns a readable
+    summary. Inputs: content_uri. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs.
+  is_active: true
+  parameters: [content_uri]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Management Activity v2: Get Content Blob"
+      inputVariables:
+        - {name: content_uri, type: string, label: "Content URI"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-management-activity-v2
+      operation: get_content
+      params:
+        content_uri: "{{ vars.input.params.content_uri }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "Get Content Blob result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end
+
+- name: "Microsoft Management Activity v2: Execute API Request"
+  description: >-
+    Runs the Execute API Request operation of the Microsoft Management Activity v2 connector and returns a readable
+    summary. Inputs: method, path, query, body. Blank optional inputs are sent as empty
+    values, so fill in only what the operation needs.
+  is_active: true
+  parameters: [method, path, query, body]
+  steps:
+
+    - name: Start
+      type: start
+      module: incidents
+      requires_record: false
+      button_label: "Microsoft Management Activity v2: Execute API Request"
+      inputVariables:
+        - {name: method, type: string, label: "Method"}
+        - {name: path, type: string, label: "Path"}
+        - {name: query, type: string, label: "Query"}
+        - {name: body, type: string, label: "Body"}
+      next: Run Operation
+
+    - name: Run Operation
+      type: connector
+      connector: microsoft-management-activity-v2
+      operation: execute_api_request
+      params:
+        method: "{{ vars.input.params.method }}"
+        path: "{{ vars.input.params.path }}"
+        query: "{{ vars.input.params.query }}"
+        body: "{{ vars.input.params.body }}"
+      next: Summarise
+
+    - name: Summarise
+      type: set_variable
+      vars:
+        summary: "Execute API Request result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+      next: End
+
+    - name: End
+      type: end

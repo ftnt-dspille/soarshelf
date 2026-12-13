@@ -1,0 +1,423 @@
+# Use-case playbooks for the microsoft-adx-v2 connector (v3.1.3).
+#
+#   1. ADX Table Health Check   list_tables, then get_table_schema; branches on
+#                               whether the table exists and whether it carries
+#                               the expected timestamp column
+#   2. ADX Query Triage         execute_query; branches on whether the KQL query
+#                               returned any rows
+#
+# Every connector step carries a mock_result shaped like the live captures in fixtures/live/ (the
+# Kusto REST results the connector returns), wrapped in the production {data, status, message,
+# operation} envelope, so `fsrpb run-playbook <name> --mock` and the offline simulator run end to end
+# without a cluster. Live runs ignore mock_result and call the cluster.
+#
+# Live runs need the connector configured with an Entra ID app registration
+# that holds Database Viewer on the target database (Database Ingestor for ingest steps).
+
+collection: Sample - Microsoft Azure Data Explorer v2 - 3.1.5
+description: >-
+  Use-case playbooks for the "Microsoft Azure Data Explorer v2" connector:
+  a table health check (existence and schema) and a KQL query triage that
+  branches on whether the query returned rows. Clone these into your own
+  collection before editing; the sample collection is replaced on connector
+  upgrade.
+visible: true
+tags:
+  - microsoft-adx-v2
+  - Microsoft
+  - adx
+
+playbooks:
+
+  - name: ADX Table Health Check
+    description: >-
+      Lists the tables of a database, then reads the schema of one table and
+      checks that the expected timestamp column is present. Outcome ok when the
+      table exists and has the column, table_missing when the table is not in
+      the database, and schema_missing_column when the table exists without the
+      column.
+
+      Inputs: table (table name, default SampleTable), database (optional;
+      empty uses the connector's default database), timestamp_column (default
+      Timestamp).
+      Outputs: outcome, table_count, columns.
+    is_active: true
+    debug: true
+    parameters: [table, database, timestamp_column]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: Run ADX Table Health Check
+        inputVariables:
+          - {name: table, type: string, label: Table Name}
+          - {name: database, type: string, label: Database}
+          - {name: timestamp_column, type: string, label: Timestamp Column}
+        next: Resolve Inputs
+
+      - name: Resolve Inputs
+        type: set_variable
+        next: List Tables
+        vars:
+          table: "{{ vars.input.params.table | default('SampleTable', true) }}"
+          database: "{{ vars.input.params.database | default('', true) }}"
+          timestamp_column: "{{ vars.input.params.timestamp_column | default('Timestamp', true) }}"
+
+      - name: List Tables
+        type: connector
+        next: Table Exists
+        connector: microsoft-adx-v2
+        operation: list_tables
+        config: ''
+        params:
+          database: "{{ vars.database }}"
+        mock_result:
+          data:
+            tables: [SampleTable, AuditEvents]
+            count: 2
+          status: success
+          message: ''
+          operation: list_tables
+
+      - name: Table Exists
+        type: decision
+        conditions:
+          - display: Table is in the database
+            when: "{{ vars.table in vars.steps.List_Tables.data.tables }}"
+            next: Get Schema
+        default: Mark Table Missing
+
+      - name: Get Schema
+        type: connector
+        next: Column Present
+        connector: microsoft-adx-v2
+        operation: get_table_schema
+        config: ''
+        params:
+          table: "{{ vars.table }}"
+          database: "{{ vars.database }}"
+        mock_result:
+          data:
+            table: SampleTable
+            columns:
+              Timestamp: datetime
+              Message: string
+            column_order: [Timestamp, Message]
+          status: success
+          message: ''
+          operation: get_table_schema
+
+      - name: Column Present
+        type: decision
+        conditions:
+          - display: Timestamp column exists
+            when: "{{ vars.timestamp_column in vars.steps.Get_Schema.data.columns }}"
+            next: Mark Ok
+        default: Mark Missing Column
+
+      - name: Mark Ok
+        type: set_variable
+        next: End Health Check
+        vars:
+          outcome: ok
+          table_count: "{{ vars.steps.List_Tables.data.count }}"
+          columns: "{{ vars.steps.Get_Schema.data.column_order }}"
+
+      - name: Mark Table Missing
+        type: set_variable
+        next: End Health Check
+        vars:
+          outcome: table_missing
+          table_count: "{{ vars.steps.List_Tables.data.count }}"
+          columns: []
+
+      - name: Mark Missing Column
+        type: set_variable
+        next: End Health Check
+        vars:
+          outcome: schema_missing_column
+          table_count: "{{ vars.steps.List_Tables.data.count }}"
+          columns: "{{ vars.steps.Get_Schema.data.column_order }}"
+
+      - name: End Health Check
+        type: end
+
+  - name: ADX Query Triage
+    description: >-
+      Runs a KQL query and branches on the row count of the primary result.
+      Outcome hits when the query returned rows (row_count and the primary
+      table's records are set for the caller), no_hits otherwise.
+
+      Inputs: query (the KQL text, default a one-row print), database
+      (optional; empty uses the connector's default database).
+      Outputs: outcome, row_count, records.
+    is_active: true
+    debug: true
+    parameters: [query, database]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: Run ADX Query Triage
+        inputVariables:
+          - {name: query, type: string, label: KQL Query}
+          - {name: database, type: string, label: Database}
+        next: Resolve Inputs
+
+      - name: Resolve Inputs
+        type: set_variable
+        next: Run Query
+        vars:
+          query: "{{ vars.input.params.query | default('print One=1', true) }}"
+          database: "{{ vars.input.params.database | default('', true) }}"
+
+      - name: Run Query
+        type: connector
+        next: Has Rows
+        connector: microsoft-adx-v2
+        operation: execute_query
+        config: ''
+        params:
+          query: "{{ vars.query }}"
+          database: "{{ vars.database }}"
+        mock_result:
+          data:
+            tables:
+              - name: PrimaryResult
+                index: 0
+                columns: [One]
+                column_types: [int]
+                rows: [[1]]
+                records: [{One: 1}]
+            primary:
+              name: PrimaryResult
+              index: 0
+              columns: [One]
+              column_types: [int]
+              rows: [[1]]
+              records: [{One: 1}]
+            row_count: 1
+            status: {}
+            csl: "print One=1"
+            database: SampleDB
+          status: success
+          message: ''
+          operation: execute_query
+
+      - name: Has Rows
+        type: decision
+        conditions:
+          - display: Query returned rows
+            when: "{{ vars.steps.Run_Query.data.row_count | default(0) > 0 }}"
+            next: Mark Hits
+        default: Mark No Hits
+
+      - name: Mark Hits
+        type: set_variable
+        next: End Triage
+        vars:
+          outcome: hits
+          row_count: "{{ vars.steps.Run_Query.data.row_count }}"
+          records: "{{ vars.steps.Run_Query.data.primary.records }}"
+
+      - name: Mark No Hits
+        type: set_variable
+        next: End Triage
+        vars:
+          outcome: no_hits
+          row_count: 0
+          records: []
+
+      - name: End Triage
+        type: end
+
+  - name: "Microsoft Azure Data Explorer v2: Health Check"
+    description: >-
+      Runs the Health Check operation of the Microsoft Azure Data Explorer v2 connector and returns a readable
+      summary. Inputs: none. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: []
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Azure Data Explorer v2: Health Check"
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-adx-v2
+        operation: health_check
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Health Check result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Azure Data Explorer v2: Execute Management Command"
+    description: >-
+      Runs the Execute Management Command operation of the Microsoft Azure Data Explorer v2 connector and returns a readable
+      summary. Inputs: command, database, request_properties. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [command, database, request_properties]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Azure Data Explorer v2: Execute Management Command"
+        inputVariables:
+          - {name: command, type: string, label: "Command"}
+          - {name: database, type: string, label: "Database"}
+          - {name: request_properties, type: string, label: "Request Properties (JSON)"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-adx-v2
+        operation: execute_management_command
+        params:
+          command: "{{ vars.input.params.command }}"
+          database: "{{ vars.input.params.database }}"
+          request_properties: "{{ vars.input.params.request_properties }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Execute Management Command result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Azure Data Explorer v2: Ingest Inline Data"
+    description: >-
+      Runs the Ingest Inline Data operation of the Microsoft Azure Data Explorer v2 connector and returns a readable
+      summary. Inputs: database, table, data, data_format, mapping_name. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [database, table, data, data_format, mapping_name]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Azure Data Explorer v2: Ingest Inline Data"
+        inputVariables:
+          - {name: database, type: string, label: "Database"}
+          - {name: table, type: string, label: "Table"}
+          - {name: data, type: string, label: "Data"}
+          - {name: data_format, type: string, label: "Data Format"}
+          - {name: mapping_name, type: string, label: "Mapping Name"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-adx-v2
+        operation: ingest_inline
+        params:
+          database: "{{ vars.input.params.database }}"
+          table: "{{ vars.input.params.table }}"
+          data: "{{ vars.input.params.data }}"
+          data_format: "{{ vars.input.params.data_format }}"
+          mapping_name: "{{ vars.input.params.mapping_name }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Ingest Inline Data result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Azure Data Explorer v2: List Databases"
+    description: >-
+      Runs the List Databases operation of the Microsoft Azure Data Explorer v2 connector and returns a readable
+      summary. Inputs: none. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: []
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Azure Data Explorer v2: List Databases"
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-adx-v2
+        operation: list_databases
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "List Databases result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Azure Data Explorer v2: Execute API Request"
+    description: >-
+      Runs the Execute API Request operation of the Microsoft Azure Data Explorer v2 connector and returns a readable
+      summary. Inputs: endpoint, method, query_params, request_body, extra_headers. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [endpoint, method, query_params, request_body, extra_headers]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Azure Data Explorer v2: Execute API Request"
+        inputVariables:
+          - {name: endpoint, type: string, label: "Endpoint"}
+          - {name: method, type: string, label: "Method"}
+          - {name: query_params, type: string, label: "Query Parameters"}
+          - {name: request_body, type: string, label: "Request Body"}
+          - {name: extra_headers, type: string, label: "Extra Headers"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-adx-v2
+        operation: execute_api_request
+        params:
+          endpoint: "{{ vars.input.params.endpoint }}"
+          method: "{{ vars.input.params.method }}"
+          query_params: "{{ vars.input.params.query_params }}"
+          request_body: "{{ vars.input.params.request_body }}"
+          extra_headers: "{{ vars.input.params.extra_headers }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Execute API Request result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
