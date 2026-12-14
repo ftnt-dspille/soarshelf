@@ -132,12 +132,19 @@ jobs:
                        "scratch", "docs", "typed", ".github", ".githooks", "__pycache__"}
           skip_files = {"Makefile", "live.yaml", "pytest.ini", "requirements-dev.txt", "pyproject.toml",
                         ".gitignore", "LICENSE", "conftest.py"}
-          for f in sys.stdin.read().split("\0"):
-              if not f:
-                  continue
+          files = [f for f in sys.stdin.read().split("\0") if f]
+          tracked = {os.path.normpath(f) for f in files}
+          def skipped_dir(parts, i):
+              # "typed" is a generic dev-only name, but a connector can ship a real typed/ package that its
+              # operations import. Keep it when it has an __init__.py; everything else named typed is still skipped.
+              p = parts[i]
+              if p == "typed" and os.path.normpath(os.path.join(src, *parts[:i + 1], "__init__.py")) in tracked:
+                  return False
+              return p in skip_dirs or p.startswith(".")
+          for f in files:
               rel = os.path.relpath(f, src)
               parts = rel.split(os.sep)
-              if any(p in skip_dirs or p.startswith(".") for p in parts[:-1]) or parts[-1] in skip_files:
+              if any(skipped_dir(parts, i) for i in range(len(parts) - 1)) or parts[-1] in skip_files:
                   continue
               if parts[-1].endswith((".so", ".pyd", ".pyc", ".dll", ".dylib")):
                   continue
