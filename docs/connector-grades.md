@@ -6,6 +6,8 @@ The **Gaps** column flags thin connectors (heuristic, not scored): only ingestio
 
 | Connector | Ops | Quality | Use-case | Playbooks (use case / wrapper / ingestion) | Gaps |
 |---|--:|:--:|:--:|:--:|---|
+| fortindr-cloudv2 | 95 | 100 (A) | 100 (A) | 23 / 0 / 3 | not live-verified |
+| crowdstrike-guardian | 35 | 100 (A) | 70 (B) | 4 / 0 / 3 | not live-verified |
 | triage-microsoft-365-defender-incidents-and-contain-endpoint | 29 | 96 (A) | 100 (A) | 2 / 17 / 4 | only 2 use-case playbook(s) for 29 ops; not live-verified |
 | post-manage-and-approve-in-microsoft-teams-through-graph | 53 | 96 (A) | 75 (B) | 9 / 39 / 0 | - |
 | read-triage-and-clean-up-microsoft-365-mail-through-graph | 26 | 96 (A) | 75 (B) | 8 / 14 / 3 | not live-verified |
@@ -34,25 +36,23 @@ The **Gaps** column flags thin connectors (heuristic, not scored): only ingestio
 | call-any-microsoft-graph-endpoint-paging-batch-and-five-sign | 8 | 88 (A) | 45 (D) | 3 / 6 / 0 | not live-verified |
 | manage-an-inline-ai-gateway-and-its-guardrails | 30 | 87 (A) | 75 (B) | 5 / 0 / 3 | - |
 | microsoft-365-audit-log-subscriptions-content-and-audit-even | 8 | 85 (B) | 70 (B) | 1 / 7 / 0 | not live-verified |
+| generic-http | 12 | 85 (B) | 65 (C) | 7 / 0 / 0 | not live-verified |
 | smtp-ng | 6 | 84 (B) | 65 (C) | 0 / 0 / 0 | no playbooks; not live-verified |
-| fortindr-cloudv2 | 95 | 83 (B) | 100 (A) | 23 / 0 / 3 | not live-verified; no offline tests |
 | jira-tickets-and-service-desk-requests | 46 | 83 (B) | 75 (B) | 3 / 28 / 0 | output schemas missing; not live-verified |
-| crowdstrike-guardian | 35 | 83 (B) | 70 (B) | 4 / 0 / 3 | not live-verified; no offline tests |
+| cisco-asa | 9 | 82 (B) | 75 (B) | 0 / 8 / 0 | no use-case playbooks (wrappers/ingestion only); not live-verified |
+| fortinet-fortisase | 10 | 81 (B) | 75 (B) | 5 / 8 / 0 | not live-verified |
 | fortinet-fortiflex | 18 | 81 (B) | 65 (C) | 0 / 17 / 0 | no use-case playbooks (wrappers/ingestion only); not live-verified |
 | manage-fortigate-firewalls-over-rest-and-cli | 45 | 79 (B) | 100 (A) | 0 / 42 / 0 | no use-case playbooks (wrappers/ingestion only); stub health check; not live-verified |
 | pull-office-365-endpoint-ips-and-urls-as-indicators | 2 | 79 (B) | 45 (D) | 3 / 0 / 2 | not live-verified |
 | fortinet-fortimanager-json-rpc | 14 | 77 (B) | 75 (B) | 17 / 10 / 0 | not live-verified; no offline tests |
+| threatlocker | 54 | 76 (B) | 100 (A) | 5 / 0 / 3 | output schemas missing; not live-verified |
 | share-misp-events-through-a-sharing-group | 15 | 76 (B) | 90 (A) | 2 / 13 / 0 | not live-verified; no offline tests |
 | horizon3-ai | 4 | 76 (B) | 35 (F) | 0 / 3 / 0 | no use-case playbooks (wrappers/ingestion only); not live-verified |
-| cisco-asa | 9 | 75 (B) | 75 (B) | 0 / 8 / 0 | no use-case playbooks (wrappers/ingestion only); not live-verified; no offline tests |
-| generic-http | 12 | 75 (B) | 65 (C) | 7 / 0 / 0 | not live-verified; no offline tests |
 | aws-extended | 34 | 74 (B) | 75 (B) | 3 / 0 / 0 | not live-verified; no offline tests |
 | fetch-incidents-from-an-elasticsearch-index-on-a-schedule | 10 | 73 (B) | 90 (A) | 0 / 9 / 2 | no use-case playbooks (wrappers/ingestion only); not live-verified; no offline tests |
-| fortinet-fortisase | 10 | 73 (B) | 75 (B) | 5 / 8 / 0 | not live-verified; no offline tests |
 | ssh-v2 | 6 | 71 (B) | 35 (F) | 6 / 0 / 0 | not live-verified |
-| threatlocker | 54 | 60 (C) | 100 (A) | 5 / 0 / 3 | output schemas missing; not live-verified; no offline tests |
+| ansible-automation | 10 | 58 (C) | 45 (D) | 4 / 0 / 0 | output schemas missing; not live-verified |
 | edit-and-list-proofpoint-email-gateway-custom-lists | 6 | 52 (D) | 75 (B) | 1 / 3 / 0 | output schemas missing; not live-verified; no offline tests |
-| ansible-automation | 10 | 51 (D) | 45 (D) | 4 / 0 / 0 | output schemas missing; not live-verified; no offline tests |
 | pull-cofense-triage-reports-by-category-id | 14 | 51 (D) | 45 (D) | 0 / 13 / 0 | no use-case playbooks (wrappers/ingestion only); output schemas missing; not live-verified; no offline tests |
 | ingest-group-ib-threat-attribution-collections | 3 | 51 (D) | 35 (F) | 1 / 2 / 0 | output schemas missing; not live-verified; no offline tests |
 | code-runner | 1 | 48 (D) | 10 (F) | 2 / 0 / 0 | output schemas missing; not live-verified |
