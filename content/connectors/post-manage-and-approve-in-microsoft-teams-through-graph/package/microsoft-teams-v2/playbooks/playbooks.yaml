@@ -1,0 +1,2476 @@
+collection: Sample - Microsoft Teams v2 - 4.1.3
+description: |
+  Teams SOC and NOC question flows for the standalone listener. Each manual input is
+  delivered to Teams as an Adaptive Card by the listener sender and answered by a click
+  (Bot Framework) or resumed directly through the FortiSOAR manual-input API.
+visible: true
+
+playbooks:
+  - name: Teams Ask One Question
+    description: Reusable child. Card spec in (question_kind, question_title, question_detail, question_label, question_required); the answer comes out as vars.steps.Ask_One_Question.answer.
+    is_active: true
+    parameters:
+      question_kind: string
+      question_title: string
+      question_detail: string
+      question_label: string
+      question_required: string
+    steps:
+      - name: Start
+        type: start
+        inputVariables:
+          - name: question_kind
+          - name: question_title
+          - name: question_detail
+          - name: question_label
+          - name: question_required
+        next: Route Kind
+      - name: Route Kind
+        type: decision
+        conditions:
+          - display: "text"
+            when: "{{ vars.input.params.question_kind == 'text' }}"
+            next: Ask Text
+          - display: "textarea"
+            when: "{{ vars.input.params.question_kind == 'textarea' }}"
+            next: Ask Textarea
+          - display: "integer"
+            when: "{{ vars.input.params.question_kind == 'integer' }}"
+            next: Ask Integer
+          - display: "email"
+            when: "{{ vars.input.params.question_kind == 'email' }}"
+            next: Ask Email
+          - display: "url"
+            when: "{{ vars.input.params.question_kind == 'url' }}"
+            next: Ask Url
+          - display: "checkbox"
+            when: "{{ vars.input.params.question_kind == 'checkbox' }}"
+            next: Ask Checkbox
+          - display: "datetime"
+            when: "{{ vars.input.params.question_kind == 'datetime' }}"
+            next: Ask Datetime
+        default: Ask Text
+      - name: Ask Text
+        type: manual_input
+        title: "{{ vars.input.params.question_title }}"
+        description: "{{ vars.input.params.question_detail }}"
+        external_channel_list:
+          - "CHANNEL_IRI"
+        inputs:
+          - name: answer
+            kind: text
+            label: "Answer"
+            required: true
+        options:
+          - display: "Submit"
+            primary: true
+            next: Export Text
+      - name: Ask Textarea
+        type: manual_input
+        title: "{{ vars.input.params.question_title }}"
+        description: "{{ vars.input.params.question_detail }}"
+        external_channel_list:
+          - "CHANNEL_IRI"
+        inputs:
+          - name: answer
+            kind: textarea
+            label: "Answer"
+            required: true
+        options:
+          - display: "Submit"
+            primary: true
+            next: Export Textarea
+      - name: Ask Integer
+        type: manual_input
+        title: "{{ vars.input.params.question_title }}"
+        description: "{{ vars.input.params.question_detail }}"
+        external_channel_list:
+          - "CHANNEL_IRI"
+        inputs:
+          - name: answer
+            kind: integer
+            label: "Answer"
+            required: true
+        options:
+          - display: "Submit"
+            primary: true
+            next: Export Integer
+      - name: Ask Email
+        type: manual_input
+        title: "{{ vars.input.params.question_title }}"
+        description: "{{ vars.input.params.question_detail }}"
+        external_channel_list:
+          - "CHANNEL_IRI"
+        inputs:
+          - name: answer
+            kind: email
+            label: "Answer"
+            required: true
+        options:
+          - display: "Submit"
+            primary: true
+            next: Export Email
+      - name: Ask Url
+        type: manual_input
+        title: "{{ vars.input.params.question_title }}"
+        description: "{{ vars.input.params.question_detail }}"
+        external_channel_list:
+          - "CHANNEL_IRI"
+        inputs:
+          - name: answer
+            kind: url
+            label: "Answer"
+            required: true
+        options:
+          - display: "Submit"
+            primary: true
+            next: Export Url
+      - name: Ask Checkbox
+        type: manual_input
+        title: "{{ vars.input.params.question_title }}"
+        description: "{{ vars.input.params.question_detail }}"
+        external_channel_list:
+          - "CHANNEL_IRI"
+        inputs:
+          - name: answer
+            kind: checkbox
+            label: "Answer"
+            required: true
+        options:
+          - display: "Submit"
+            primary: true
+            next: Export Checkbox
+      - name: Ask Datetime
+        type: manual_input
+        title: "{{ vars.input.params.question_title }}"
+        description: "{{ vars.input.params.question_detail }}"
+        external_channel_list:
+          - "CHANNEL_IRI"
+        inputs:
+          - name: answer
+            kind: datetime
+            label: "Answer"
+            required: true
+        options:
+          - display: "Submit"
+            primary: true
+            next: Export Datetime
+      - name: Export Text
+        type: set_variable
+        vars:
+          answer: "{{ vars.steps.Ask_Text.input.answer }}"
+      - name: Export Textarea
+        type: set_variable
+        vars:
+          answer: "{{ vars.steps.Ask_Textarea.input.answer }}"
+      - name: Export Integer
+        type: set_variable
+        vars:
+          answer: "{{ vars.steps.Ask_Integer.input.answer }}"
+      - name: Export Email
+        type: set_variable
+        vars:
+          answer: "{{ vars.steps.Ask_Email.input.answer }}"
+      - name: Export Url
+        type: set_variable
+        vars:
+          answer: "{{ vars.steps.Ask_Url.input.answer }}"
+      - name: Export Checkbox
+        type: set_variable
+        vars:
+          answer: "{{ vars.steps.Ask_Checkbox.input.answer }}"
+      - name: Export Datetime
+        type: set_variable
+        vars:
+          answer: "{{ vars.steps.Ask_Datetime.input.answer }}"
+
+  - name: SOC Containment and Handoff
+    parameters:
+      incident_ref: string
+    description: SOC flow. Containment approval with reason, phishing verdict and action, severity and assignee, team lookup for high severity, shift handoff.
+    is_active: true
+    steps:
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "SOC: Containment and Handoff"
+        inputVariables:
+          - name: incident_ref
+        next: Containment Approval
+      - name: Containment Approval
+        type: manual_input
+        title: "Approve containment of the incident?"
+        description: "Give a reason. Approve starts containment; reject records the decision and moves to handoff."
+        is_approval: true
+        external_channel_list:
+          - "CHANNEL_IRI"
+        inputs:
+          - name: reason
+            kind: textarea
+            label: "Reason"
+            required: true
+        options:
+          - display: "Approve"
+            primary: true
+            next: Phishing Verdict
+          - display: "Reject"
+            next: Record Rejection
+      - name: Record Rejection
+        type: set_variable
+        vars:
+          outcome: "containment rejected"
+        next: Shift Handoff Note
+      - name: Phishing Verdict
+        type: manual_input
+        title: "Phishing verdict for the reported message"
+        description: "Choose the verdict. Phishing asks for the action taken."
+        external_channel_list:
+          - "CHANNEL_IRI"
+        options:
+          - display: "Phishing"
+            primary: true
+            next: Action Detail
+          - display: "Benign"
+            next: Severity and Assignee
+          - display: "Unsure"
+            next: Severity and Assignee
+      - name: Action Detail
+        type: workflow_reference
+        target: "Teams Ask One Question"
+        apply_async: false
+        question_kind: "textarea"
+        question_title: "Describe the action taken"
+        question_detail: "Block sender, quarantine, reset password, or none, and why."
+        question_label: "Action"
+        question_required: "true"
+        next: Severity and Assignee
+      - name: Severity and Assignee
+        type: manual_input
+        title: "Severity and assignee"
+        description: "Set the severity and who owns the incident next."
+        external_channel_list:
+          - "CHANNEL_IRI"
+        inputs:
+          - name: severity
+            kind: select
+            label: "Severity"
+            required: true
+            options: ["Low", "Medium", "High", "Critical"]
+          - name: assignee
+            kind: email
+            label: "Assignee email"
+            required: true
+        options:
+          - display: "Save"
+            primary: true
+            next: Severity Decision
+      - name: Severity Decision
+        type: decision
+        conditions:
+          - display: "High or critical"
+            when: "{{ vars.steps.Severity_and_Assignee.input.severity in ['High', 'Critical'] }}"
+            next: Escalation Team
+        default: Shift Handoff Note
+      - name: Escalation Team
+        type: manual_input
+        title: "Escalation team"
+        description: "Name the Teams team that takes this High or Critical incident. Use the team's display name."
+        external_channel_list:
+          - "CHANNEL_IRI"
+        inputs:
+          - name: team_name
+            kind: text
+            label: "Team name"
+            required: true
+        options:
+          - display: "Save"
+            primary: true
+            next: Find Escalation Team
+      - name: Find Escalation Team
+        type: connector
+        connector: microsoft-teams-v2
+        operation: get_groups
+        config: "M365 Lab"
+        params:
+          custom_attributes:
+            $select: "id,displayName"
+            $filter: >-
+              {{ "resourceProvisioningOptions/Any(x:x eq 'Team') and displayName eq '" ~ (vars.steps.Escalation_Team.input.team_name | trim | replace("'", "''")) ~ "'" }}
+        next: Team Found
+      - name: Team Found
+        type: decision
+        conditions:
+          - display: "Team found"
+            when: "{{ (vars.steps.Find_Escalation_Team.data.value | default([], true) | length) > 0 }}"
+            next: Team Lookup
+        default: Team Not Found
+      - name: Team Not Found
+        type: set_variable
+        vars:
+          outcome: "escalation team not found"
+        next: Shift Handoff Note
+      - name: Team Lookup
+        type: connector
+        connector: microsoft-teams-v2
+        operation: get_team
+        config: "M365 Lab"
+        params:
+          group_id: "{{ vars.steps.Find_Escalation_Team.data.value[0].id }}"
+        next: Shift Handoff Note
+      - name: Shift Handoff Note
+        type: workflow_reference
+        target: "Teams Ask One Question"
+        apply_async: false
+        question_kind: "textarea"
+        question_title: "Shift handoff note"
+        question_detail: "What the next shift must know about this incident."
+        question_label: "Handoff note"
+        question_required: "true"
+        next: Escalate To Next Shift
+      - name: Escalate To Next Shift
+        type: workflow_reference
+        target: "Teams Ask One Question"
+        apply_async: false
+        question_kind: "checkbox"
+        question_title: "Escalate to the next shift?"
+        question_detail: "Tick to flag this incident for the next shift."
+        question_label: "Escalate"
+        question_required: "false"
+        next: Handoff Decision
+      - name: Handoff Decision
+        type: decision
+        conditions:
+          - display: "Escalate"
+            when: "{{ vars.steps.Escalate_To_Next_Shift.answer in [true, 'true', 'True'] }}"
+            next: Set Outcome
+        default: Set Outcome
+      - name: Set Outcome
+        type: set_variable
+        vars:
+          outcome: "handoff recorded"
+        next: SOC End
+      - name: SOC End
+        type: end
+
+  - name: NOC Change and Outage
+    parameters:
+      change_ref: string
+    description: NOC flow. Maintenance-window approval with a window start, outage acknowledgement with ETA, customer impact, and on-call escalation accept or decline.
+    is_active: true
+    steps:
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "NOC: Change and Outage"
+        inputVariables:
+          - name: change_ref
+        next: Window Start
+      - name: Window Start
+        type: workflow_reference
+        target: "Teams Ask One Question"
+        apply_async: false
+        question_kind: "datetime"
+        question_title: "Maintenance window start"
+        question_detail: "Pick the date and time the window opens."
+        question_label: "Window start"
+        question_required: "true"
+        next: Change Approval
+      - name: Change Approval
+        type: manual_input
+        title: "Approve the change in this maintenance window?"
+        description: "Approve to proceed; reject to cancel the window. Give a reason."
+        is_approval: true
+        external_channel_list:
+          - "CHANNEL_IRI"
+        inputs:
+          - name: reason
+            kind: textarea
+            label: "Reason"
+            required: true
+        options:
+          - display: "Approve"
+            primary: true
+            next: Outage Ack
+          - display: "Reject"
+            next: Change Rejected
+      - name: Change Rejected
+        type: set_variable
+        vars:
+          outcome: "change rejected"
+        next: NOC End
+      - name: Outage Ack
+        type: manual_input
+        title: "Acknowledge the outage"
+        description: "Acknowledge to take ownership. You will be asked for an ETA next."
+        external_channel_list:
+          - "CHANNEL_IRI"
+        options:
+          - display: "Acknowledge"
+            primary: true
+            next: ETA
+      - name: ETA
+        type: workflow_reference
+        target: "Teams Ask One Question"
+        apply_async: false
+        question_kind: "datetime"
+        question_title: "ETA for restoration"
+        question_detail: "When service is expected back."
+        question_label: "ETA"
+        question_required: "true"
+        next: Customer Impact
+      - name: Customer Impact
+        type: workflow_reference
+        target: "Teams Ask One Question"
+        apply_async: false
+        question_kind: "checkbox"
+        question_title: "Customer-facing impact?"
+        question_detail: "Tick if customers are affected."
+        question_label: "Customer impact"
+        question_required: "false"
+        next: Impact Decision
+      - name: Impact Decision
+        type: decision
+        conditions:
+          - display: "Customer impact"
+            when: "{{ vars.steps.Customer_Impact.answer in [true, 'true', 'True'] }}"
+            next: Notify Team Name
+        default: Escalation
+      - name: Notify Team Name
+        type: manual_input
+        title: "Team to notify"
+        description: "Name the Teams team that takes this customer-facing outage. Use the team's display name."
+        external_channel_list:
+          - "CHANNEL_IRI"
+        inputs:
+          - name: team_name
+            kind: text
+            label: "Team name"
+            required: true
+        options:
+          - display: "Save"
+            primary: true
+            next: Find Notify Team
+      - name: Find Notify Team
+        type: connector
+        connector: microsoft-teams-v2
+        operation: get_groups
+        config: "M365 Lab"
+        params:
+          custom_attributes:
+            $select: "id,displayName"
+            $filter: >-
+              {{ "resourceProvisioningOptions/Any(x:x eq 'Team') and displayName eq '" ~ (vars.steps.Notify_Team_Name.input.team_name | trim | replace("'", "''")) ~ "'" }}
+        next: Notify Team Found
+      - name: Notify Team Found
+        type: decision
+        conditions:
+          - display: "Team found"
+            when: "{{ (vars.steps.Find_Notify_Team.data.value | default([], true) | length) > 0 }}"
+            next: Notify Team
+        default: Notify Team Not Found
+      - name: Notify Team Not Found
+        type: set_variable
+        vars:
+          notify_outcome: "notify team not found"
+        next: Escalation
+      - name: Notify Team
+        type: connector
+        connector: microsoft-teams-v2
+        operation: get_team
+        config: "M365 Lab"
+        params:
+          group_id: "{{ vars.steps.Find_Notify_Team.data.value[0].id }}"
+        next: Escalation
+      - name: Escalation
+        type: manual_input
+        title: "On-call escalation"
+        description: "Accept to take the escalation (give minutes to acknowledge), or decline with a reason."
+        external_channel_list:
+          - "CHANNEL_IRI"
+        options:
+          - display: "Accept"
+            primary: true
+            next: Minutes To Ack
+          - display: "Decline"
+            next: Decline Reason
+      - name: Minutes To Ack
+        type: workflow_reference
+        target: "Teams Ask One Question"
+        apply_async: false
+        question_kind: "integer"
+        question_title: "Minutes to acknowledge"
+        question_detail: "How many minutes until you acknowledge the page."
+        question_label: "Minutes"
+        question_required: "true"
+        next: NOC Done
+      - name: Decline Reason
+        type: workflow_reference
+        target: "Teams Ask One Question"
+        apply_async: false
+        question_kind: "textarea"
+        question_title: "Why are you declining?"
+        question_detail: "Say who should take it instead."
+        question_label: "Reason"
+        question_required: "true"
+        next: NOC Done
+      - name: NOC Done
+        type: set_variable
+        vars:
+          outcome: "noc complete"
+        next: NOC End
+      - name: NOC End
+        type: end
+
+  - name: Open Teams Chat for Alert
+    description: Opens a group chat for an alert with its assigned analyst and the extra emails. Posts a summary with a link back to the alert, records the chat link as an alert comment. A member that cannot be resolved takes the member-not-found branch.
+    is_active: true
+    parameters:
+      extra_emails: string
+      soar_base_url: string
+      delegated_config: string
+    steps:
+      - name: Start
+        type: start
+        module: alerts
+        requires_record: true
+        button_label: "Teams: Open Chat for Alert"
+        inputVariables:
+          - name: extra_emails
+          - name: soar_base_url
+          - name: delegated_config
+        next: Build Members
+      - name: Build Members
+        type: set_variable
+        vars:
+          member_list: "{{ (vars.input.records[0].assignedTo.email | default('', true)) ~ ',' ~ (vars.input.params.extra_emails | default('', true)) }}"
+          delegated_config: "{{ vars.input.params.delegated_config | default('Teams Delegated', true) }}"
+        next: Create Chat
+      - name: Create Chat
+        type: connector
+        connector: microsoft-teams-v2
+        operation: create_chat
+        config: "{{ vars.delegated_config }}"
+        ignore_errors: true
+        params:
+          chat_type: group
+          topic: "Alert {{ vars.input.records[0].name }} ({{ vars.input.records[0].uuid }})"
+          members: "{{ vars.member_list }}"
+          first_message: "Alert: {{ vars.input.records[0].name }} | Severity: {{ vars.input.records[0].severity.itemValue | default(vars.input.records[0].severity, true) }} | Open in FortiSOAR: {{ vars.input.params.soar_base_url }}/modules/alerts/{{ vars.input.records[0].uuid }}"
+        next: Chat Created?
+      - name: Chat Created?
+        type: decision
+        conditions:
+          - display: "chat created"
+            when: "{{ vars.steps.Create_Chat.data.id is defined }}"
+            next: Record Chat Link
+        default: Member Not Found
+      - name: Record Chat Link
+        type: set_variable
+        vars:
+          chat_link: "{{ vars.steps.Create_Chat.data.webUrl | default('(no link returned)', true) }}"
+        message:
+          content: "Teams chat opened for this alert: {{ vars.chat_link }}"
+        next: Done
+      - name: Member Not Found
+        type: set_variable
+        vars:
+          chat_status: "not opened"
+        message:
+          content: "Teams chat not opened: a member could not be found in Teams. Check the assigned analyst and the extra emails, then run this again."
+        next: Done
+      - name: Done
+        type: end
+
+  - name: Incident War Room
+    description: Creates a private channel in the configured SOC team for an incident, adds the responders, posts the incident card, records the war room and, for P1 (Critical) incidents, creates an online meeting link and posts it in the channel. There is no pin step: Graph v1.0 has no channel pin.
+    is_active: true
+    parameters:
+      soc_team_id: string
+      responders: string
+      organizer_upn: string
+      soar_base_url: string
+      delegated_config: string
+    steps:
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: true
+        button_label: "Teams: Incident War Room"
+        inputVariables:
+          - name: soc_team_id
+          - name: responders
+          - name: organizer_upn
+          - name: soar_base_url
+          - name: delegated_config
+        next: Set Delegated Config
+      - name: Set Delegated Config
+        type: set_variable
+        vars:
+          delegated_config: "{{ vars.input.params.delegated_config | default('Teams Delegated', true) }}"
+        next: Create War Room Channel
+      - name: Create War Room Channel
+        type: connector
+        connector: microsoft-teams-v2
+        operation: create_channel
+        params:
+          group_id: "{{ vars.input.params.soc_team_id }}"
+          displayName: "{{ ('IR ' ~ vars.input.records[0].name) | truncate(50, true, '') }}"
+          description: "War room for incident {{ vars.input.records[0].uuid }}"
+          membershipType: Private
+        next: Add Responders
+      - name: Add Responders
+        type: connector
+        connector: microsoft-teams-v2
+        operation: add_channel_member
+        for_each:
+          item: "{{ (vars.input.params.responders | default('', true)) | split(',') | map('trim') | reject('equalto', '') | list }}"
+        ignore_errors: true
+        params:
+          team_id: "{{ vars.input.params.soc_team_id }}"
+          channel_id: "{{ vars.steps.Create_War_Room_Channel.data.id }}"
+          member: "{{ vars.item }}"
+        next: Post Incident Card
+      - name: Post Incident Card
+        type: connector
+        connector: microsoft-teams-v2
+        operation: send_message
+        config: "{{ vars.delegated_config }}"
+        params:
+          group_id: "{{ vars.input.params.soc_team_id }}"
+          channel_id: "{{ vars.steps.Create_War_Room_Channel.data.id }}"
+          message_type: Text
+          message: "Incident: {{ vars.input.records[0].name }} | Severity: {{ vars.input.records[0].severity.itemValue | default(vars.input.records[0].severity, true) }} | Open in FortiSOAR: {{ vars.input.params.soar_base_url }}/modules/incidents/{{ vars.input.records[0].uuid }}"
+        next: Record War Room
+      - name: Record War Room
+        type: create_record
+        module: warrooms
+        fields:
+          title: "War room {{ vars.input.records[0].uuid }}"
+          collaboration: "{{ {'team_id': vars.input.params.soc_team_id, 'channel_id': vars.steps.Create_War_Room_Channel.data.id, 'message_id': vars.steps.Post_Incident_Card.data.id | default('', true)} | tojson }}"
+          collaborationIntegration: microsoft-teams-v2
+        next: P1 Severity?
+      - name: P1 Severity?
+        type: decision
+        conditions:
+          - display: "P1 (Critical)"
+            when: "{{ (vars.input.records[0].severity.itemValue | default(vars.input.records[0].severity, true)) == 'Critical' }}"
+            next: Create Bridge
+        default: Done
+      - name: Create Bridge
+        type: connector
+        connector: microsoft-teams-v2
+        operation: create_meeting
+        params:
+          user_id: "{{ vars.input.params.organizer_upn }}"
+          subject: "P1 bridge: {{ vars.input.records[0].name }}"
+        next: Post Bridge Link
+      - name: Post Bridge Link
+        type: connector
+        connector: microsoft-teams-v2
+        operation: send_message
+        config: "{{ vars.delegated_config }}"
+        params:
+          group_id: "{{ vars.input.params.soc_team_id }}"
+          channel_id: "{{ vars.steps.Create_War_Room_Channel.data.id }}"
+          message_type: Text
+          message: "P1 bridge: {{ vars.steps.Create_Bridge.data.joinWebUrl | default('(no join link returned)', true) }}"
+        next: Done
+      - name: Done
+        type: end
+
+  - name: Update War Room Card
+    description: When an alert status changes, edits the war room card in place. The card's team, channel and message IDs come from the war room record that Incident War Room creates. Edits need a delegated connection; an application token is refused.
+    is_active: true
+    parameters: {}
+    steps:
+      - name: Start
+        type: start_on_update
+        module: alerts
+        when:
+          logic: AND
+          filters:
+            - field: status
+              op: changed
+        next: Set Delegated Config
+      - name: Set Delegated Config
+        type: set_variable
+        vars:
+          delegated_config: "Teams Delegated"
+        next: Find War Room
+      - name: Find War Room
+        type: find_record
+        module: warrooms
+        filters:
+          - field: title
+            operator: eq
+            value: "War room {{ vars.input.records[0].incidents[0].uuid }}"
+        limit: 1
+        next: War Room Found?
+      - name: War Room Found?
+        type: decision
+        conditions:
+          - display: "war room found"
+            when: "{{ vars.steps.Find_War_Room | length > 0 }}"
+            next: Update Card
+        default: Done
+      - name: Update Card
+        type: connector
+        connector: microsoft-teams-v2
+        operation: update_message
+        config: "{{ vars.delegated_config }}"
+        params:
+          scope: channel
+          team_id: "{{ (vars.steps.Find_War_Room[0].collaboration | from_json).team_id }}"
+          channel_id: "{{ (vars.steps.Find_War_Room[0].collaboration | from_json).channel_id }}"
+          message_id: "{{ (vars.steps.Find_War_Room[0].collaboration | from_json).message_id }}"
+          message: "Status: {{ vars.input.records[0].status.itemValue | default(vars.input.records[0].status, true) }}"
+        next: Done
+      - name: Done
+        type: end
+
+  - name: Close War Room
+    description: Posts the closing summary in the war room channel and archives the channel. Graph archives asynchronously and needs an active team and a channel owner.
+    is_active: true
+    parameters:
+      war_room_team_id: string
+      war_room_channel_id: string
+      closing_summary: string
+      delegated_config: string
+    steps:
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: true
+        button_label: "Teams: Close War Room"
+        inputVariables:
+          - name: war_room_team_id
+          - name: war_room_channel_id
+          - name: closing_summary
+          - name: delegated_config
+        next: Post Closing Summary
+      - name: Post Closing Summary
+        type: connector
+        connector: microsoft-teams-v2
+        operation: send_message
+        config: "{{ vars.input.params.delegated_config | default('Teams Delegated', true) }}"
+        params:
+          group_id: "{{ vars.input.params.war_room_team_id }}"
+          channel_id: "{{ vars.input.params.war_room_channel_id }}"
+          message_type: Text
+          message: "War room closed for {{ vars.input.records[0].name }}. Summary: {{ vars.input.params.closing_summary }}"
+        next: Archive War Room
+      - name: Archive War Room
+        type: connector
+        connector: microsoft-teams-v2
+        operation: archive_channel
+        params:
+          team_id: "{{ vars.input.params.war_room_team_id }}"
+          channel_id: "{{ vars.input.params.war_room_channel_id }}"
+        next: Done
+      - name: Done
+        type: end
+
+  - name: Page On-Call
+    description: Checks the on-call analyst's Teams presence. If the analyst is available or busy, opens a one-on-one chat with them. Otherwise opens one with the backup.
+    is_active: true
+    parameters:
+      pager_upn: string
+      oncall_upn: string
+      backup_upn: string
+      page_text: string
+      delegated_config: string
+    steps:
+      - name: Start
+        type: start
+        module: alerts
+        requires_record: true
+        button_label: "Teams: Page On-Call"
+        inputVariables:
+          - name: pager_upn
+          - name: oncall_upn
+          - name: backup_upn
+          - name: page_text
+          - name: delegated_config
+        next: Check On-Call Presence
+      - name: Check On-Call Presence
+        type: connector
+        connector: microsoft-teams-v2
+        operation: get_user_presence
+        ignore_errors: true
+        params:
+          user_id: "{{ vars.input.params.oncall_upn }}"
+        next: Presence Available?
+      - name: Presence Available?
+        type: decision
+        conditions:
+          - display: "available or busy"
+            when: "{{ vars.steps.Check_On_Call_Presence.data.availability | default('', true) in ['Available', 'AvailableIdle', 'Busy', 'BusyIdle'] }}"
+            next: Chat On-Call
+        default: Escalate to Backup
+      - name: Chat On-Call
+        type: connector
+        connector: microsoft-teams-v2
+        operation: create_chat
+        config: "{{ vars.input.params.delegated_config | default('Teams Delegated', true) }}"
+        params:
+          chat_type: oneOnOne
+          members: "{{ vars.input.params.pager_upn }},{{ vars.input.params.oncall_upn }}"
+          first_message: "{{ vars.input.params.page_text }}"
+        next: Done
+      - name: Escalate to Backup
+        type: connector
+        connector: microsoft-teams-v2
+        operation: create_chat
+        config: "{{ vars.input.params.delegated_config | default('Teams Delegated', true) }}"
+        params:
+          chat_type: oneOnOne
+          members: "{{ vars.input.params.pager_upn }},{{ vars.input.params.backup_upn }}"
+          first_message: "On-call analyst is not available. Escalated to backup: {{ vars.input.params.page_text }}"
+        next: Done
+      - name: Done
+        type: end
+
+  - name: Teams Approval Inbox
+    description: >
+      Reusable approval gate for any record. Called with approver_iri -- the
+      approver's FortiSOAR user IRI (/api/3/people/<uuid>, from the user's
+      profile URL or an API lookup) -- the gate is assigned to that user and
+      the Teams card lands in their 1:1 chat with the bot (per-recipient
+      delivery: only that person can answer, and the responder's identity
+      comes back with the answer); called without it, the gate is unassigned
+      and the card goes to the configured channel, where anyone in it can
+      answer. The user IRI matters: the approval inbox matches row owners
+      against the caller's user IRI, so a bare email/UPN assignment makes the
+      prompt invisible to everyone (live-verified on 8.0.1). The named gate is
+      co-owned by the SENDER_OPERATOR_IRI placeholder (substituted at deploy, like
+      CHANNEL_IRI, at import time): the FortiSOAR pending-input views are
+      scoped to the row's owners, so the user who runs the Teams sender must
+      own the gate to find and deliver the card; the approver is the first
+      owner and the intended answerer, and the responder identity rides back
+      with the click either way. The caller posts its own audit comment from
+      the returned responder keys, which name who actually clicked.
+    is_active: true
+    parameters:
+      question_title: string
+      question_detail: string
+      approver_iri: string
+    steps:
+      - name: Start
+        type: start
+        inputVariables:
+          - name: question_title
+          - name: question_detail
+          - name: approver_iri
+        next: Route Audience
+      - name: Route Audience
+        type: decision
+        conditions:
+          - display: "named approver"
+            when: "{{ vars.input.params.approver_iri | default('', true) | trim != '' }}"
+            next: Approver Gate
+        default: Channel Gate
+      - name: Approver Gate
+        type: manual_input
+        title: "{{ vars.input.params.question_title }}"
+        description: "{{ vars.input.params.question_detail }}"
+        is_approval: true
+        external_channel_list:
+          - "CHANNEL_IRI"
+        # Co-owned by the sender's operator (SENDER_OPERATOR_IRI, a
+        # deploy-time placeholder like CHANNEL_IRI): pending-input views are
+        # scoped to row owners, so the user running the Teams sender must own
+        # the gate to deliver the card. The approver is the first owner --
+        # the sender routes the card to their 1:1 chat.
+        assign_to:
+          person:
+            - "{{ vars.input.params.approver_iri }}"
+            - "SENDER_OPERATOR_IRI"
+        inputs:
+          - name: reason
+            kind: textarea
+            label: "Reason"
+            required: false
+        options:
+          - display: "Approve"
+            primary: true
+            next: Export Approver Approval
+          - display: "Reject"
+            next: Export Approver Rejection
+      - name: Channel Gate
+        type: manual_input
+        title: "{{ vars.input.params.question_title }}"
+        description: "{{ vars.input.params.question_detail }}"
+        is_approval: true
+        external_channel_list:
+          - "CHANNEL_IRI"
+        inputs:
+          - name: reason
+            kind: textarea
+            label: "Reason"
+            required: false
+        options:
+          - display: "Approve"
+            primary: true
+            next: Export Channel Approval
+          - display: "Reject"
+            next: Export Channel Rejection
+      - name: Export Approver Approval
+        type: set_variable
+        vars:
+          decision: "approved"
+          reason: "{{ vars.steps.Approver_Gate.input.reason | default('', true) }}"
+          responder_display_name: "{{ vars.steps.Approver_Gate.input.responder_display_name | default('', true) }}"
+          responder_aad_object_id: "{{ vars.steps.Approver_Gate.input.responder_aad_object_id | default('', true) }}"
+      - name: Export Approver Rejection
+        type: set_variable
+        vars:
+          decision: "rejected"
+          reason: "{{ vars.steps.Approver_Gate.input.reason | default('', true) }}"
+          responder_display_name: "{{ vars.steps.Approver_Gate.input.responder_display_name | default('', true) }}"
+          responder_aad_object_id: "{{ vars.steps.Approver_Gate.input.responder_aad_object_id | default('', true) }}"
+      - name: Export Channel Approval
+        type: set_variable
+        vars:
+          decision: "approved"
+          reason: "{{ vars.steps.Channel_Gate.input.reason | default('', true) }}"
+          responder_display_name: "{{ vars.steps.Channel_Gate.input.responder_display_name | default('', true) }}"
+          responder_aad_object_id: "{{ vars.steps.Channel_Gate.input.responder_aad_object_id | default('', true) }}"
+      - name: Export Channel Rejection
+        type: set_variable
+        vars:
+          decision: "rejected"
+          reason: "{{ vars.steps.Channel_Gate.input.reason | default('', true) }}"
+          responder_display_name: "{{ vars.steps.Channel_Gate.input.responder_display_name | default('', true) }}"
+          responder_aad_object_id: "{{ vars.steps.Channel_Gate.input.responder_aad_object_id | default('', true) }}"
+
+  - name: "Microsoft Teams v2: Create User"
+    description: >-
+      Runs the Create User operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: displayName, accountEnabled, mailNickname, userPrincipalName, password, forceChangePasswordNextSignIn, custom_attributes. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [displayName, accountEnabled, mailNickname, userPrincipalName, password, forceChangePasswordNextSignIn, custom_attributes]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Create User"
+        inputVariables:
+          - {name: displayName, type: string, label: "Display Name"}
+          - {name: accountEnabled, type: boolean, label: "Account Enabled"}
+          - {name: mailNickname, type: string, label: "Mail Nick Name"}
+          - {name: userPrincipalName, type: string, label: "User Principal Name"}
+          - {name: password, type: string, label: "Password"}
+          - {name: forceChangePasswordNextSignIn, type: boolean, label: "Force Change Password Next SignIn"}
+          - {name: custom_attributes, type: string, label: "Custom Properties"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: create_user
+        params:
+          displayName: "{{ vars.input.params.displayName }}"
+          accountEnabled: "{{ vars.input.params.accountEnabled }}"
+          mailNickname: "{{ vars.input.params.mailNickname }}"
+          userPrincipalName: "{{ vars.input.params.userPrincipalName }}"
+          password: "{{ vars.input.params.password }}"
+          forceChangePasswordNextSignIn: "{{ vars.input.params.forceChangePasswordNextSignIn }}"
+          custom_attributes: "{{ vars.input.params.custom_attributes }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Create User result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Get All Users"
+    description: >-
+      Runs the Get All Users operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: $filter, $select, $search, $orderBy, $top, custom_attributes. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [$filter, $select, $search, $orderBy, $top, custom_attributes]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Get All Users"
+        inputVariables:
+          - {name: $filter, type: string, label: "Filter Query"}
+          - {name: $select, type: string, label: "Select Query"}
+          - {name: $search, type: string, label: "Search Query"}
+          - {name: $orderBy, type: string, label: "Order By"}
+          - {name: $top, type: integer, label: "Number of Users to Fetch"}
+          - {name: custom_attributes, type: string, label: "Custom Properties"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: list_users
+        params:
+          "$filter": "{{ vars.input.params['$filter'] }}"
+          "$select": "{{ vars.input.params['$select'] }}"
+          "$search": "{{ vars.input.params['$search'] }}"
+          "$orderBy": "{{ vars.input.params['$orderBy'] }}"
+          "$top": "{{ vars.input.params['$top'] }}"
+          custom_attributes: "{{ vars.input.params.custom_attributes }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Get All Users result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Get User Details"
+    description: >-
+      Runs the Get User Details operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs. This sample sends based_on = User ID (fixed; the fields for that value are the inputs).
+    is_active: true
+    parameters: [id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Get User Details"
+        inputVariables:
+          - {name: id, type: string, label: "User ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: get_users
+        params:
+          based_on: "User ID"
+          id: "{{ vars.input.params.id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Get User Details result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Update User Details"
+    description: >-
+      Runs the Update User Details operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: id, displayName, givenName, surname, jobTitle, officeLocation, custom_attributes. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs. This sample sends based_on = User ID (fixed; the fields for that value are the inputs).
+    is_active: true
+    parameters: [id, displayName, givenName, surname, jobTitle, officeLocation, custom_attributes]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Update User Details"
+        inputVariables:
+          - {name: id, type: string, label: "User ID"}
+          - {name: displayName, type: string, label: "Display Name"}
+          - {name: givenName, type: string, label: "Given Name"}
+          - {name: surname, type: string, label: "Surname"}
+          - {name: jobTitle, type: string, label: "Job Title"}
+          - {name: officeLocation, type: string, label: "Office Location"}
+          - {name: custom_attributes, type: string, label: "Custom Properties"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: update_user
+        params:
+          based_on: "User ID"
+          id: "{{ vars.input.params.id }}"
+          displayName: "{{ vars.input.params.displayName }}"
+          givenName: "{{ vars.input.params.givenName }}"
+          surname: "{{ vars.input.params.surname }}"
+          jobTitle: "{{ vars.input.params.jobTitle }}"
+          officeLocation: "{{ vars.input.params.officeLocation }}"
+          custom_attributes: "{{ vars.input.params.custom_attributes }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Update User Details result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Delete User"
+    description: >-
+      Runs the Delete User operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs. This sample sends based_on = User ID (fixed; the fields for that value are the inputs).
+    is_active: true
+    parameters: [id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Delete User"
+        inputVariables:
+          - {name: id, type: string, label: "User ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: delete_user
+        params:
+          based_on: "User ID"
+          id: "{{ vars.input.params.id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Delete User result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Create Group"
+    description: >-
+      Runs the Create Group operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: displayName, mailNickname, mailEnabled, securityEnabled, groupTypes, description, visibility, custom_attributes. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [displayName, mailNickname, mailEnabled, securityEnabled, groupTypes, description, visibility, custom_attributes]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Create Group"
+        inputVariables:
+          - {name: displayName, type: string, label: "Display Name"}
+          - {name: mailNickname, type: string, label: "Mail Nickname"}
+          - {name: mailEnabled, type: boolean, label: "Email Enabled"}
+          - {name: securityEnabled, type: boolean, label: "Security Enabled"}
+          - {name: groupTypes, type: string, label: "Group Type"}
+          - {name: description, type: string, label: "Description"}
+          - {name: visibility, type: string, label: "Visibility"}
+          - {name: custom_attributes, type: string, label: "Custom Properties"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: create_group
+        params:
+          displayName: "{{ vars.input.params.displayName }}"
+          mailNickname: "{{ vars.input.params.mailNickname }}"
+          mailEnabled: "{{ vars.input.params.mailEnabled }}"
+          securityEnabled: "{{ vars.input.params.securityEnabled }}"
+          groupTypes: "{{ vars.input.params.groupTypes }}"
+          description: "{{ vars.input.params.description }}"
+          visibility: "{{ vars.input.params.visibility }}"
+          custom_attributes: "{{ vars.input.params.custom_attributes }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Create Group result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Delete Group"
+    description: >-
+      Runs the Delete Group operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: group_id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [group_id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Delete Group"
+        inputVariables:
+          - {name: group_id, type: string, label: "Group ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: delete_group
+        params:
+          group_id: "{{ vars.input.params.group_id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Delete Group result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Add Group's Owner"
+    description: >-
+      Runs the Add Group's Owner operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: group_id, user_id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [group_id, user_id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Add Group's Owner"
+        inputVariables:
+          - {name: group_id, type: string, label: "Group ID"}
+          - {name: user_id, type: string, label: "User ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: add_owner
+        params:
+          group_id: "{{ vars.input.params.group_id }}"
+          user_id: "{{ vars.input.params.user_id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Add Group's Owner result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Get Group's Owner"
+    description: >-
+      Runs the Get Group's Owner operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: group_id, custom_attributes. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [group_id, custom_attributes]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Get Group's Owner"
+        inputVariables:
+          - {name: group_id, type: string, label: "Group ID"}
+          - {name: custom_attributes, type: string, label: "Custom Properties"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: get_group_owner
+        params:
+          group_id: "{{ vars.input.params.group_id }}"
+          custom_attributes: "{{ vars.input.params.custom_attributes }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Get Group's Owner result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Remove Group's Owner"
+    description: >-
+      Runs the Remove Group's Owner operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: group_id, owner_id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [group_id, owner_id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Remove Group's Owner"
+        inputVariables:
+          - {name: group_id, type: string, label: "Group ID"}
+          - {name: owner_id, type: string, label: "Owner ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: remove_group_owner
+        params:
+          group_id: "{{ vars.input.params.group_id }}"
+          owner_id: "{{ vars.input.params.owner_id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Remove Group's Owner result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Add Group's Member"
+    description: >-
+      Runs the Add Group's Member operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: group_id, user_id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [group_id, user_id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Add Group's Member"
+        inputVariables:
+          - {name: group_id, type: string, label: "Group ID"}
+          - {name: user_id, type: string, label: "User ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: add_member
+        params:
+          group_id: "{{ vars.input.params.group_id }}"
+          user_id: "{{ vars.input.params.user_id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Add Group's Member result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Get Group's Member"
+    description: >-
+      Runs the Get Group's Member operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: group_id, user_id, custom_attributes. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [group_id, user_id, custom_attributes]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Get Group's Member"
+        inputVariables:
+          - {name: group_id, type: string, label: "Group ID"}
+          - {name: user_id, type: string, label: "User ID"}
+          - {name: custom_attributes, type: string, label: "Custom Properties"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: get_group_member
+        params:
+          group_id: "{{ vars.input.params.group_id }}"
+          user_id: "{{ vars.input.params.user_id }}"
+          custom_attributes: "{{ vars.input.params.custom_attributes }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Get Group's Member result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Remove Group's Member"
+    description: >-
+      Runs the Remove Group's Member operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: group_id, user_id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [group_id, user_id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Remove Group's Member"
+        inputVariables:
+          - {name: group_id, type: string, label: "Group ID"}
+          - {name: user_id, type: string, label: "User ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: remove_group_member
+        params:
+          group_id: "{{ vars.input.params.group_id }}"
+          user_id: "{{ vars.input.params.user_id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Remove Group's Member result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Get Channel Details"
+    description: >-
+      Runs the Get Channel Details operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: group_id, channel_id, custom_attributes. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [group_id, channel_id, custom_attributes]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Get Channel Details"
+        inputVariables:
+          - {name: group_id, type: string, label: "Team/Group ID"}
+          - {name: channel_id, type: string, label: "Channel ID"}
+          - {name: custom_attributes, type: string, label: "Custom Properties"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: get_channel
+        params:
+          group_id: "{{ vars.input.params.group_id }}"
+          channel_id: "{{ vars.input.params.channel_id }}"
+          custom_attributes: "{{ vars.input.params.custom_attributes }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Get Channel Details result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Get Channel's Messages"
+    description: >-
+      Runs the Get Channel's Messages operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: group_id, channel_id, message_id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [group_id, channel_id, message_id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Get Channel's Messages"
+        inputVariables:
+          - {name: group_id, type: string, label: "Team/Group ID"}
+          - {name: channel_id, type: string, label: "Channel ID"}
+          - {name: message_id, type: string, label: "Message ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: get_channel_messages
+        params:
+          group_id: "{{ vars.input.params.group_id }}"
+          channel_id: "{{ vars.input.params.channel_id }}"
+          message_id: "{{ vars.input.params.message_id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Get Channel's Messages result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Get Chat Messages"
+    description: >-
+      Runs the Get Chat Messages operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: chat_id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [chat_id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Get Chat Messages"
+        inputVariables:
+          - {name: chat_id, type: string, label: "Chat ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: get_chat_messages
+        params:
+          chat_id: "{{ vars.input.params.chat_id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Get Chat Messages result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Get Replies to Channel Message"
+    description: >-
+      Runs the Get Replies to Channel Message operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: group_id, channel_id, message_id, limit. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [group_id, channel_id, message_id, limit]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Get Replies to Channel Message"
+        inputVariables:
+          - {name: group_id, type: string, label: "Team/Group ID"}
+          - {name: channel_id, type: string, label: "Channel ID"}
+          - {name: message_id, type: string, label: "Message ID"}
+          - {name: limit, type: integer, label: "Limit"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: get_replies_to_channel_message
+        params:
+          group_id: "{{ vars.input.params.group_id }}"
+          channel_id: "{{ vars.input.params.channel_id }}"
+          message_id: "{{ vars.input.params.message_id }}"
+          limit: "{{ vars.input.params.limit }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Get Replies to Channel Message result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Get User's all Chat Messages"
+    description: >-
+      Runs the Get User's all Chat Messages operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: user_id, query_string, limit. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs. This sample sends based_on = User ID (fixed; the fields for that value are the inputs).
+    is_active: true
+    parameters: [user_id, query_string, limit]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Get User's all Chat Messages"
+        inputVariables:
+          - {name: user_id, type: string, label: "User ID"}
+          - {name: query_string, type: string, label: "Query"}
+          - {name: limit, type: integer, label: "Limit"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: get_users_all_messages
+        params:
+          based_on: "User ID"
+          user_id: "{{ vars.input.params.user_id }}"
+          query_string: "{{ vars.input.params.query_string }}"
+          limit: "{{ vars.input.params.limit }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Get User's all Chat Messages result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Reply Message"
+    description: >-
+      Runs the Reply Message operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: group_id, channel_id, message_id, message. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [group_id, channel_id, message_id, message]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Reply Message"
+        inputVariables:
+          - {name: group_id, type: string, label: "Group ID"}
+          - {name: channel_id, type: string, label: "Channel ID"}
+          - {name: message_id, type: string, label: "Message ID"}
+          - {name: message, type: string, label: "Message"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: reply_messages
+        params:
+          group_id: "{{ vars.input.params.group_id }}"
+          channel_id: "{{ vars.input.params.channel_id }}"
+          message_id: "{{ vars.input.params.message_id }}"
+          message: "{{ vars.input.params.message }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Reply Message result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Tag User in Message"
+    description: >-
+      Runs the Tag User in Message operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: group_id, channel_id, message, user_id, displayName. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [group_id, channel_id, message, user_id, displayName]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Tag User in Message"
+        inputVariables:
+          - {name: group_id, type: string, label: "Team/Group ID"}
+          - {name: channel_id, type: string, label: "Channel ID"}
+          - {name: message, type: string, label: "Message"}
+          - {name: user_id, type: string, label: "User ID"}
+          - {name: displayName, type: string, label: "User Display Name"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: messages_mention
+        params:
+          group_id: "{{ vars.input.params.group_id }}"
+          channel_id: "{{ vars.input.params.channel_id }}"
+          message: "{{ vars.input.params.message }}"
+          user_id: "{{ vars.input.params.user_id }}"
+          displayName: "{{ vars.input.params.displayName }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Tag User in Message result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Create Team"
+    description: >-
+      Runs the Create Team operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: displayName, description, user_id, teamsTemplates, visibility, custom_attributes. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [displayName, description, user_id, teamsTemplates, visibility, custom_attributes]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Create Team"
+        inputVariables:
+          - {name: displayName, type: string, label: "Display Name"}
+          - {name: description, type: string, label: "Description"}
+          - {name: user_id, type: string, label: "User ID"}
+          - {name: teamsTemplates, type: string, label: "Bind Team Template"}
+          - {name: visibility, type: string, label: "Visibility"}
+          - {name: custom_attributes, type: string, label: "Custom Properties"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: create_team
+        params:
+          displayName: "{{ vars.input.params.displayName }}"
+          description: "{{ vars.input.params.description }}"
+          user_id: "{{ vars.input.params.user_id }}"
+          teamsTemplates: "{{ vars.input.params.teamsTemplates }}"
+          visibility: "{{ vars.input.params.visibility }}"
+          custom_attributes: "{{ vars.input.params.custom_attributes }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Create Team result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Get User's Teams"
+    description: >-
+      Runs the Get User's Teams operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: user_id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [user_id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Get User's Teams"
+        inputVariables:
+          - {name: user_id, type: string, label: "User ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: list_user_joined_teams
+        params:
+          user_id: "{{ vars.input.params.user_id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Get User's Teams result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Update Team Details"
+    description: >-
+      Runs the Update Team Details operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: id, custom_attributes. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [id, custom_attributes]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Update Team Details"
+        inputVariables:
+          - {name: id, type: string, label: "Team ID"}
+          - {name: custom_attributes, type: string, label: "Custom Properties"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: update_team
+        params:
+          id: "{{ vars.input.params.id }}"
+          custom_attributes: "{{ vars.input.params.custom_attributes }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Update Team Details result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Archive Team"
+    description: >-
+      Runs the Archive Team operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Archive Team"
+        inputVariables:
+          - {name: id, type: string, label: "Team ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: archive_team
+        params:
+          id: "{{ vars.input.params.id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Archive Team result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Unarchive Team"
+    description: >-
+      Runs the Unarchive Team operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Unarchive Team"
+        inputVariables:
+          - {name: id, type: string, label: "Team ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: unarchive_team
+        params:
+          id: "{{ vars.input.params.id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Unarchive Team result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Clone Team"
+    description: >-
+      Runs the Clone Team operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: id, displayName, mailNickname, partsToClone, visibility. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [id, displayName, mailNickname, partsToClone, visibility]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Clone Team"
+        inputVariables:
+          - {name: id, type: string, label: "Team ID"}
+          - {name: displayName, type: string, label: "Display Name"}
+          - {name: mailNickname, type: string, label: "Mail Nick Name"}
+          - {name: partsToClone, type: string, label: "Parts to clone "}
+          - {name: visibility, type: string, label: "Visibility"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: clone_team
+        params:
+          id: "{{ vars.input.params.id }}"
+          displayName: "{{ vars.input.params.displayName }}"
+          mailNickname: "{{ vars.input.params.mailNickname }}"
+          partsToClone: "{{ vars.input.params.partsToClone }}"
+          visibility: "{{ vars.input.params.visibility }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Clone Team result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Get Meeting Details"
+    description: >-
+      Runs the Get Meeting Details operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: meeting_id, user_id, custom_attributes. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [meeting_id, user_id, custom_attributes]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Get Meeting Details"
+        inputVariables:
+          - {name: meeting_id, type: string, label: "Meeting ID"}
+          - {name: user_id, type: string, label: "User ID"}
+          - {name: custom_attributes, type: string, label: "Custom Properties"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: get_meeting
+        params:
+          meeting_id: "{{ vars.input.params.meeting_id }}"
+          user_id: "{{ vars.input.params.user_id }}"
+          custom_attributes: "{{ vars.input.params.custom_attributes }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Get Meeting Details result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Update Meeting Details"
+    description: >-
+      Runs the Update Meeting Details operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: meeting_id, user_id, startDateTime, endDateTime, subject, allowAttendeeToEnableCamera, allowAttendeeToEnableMic, custom_attributes. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [meeting_id, user_id, startDateTime, endDateTime, subject, allowAttendeeToEnableCamera, allowAttendeeToEnableMic, custom_attributes]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Update Meeting Details"
+        inputVariables:
+          - {name: meeting_id, type: string, label: "Meeting ID"}
+          - {name: user_id, type: string, label: "User ID"}
+          - {name: startDateTime, type: string, label: "Start Time"}
+          - {name: endDateTime, type: string, label: "End Time"}
+          - {name: subject, type: string, label: "Subject"}
+          - {name: allowAttendeeToEnableCamera, type: boolean, label: "Enable Camera"}
+          - {name: allowAttendeeToEnableMic, type: boolean, label: "Enable Mic"}
+          - {name: custom_attributes, type: string, label: "Custom Properties"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: update_meeting
+        params:
+          meeting_id: "{{ vars.input.params.meeting_id }}"
+          user_id: "{{ vars.input.params.user_id }}"
+          startDateTime: "{{ vars.input.params.startDateTime }}"
+          endDateTime: "{{ vars.input.params.endDateTime }}"
+          subject: "{{ vars.input.params.subject }}"
+          allowAttendeeToEnableCamera: "{{ vars.input.params.allowAttendeeToEnableCamera }}"
+          allowAttendeeToEnableMic: "{{ vars.input.params.allowAttendeeToEnableMic }}"
+          custom_attributes: "{{ vars.input.params.custom_attributes }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Update Meeting Details result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Delete Meeting"
+    description: >-
+      Runs the Delete Meeting operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: meeting_id, user_id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [meeting_id, user_id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Delete Meeting"
+        inputVariables:
+          - {name: meeting_id, type: string, label: "Meeting ID"}
+          - {name: user_id, type: string, label: "User ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: delete_meeting
+        params:
+          meeting_id: "{{ vars.input.params.meeting_id }}"
+          user_id: "{{ vars.input.params.user_id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Delete Meeting result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Send Direct Message"
+    description: >-
+      Runs the Send Direct Message operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: sender_user_email, receiver_user_email, message. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs. This sample sends message_type = Text (fixed; the fields for that value are the inputs).
+    is_active: true
+    parameters: [sender_user_email, receiver_user_email, message]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Send Direct Message"
+        inputVariables:
+          - {name: sender_user_email, type: string, label: "Sender User Email"}
+          - {name: receiver_user_email, type: string, label: "Receiver User Email"}
+          - {name: message, type: string, label: "Message"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: send_chat
+        params:
+          message_type: "Text"
+          sender_user_email: "{{ vars.input.params.sender_user_email }}"
+          receiver_user_email: "{{ vars.input.params.receiver_user_email }}"
+          message: "{{ vars.input.params.message }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Send Direct Message result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Send Bot Message/Input Form"
+    description: >-
+      Runs the Send Bot Message/Input Form operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: input. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs. This sample sends type = Manual Input Form (fixed; the fields for that value are the inputs).
+    is_active: true
+    parameters: [input]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Send Bot Message/Input Form"
+        inputVariables:
+          - {name: input, type: string, label: "Input"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: send_message_or_approval_form_to_bot
+        params:
+          type: "Manual Input Form"
+          input: "{{ vars.input.params.input }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Send Bot Message/Input Form result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Execute API Request"
+    description: >-
+      Runs the Execute API Request operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: method, endpoint, body, query. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [method, endpoint, body, query]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Execute API Request"
+        inputVariables:
+          - {name: method, type: string, label: "Method"}
+          - {name: endpoint, type: string, label: "Endpoint"}
+          - {name: body, type: string, label: "Body"}
+          - {name: query, type: string, label: "Query"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: execute_api_request
+        params:
+          method: "{{ vars.input.params.method }}"
+          endpoint: "{{ vars.input.params.endpoint }}"
+          body: "{{ vars.input.params.body }}"
+          query: "{{ vars.input.params.query }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Execute API Request result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Add Chat Member"
+    description: >-
+      Runs the Add Chat Member operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: chat_id, member, owner. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [chat_id, member, owner]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Add Chat Member"
+        inputVariables:
+          - {name: chat_id, type: string, label: "Chat ID"}
+          - {name: member, type: string, label: "Member"}
+          - {name: owner, type: boolean, label: "Owner"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: add_chat_member
+        params:
+          chat_id: "{{ vars.input.params.chat_id }}"
+          member: "{{ vars.input.params.member }}"
+          owner: "{{ vars.input.params.owner }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Add Chat Member result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: List Chat Members"
+    description: >-
+      Runs the List Chat Members operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: chat_id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [chat_id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: List Chat Members"
+        inputVariables:
+          - {name: chat_id, type: string, label: "Chat ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: list_chat_members
+        params:
+          chat_id: "{{ vars.input.params.chat_id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "List Chat Members result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: List Chats"
+    description: >-
+      Runs the List Chats operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: user_id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [user_id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: List Chats"
+        inputVariables:
+          - {name: user_id, type: string, label: "User ID or UPN"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: list_chats
+        params:
+          user_id: "{{ vars.input.params.user_id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "List Chats result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Delete Message"
+    description: >-
+      Runs the Delete Message operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: chat_id, user_id, message_id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs. This sample sends scope = chat (fixed; the fields for that value are the inputs).
+    is_active: true
+    parameters: [chat_id, user_id, message_id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Delete Message"
+        inputVariables:
+          - {name: chat_id, type: string, label: "Chat ID"}
+          - {name: user_id, type: string, label: "User ID or UPN"}
+          - {name: message_id, type: string, label: "Message ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: delete_message
+        params:
+          scope: "chat"
+          chat_id: "{{ vars.input.params.chat_id }}"
+          user_id: "{{ vars.input.params.user_id }}"
+          message_id: "{{ vars.input.params.message_id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Delete Message result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Pin Chat Message"
+    description: >-
+      Runs the Pin Chat Message operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: chat_id, message_id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [chat_id, message_id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Pin Chat Message"
+        inputVariables:
+          - {name: chat_id, type: string, label: "Chat ID"}
+          - {name: message_id, type: string, label: "Message ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: pin_message
+        params:
+          chat_id: "{{ vars.input.params.chat_id }}"
+          message_id: "{{ vars.input.params.message_id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Pin Chat Message result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: List Channel Members"
+    description: >-
+      Runs the List Channel Members operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: team_id, channel_id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [team_id, channel_id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: List Channel Members"
+        inputVariables:
+          - {name: team_id, type: string, label: "Team ID"}
+          - {name: channel_id, type: string, label: "Channel ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: list_channel_members
+        params:
+          team_id: "{{ vars.input.params.team_id }}"
+          channel_id: "{{ vars.input.params.channel_id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "List Channel Members result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
+
+  - name: "Microsoft Teams v2: Delete Channel"
+    description: >-
+      Runs the Delete Channel operation of the Microsoft Teams v2 connector and returns a readable
+      summary. Inputs: team_id, channel_id. Blank optional inputs are sent as empty
+      values, so fill in only what the operation needs.
+    is_active: true
+    parameters: [team_id, channel_id]
+    steps:
+
+      - name: Start
+        type: start
+        module: incidents
+        requires_record: false
+        button_label: "Microsoft Teams v2: Delete Channel"
+        inputVariables:
+          - {name: team_id, type: string, label: "Team ID"}
+          - {name: channel_id, type: string, label: "Channel ID"}
+        next: Run Operation
+
+      - name: Run Operation
+        type: connector
+        connector: microsoft-teams-v2
+        operation: delete_channel
+        params:
+          team_id: "{{ vars.input.params.team_id }}"
+          channel_id: "{{ vars.input.params.channel_id }}"
+        next: Summarise
+
+      - name: Summarise
+        type: set_variable
+        vars:
+          summary: "Delete Channel result: {{ (vars.steps.Run_Operation.data or vars.steps.Run_Operation) | tojson | truncate(600) }}"
+        next: End
+
+      - name: End
+        type: end
