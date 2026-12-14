@@ -4,7 +4,7 @@
    Copyright end */
 "use strict";
 // VIEW controller. The harness/SOAR resolves the controller name as
-// `<name><numericVersion>DevCtrl` -- ztpGroupTimer107Ctrl for v1.0.0.
+// `<name><numericVersion>DevCtrl` -- ztpGroupTimer108Ctrl for v1.0.0.
 // `widget bump` rewrites this suffix on a version change; never hand-edit it.
 //
 // A count-up clock for ONE ztpfRunGroup record. ztpf_run_groups carries no
@@ -16,12 +16,12 @@
 (function () {
   angular
     .module("cybersponse")
-    .controller("ztpGroupTimer107Ctrl", ztpGroupTimer107Ctrl);
+    .controller("ztpGroupTimer108Ctrl", ztpGroupTimer108Ctrl);
 
-  ztpGroupTimer107Ctrl.$inject =
+  ztpGroupTimer108Ctrl.$inject =
     ["$scope", "config", "FormEntityService", "$http", "$interval", "$window"];
 
-  function ztpGroupTimer107Ctrl($scope, config, FormEntityService, $http, $interval, $window) {
+  function ztpGroupTimer108Ctrl($scope, config, FormEntityService, $http, $interval, $window) {
     var R = $window.ztpGroupTimer;
     var STEP_MODULE = "ztpf_device_automation_steps";
 
