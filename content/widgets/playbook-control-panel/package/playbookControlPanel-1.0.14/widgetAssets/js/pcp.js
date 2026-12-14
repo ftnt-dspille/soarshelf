@@ -1405,6 +1405,96 @@
     return r;
   }
 
+  // The name a connector row shows: its label, else its machine name.
+  function connectorTitle(name, label) {
+    return String(label || name || "this connector");
+  }
+
+  // The plain message for a connector with no configuration to run with.
+  function noConfigDetail(title) {
+    return "No configuration for " + title + "; add one in Connectors";
+  }
+
+  // A platform error that says the connector has no configuration, such as
+  // "INTEGRATION-12: Could not find a connector configuration ...". The INTEGRATION-*
+  // code is platform plumbing, so it is never shown to the operator.
+  function isNoConfigError(text) {
+    var s = String(text || "");
+    return /INTEGRATION-\d+/i.test(s) && /config/i.test(s);
+  }
+
+  var HTTP_REASON = { 400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found",
+    500: "Internal Server Error", 502: "Bad Gateway", 503: "Service Unavailable", 504: "Gateway Timeout" };
+  var READ_CONNECTORS = "Could not read the connectors on this box. Re-check in a moment.";
+
+  // A plain sentence for any error a connector or the box returns. The raw text never goes into the
+  // sentence: failureVerdict keeps it beside the result, behind a Details toggle.
+  // subject names what failed ("FortiSASE", "The box").
+  function plainError(raw, subject) {
+    var s = String(raw || "");
+    var who = subject || "The box";
+    if (isNoConfigError(s)) return noConfigDetail(who);
+    if (/time ?out|timed out/i.test(s)) return who + " did not answer in time. Re-check in a moment.";
+    if (/ECONN|ENOTFOUND|unreachable|refused|network|certificate|SSL/i.test(s)) {
+      return who + " could not be reached. Check its address and the network, then re-check.";
+    }
+    var m = s.match(/^\s*([45]\d\d)\b|\banswered ([45]\d\d)\b|\bHTTP ([45]\d\d)\b|:\s*([45]\d\d)\b/);
+    var code = m ? Number(m[1] || m[2] || m[3] || m[4]) : 0;
+    if (code) {
+      var reason = HTTP_REASON[code] ? " (" + HTTP_REASON[code] + ")" : "";
+      var token = /token/i.test(s) ? " while getting a token" : "";
+      var fix = token ? "Check the connector's credentials, then re-check." : "Check the connector's configuration, then re-check.";
+      return who + " answered " + code + reason + token + ". " + fix;
+    }
+    return who + " reported an error. Re-check, and check its configuration if it persists.";
+  }
+
+  // The verdict for a failed check from raw platform or connector text: a no-configuration error
+  // becomes the plain message; any other error becomes a plain sentence, with the raw text kept for Details.
+  function failureVerdict(raw, title, subject) {
+    if (isNoConfigError(raw)) return verdict("fail", noConfigDetail(title));
+    return verdict("fail", plainError(raw, subject || title), { raw: String(raw || "") });
+  }
+
+  // "Set as default" is offered only when there is a configuration to promote.
+  function canPromote(conn, result) {
+    return !!(conn && conn.configs && conn.configs.length && result && result.target);
+  }
+
+  // The setup stepper's nodes: the wizard's checks grouped as the Readiness tab groups them (by product,
+  // FortiSOAR, To confirm), each group with the positions of its checks in the wizard's list.
+  function wizardGroups(list, connectors) {
+    return groupReadiness(list, connectors).map(function (g) {
+      return { name: g.name, indexes: g.items.map(function (it) { return list.indexOf(it); }) };
+    });
+  }
+
+  // How many of a group's checks pass, out of how many.
+  function groupCount(indexes, list, results) {
+    var passing = (indexes || []).filter(function (i) {
+      var r = (results || {})[list[i].id];
+      return !!r && r.state === "pass";
+    }).length;
+    return { passing: passing, total: (indexes || []).length };
+  }
+
+  // A check that failed only because the check before it has no configuration waits for that
+  // check. Returns the check it waits for (so the panel can say so), or null.
+  function dependsOn(item, results, list) {
+    if (!item || !item.after) return null;
+    var pre = (list || []).filter(function (x) { return x.id === item.after; })[0];
+    var pr = pre && (results || {})[pre.id];
+    var mine = (results || {})[item.id];
+    if (!pr || pr.state === "pass" || !mine || mine.state !== "fail") return null;
+    return /^No configuration for /.test(mine.detail || "") ? pre : null;
+  }
+
+  // The panel line for a waiting check: names the step it depends on (by its full label, which names the
+  // connector) instead of repeating its message.
+  function dependencyText(pre, stepNumber) {
+    return "Depends on step " + stepNumber + " (" + pre.label + "). Finish that step first.";
+  }
+
   // Cheap evaluation from data loaded in one batch. ctx: {
   //   connectors: indexConnectors(...), records: {itemId: {count}|{error}},
   //   settings: [system settings records], fields: {name: settings field},
@@ -1416,14 +1506,15 @@
     var conn = (c.connectors || {})[item.connector];
     switch (item.kind) {
       case CONN_CONFIG:
-        if (failed.connectors) return verdict("error", "Could not read connectors: " + failed.connectors);
+        if (failed.connectors) return verdict("error", READ_CONNECTORS, { raw: failed.connectors });
         if (!conn) return verdict("fail", "Not installed on this box");
-        if (!conn.configs.length) return verdict("fail", "No configuration yet");
+        if (!conn.configs.length) return verdict("fail", noConfigDetail(connectorTitle(item.connector, conn.label)));
         return verdict("pass", conn.configs.length + " configuration(s)");
       case CONN_DEFAULT: {
-        if (failed.connectors) return verdict("error", "Could not read connectors: " + failed.connectors);
+        if (failed.connectors) return verdict("error", READ_CONNECTORS, { raw: failed.connectors });
         if (!conn) return verdict("fail", "Not installed on this box");
-        if (!conn.configs.length) return verdict("fail", "No configuration yet");
+        // No configuration means nothing to promote: no target, so no "Set as default".
+        if (!conn.configs.length) return verdict("fail", noConfigDetail(connectorTitle(item.connector, conn.label)));
         var defaults = conn.configs.filter(function (x) { return x.isDefault; });
         if (defaults.length === 1) return verdict("pass", "Default: " + defaults[0].name);
         if (defaults.length > 1) return verdict("fail", "More than one configuration is marked default");
@@ -1434,7 +1525,7 @@
         return verdict("fail", "No default set", { target: first.configId });
       }
       case "system_setting": {
-        if (failed.settings) return verdict("error", "Could not read system settings: " + failed.settings);
+        if (failed.settings) return verdict("error", "Could not read the system settings on this box. Re-check in a moment.", { raw: failed.settings });
         var rec = findSettingRecord(c.settings, item.setting);
         if (!rec) return verdict("fail", "Setting not found on this box");
         var v = settingValue(rec, item.path);
@@ -1443,7 +1534,7 @@
       case "record_exists": {
         var rc = (c.records || {})[item.id];
         if (!rc) return verdict("pending", "");
-        if (rc.error) return verdict("error", rc.error);
+        if (rc.error) return verdict("error", "Could not count these records on this box. Re-check in a moment.", { raw: rc.error });
         var need = item.min || 1;
         if (need === 1) return rc.count > 0 ? verdict("pass", rc.count + " found") : verdict("fail", "None found");
         return rc.count >= need ? verdict("pass", rc.count + " found")
@@ -1483,23 +1574,28 @@
   }
 
   // Verdict from healthcheck replies [{name, status, message}]. "Available" passes.
-  function healthVerdict(replies) {
+  // title: the connector's label (or machine name); subject: the short product name a sentence uses.
+  function healthVerdict(replies, title, subject) {
     var list = replies || [];
-    if (!list.length) return verdict("fail", "No configuration to check");
+    var name = connectorTitle(title, null);
+    if (!list.length) return verdict("fail", noConfigDetail(name));
     var bad = list.filter(function (r) { return r.status !== "Available"; });
     if (!bad.length) return verdict("pass", list.length > 1 ? "All " + list.length + " reachable" : "Reachable");
     var b = bad[0];
-    var why = b.status === "no-config" ? "no configuration" : (b.message || b.status || "not reachable");
-    return verdict("fail", why + (b.name ? " (" + b.name + ")" : ""));
+    if (b.status === "no-config" || isNoConfigError(b.message)) return verdict("fail", noConfigDetail(name));
+    return failureVerdict(b.message || b.status || "not reachable", name, subject || name);
   }
 
   // Verdict from a connector_action reply ({status: "Success"|...}). expect "error" inverts it.
-  function actionVerdict(item, resp) {
+  function actionVerdict(item, resp, title, subject) {
     var ok = !!resp && resp.status === "Success";
     if (item.expect === "error") {
       return ok ? verdict("fail", "Expected an error, got success") : verdict("pass", "Failed as expected");
     }
-    return ok ? verdict("pass", "Succeeded") : verdict("fail", (resp && (resp.message || resp.status)) || "Failed");
+    if (ok) return verdict("pass", "Succeeded");
+    var text = (resp && (resp.message || resp.status)) || "Failed";
+    var name = connectorTitle(title || item.connector, null);
+    return failureVerdict(text, name, subject || name);
   }
 
   // Counts for the tab label: passing of total, with failing and pending.
@@ -1678,6 +1774,16 @@
     healthTargets: healthTargets,
     healthVerdict: healthVerdict,
     actionVerdict: actionVerdict,
+    connectorTitle: connectorTitle,
+    noConfigDetail: noConfigDetail,
+    isNoConfigError: isNoConfigError,
+    plainError: plainError,
+    failureVerdict: failureVerdict,
+    wizardGroups: wizardGroups,
+    groupCount: groupCount,
+    canPromote: canPromote,
+    dependsOn: dependsOn,
+    dependencyText: dependencyText,
     summarizeReadiness: summarizeReadiness,
     productName: productName,
     readinessGroupOf: readinessGroupOf,
