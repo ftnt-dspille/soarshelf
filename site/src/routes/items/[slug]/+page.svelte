@@ -195,15 +195,22 @@
   $effect(() => {
     void item.slug;
     opFilter = '';
+    showAllOps = false;
+    showAllAdded = false;
   });
+  // A long operation list starts collapsed to its first few rows; a filter or the toggle opens it all.
+  const OPS_COLLAPSED = 12;
+  let showAllOps = $state(false);
   const shownOps = $derived.by(() => {
     const q = opFilter.trim().toLowerCase();
     const ops = item.operations ?? [];
-    if (!q) return ops;
+    if (!q) return showAllOps ? ops : ops.slice(0, OPS_COLLAPSED);
     return ops.filter((o) =>
       [o.title, o.operation, o.description, ...(o.parameters ?? []).map((p) => p.title)].some((s) => s?.toLowerCase().includes(q))
     );
   });
+  // Marking every row "fork addition" is noise when most of the list is new; the fork box above lists them.
+  const markForkRows = $derived(forkAdded.size * 2 <= (item.operations?.length ?? 0));
 </script>
 
 <svelte:head>
@@ -486,7 +493,7 @@
                     <summary class="flex cursor-pointer list-none items-baseline gap-3 px-5 py-2.5 text-sm hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
                       <ChevronRight size={14} class="shrink-0 translate-y-0.5 text-faint transition group-open:rotate-90" aria-hidden="true" />
                       <span class="min-w-0 flex-1 truncate">{op.title ?? op.operation}</span>
-                      {#if forkAdded.has(op.operation)}<span class="shrink-0 rounded-md bg-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-accent-text">fork addition</span>{/if}
+                      {#if markForkRows && forkAdded.has(op.operation)}<span class="shrink-0 rounded-md bg-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-accent-text">fork addition</span>{/if}
                       {#if op.parameters?.length}<span class="shrink-0 text-xs text-faint">{op.parameters.length} param{op.parameters.length === 1 ? '' : 's'}</span>{/if}
                       <code class="hidden shrink-0 font-mono text-xs text-faint sm:inline">{op.operation}</code>
                     </summary>
@@ -511,6 +518,16 @@
                 <li class="px-5 py-4 text-sm text-faint">No operation matches “{opFilter}”.</li>
               {/each}
             </ul>
+            {#if !opFilter.trim() && item.operations.length > OPS_COLLAPSED}
+              <button
+                type="button"
+                class="w-full border-t border-line px-5 py-2.5 text-sm font-medium text-accent-text hover:bg-surface-2"
+                aria-expanded={showAllOps}
+                onclick={() => (showAllOps = !showAllOps)}
+              >
+                {showAllOps ? 'Show fewer operations' : `Show all ${item.operations.length} operations`}
+              </button>
+            {/if}
           </div>
         {/if}
       </div>
