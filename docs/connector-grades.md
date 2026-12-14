@@ -35,7 +35,7 @@ The **Gaps** column flags thin connectors (heuristic, not scored): only ingestio
 | manage-an-inline-ai-gateway-and-its-guardrails | 30 | 87 (A) | 75 (B) | 5 / 0 / 3 | - |
 | microsoft-365-audit-log-subscriptions-content-and-audit-even | 8 | 85 (B) | 70 (B) | 1 / 7 / 0 | not live-verified |
 | smtp-ng | 6 | 84 (B) | 65 (C) | 0 / 0 / 0 | no playbooks; not live-verified |
-| fortindr-cloudv2 | 95 | 83 (B) | 100 (A) | 2 / 0 / 3 | only 2 use-case playbook(s) for 95 ops; not live-verified; no offline tests |
+| fortindr-cloudv2 | 95 | 83 (B) | 100 (A) | 23 / 0 / 3 | not live-verified; no offline tests |
 | jira-tickets-and-service-desk-requests | 46 | 83 (B) | 75 (B) | 3 / 28 / 0 | output schemas missing; not live-verified |
 | crowdstrike-guardian | 35 | 83 (B) | 70 (B) | 4 / 0 / 3 | not live-verified; no offline tests |
 | fortinet-fortiflex | 18 | 81 (B) | 65 (C) | 0 / 17 / 0 | no use-case playbooks (wrappers/ingestion only); not live-verified |

@@ -103,16 +103,35 @@ the next run reads the same window again.
 
 ## Use cases
 
-The package includes a collection of use-case playbooks, "Sample - Fortinet FortiNDR Cloud v2 Use Cases".
-Each one is an Execute action on an alert and uses the connector's default configuration, so set your
-FortiNDR Cloud configuration as the default first.
+The package ships 23 playbooks in four sample collections, each started from an alert's Execute menu
+(one is schedulable). They use the connector's default configuration, so set your FortiNDR Cloud
+configuration as the default first. Clone a playbook before you edit it: a connector upgrade re-imports
+the sample collections.
 
-| Use case | What it does | You need |
-|---|---|---|
-| Hunt: Open NDR Investigation for Alert | Asks for your FortiNDR account UUID, opens an investigation named after the alert, runs an activity query on the alert's source IP, adds a note that ties it to the alert and comments the investigation UUID on the alert. If the alert has no source IP or you give no account UUID, it comments the reason and opens nothing. | This connector's FortiNDR Cloud v2 configuration. |
-| Enrich: NDR Entity Intel and Device History for Alert | Read only. Looks up the entity summary, hostname/MAC/vendor tracking and passive DNS for the device IP, the sensor that reported the alert and the other detections on that device, then writes one summary comment on the alert. A failed lookup is reported and the rest still run. | This connector's FortiNDR Cloud v2 configuration. |
+**Investigation.** Hunt: open an NDR investigation for the alert's IP and add a note. Enrich: entity
+summary, tracking, passive DNS, sensor and other detections in one comment.
 
-Playbooks that contain a device at FortiGate or isolate a host through FortiEDR are not included yet.
+**Evidence and triage.**
+- Attach the detection's events to the alert as a JSON file.
+- Find a packet capture that covers the alert and attach it, or say which sensor to capture on. Starting a capture is not an operation of this connector.
+- A context pack that answers "real or noise": rule details, how noisy the rule is, how many devices it hit, who else hit it.
+- Resolve the detection in FortiNDR when you close the alert.
+
+**Tuning and response.** Each has an undo.
+- Mute a noisy device for one rule, or exclude a scanner or test device.
+- Mute or unmute a detection.
+- Add an IP to the NDR IP blacklist tracking, or remove it.
+- Label the alert's entities with an annotation, or remove it.
+
+**Sensors and posture.**
+- Sensor and telemetry health, including a scheduled version that raises an alert only when a sensor is unhealthy.
+- A detection posture report.
+- Review a rule from an alert (keep, tune or disable) and re-enable it.
+- Hunt the other devices that triggered the same detection.
+- Close out an investigation.
+- Find Shadow AI service hits for the alert's device.
+
+The playbook-by-playbook description (chain of operations, inputs, branches and what was run on a live tenant) is in the repository under `use_cases/`.
 
 ## Pictures
 
@@ -133,6 +152,10 @@ Playbooks that contain a device at FortiGate or isolate a host through FortiEDR 
 ![The Enrich use case on the canvas: a decision on the alert's device IP, then entity summary, tracking, passive DNS, sensor and detections lookups](images/08-use-case-enrich.png)
 
 ![An alert after the Enrich playbook ran: one comment with first and last seen, hostname, MAC and vendor, passive DNS names, the reporting sensor and the other detections on the device](images/09-enrich-result.png)
+
+![The Tuning and Response sample collection on the appliance: nine playbooks, each tune or respond action next to its undo](images/11-playbook-collections.png)
+
+![An alert after the Evidence and Triage playbooks ran: one comment attaches the detection events as a file, another is the context pack with the rule, how noisy it is and the entity summary](images/10-context-pack-result.png)
 
 ## Known limits
 

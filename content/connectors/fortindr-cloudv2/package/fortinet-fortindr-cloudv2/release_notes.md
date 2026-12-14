@@ -1,3 +1,8 @@
+## What's New in 1.2.15
+
+- 23 use-case playbooks in four sample collections (Investigation, Evidence, Sensors and Posture, Tuning and Response), run against a live FortiNDR Cloud tenant. They chain operations the way an analyst does: attach detection events or a covering packet capture to the alert, build a "real or noise" context pack, mute or exclude noisy devices and undo it, blacklist-track an IP, annotate entities, check sensor and telemetry health, report detection posture, review and disable a rule, hunt other devices that hit the same detection, close out an investigation, and find Shadow AI hits.
+- Screenshots in the package are smaller (256 colours) so the package imports on a FortiSOAR appliance.
+
 ## What's New in 1.2.14
 
 - Two use-case playbooks ship in the package, run against a live FortiNDR Cloud tenant: "Hunt: Open NDR Investigation for Alert" (opens an investigation, runs an activity query on the alert's source IP, adds a note) and "Enrich: NDR Entity Intel and Device History for Alert" (entity summary, tracking, passive DNS, sensor and other detections, in one alert comment).
