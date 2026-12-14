@@ -189,6 +189,9 @@
   };
 
   let opFilter = $state('');
+  // An enhanced fork can add dozens of operations: show a handful as chips, the rest on request.
+  const FORK_CHIPS = 10;
+  let showAllAdded = $state(false);
   $effect(() => {
     void item.slug;
     opFilter = '';
@@ -390,9 +393,16 @@
             {#if en.added.length}
               <p class="mt-3 text-xs text-faint">Operations this fork adds over the original <span class="font-normal">{en.added.length} of {en.added.length + en.hubCount - en.removed.length} total</span></p>
               <ul class="mt-1.5 flex flex-wrap gap-1.5">
-                {#each en.added as a (a.name)}
+                {#each showAllAdded ? en.added : en.added.slice(0, FORK_CHIPS) as a (a.name)}
                   <li class="rounded-md bg-accent-soft px-2 py-0.5 text-xs text-accent-text" title="In this fork, not in the Content Hub original">{a.title || a.name}</li>
                 {/each}
+                {#if en.added.length > FORK_CHIPS}
+                  <li>
+                    <button type="button" class="rounded-md border border-line px-2 py-0.5 text-xs font-medium text-accent-text hover:bg-surface" aria-expanded={showAllAdded} onclick={() => (showAllAdded = !showAllAdded)}>
+                      {showAllAdded ? 'Show fewer' : `Show all ${en.added.length}`}
+                    </button>
+                  </li>
+                {/if}
               </ul>
             {/if}
             {#if en.removed.length}
