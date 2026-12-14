@@ -57,3 +57,24 @@ def test_gate_lets_existing_connector_improve_but_not_regress(monkeypatch, capsy
     assert G.run(CONTENT, gate=True, min_quality=70, min_use_case=70, base="x") == 1
     monkeypatch.setattr(G, "base_grades", lambda c, b, s: {})
     assert G.run(CONTENT, gate=True, min_quality=70, min_use_case=70, base="x") == 1
+
+
+def test_playbook_shape_flags_ingestion_only_and_wrappers(tmp_path):
+    import json
+    from soarshelf.grade import playbook_shape, quality_gaps
+
+    pkg = tmp_path / "pkg"
+    (pkg / "playbooks").mkdir(parents=True)
+    names = [">> Acme > Init Macros", "> Acme > Fetch", "Acme > Ingest"]
+    (pkg / "playbooks" / "playbooks.json").write_text(
+        json.dumps({"data": [{"workflows": [{"name": n} for n in names]}]}))
+    shape = playbook_shape(pkg, [{"title": "Get Device", "operation": "get_device"}])
+    assert shape == dict(total=3, ingestion=3, wrappers=0, use_case=0)
+    sig = dict(out_schema_frac=1.0, real_health_check=True, verified=True, tests_offline=True)
+    assert quality_gaps(shape, sig, 10) == ["ingestion playbooks only"]
+
+    names = ["Get Device", "Acme: Get Device", "Contain Host and Notify"]
+    (pkg / "playbooks" / "playbooks.json").write_text(
+        json.dumps({"data": [{"workflows": [{"name": n} for n in names]}]}))
+    shape = playbook_shape(pkg, [{"title": "Get Device", "operation": "get_device"}])
+    assert (shape["wrappers"], shape["use_case"]) == (2, 1)
