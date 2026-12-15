@@ -120,10 +120,6 @@ def test_playbook_shape_skips_unparseable_playbooks_json(tmp_path, text):
     pytest.param('{"data": "Enrichment"}', id="data-is-string"),
     pytest.param('{"data": [{"workflows": "Get Version"}]}', id="workflows-is-string"),
 ])
-@pytest.mark.xfail(strict=True, reason="bug: a playbooks.json that parses but has the wrong shape "
-                                        "raises AttributeError from playbook_shape instead of "
-                                        "being skipped like unparseable JSON; grade_connector does not "
-                                        "guard it, so one such package crashes the whole grade report")
 def test_playbook_shape_treats_wrong_shaped_playbooks_json_as_no_playbooks(tmp_path, text):
     pkg = _pkg_with_playbooks_json(tmp_path, text)
     shape = playbook_shape(pkg, [{"title": "Get Device", "operation": "get_device"}])

@@ -118,8 +118,14 @@ def playbook_shape(pkgdir: Path, ops: list) -> dict:
             data = json.loads(f.read_text(encoding="utf-8", errors="replace"))
         except (ValueError, OSError):
             continue
-        for coll in data.get("data", []) or []:
-            names += [w.get("name", "") for w in coll.get("workflows", []) or []]
+        # Parseable but not the export shape (top-level list/string/null, data or workflows
+        # not a list): treat it like unparseable JSON so one bad package cannot crash the grade.
+        colls = data.get("data") if isinstance(data, dict) else None
+        for coll in colls if isinstance(colls, list) else []:
+            wfs = coll.get("workflows") if isinstance(coll, dict) else None
+            for w in wfs if isinstance(wfs, list) else []:
+                name = w.get("name") if isinstance(w, dict) else None
+                names.append(name if isinstance(name, str) else "")
     ingestion = [n for n in names if _INGEST_PB.search(n)]
     rest = [n for n in names if n not in ingestion]
 
