@@ -19,6 +19,7 @@ The **Gaps** column flags thin connectors (heuristic, not scored): only ingestio
 | fortinet-fortiedr-v2 | 38 | 93 (A) | 100 (A) | 14 / 0 / 3 | not live-verified |
 | inoreader-feeds-and-article-streams | 12 | 93 (A) | 100 (A) | 4 / 0 / 0 | not live-verified |
 | entra-id-users-sign-ins-risky-users-and-conditional-access | 29 | 92 (A) | 100 (A) | 1 / 0 / 0 | only 1 use-case playbook(s) for 29 ops; not live-verified |
+| fortidast | 17 | 92 (A) | 75 (B) | 7 / 0 / 3 | not live-verified |
 | fortigate-cloud | 29 | 92 (A) | 75 (B) | 18 / 0 / 0 | not live-verified |
 | fortinet-fortiguard-socaas | 14 | 92 (A) | 75 (B) | 2 / 1 / 5 | not live-verified |
 | manage-intune-devices-endpoint-security-policies-and-scratch | 40 | 92 (A) | 75 (B) | 4 / 27 / 3 | not live-verified |
@@ -30,7 +31,6 @@ The **Gaps** column flags thin connectors (heuristic, not scored): only ingestio
 | query-azure-log-analytics-v2 | 7 | 90 (A) | 75 (B) | 1 / 5 / 0 | not live-verified |
 | read-and-update-defender-for-office-365-alerts-through-micro | 6 | 90 (A) | 75 (B) | 1 / 3 / 3 | not live-verified |
 | run-microsoft-purview-ediscovery-cases-holds-and-searches-th | 38 | 90 (A) | 75 (B) | 0 / 0 / 0 | no playbooks |
-| fortidast | 17 | 89 (A) | 75 (B) | 7 / 0 / 3 | not live-verified |
 | enrich-hunt-and-patch-endpoints-from-ninjaone | 56 | 88 (A) | 100 (A) | 5 / 0 / 0 | output schemas missing |
 | read-and-write-secrets-in-hashicorp-vault-kv | 10 | 88 (A) | 65 (C) | 4 / 0 / 0 | not live-verified |
 | call-any-microsoft-graph-endpoint-paging-batch-and-five-sign | 8 | 88 (A) | 45 (D) | 3 / 6 / 0 | not live-verified |
