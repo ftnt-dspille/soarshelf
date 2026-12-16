@@ -29,6 +29,8 @@ changelog:
     hashes, IPv4 public vs internal RFC1918, domains, then one row per indicator); Evidence: Package Findings
     as a Hashed CSV (write, read back, compare the SHA256, remove the file); Queue: Rank Alert Backlog
     by SLA Breach (severity SLA, breached, at-risk and healthy work ranked, unparsable rows reported).
+    Fix: Enrich: Classify and Prioritise Indicators no longer files the documentation ranges (192.0.2.0/24,
+    198.51.100.0/24, 203.0.113.0/24) as private; only RFC1918, loopback and link-local addresses are internal.
     All five sample playbooks imported and ran to completion on the live box; the result is recorded in
     the item''s `tested` entry.'
 - version: 1.0.2
@@ -43,7 +45,7 @@ changelog:
 tested:
 - platform: 8.0.1
   version: 1.0.3
-  sha256: c0dac90ea7b693f1ca04b37f9b77afde87d5231745af2d13994ae89c6a402f8c
+  sha256: fc8f9f4f6364f74cb74d252d398ee55defb950d54bde3ecd7622e57029c67ffe
   result: ran
   playbooks:
   - 'Triage: Validate, Score and Escalate Event'
@@ -53,4 +55,7 @@ tested:
   - 'Queue: Rank Alert Backlog by SLA Breach'
   notes: 'Ran on a live FortiSOAR 8.0.1 box: all five sample playbooks imported and ran to completion
     (one run each); inputs chosen so no records were created (escalation threshold above the top score).
-    The connector itself was installed fresh from the same package and passed its health check.'
+    The connector itself was installed fresh from the same package and passed its health check.
+    After the Enrich classification fix (documentation ranges are not internal), the sample collection
+    was reinstalled and the end-to-end suite passed 6 of 6, with each run checked against an independent
+    classification.'

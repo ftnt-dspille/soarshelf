@@ -25,7 +25,7 @@
           "remoteExecutableFlag": 0,
           "parameters": [],
           "synchronous": false,
-          "lastModifyDate": 1797387079,
+          "lastModifyDate": 1797393057,
           "collection": "/api/3/workflow_collections/02778086-814b-525e-9e9c-c00603edb9fd",
           "versions": [],
           "triggerStep": "/api/3/workflow_steps/4881cf7e-8176-5751-9428-0995cebce70b",
@@ -448,7 +448,7 @@
           "remoteExecutableFlag": 0,
           "parameters": [],
           "synchronous": false,
-          "lastModifyDate": 1797387079,
+          "lastModifyDate": 1797393057,
           "collection": "/api/3/workflow_collections/02778086-814b-525e-9e9c-c00603edb9fd",
           "versions": [],
           "triggerStep": "/api/3/workflow_steps/62ea249f-b0e7-5b81-ad5a-1c0111063816",
@@ -514,7 +514,7 @@
                 "connector": "code-runner",
                 "operation": "run_python",
                 "params": {
-                  "code": "import ipaddress\nimport re\ntext = params.get('indicators') or ''\nif not isinstance(text, str):\n    text = str(text)\nseen = set()\nout = {'total': 0, 'duplicates': 0, 'public_ipv4': [], 'private_ipv4': [], 'sha256': [],\n       'md5': [], 'domains': [], 'urls': [], 'unknown': []}\ndomain_re = re.compile(r'([a-z0-9-]+\\.)+[a-z]{2,63}')\nfor raw in text.splitlines():\n    value = raw.strip()\n    if not value or value.startswith('#'):\n        continue\n    key = value.lower()\n    if key in seen:\n        out['duplicates'] += 1\n        continue\n    seen.add(key)\n    out['total'] += 1\n    if key.startswith('http://') or key.startswith('https://'):\n        out['urls'].append(key)\n        continue\n    if re.fullmatch(r'[0-9a-f]{64}', key):\n        out['sha256'].append(key)\n        continue\n    if re.fullmatch(r'[0-9a-f]{32}', key):\n        out['md5'].append(key)\n        continue\n    try:\n        address = ipaddress.IPv4Address(key)\n    except ValueError:\n        address = None\n    if address is not None:\n        if address.is_private or address.is_loopback:\n            out['private_ipv4'].append(key)\n        else:\n            out['public_ipv4'].append(key)\n        continue\n    if domain_re.fullmatch(key):\n        out['domains'].append(key)\n        continue\n    out['unknown'].append(value)\nreturn out\n",
+                  "code": "import ipaddress\nimport re\ntext = params.get('indicators') or ''\nif not isinstance(text, str):\n    text = str(text)\nseen = set()\nout = {'total': 0, 'duplicates': 0, 'public_ipv4': [], 'private_ipv4': [], 'sha256': [],\n       'md5': [], 'domains': [], 'urls': [], 'unknown': []}\ndomain_re = re.compile(r'([a-z0-9-]+\\.)+[a-z]{2,63}')\nfor raw in text.splitlines():\n    value = raw.strip()\n    if not value or value.startswith('#'):\n        continue\n    key = value.lower()\n    if key in seen:\n        out['duplicates'] += 1\n        continue\n    seen.add(key)\n    out['total'] += 1\n    if key.startswith('http://') or key.startswith('https://'):\n        out['urls'].append(key)\n        continue\n    if re.fullmatch(r'[0-9a-f]{64}', key):\n        out['sha256'].append(key)\n        continue\n    if re.fullmatch(r'[0-9a-f]{32}', key):\n        out['md5'].append(key)\n        continue\n    try:\n        address = ipaddress.IPv4Address(key)\n    except ValueError:\n        address = None\n    if address is not None:\n        # RFC1918/loopback/link-local only: Python's is_private also calls the\n        # documentation ranges (192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24)\n        # private, and those are not internal addresses.\n        internal = address.is_loopback or address.is_link_local or any(\n            address in ipaddress.ip_network(net) for net in\n            ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16'))\n        if internal:\n            out['private_ipv4'].append(key)\n        else:\n            out['public_ipv4'].append(key)\n        continue\n    if domain_re.fullmatch(key):\n        out['domains'].append(key)\n        continue\n    out['unknown'].append(value)\nreturn out\n",
                   "input": {
                     "indicators": "{{ vars.input.params.indicators }}"
                   }
@@ -734,7 +734,7 @@
           "remoteExecutableFlag": 0,
           "parameters": [],
           "synchronous": false,
-          "lastModifyDate": 1797387079,
+          "lastModifyDate": 1797393057,
           "collection": "/api/3/workflow_collections/02778086-814b-525e-9e9c-c00603edb9fd",
           "versions": [],
           "triggerStep": "/api/3/workflow_steps/50f3e009-9d3a-5111-9a94-e3c62c0f0065",
@@ -1021,7 +1021,7 @@
           "remoteExecutableFlag": 0,
           "parameters": [],
           "synchronous": false,
-          "lastModifyDate": 1797387079,
+          "lastModifyDate": 1797393057,
           "collection": "/api/3/workflow_collections/02778086-814b-525e-9e9c-c00603edb9fd",
           "versions": [],
           "triggerStep": "/api/3/workflow_steps/4f7a8eb0-2513-5a31-abc3-0b09a328a703",
@@ -1380,7 +1380,7 @@
           "remoteExecutableFlag": 0,
           "parameters": [],
           "synchronous": false,
-          "lastModifyDate": 1797387079,
+          "lastModifyDate": 1797393057,
           "collection": "/api/3/workflow_collections/02778086-814b-525e-9e9c-c00603edb9fd",
           "versions": [],
           "triggerStep": "/api/3/workflow_steps/c86699ad-3ff2-587d-9376-9c6573a34c59",
