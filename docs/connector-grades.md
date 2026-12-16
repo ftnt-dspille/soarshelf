@@ -43,6 +43,7 @@ The **Gaps** column flags thin connectors (heuristic, not scored): only ingestio
 | cisco-asa | 9 | 82 (B) | 75 (B) | 0 / 8 / 0 | no use-case playbooks (wrappers/ingestion only); not live-verified |
 | fortinet-fortisase | 10 | 81 (B) | 75 (B) | 5 / 8 / 0 | not live-verified |
 | fortinet-fortiflex | 18 | 81 (B) | 65 (C) | 0 / 17 / 0 | no use-case playbooks (wrappers/ingestion only); not live-verified |
+| ansible-automation | 10 | 80 (B) | 45 (D) | 7 / 0 / 0 | - |
 | manage-fortigate-firewalls-over-rest-and-cli | 45 | 79 (B) | 100 (A) | 0 / 42 / 0 | no use-case playbooks (wrappers/ingestion only); stub health check; not live-verified |
 | pull-office-365-endpoint-ips-and-urls-as-indicators | 2 | 79 (B) | 45 (D) | 3 / 0 / 2 | not live-verified |
 | fortinet-fortimanager-json-rpc | 14 | 77 (B) | 75 (B) | 17 / 10 / 0 | not live-verified; no offline tests |
@@ -52,7 +53,6 @@ The **Gaps** column flags thin connectors (heuristic, not scored): only ingestio
 | aws-extended | 34 | 74 (B) | 75 (B) | 3 / 0 / 0 | not live-verified; no offline tests |
 | code-runner | 1 | 74 (B) | 20 (F) | 5 / 0 / 0 | - |
 | fetch-incidents-from-an-elasticsearch-index-on-a-schedule | 10 | 73 (B) | 90 (A) | 0 / 9 / 2 | no use-case playbooks (wrappers/ingestion only); not live-verified; no offline tests |
-| ansible-automation | 10 | 58 (C) | 45 (D) | 4 / 0 / 0 | output schemas missing; not live-verified |
 | edit-and-list-proofpoint-email-gateway-custom-lists | 6 | 52 (D) | 75 (B) | 1 / 3 / 0 | output schemas missing; not live-verified; no offline tests |
 | pull-cofense-triage-reports-by-category-id | 14 | 51 (D) | 45 (D) | 0 / 13 / 0 | no use-case playbooks (wrappers/ingestion only); output schemas missing; not live-verified; no offline tests |
 | ingest-group-ib-threat-attribution-collections | 3 | 51 (D) | 35 (F) | 1 / 2 / 0 | output schemas missing; not live-verified; no offline tests |
