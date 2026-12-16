@@ -85,6 +85,29 @@ def form_defaults(manifest: dict[str, Any]) -> dict[str, str]:
             "version": str(manifest.get("version") or "")}
 
 
+def _shelf_listing(content: Path, name: str) -> dict[str, Any]:
+    """The meta.yaml of the listed connector/widget whose packaged manifest is called ``name``.
+
+    Mirrors how an update is recognised (an intake update matches on the manifest name), so a
+    re-add can default its listing to the item it is about to replace.
+    """
+    import yaml
+    from .submission import _manifest_name
+
+    if not name:
+        return {}
+    for kind in ("connectors", "widgets"):
+        for item in sorted((content / kind).glob("*/")):
+            if not item.is_dir() or _manifest_name(item) != name:
+                continue
+            meta_path = item / "meta.yaml"
+            if not meta_path.is_file():
+                continue
+            meta = yaml.safe_load(meta_path.read_text()) or {}
+            return meta if isinstance(meta, dict) else {}
+    return {}
+
+
 def _first_sentence(text: str, limit: int = 160) -> str:
     """The first sentence, or the text cut at a word boundary, within ``limit``."""
     text = " ".join(text.split())
@@ -125,6 +148,19 @@ def add(source: str, form: dict[str, Any], content: Path, *, dry_run: bool) -> t
             file = Path(source)
         manifest = _manifest_of(file)
         if isinstance(manifest, dict) and ("operations" in manifest or "metadata" in manifest):
+            shelf = _shelf_listing(content, str(manifest.get("name") or ""))
+            if shelf:
+                # A re-add of a listed item defaults the listing to what the shelf already shows:
+                # a sync brings code and a version, not a rewrite of the curated listing (the #123
+                # shelf sync wiped fortidast's PR #117 help_online link this way). Only what the
+                # runner passes explicitly wins; the version still comes from the source manifest.
+                # help_online and the tests block are kept by the intake update path itself.
+                for form_key, meta_key in (("title", "title"), ("summary", "summary"),
+                                           ("description", "description"),
+                                           ("useCases", "use_cases"), ("tags", "tags")):
+                    if shelf.get(meta_key) and not form.get(form_key):
+                        form[form_key] = list(shelf[meta_key]) if isinstance(shelf[meta_key], list) \
+                            else str(shelf[meta_key])
             for k, v in form_defaults(manifest).items():
                 if v and not form.get(k):
                     form[k] = v

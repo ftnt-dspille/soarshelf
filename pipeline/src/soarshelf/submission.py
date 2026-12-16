@@ -223,6 +223,10 @@ def intake(file: Path, form: dict[str, Any], author: str, content: Path,
         written = content / TYPE_DIRS[kind] / slug
         kept: dict[str, bytes] = {}
         if update:
+            notes = _keep_listing_fields(written, res.files) if res.files else []
+            if notes:
+                res.detail["_results"].extend(notes)
+                res.detail["checks"] = [r.to_dict() for r in notes] + res.detail["checks"]
             kept = _kept_on_update(written, res.files)
             shutil.rmtree(written)
         written.mkdir(parents=True)
@@ -250,6 +254,59 @@ def intake(file: Path, form: dict[str, Any], author: str, content: Path,
 
 # Re-uploading or updating something already listed is not an attempt to pass off content.
 _NO_STRIKE = {"provenance.duplicate-item", "provenance.update"}
+
+# Listing fields the shelf owns inside a packaged manifest. A re-add from the item's source
+# repository ships the source's manifest, which often leaves these empty: the #123 shelf sync
+# re-added fortidast that way and PR #117's help_online link was lost. On an update, a field
+# the shelf published but the new manifest leaves empty is carried over; a different non-empty
+# value from the source stays (that is upstream's new value) and is reported as an info check.
+# Listing fields that only exist in meta.yaml (the tests block, use_cases) need no list: the
+# update merge only replaces them when the form brings a non-empty value of its own.
+SHELF_MANIFEST_FIELDS = ("help_online",)
+
+
+def _keep_listing_fields(item: Path, files: dict[str, bytes]) -> list[CheckResult]:
+    """Patch a re-add's package manifests so they keep the shelf's listing fields.
+
+    The manifests of the item this upload replaces are read from ``item`` (package/*/info.json)
+    and matched by manifest name; matching manifests in ``files`` are rewritten in place, in the
+    published JSON form. Returns one info check per field the source sets to a different value.
+    """
+    shelf: dict[str, dict[str, Any]] = {}
+    for p in (item / "package").glob("*/info.json"):
+        try:
+            m = json.loads(p.read_text())
+        except (OSError, ValueError):
+            continue
+        if isinstance(m, dict) and m.get("name"):
+            shelf[str(m["name"])] = m
+    notes: list[CheckResult] = []
+    for rel, raw in sorted(files.items()):
+        if not rel.endswith("/info.json"):
+            continue
+        try:
+            new = json.loads(raw)
+        except ValueError:
+            continue
+        was = shelf.get(str(new.get("name") or "")) if isinstance(new, dict) else None
+        if not was:
+            continue
+        changed = False
+        for field in SHELF_MANIFEST_FIELDS:
+            had, have = str(was.get(field) or ""), str(new.get(field) or "")
+            if not had or have == had:
+                continue
+            if have:
+                notes.append(CheckResult("listing.upstream", Severity.INFO, f"The source sets {field} itself",
+                                         f"The source repository sets {field} to {have}; the shelf had "
+                                         f"published {had}. The source's value is kept.",
+                                         location=rel))
+            else:
+                new[field] = had          # the source leaves it empty: keep what the shelf published
+                changed = True
+        if changed:
+            files[rel] = (json.dumps(new, indent=2, ensure_ascii=False) + "\n").encode()
+    return notes
 
 
 def _block(id_: str, title: str, detail: str) -> CheckResult:
