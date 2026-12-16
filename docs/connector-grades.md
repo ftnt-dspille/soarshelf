@@ -13,6 +13,7 @@ The **Gaps** column flags thin connectors (heuristic, not scored): only ingestio
 | read-triage-and-clean-up-microsoft-365-mail-through-graph | 26 | 96 (A) | 75 (B) | 8 / 14 / 3 | not live-verified |
 | manage-azure-devops-repos-pipelines-and-work-items | 53 | 95 (A) | 100 (A) | 0 / 0 / 0 | no playbooks; not live-verified |
 | find-and-fix-oversharing-in-sharepoint-and-onedrive-through | 33 | 95 (A) | 75 (B) | 0 / 0 / 0 | no playbooks |
+| generic-http | 12 | 95 (A) | 75 (B) | 10 / 0 / 1 | - |
 | query-azure-data-explorer-and-stream-data-into-it | 10 | 95 (A) | 45 (D) | 2 / 4 / 1 | not live-verified |
 | manage-graph-security-incidents-alerts-and-advanced-hunting | 12 | 94 (A) | 100 (A) | 2 / 0 / 3 | not live-verified |
 | read-defender-vulnerabilities-and-the-devices-they-affect | 9 | 94 (A) | 45 (D) | 2 / 3 / 0 | not live-verified |
@@ -36,7 +37,6 @@ The **Gaps** column flags thin connectors (heuristic, not scored): only ingestio
 | call-any-microsoft-graph-endpoint-paging-batch-and-five-sign | 8 | 88 (A) | 45 (D) | 3 / 6 / 0 | not live-verified |
 | manage-an-inline-ai-gateway-and-its-guardrails | 30 | 87 (A) | 75 (B) | 5 / 0 / 3 | - |
 | microsoft-365-audit-log-subscriptions-content-and-audit-even | 8 | 85 (B) | 70 (B) | 1 / 7 / 0 | not live-verified |
-| generic-http | 12 | 85 (B) | 65 (C) | 7 / 0 / 0 | not live-verified |
 | smtp-ng | 6 | 84 (B) | 65 (C) | 0 / 0 / 0 | no playbooks; not live-verified |
 | jira-tickets-and-service-desk-requests | 46 | 83 (B) | 75 (B) | 3 / 28 / 0 | output schemas missing; not live-verified |
 | cisco-asa | 9 | 82 (B) | 75 (B) | 0 / 8 / 0 | no use-case playbooks (wrappers/ingestion only); not live-verified |

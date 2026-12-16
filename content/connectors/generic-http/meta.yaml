@@ -3,22 +3,32 @@ summary: Call any REST API with absolute URLs, auth set once in the configuratio
 description: ''
 use_cases:
 - utility
+- enrichment
+- notification
+- ingestion
 tags:
 - http
 - rest
 author: ftnt-dspille
-version: 3.1.1
+version: 3.1.2
 tests:
   offline: true
-  e2e: false
-  coverage: 53.2
+  e2e: true
+  coverage: 84.3
 min_version: null
 license: MIT
 published: '2026-10-06'
 source: https://github.com/ftnt-dspille/connector-generic-http
 author_id: 99558074
-updated: '2026-10-26'
+updated: '2026-12-16'
 changelog:
+- version: 3.1.2
+  date: '2026-12-16'
+  notes: Four use-case sample playbooks join the seven method demos (indicator enrichment via ipwho.is,
+    webhook delivery, Feodo C2 feed ingestion with de-duplication, and a paginated API digest). The demos
+    drop their retired parameters (json_format, and data plus parameter on HEAD and OPTIONS) and their
+    authoring-box configuration pin. help_online now links the README, and the output schemas are rewritten
+    in JSON Schema form with each operation's real return fields.
 - version: 3.1.1
   date: '2026-10-26'
   notes: Typing-only fix (mypy narrowing in Download File). No functional change.
@@ -29,3 +39,21 @@ changelog:
 - version: 3.0.2
   date: '2026-10-06'
   notes: First published.
+tested:
+- platform: 8.0.1
+  version: 3.1.2
+  sha256: f50578e88ff6792428f9228497dc3ced6d7b49baf0c8d2cee34dff1af3de2edb
+  result: ran
+  playbooks:
+  - 'Enrich: Resolve IP Context for an Indicator'
+  - 'Notify: Deliver a Case Summary to a Webhook'
+  - 'Ingest: Pull a Threat Feed into Indicators'
+  - 'Digest: Walk a Paginated API and Summarise It'
+  notes: 'ran on an IP indicator with a public address: country written on the record, geo/network context
+    posted as a comment; also ran on a documentation-range address where the lookup returns no data and
+    the playbook posts its graceful no-data note delivered a JSON payload to a webhook endpoint and reported
+    the HTTP answer; a run with no inputs takes the graceful bad-input branch instead ran twice against
+    the default abuse.ch Feodo C2 feed: the first pass created the feed''s addresses as IP indicators,
+    the second found them already present and skipped them (de-duplication) walked two pages of a paginated
+    public API (default: a GitHub issue list) and summarised total, open versus other, and the newest
+    titles'
