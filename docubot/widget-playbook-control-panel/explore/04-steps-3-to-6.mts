@@ -3,10 +3,13 @@
 import { fortisoar } from '../../../../TEC/docubot/src/products/fortisoar/product';
 import { DASHBOARD, COLLECTION } from '../seed';
 import * as w from '../driver';
+import type { FsrList } from '../../../../TEC/docubot/src/products/fortisoar/record-types';
+import type { BaseRecord } from '../../../../TEC/docubot/src/products/fortisoar/pyfsr-types.generated';
+import type { ExploreContext } from '../../../../TEC/docubot/src/core/explore-script';
 
-export default async ({ open, log }: any) => {
+export default async ({ open, log }: ExploreContext) => {
   const soar = await open(fortisoar, 'soar');
-  const one = async (module: string, name: string) => String(((await soar.api('GET', `/api/3/${module}?name=${encodeURIComponent(name)}`))['hydra:member'][0] ?? {}).uuid);
+  const one = async (module: string, name: string) => String((await soar.api<FsrList<BaseRecord>>('GET', `/api/3/${module}?name=${encodeURIComponent(name)}`))['hydra:member'][0]?.uuid);
   const triage = await one('alerts', 'Suspicious PowerShell spawned by Office macro (FIN-WS-0142)');
   const beacon = await one('alerts', 'Periodic beacon to a newly registered domain from the Accounting VLAN');
   const inc = await one('incidents', 'Credential phishing campaign against finance approvers');
