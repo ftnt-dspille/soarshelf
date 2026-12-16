@@ -56,10 +56,10 @@ export async function typeTemplate(page: Page, text: string): Promise<void> {
  *  shows the formatted lines. */
 export async function formatInput(page: Page, minified: string): Promise<void> {
   await page.evaluate((text) => {
-    const monaco = (window as any).monaco;
-    const pane = document.querySelectorAll('.jinja-editor-widget .monaco-pane')[0];
-    const editor = monaco.editor.getEditors().find((e: any) => pane.contains(e.getDomNode()));
-    editor.setValue(text);
+    const monaco = window.monaco!;
+    const pane = document.querySelectorAll('.jinja-editor-widget .monaco-pane')[0]!;
+    const editor = monaco.editor.getEditors().find((e) => pane.contains(e.getDomNode()));
+    editor!.setValue(text);
   }, minified);
   await widget(page).locator('button', { hasText: 'Format JSON' }).first().click();
   await inputPane(page).locator('.view-line').nth(5).waitFor({ state: 'attached', timeout: 15_000 });

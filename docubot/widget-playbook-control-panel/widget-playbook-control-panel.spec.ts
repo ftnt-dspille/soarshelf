@@ -21,6 +21,7 @@
 //   make widget-pictures W=playbook-control-panel ENV=/path/to/.env.box [ONLY=pcp01-03-records]
 import { chapter, type ContentPolicy, type StepCtx } from 'docubot';
 import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
+import type { FsrList } from 'docubot/products/fortisoar';
 import * as w from './driver';
 import { seed, seedSettings, type Seeded, DASHBOARD, COLLECTION, ATTACKER_IP, HOST_IP } from './seed';
 
@@ -64,19 +65,19 @@ async function openView(ctx: StepCtx, soar: FortisoarSession): Promise<void> {
     } catch (e) {
       const scope = await soar.page.evaluate(() => {
         const el = document.querySelector('[data-testid="pcp-root"]') as HTMLElement | null;
-        const sc: any = el ? (window as any).angular?.element(el).scope() : null;
+        const sc = el ? window.angular?.element(el).scope() : null;
         if (!sc) return 'no scope';
-        return JSON.stringify({ collection: sc.collection, playbooks: (sc.playbooks || []).length, loading: sc.loading, error: sc.error, cfg: sc.cfg });
+        return JSON.stringify({ collection: sc.collection, playbooks: Array.isArray(sc.playbooks) ? sc.playbooks.length : 0, loading: sc.loading, error: sc.error, cfg: sc.cfg });
       }).catch((x) => `scope read failed: ${x}`);
       log(`DIAG widget scope: ${scope}`);
-      const cidUuid = JSON.parse(scope as string)?.collection?.uuid as string | undefined;
+      const cidUuid = (JSON.parse(scope as string) as { collection?: { uuid?: string } } | null)?.collection?.uuid;
       if (cidUuid) {
         const probe = await soar.page.evaluate(async (uuid: string) => {
-          const inj = (window as any).angular.element(document.body).injector();
+          const inj = window.angular.element(document.body).injector();
           const $http = inj.get('$http');
           const url = '/api/3/workflows?collection=' + encodeURIComponent('/api/3/workflow_collections/' + uuid) + '&$limit=500';
-          const r = await $http.get(url);
-          const d: any = r.data;
+          const r = await $http.get<Partial<FsrList<unknown>> | null>(url);
+          const d = r.data;
           return JSON.stringify({ status: r.status, keys: Object.keys(d || {}).slice(0, 8), members: (d && d['hydra:member'] || []).length, total: d && d['hydra:totalItems'] });
         }, cidUuid).catch((x: unknown) => `probe failed: ${x}`);
         log(`DIAG in-page GET for ${cidUuid}: ${probe}`);

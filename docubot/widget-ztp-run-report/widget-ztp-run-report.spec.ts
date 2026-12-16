@@ -18,6 +18,7 @@
 import { randomUUID } from 'node:crypto';
 import { chapter, type ContentPolicy, type StepCtx } from 'docubot';
 import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
+import type { FsrList, pyfsr } from 'docubot/products/fortisoar';
 import * as w from './driver';
 
 const TILE = 'Automation run report';                  // the tile's title, as the dashboard shows it
@@ -77,11 +78,11 @@ function needDashboard(ctx: StepCtx, soar: FortisoarSession): Promise<void> {
         }],
       },
     };
-    const made: any = await soar.api('POST', '/api/3/dashboard', body);
+    const made = await soar.api<pyfsr.Dashboard>('POST', '/api/3/dashboard', body);
     ctx.scratch.track({ kind: 'dashboard', id: String(made.uuid) });
     log(`scratch dashboard ${made.uuid} carries ztpRunReport-${WIDGET_VERSION}`);
-    const devices: any = await soar.api('GET', '/api/3/ztpf_devices?$limit=200');
-    (devices?.['hydra:member'] ?? []).forEach((d: any, i: number) => {
+    const devices = await soar.api<FsrList<pyfsr.BaseRecord>>('GET', '/api/3/ztpf_devices?$limit=200');
+    (devices?.['hydra:member'] ?? []).forEach((d, i: number) => {
       if (d?.name) ctx.shownAs(String(d.name), `device-${i + 1}`);
     });
   })().catch((e) => { seeding = undefined; throw e; });

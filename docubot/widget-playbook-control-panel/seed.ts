@@ -2,6 +2,7 @@
 // step proven by hand in explore runs against exactly the state the spec builds.
 import { randomUUID } from 'node:crypto';
 import type { FortisoarSession } from 'docubot/products/fortisoar';
+import type { FsrList, pyfsr } from 'docubot/products/fortisoar';
 
 export const WIDGET_TYPE = 'playbookControlPanel-1.0.4';   // the package this spec was written for (name-version)
 export const DASHBOARD = 'docubot widget capture playbook-control-panel';
@@ -109,7 +110,7 @@ const containmentInput = (iri: IriOf) => ({
 async function awaitListed(soar: FortisoarSession, path: string, count: number, timeoutMs = 60_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   for (;;) {
-    const res: any = await soar.api('GET', path);
+    const res = await soar.api<FsrList<pyfsr.BaseRecord>>('GET', path);
     if ((res['hydra:member'] ?? []).length >= count) return;
     if (Date.now() > deadline) throw new Error(`the box lists fewer than ${count} playbook(s) at ${path}`);
     await soar.page.evaluate(() => new Promise<void>((r) => setTimeout(r, 1000)));
@@ -136,19 +137,19 @@ export const seedSettings = [
 export async function seed(soar: FortisoarSession, track: (kind: string, id: string, label?: string) => void): Promise<Seeded> {
   // The owner lookup lists the People module. The box's People cannot be created over REST (the create answers 500 here),
   // so the lookup takes the box's own "Tenant User" record: a generic account, never a person's name.
-  const listed: any = await soar.api('GET', '/api/3/people?$limit=100');
-  const owner = (listed['hydra:member'] ?? []).find((p: any) => p.firstname === 'Tenant' && p.lastname === 'User');
+  const listed = await soar.api<FsrList<pyfsr.User>>('GET', '/api/3/people?$limit=100');
+  const owner = (listed['hydra:member'] ?? []).find((p) => p.firstname === 'Tenant' && p.lastname === 'User');
   if (!owner) throw new Error('the box has no "Tenant User" People record for the owner lookup');
   const people: Array<{ uuid: string; label: string }> = [{ uuid: String(owner.uuid), label: 'Tenant User' }];
 
-  const coll: any = await soar.api('POST', '/api/3/workflow_collections', {
+  const coll = await soar.api<pyfsr.WorkflowCollection>('POST', '/api/3/workflow_collections', {
     name: COLLECTION, description: 'Endpoint containment and triage actions for the SOC desk', visible: true,
   });
   track('collections', String(coll.uuid), COLLECTION);
   const collIri = String(coll['@id']);
 
   // Block Attacker IP: alerts. A select, the Severity picklist, a People lookup and an IP.
-  const block = (await soar.api('POST', '/api/3/workflows', buildPlaybook({
+  const block = await soar.api<pyfsr.Workflow>('POST', '/api/3/workflows', buildPlaybook({
     name: 'Block Attacker IP', collection: collIri, module: 'alerts',
     inputVariables: [
       ipField('attacker_ip', 'Attacker IP', true),
@@ -166,11 +167,11 @@ export async function seed(soar: FortisoarSession, track: (kind: string, id: str
       } },
     ],
     edges: [{ from: 'start', to: 'config' }, { from: 'config', to: 'record' }],
-  }))) as any;
+  }));
   track('workflows', String(block.uuid), 'Block Attacker IP');
 
   // Assign Incident Owner: incidents. The shared Severity and owner inputs also appear in the bulk run.
-  const assign = (await soar.api('POST', '/api/3/workflows', buildPlaybook({
+  const assign = await soar.api<pyfsr.Workflow>('POST', '/api/3/workflows', buildPlaybook({
     name: 'Assign Incident Owner', collection: collIri, module: 'incidents',
     inputVariables: [
       lookupField('owner', 'Assign owner', true),
@@ -183,11 +184,11 @@ export async function seed(soar: FortisoarSession, track: (kind: string, id: str
       } },
     ],
     edges: [{ from: 'start', to: 'set' }],
-  }))) as any;
+  }));
   track('workflows', String(assign.uuid), 'Assign Incident Owner');
 
   // Contain Host After Analyst Approval: alerts. Pauses at a Manual Input step until an analyst answers.
-  const contain = (await soar.api('POST', '/api/3/workflows', buildPlaybook({
+  const contain = await soar.api<pyfsr.Workflow>('POST', '/api/3/workflows', buildPlaybook({
     name: 'Contain Host After Analyst Approval', collection: collIri, module: 'alerts',
     inputVariables: [ipField('host_ip', 'Host IP', true)],
     nodes: [
@@ -205,12 +206,12 @@ export async function seed(soar: FortisoarSession, track: (kind: string, id: str
       { from: 'input', to: 'approved', label: 'Approve containment' },
       { from: 'input', to: 'monitor', label: 'Keep monitoring' },
     ],
-  }))) as any;
+  }));
   track('workflows', String(contain.uuid), 'Contain Host After Analyst Approval');
 
   // Scratch records the runs act on: two alerts and an incident, named like a SOC queue (no lab identity).
   const alert = async (name: string, description: string) => {
-    const a: any = await soar.api('POST', '/api/3/alerts', { name, description });
+    const a = await soar.api<pyfsr.Alert>('POST', '/api/3/alerts', { name, description });
     track('alerts', String(a.uuid), name);
     return String(a.uuid);
   };
@@ -218,14 +219,14 @@ export async function seed(soar: FortisoarSession, track: (kind: string, id: str
     `EDR saw WINWORD.EXE start powershell.exe with an encoded command on a finance workstation. Outbound connection to ${ATTACKER_IP}:443.`);
   const beacon = await alert('Periodic beacon to a newly registered domain from the Accounting VLAN',
     'Proxy logs show a 60-second beacon pattern over 6 hours. Destination category: newly registered.');
-  const inc: any = await soar.api('POST', '/api/3/incidents', {
+  const inc = await soar.api<pyfsr.Incident>('POST', '/api/3/incidents', {
     name: 'Credential phishing campaign against finance approvers',
     description: 'Three finance approvers reported the same invoice lure. Two clicked; one entered credentials on the lure page.',
   });
   track('incidents', String(inc.uuid), 'Credential phishing campaign against finance approvers');
 
   // The scratch collection's settings are its Configuration steps' variables; the dashboard carries the widget.
-  const dash: any = await soar.api('POST', '/api/3/dashboard', {
+  const dash = await soar.api<pyfsr.Dashboard>('POST', '/api/3/dashboard', {
     displayName: DASHBOARD, type: 'rows', templateType: 'dashboard', isDefault: false, hidden: false,
     config: {
       wid: randomUUID(), metadata: { customTemplateTitle: DASHBOARD },
@@ -244,12 +245,12 @@ export async function seed(soar: FortisoarSession, track: (kind: string, id: str
   // Runs the seed starts through the widget's own run route (the body the Actions panel posts): a plain action, a run on
   // each scratch record, and the containment run that stops at its Manual Input step.
   const run = (uuid: string, body: Record<string, unknown>) => soar.api('POST', `/api/triggers/1/notrigger/${uuid}`, body);
-  await run(block.uuid, { attacker_ip: ATTACKER_IP, severity: 'High', block_for: '24 hours' });
-  await run(block.uuid, { attacker_ip: ATTACKER_IP, severity: 'High', block_for: '24 hours', records: [{ '@id': `/api/3/alerts/${triage}` }], __resource: 'alerts', singleRecordExecution: true });
-  await run(block.uuid, { attacker_ip: ATTACKER_IP, severity: 'Medium', block_for: '1 hour', records: [{ '@id': `/api/3/alerts/${beacon}` }], __resource: 'alerts', singleRecordExecution: true });
-  await run(assign.uuid, { owner: `/api/3/people/${people[0]!.uuid}`, priority: 'P2 - High', records: [{ '@id': `/api/3/incidents/${inc.uuid}` }], __resource: 'incidents', singleRecordExecution: true });
+  await run(String(block.uuid), { attacker_ip: ATTACKER_IP, severity: 'High', block_for: '24 hours' });
+  await run(String(block.uuid), { attacker_ip: ATTACKER_IP, severity: 'High', block_for: '24 hours', records: [{ '@id': `/api/3/alerts/${triage}` }], __resource: 'alerts', singleRecordExecution: true });
+  await run(String(block.uuid), { attacker_ip: ATTACKER_IP, severity: 'Medium', block_for: '1 hour', records: [{ '@id': `/api/3/alerts/${beacon}` }], __resource: 'alerts', singleRecordExecution: true });
+  await run(String(assign.uuid), { owner: `/api/3/people/${people[0]!.uuid}`, priority: 'P2 - High', records: [{ '@id': `/api/3/incidents/${inc.uuid}` }], __resource: 'incidents', singleRecordExecution: true });
   // Left pending at its Manual Input step (the Inputs picture); the records panel reads finished runs' inputs.
-  await run(contain.uuid, { host_ip: HOST_IP });
+  await run(String(contain.uuid), { host_ip: HOST_IP });
   await awaitListed(soar, `/api/3/workflows?collection=${encodeURIComponent(collIri)}&$limit=500`, 3);
 
   return {

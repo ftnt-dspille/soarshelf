@@ -13,6 +13,7 @@
 import { randomUUID } from 'node:crypto';
 import { chapter, type ContentPolicy, type StepCtx } from 'docubot';
 import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
+import type { pyfsr } from 'docubot/products/fortisoar';
 import * as w from './driver';
 
 const WIDGET_TYPE = 'fortiGuardThreatMapEnhanced-2.0.1';   // the package this spec was written for (name-version)
@@ -55,7 +56,7 @@ function needDashboard(ctx: StepCtx, soar: FortisoarSession): Promise<void> {
         }],
       },
     };
-    const made: any = await soar.api('POST', '/api/3/dashboard', body);
+    const made = await soar.api<pyfsr.Dashboard>('POST', '/api/3/dashboard', body);
     ctx.scratch.track({ kind: 'dashboard', id: String(made.uuid) });
     log(`scratch dashboard ${made.uuid} carries ${WIDGET_TYPE}`);
   })().catch((e) => { seeding = undefined; throw e; });

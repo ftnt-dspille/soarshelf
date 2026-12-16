@@ -15,6 +15,7 @@
 import { randomUUID } from 'node:crypto';
 import { chapter, type ContentPolicy, type StepCtx } from 'docubot';
 import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
+import type { pyfsr } from 'docubot/products/fortisoar';
 import * as w from './driver';
 
 const WIDGET_TYPE = 'c3ChartsV2-2.0.0';
@@ -73,7 +74,7 @@ function needDashboard(ctx: StepCtx, soar: FortisoarSession): Promise<void> {
       displayName: DASHBOARD, type: 'rows', templateType: 'dashboard', isDefault: false, hidden: false,
       config: { wid: randomUUID(), metadata: { customTemplateTitle: DASHBOARD }, rows },
     };
-    const made: any = await soar.api('POST', '/api/3/dashboard', body);
+    const made = await soar.api<pyfsr.Dashboard>('POST', '/api/3/dashboard', body);
     ctx.scratch.track({ kind: 'dashboard', id: String(made.uuid) });
     log(`scratch dashboard ${made.uuid} carries ${WIDGET_TYPE}`);
   })().catch((e) => { seeding = undefined; throw e; });

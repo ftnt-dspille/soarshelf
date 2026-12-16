@@ -4,6 +4,12 @@
 // detail template for the run (the spec restores the template).
 import type { Locator, Page } from '@playwright/test';
 
+/** The part of the graph's cytoscape instance this driver reads (the widget publishes it on the window). */
+interface CyNode { data(key: string): unknown; position(axis: 'x' | 'y'): number; renderedPosition(): { x: number; y: number } }
+interface CyNodes { readonly length: number; first(): CyNode; filter(f: (n: CyNode) => boolean): CyNodes; toArray(): CyNode[]; sort(f: (a: CyNode, b: CyNode) => number): CyNode[] }
+interface CyCore { nodes(): CyNodes; panBy(p: { x: number; y: number }): void }
+declare global { interface Window { __fctlCy?: CyCore } }
+
 /** The widget's root inside the alert's detail view. Every picture is taken of it (or of a part of it). */
 export const ROOT = '[data-testid="fortiedr-command-timeline-root"]';
 
@@ -63,7 +69,7 @@ export async function openGraph(page: Page): Promise<Locator> {
   const graph = widget(page).locator('[data-testid="fortiedr-command-timeline-graph"]').first();
   await graph.waitFor({ state: 'visible', timeout: 30_000 });
   await page.waitForFunction(() => {
-    const cy = (window as any).__fctlCy;
+    const cy = window.__fctlCy;
     return !!cy && cy.nodes().length > 0 && cy.nodes().first().renderedPosition() !== undefined;
   }, undefined, { timeout: 30_000 });
   await page.waitForTimeout(600);   // the layout's final positions settle after the first paint
@@ -76,11 +82,11 @@ export async function openGraph(page: Page): Promise<Locator> {
  *  not a synthetic tap) until one is. Returns the node detail panel. */
 export async function tapNode(page: Page): Promise<Locator> {
   const pick = () => page.evaluate(() => {
-    const cy = (window as any).__fctlCy;
+    const cy = window.__fctlCy!;
     const host = document.getElementById('fctl-cy')!;
     const hb = host.getBoundingClientRect();
-    const score = (n: any) => (n.data('role') === 'ancestry' ? 2 : 0) + (n.data('stageCount') > 0 ? 1 : 0);
-    const nodes = cy.nodes().filter((n: any) => n.data('role') !== 'fold').toArray().sort((a: any, b: any) => score(b) - score(a));
+    const score = (n: CyNode) => (n.data('role') === 'ancestry' ? 2 : 0) + (Number(n.data('stageCount')) > 0 ? 1 : 0);
+    const nodes = cy.nodes().filter((n) => n.data('role') !== 'fold').toArray().sort((a, b) => score(b) - score(a));
     for (const n of nodes) {
       const p = n.renderedPosition();
       const x = hb.left + p.x, y = hb.top + p.y;
@@ -91,7 +97,7 @@ export async function tapNode(page: Page): Promise<Locator> {
   });
   let at = await pick();
   for (let i = 0; !at && i < 6; i++) {
-    await page.evaluate(() => (window as any).__fctlCy.panBy({ x: -160, y: 0 }));
+    await page.evaluate(() => window.__fctlCy!.panBy({ x: -160, y: 0 }));
     await page.waitForTimeout(300);
     at = await pick();
   }

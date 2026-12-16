@@ -18,6 +18,7 @@
 import { randomUUID } from 'node:crypto';
 import { chapter, type ContentPolicy, type StepCtx } from 'docubot';
 import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
+import type { FsrList, pyfsr } from 'docubot/products/fortisoar';
 import * as w from './driver';
 
 // Content policy for a PUBLIC repo: redaction is on. Every IPv4 address and e-mail address is masked; dates stay.
@@ -50,23 +51,27 @@ function needTemplate(ctx: StepCtx, soar: FortisoarSession): Promise<void> {
       config: { wid: randomUUID(), metadata: {}, actionButtons: [], rows },
     };
     // Re-runs find the same template by name and replace it, so the tile list always matches this file.
-    const old: any = await soar.api('GET', `/api/3/system_view_templates?module=ztpf_run_groups&viewOptions=detail&name=${encodeURIComponent(w.TEMPLATE)}&$limit=5`);
+    const old = await soar.api<FsrList<pyfsr.BaseRecord>>('GET',`/api/3/system_view_templates?module=ztpf_run_groups&viewOptions=detail&name=${encodeURIComponent(w.TEMPLATE)}&$limit=5`);
     for (const o of old?.['hydra:member'] ?? []) await soar.api('DELETE', `/api/3/system_view_templates/${o.uuid}`);
-    const made: any = await soar.api('POST', '/api/3/system_view_templates', body);
+    const made = await soar.api<pyfsr.SystemViewTemplate>('POST', '/api/3/system_view_templates', body);
     ctx.scratch.track({ kind: 'system_view_templates', id: String(made.uuid), label: w.TEMPLATE });
     log(`scratch template ${made.uuid} draws ${WIDGET_TYPE} x${w.TILES.length}`);
   })().catch((e) => { templating = undefined; throw e; });
   return templating;
 }
 
+// ZTPF records are not pyfsr models: these are the fields this spec reads, on the BaseRecord shape.
+interface RunGroup extends pyfsr.BaseRecord { name?: string | null; ztpfRunning?: boolean | null; totalRunningTimeSeconds?: number | null }
+interface RunStep extends pyfsr.BaseRecord { stepDone?: boolean | null; stepStartTimestamp?: string | null; stepStopTimestamp?: string | null }
+
 /** Run groups, newest first, from the box. */
-async function groups(soar: FortisoarSession): Promise<any[]> {
-  const r: any = await soar.api('GET', '/api/3/ztpf_run_groups?$limit=12&$orderby=-id');
+async function groups(soar: FortisoarSession): Promise<RunGroup[]> {
+  const r = await soar.api<FsrList<RunGroup>>('GET', '/api/3/ztpf_run_groups?$limit=12&$orderby=-id');
   return r?.['hydra:member'] ?? [];
 }
 
 /** A run group that is still running on the box (the live clock). */
-async function runningGroup(soar: FortisoarSession): Promise<any> {
+async function runningGroup(soar: FortisoarSession): Promise<RunGroup> {
   const g = (await groups(soar)).find((x) => x.ztpfRunning);
   if (!g) throw new Error('no running run group on the box: the live clock needs one');
   return g;
@@ -74,22 +79,22 @@ async function runningGroup(soar: FortisoarSession): Promise<any> {
 
 /** A finished run group whose step records the widget can read (every step done, with timestamps): the frozen clock.
  *  Steps are read the way the widget reads them: the steps query filtered by the group's name. */
-async function finishedGroup(soar: FortisoarSession): Promise<any> {
-  const r0: any = await soar.api('GET', '/api/3/ztpf_run_groups?$limit=300&$orderby=-id');
-  for (const g of (r0?.['hydra:member'] ?? []) as any[]) {
-    if (g.ztpfRunning || !(g.totalRunningTimeSeconds > 60)) continue;
-    const r: any = await soar.api('POST', '/api/query/ztpf_device_automation_steps?$limit=2000', {
+async function finishedGroup(soar: FortisoarSession): Promise<RunGroup> {
+  const r0 = await soar.api<FsrList<RunGroup>>('GET', '/api/3/ztpf_run_groups?$limit=300&$orderby=-id');
+  for (const g of r0?.['hydra:member'] ?? []) {
+    if (g.ztpfRunning || !((g.totalRunningTimeSeconds ?? 0) > 60)) continue;
+    const r = await soar.api<FsrList<RunStep>>('POST', '/api/query/ztpf_device_automation_steps?$limit=2000', {
       logic: 'AND', filters: [{ field: 'ztpfRunGroups.name', operator: 'in', value: [g.name] }],
       __selectFields: ['stepStartTimestamp', 'stepStopTimestamp', 'stepDone'],
     });
-    const steps: any[] = r?.['hydra:member'] ?? [];
+    const steps: RunStep[] = r?.['hydra:member'] ?? [];
     if (steps.length && steps.every((x) => x.stepDone && x.stepStartTimestamp && x.stepStopTimestamp)) return g;
   }
   throw new Error('no finished run group with completed step records on the box: the frozen clock needs one');
 }
 
 /** Open the run group's detail page with the scratch template selected, and wait until tile `i` shows its clock. */
-async function openGroup(ctx: StepCtx, soar: FortisoarSession, group: any, i: number): Promise<void> {
+async function openGroup(ctx: StepCtx, soar: FortisoarSession, group: RunGroup, i: number): Promise<void> {
   await needTemplate(ctx, soar);
   await soar.ui.viewTemplateEditor.openRecordDetail('ztpf_run_groups', String(group.uuid), { editor: true });
   await soar.ui.viewTemplateEditor.selectTemplate(w.TEMPLATE);

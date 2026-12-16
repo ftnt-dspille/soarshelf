@@ -12,6 +12,7 @@
 import { randomUUID } from 'node:crypto';
 import { chapter, type ContentPolicy, type StepCtx } from 'docubot';
 import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
+import type { pyfsr } from 'docubot/products/fortisoar';
 import * as w from './driver';
 
 const WIDGET_TYPE = 'multiModuleCount-1.0.2';   // the package this spec was written for (name-version)
@@ -62,7 +63,7 @@ const seeding = new Map<string, Promise<void>>();
 function needDashboard(ctx: StepCtx, soar: FortisoarSession, name: string, body: unknown): Promise<void> {
   if (!seeding.has(name)) {
     seeding.set(name, (async () => {
-      const made: any = await soar.api('POST', '/api/3/dashboard', body);
+      const made = await soar.api<pyfsr.Dashboard>('POST', '/api/3/dashboard', body);
       ctx.scratch.track({ kind: 'dashboard', id: String(made.uuid) });
       log(`scratch dashboard ${made.uuid} carries ${WIDGET_TYPE}`);
     })().catch((e) => { seeding.delete(name); throw e; }));

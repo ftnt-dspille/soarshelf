@@ -6,6 +6,11 @@
 // node lookups here go through the root, so each graph is read from its own tile.
 import type { Locator, Page } from '@playwright/test';
 
+/** The part of the graph's cytoscape instance this driver reads (the widget publishes it on the window). */
+interface CyNode { data(key: string): unknown; position(axis: 'x' | 'y'): number; renderedPosition(): { x: number; y: number } }
+interface CyNodes { readonly length: number; first(): CyNode; filter(f: (n: CyNode) => boolean): CyNodes; toArray(): CyNode[]; sort(f: (a: CyNode, b: CyNode) => number): CyNode[] }
+interface CyCore { nodes(): CyNodes; panBy(p: { x: number; y: number }): void }
+
 /** The scratch detail templates the spec creates on ztpf_devices: the default layout, a card-node layout and a zig-zag
  *  grid. Each holds one graph, and a picture selects the one it needs. */
 export const TEMPLATES = {
@@ -37,10 +42,10 @@ export async function waitForGraph(page: Page): Promise<void> {
 /** Viewport centre of the node at `index` (in the order the steps are drawn), read from the cytoscape instance. */
 export async function nodeCentre(page: Page, index: number): Promise<{ x: number; y: number; label: string }> {
   const at = await page.evaluate(([sel, n]) => {
-    const host = document.querySelector(`${sel} .ztp-ag__cy-inner`) as any;
+    const host = document.querySelector<HTMLElement & { _cyreg?: { cy?: CyCore } }>(`${sel} .ztp-ag__cy-inner`);
     const cy = host?._cyreg?.cy;
-    if (!cy) return null;
-    const node = cy.nodes().sort((a: any, b: any) => a.position('x') - b.position('x') || a.position('y') - b.position('y'))[n];
+    if (!cy || !host) return null;
+    const node = cy.nodes().sort((a, b) => a.position('x') - b.position('x') || a.position('y') - b.position('y'))[n];
     if (!node) return null;
     const c = host.getBoundingClientRect();
     const p = node.renderedPosition();

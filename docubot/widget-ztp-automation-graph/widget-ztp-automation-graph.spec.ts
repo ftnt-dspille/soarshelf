@@ -20,6 +20,7 @@
 import { randomUUID } from 'node:crypto';
 import { chapter, type ContentPolicy, type StepCtx } from 'docubot';
 import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
+import type { FsrList, pyfsr } from 'docubot/products/fortisoar';
 import * as g from './driver';
 
 // Content policy for a PUBLIC repo: redaction is on. Every IPv4 address and e-mail address is masked; dates stay.
@@ -73,15 +74,15 @@ function needTemplates(ctx: StepCtx, soar: FortisoarSession): Promise<void> {
           columns: [{ style: 'col-lg-12', wid: randomUUID(), widgets: [{ type: WIDGET_TYPE, config: { wid: randomUUID(), ...CONFIG[key] } }] }] }] },
       };
       // Re-runs replace the template of the same name, so the layout always matches this file.
-      const old: any = await soar.api('GET', `/api/3/system_view_templates?module=ztpf_devices&viewOptions=detail&name=${encodeURIComponent(name)}&$limit=5`);
+      const old = await soar.api<FsrList<pyfsr.BaseRecord>>('GET', `/api/3/system_view_templates?module=ztpf_devices&viewOptions=detail&name=${encodeURIComponent(name)}&$limit=5`);
       for (const o of old?.['hydra:member'] ?? []) await soar.api('DELETE', `/api/3/system_view_templates/${o.uuid}`);
-      const made: any = await soar.api('POST', '/api/3/system_view_templates', body);
+      const made = await soar.api<pyfsr.SystemViewTemplate>('POST', '/api/3/system_view_templates', body);
       ctx.scratch.track({ kind: 'system_view_templates', id: String(made.uuid), label: name });
       log(`scratch template ${made.uuid} (${key}) draws ${WIDGET_TYPE}`);
     }
     // Device names are masked in every picture, so the placeholders are set before any picture is taken.
-    const devs: any = await soar.api('GET', '/api/3/ztpf_devices?$limit=200');
-    const byName = new Map<string, any>((devs?.['hydra:member'] ?? []).map((d: any) => [String(d.name), d]));
+    const devs = await soar.api<FsrList<ZtpfDevice>>('GET', '/api/3/ztpf_devices?$limit=200');
+    const byName = new Map<string, ZtpfDevice>((devs?.['hydra:member'] ?? []).map((d): [string, ZtpfDevice] => [String(d.name), d]));
     for (const role of Object.keys(NAMES) as Array<keyof typeof NAMES>) {
       const d = byName.get(NAMES[role]);
       if (!d) throw new Error(`device ${role} is not on the box`);
@@ -91,10 +92,13 @@ function needTemplates(ctx: StepCtx, soar: FortisoarSession): Promise<void> {
   return templating;
 }
 
+// ZTPF records are not pyfsr models: the field this spec reads, on the BaseRecord shape.
+interface ZtpfDevice extends pyfsr.BaseRecord { name?: string | null }
+
 /** The device on the box with this role (by name). */
-async function device(soar: FortisoarSession, role: keyof typeof NAMES): Promise<any> {
-  const devs: any = await soar.api('GET', `/api/3/ztpf_devices?name=${encodeURIComponent(NAMES[role])}&$limit=5`);
-  const d = (devs?.['hydra:member'] ?? []).find((x: any) => x.name === NAMES[role]);
+async function device(soar: FortisoarSession, role: keyof typeof NAMES): Promise<ZtpfDevice> {
+  const devs = await soar.api<FsrList<ZtpfDevice>>('GET', `/api/3/ztpf_devices?name=${encodeURIComponent(NAMES[role])}&$limit=5`);
+  const d = (devs?.['hydra:member'] ?? []).find((x) => x.name === NAMES[role]);
   if (!d) throw new Error(`device ${role} is not on the box`);
   return d;
 }

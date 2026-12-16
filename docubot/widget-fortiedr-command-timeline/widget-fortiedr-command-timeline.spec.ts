@@ -19,6 +19,7 @@
 //   make widget-pictures W=fortiedr-command-timeline ENV=/path/to/.env.box [ONLY=fct01-04-step-signals]
 import { chapter, type ContentPolicy, type StepCtx } from 'docubot';
 import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
+import type { FsrList, pyfsr } from 'docubot/products/fortisoar';
 import * as w from './driver';
 
 const WIDGET_TYPE = 'fortiedrCommandTimeline-1.2.1';
@@ -40,25 +41,30 @@ async function open(ctx: StepCtx): Promise<FortisoarSession> {
   return ctx.open(fortisoar, 'soar');
 }
 
+// The view-template layout this spec reads: rows of columns of widgets, and the Alert Details tabs holding rows of their own.
+interface TemplateLayout { wid?: string; columns?: { style?: string; widgets?: TemplateWidget[] }[] }
+interface TemplateWidget { type?: string; config?: { tabs?: { widget: { config: { rows: TemplateLayout[] } } }[] } & Record<string, unknown> }
+interface DetailTemplate extends pyfsr.SystemViewTemplate { config?: { rows?: TemplateLayout[] } }
+
 /** The alert's detail template for alerts: the default detail layout (the one the alert page renders). */
-async function defaultDetailTemplate(soar: FortisoarSession): Promise<any> {
-  const all: any = await soar.api('GET', '/api/3/system_view_templates?module=alerts&viewOptions=detail&$limit=50');
-  const rows: any[] = all?.['hydra:member'] ?? [];
+async function defaultDetailTemplate(soar: FortisoarSession): Promise<DetailTemplate> {
+  const all = await soar.api<FsrList<pyfsr.SystemViewTemplate>>('GET', '/api/3/system_view_templates?module=alerts&viewOptions=detail&$limit=50');
+  const rows = all?.['hydra:member'] ?? [];
   const row = rows.find((r) => String(r.isDefault).toLowerCase() === 'true') ?? rows[0];
   if (!row) throw new Error('no default detail template for alerts on this box');
-  return soar.api('GET', `/api/3/system_view_templates/${row.uuid}`);
+  return soar.api<DetailTemplate>('GET', `/api/3/system_view_templates/${row.uuid}`);
 }
 
 /** The alert the timeline is pictured on: the demo alert by name (the one whose sourcedata carries the timeline). */
 async function demoAlertUuid(soar: FortisoarSession): Promise<string> {
-  const res: any = await soar.api('GET', '/api/3/alerts?$limit=500');
-  const hit = (res?.['hydra:member'] ?? []).find((a: any) => a.name === ALERT_NAME);
+  const res = await soar.api<FsrList<pyfsr.Alert>>('GET', '/api/3/alerts?$limit=500');
+  const hit = (res?.['hydra:member'] ?? []).find((a) => a.name === ALERT_NAME);
   if (!hit) throw new Error(`no alert named "${ALERT_NAME}" on this box (the solution pack's detection demo alert)`);
   return String(hit.uuid);
 }
 
 /** The rows of the Alert Details tab (the first tab of the template's tabs widget). */
-function alertDetailsRows(tpl: any): any[] {
+function alertDetailsRows(tpl: DetailTemplate): TemplateLayout[] {
   for (const row of tpl.config?.rows ?? []) for (const col of row.columns ?? []) for (const w of col.widgets ?? []) {
     const tabs = w?.config?.tabs;
     if (Array.isArray(tabs) && tabs.length) return tabs[0].widget.config.rows;
@@ -73,7 +79,7 @@ function alertDetailsRows(tpl: any): any[] {
  */
 async function withTimelineOnAlert<T>(soar: FortisoarSession, body: () => Promise<T>): Promise<T> {
   const original = await defaultDetailTemplate(soar);
-  const placed = JSON.parse(JSON.stringify(original));
+  const placed: DetailTemplate = JSON.parse(JSON.stringify(original));
   // The default layout shows its rows inside the tabs: the timeline goes into the Alert Details tab (the first tab), not
   // the top level, where the view panel never mounts it.
   alertDetailsRows(placed).unshift({
@@ -87,7 +93,7 @@ async function withTimelineOnAlert<T>(soar: FortisoarSession, body: () => Promis
   } finally {
     await w.reopenCollabPanel(soar.page);
     await soar.api('PUT', `/api/3/system_view_templates/${original.uuid}`, original);
-    const back: any = await defaultDetailTemplate(soar);
+    const back = await defaultDetailTemplate(soar);
     const same = JSON.stringify(back.config?.rows ?? null) === JSON.stringify(original.config?.rows ?? null);
     if (!same) throw new Error(`alert detail template ${original.uuid} was not restored to its saved layout (read-back differs)`);
     log('alert detail template restored (read back equal)');

@@ -12,6 +12,7 @@
 //   make widget-pictures W=agentic-assistant ENV=/path/to/.env.box [ONLY=aa01-02-answer]
 import { chapter, type ContentPolicy, type StepCtx } from 'docubot';
 import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
+import type { FsrList, pyfsr } from 'docubot/products/fortisoar';
 import * as w from './driver';
 
 const IPV4 = /\b(?!(?:192\.0\.2|198\.51\.100|203\.0\.113)\.)\d{1,3}(?:\.\d{1,3}){3}\b/;
@@ -27,7 +28,7 @@ const log = (m: string): void => console.log(`[agentic-assistant ${new Date().to
 /** Open the playbook's designer and the drawer, with a fresh chat. */
 async function openDrawer(ctx: StepCtx): Promise<FortisoarSession> {
   const soar = await ctx.open(fortisoar, 'soar');
-  const r: any = await soar.api('GET', `/api/3/workflows?name=${encodeURIComponent(w.PLAYBOOK)}`);
+  const r = await soar.api<FsrList<pyfsr.Workflow>>('GET', `/api/3/workflows?name=${encodeURIComponent(w.PLAYBOOK)}`);
   const wf = (r['hydra:member'] || [])[0];
   if (!wf) throw new Error(`no playbook named "${w.PLAYBOOK}" on this box`);
   await soar.page.goto(`${new URL(soar.page.url()).origin}/playbooks/${wf.uuid}`, { waitUntil: 'domcontentloaded' });

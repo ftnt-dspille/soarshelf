@@ -35,6 +35,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { chapter, type ContentPolicy, type StepCtx } from 'docubot';
 import { fortisoar, type FortisoarSession } from 'docubot/products/fortisoar';
+import type { pyfsr } from 'docubot/products/fortisoar';
 import * as w from './driver';
 
 const WIDGET_TYPE = 'soarshelfUpdater-1.0.9';
@@ -57,13 +58,17 @@ const policy: ContentPolicy = {
   maskText: [LAB_IPV4],
 };
 
+/** The connector row the Send email helper reports: its version and the configurations kept on the box. */
+interface ConnState { version?: string | null; configs: unknown[] }
+
 const ALL_TYPES = ['widget', 'connector', 'solution-pack', 'playbook'] as const;
 const TYPE_LABEL: Record<string, string> = { widget: 'Widgets', connector: 'Connectors', 'solution-pack': 'Solution packs', playbook: 'Playbooks' };
 
 const log = (m: string): void => console.log(`[soarshelf-updater ${new Date().toISOString().slice(11, 19)}] ${m}`);
 
 /** Run the pyfsr helper on the box; its last stdout line is JSON. Values of the env file are never printed. */
-function py(args: string[]): any {
+/** The helper's JSON reply, typed by the caller (the shape each subcommand prints). */
+function py<T = unknown>(args: string[]): T {
   const python = process.env.DOCUBOT_PYFSR_PYTHON || DEFAULT_PYFSR;
   const out = execFileSync(python, ['-I', HELPER, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   return JSON.parse(out.trim().split('\n').pop() || 'null');
@@ -75,7 +80,7 @@ function ensureSmtpOld(): void {
   try {
     const tgz = path.join(dir, `${SMTP.box}.tgz`);
     execFileSync('sh', ['-c', `mkdir -p "${dir}/${SMTP.box}" && git -C "${ROOT}" archive ${SMTP.commit}:${SMTP.path} | tar -x -C "${dir}/${SMTP.box}" && COPYFILE_DISABLE=1 tar -czf "${tgz}" -C "${dir}" ${SMTP.box}`]);
-    const st = py(['conn-arrange', tgz, SMTP.box, SMTP.version, SMTP_CONFIG]);
+    const st = py<ConnState>(['conn-arrange', tgz, SMTP.box, SMTP.version, SMTP_CONFIG]);
     log(`${SMTP.box} at ${st.version} with ${st.configs.length} configuration(s)`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -93,7 +98,7 @@ function needDashboard(ctx: StepCtx, soar: FortisoarSession): Promise<void> {
         rows: [{ wid: randomUUID(), columns: [{ style: 'col-lg-12', widgets: [{ type: WIDGET_TYPE, config: { wid: randomUUID(), title: 'Soarshelf Updates', openInNewTab: true } }] }] }],
       },
     };
-    const made: any = await soar.api('POST', '/api/3/dashboard', body);
+    const made = await soar.api<pyfsr.Dashboard>('POST', '/api/3/dashboard', body);
     dashboardUuid = String(made.uuid);
     ctx.scratch.track({ kind: 'dashboard', id: dashboardUuid });
     log('scratch dashboard carries ' + WIDGET_TYPE);
@@ -337,7 +342,7 @@ export default chapter('widget-soarshelf-updater', {
       await w.rowProgress(soar.page).filter({ hasText: /Updated to 1\.0\.4\./ }).waitFor({ state: 'visible', timeout: 300_000 });
       await w.settle(soar.page);
       await soar.shot('17-update-connector', { crop: [w.root(soar.page)], cropPadding: 8 });
-      const after = py(['conn-state', SMTP.box]);
+      const after = py<ConnState | null>(['conn-state', SMTP.box]);
       if (!after || after.version === SMTP.version) throw new Error(`after Update: ${SMTP.box} is ${after && after.version}`);
       log(`${SMTP.box} now ${after.version}`);
     },
