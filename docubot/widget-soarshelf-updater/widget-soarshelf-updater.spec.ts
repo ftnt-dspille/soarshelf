@@ -128,7 +128,7 @@ async function openUpdater(ctx: StepCtx, want?: { types: readonly string[]; notI
     if (want.shotId) await soar.shot(want.shotId, { target: dlg });
     await dlg.locator('[data-testid="su-cfg-save"]').click();
     await dlg.waitFor({ state: 'hidden', timeout: 30_000 });
-    await soar.ui.dashboards.saveDashboard(page);
+    await soar.ui.dashboards.saveDashboard();
     await w.waitForRows(page);
   }
   return soar;
