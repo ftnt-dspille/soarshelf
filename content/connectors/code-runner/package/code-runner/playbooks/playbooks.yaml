@@ -7,11 +7,13 @@
 # their data as "params" (the Input JSON) and return a dict that lands in code_output.
 # Only run these for operator-authored playbooks: Run Python is unrestricted.
 
-collection: Sample - Code Runner (Unrestricted) - 1.0.2
+collection: Sample - Code Runner (Unrestricted) - 1.0.3
 description: >-
   Use-case playbooks for the Code Runner connector. They validate and score an event posted as
-  JSON text and open an alert only when the score passes the threshold, and they classify a batch
-  of indicators into block candidates and items to review.
+  JSON text and open an alert only when the score passes the threshold, they classify a batch
+  of indicators into block candidates and items to review, they parse raw text into typed
+  indicator rows, they package findings as a hashed CSV evidence file, and they rank an alert
+  backlog by SLA breach.
 visible: true
 
 playbooks:
@@ -304,6 +306,440 @@ playbooks:
         vars:
           summary: |
             NOTHING TO BLOCK: {{ vars.steps.Prioritise.data.code_output.total }} unique indicators, none of them a public IPv4 address, a SHA256 or a domain. Review by hand: {{ vars.steps.Prioritise.data.code_output.review_count }} item(s).
+        next: End
+
+      - name: End
+        type: end
+
+  # ---------------------------------------------------------------------------
+  # Parse
+  # ---------------------------------------------------------------------------
+
+  - name: "Parse: Extract Indicators from Raw Text"
+    description: "Problem: an analyst is handed a blob of raw text - log lines, a note from a ticket, a pasted report - and needs the indicators in it as structured data, not as a wall of text. This playbook extracts URLs, e-mail addresses, SHA256/SHA1/MD5 hashes, IPv4 addresses (split into public and private) and domains from the text, dropping duplicates as it goes. When something was found, a second step turns the extraction into one row per indicator (value, type, block candidate) ready for the Indicators module or a CSV export; when nothing was found, the summary says so plainly."
+    tag: "#Code Runner"
+    steps:
+      - name: Start
+        type: start
+        module: alerts
+        button_label: "Parse: Extract Indicators from Raw Text"
+        requires_record: false
+        inputVariables:
+          - {name: raw_text, label: "Raw text to parse (log lines, ticket notes, a report)", formType: textarea}
+        next: Extract
+
+      - name: Extract
+        type: connector
+        connector: code-runner
+        operation: run_python
+        params:
+          code: |
+            import ipaddress
+            import re
+            text = params.get('raw_text') or ''
+            if not isinstance(text, str):
+                text = str(text)
+            lines = [line for line in text.splitlines() if line.strip()]
+            out = {'lines': len(lines), 'total_found': 0, 'urls': [], 'emails': [], 'sha256': [],
+                   'sha1': [], 'md5': [], 'public_ipv4': [], 'private_ipv4': [], 'domains': []}
+            url_re = re.compile(r'https?://[^\s<>"\']+', re.I)
+            email_re = re.compile(r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b')
+            ipv4_re = re.compile(r'\b(?:\d{1,3}\.){3}\d{1,3}\b')
+            domain_re = re.compile(r'\b(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}\b', re.I)
+            hex_re = re.compile(r'\b[0-9a-fA-F]{32,64}\b')
+            work = text
+            internal_nets = [ipaddress.ip_network(net) for net in
+                             ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16',
+                              '127.0.0.0/8', '169.254.0.0/16')]
+            # URLs first: they contain domains, so mask them before the domain pass.
+            urls = []
+            for match in url_re.finditer(work):
+                urls.append(match.group(0).rstrip('.,;:)\]}>"\''))
+            for value in urls:
+                work = work.replace(value, ' ')
+            out['urls'] = sorted(set(urls))
+            emails = []
+            for match in email_re.finditer(work):
+                emails.append(match.group(0).lower())
+            for value in emails:
+                work = work.replace(value, ' ')
+            out['emails'] = sorted(set(emails))
+            for match in hex_re.finditer(work):
+                token = match.group(0).lower()
+                bucket = 'sha256' if len(token) == 64 else 'sha1' if len(token) == 40 else 'md5' if len(token) == 32 else None
+                if bucket and token not in out[bucket]:
+                    out[bucket].append(token)
+            for match in ipv4_re.finditer(work):
+                value = match.group(0)
+                try:
+                    address = ipaddress.IPv4Address(value)
+                except ValueError:
+                    continue
+                # RFC1918/loopback/link-local only: Python's is_private also calls
+                # the documentation ranges (192.0.2.0/24, 198.51.100.0/24,
+                # 203.0.113.0/24) private, and those are routable on the internet.
+                internal = address.is_loopback or address.is_link_local or any(
+                    address in net for net in internal_nets)
+                key = 'private_ipv4' if internal else 'public_ipv4'
+                if value not in out[key]:
+                    out[key].append(value)
+            for value in list(out['public_ipv4']) + list(out['private_ipv4']):
+                work = work.replace(value, ' ')
+            domains = []
+            for match in domain_re.finditer(work):
+                value = match.group(0).lower().rstrip('.,;:)')
+                if value and value not in domains:
+                    domains.append(value)
+            out['domains'] = sorted(set(domains))
+            for key in ('urls', 'emails', 'sha256', 'sha1', 'md5', 'public_ipv4', 'private_ipv4', 'domains'):
+                out[key] = sorted(set(out[key]))
+                out['total_found'] += len(out[key])
+            return out
+          input:
+            raw_text: "{{ vars.input.params.raw_text }}"
+        ignore_errors: true
+        mock_result:
+          data: {code_output: {lines: 1, total_found: 0, urls: [], emails: [], sha256: [], sha1: [], md5: [], public_ipv4: [], private_ipv4: [], domains: []}}
+        next: Anything Found
+
+      - name: Anything Found
+        type: decision
+        conditions:
+          - display: indicators found
+            when: "{{ vars.steps.Extract.data.code_output.total_found > 0 }}"
+            next: Format
+        default: Summarise Nothing Found
+
+      - name: Format
+        type: connector
+        connector: code-runner
+        operation: run_python
+        params:
+          code: |
+            import json
+            extracted = params.get('extracted') or {}
+            if isinstance(extracted, str):
+                extracted = json.loads(extracted)
+            block_types = ('public_ipv4', 'sha256', 'sha1', 'md5', 'domains')
+            rows = []
+            for kind in ('urls', 'emails', 'sha256', 'sha1', 'md5', 'public_ipv4', 'private_ipv4', 'domains'):
+                for value in extracted.get(kind) or []:
+                    rows.append({'value': value, 'type': kind,
+                                 'block_candidate': kind in block_types})
+            return {
+                'rows': rows,
+                'row_count': len(rows),
+                'block_count': sum(1 for row in rows if row['block_candidate']),
+                'types_present': sorted({row['type'] for row in rows}),
+            }
+          input:
+            extracted: "{{ vars.steps.Extract.data.code_output | tojson }}"
+        ignore_errors: true
+        mock_result:
+          data: {code_output: {rows: [], row_count: 0, block_count: 0, types_present: []}}
+        next: Summarise Parsed
+
+      - name: Summarise Parsed
+        type: set_variable
+        vars:
+          summary: |
+            PARSED: {{ vars.steps.Extract.data.code_output.total_found }} indicator(s) from {{ vars.steps.Extract.data.code_output.lines }} line(s): {{ vars.steps.Extract.data.code_output.public_ipv4 | length }} public IPv4, {{ vars.steps.Extract.data.code_output.private_ipv4 | length }} private IPv4, {{ vars.steps.Extract.data.code_output.domains | length }} domain(s), {{ vars.steps.Extract.data.code_output.urls | length }} URL(s), {{ vars.steps.Extract.data.code_output.emails | length }} e-mail(s), {{ (vars.steps.Extract.data.code_output.sha256 | length) + (vars.steps.Extract.data.code_output.sha1 | length) + (vars.steps.Extract.data.code_output.md5 | length) }} hash(es). {{ vars.steps.Format.data.code_output.row_count }} row(s) built, {{ vars.steps.Format.data.code_output.block_count }} block candidate(s), types: {{ vars.steps.Format.data.code_output.types_present | join(', ') }}.
+        next: End
+
+      - name: Summarise Nothing Found
+        type: set_variable
+        vars:
+          summary: |
+            NOTHING FOUND: {{ vars.steps.Extract.data.code_output.lines }} line(s) of text held no URL, e-mail, hash, IPv4 address or domain the parser knows. Check the text or parse it with a bespoke snippet.
+        next: End
+
+      - name: End
+        type: end
+
+  # ---------------------------------------------------------------------------
+  # Evidence
+  # ---------------------------------------------------------------------------
+
+  - name: "Evidence: Package Findings as a Hashed CSV"
+    description: "Problem: findings that live only in a playbook run vanish with the run's retention, and an analyst attaching evidence to a case needs an artifact with a fingerprint that proves it. This playbook takes a JSON array of findings, writes them to a CSV file on the FortiSOAR node (the filesystem access the unrestricted runner exists for), then a second step reads the file back, compares the SHA256 it computed at write time, and deletes the file so nothing is left behind. The summary carries the row count, the column order and the SHA256 to paste into the case."
+    tag: "#Code Runner"
+    steps:
+      - name: Start
+        type: start
+        module: alerts
+        button_label: "Evidence: Package Findings as a Hashed CSV"
+        requires_record: false
+        inputVariables:
+          - {name: findings, label: "Findings as a JSON array of objects", formType: textarea}
+        next: Write CSV
+
+      - name: Write CSV
+        type: connector
+        connector: code-runner
+        operation: run_python
+        params:
+          code: |
+            import csv
+            import hashlib
+            import io
+            import json
+            import os
+            import uuid
+            findings = params.get('findings')
+            if isinstance(findings, str):
+                try:
+                    findings = json.loads(findings)
+                except ValueError as err:
+                    return {'ok': False, 'error': 'findings is not valid JSON: ' + str(err), 'path': None}
+            if not isinstance(findings, list) or not findings:
+                return {'ok': False, 'error': 'findings must be a non-empty JSON array of objects', 'path': None}
+            rows = [row for row in findings if isinstance(row, dict)]
+            if not rows:
+                return {'ok': False, 'error': 'findings holds no JSON objects', 'path': None}
+            columns = []
+            for row in rows:
+                for key in row:
+                    if key not in columns:
+                        columns.append(key)
+            buffer = io.StringIO()
+            writer = csv.DictWriter(buffer, fieldnames=columns, extrasaction='ignore')
+            writer.writeheader()
+            writer.writerows(rows)
+            path = '/tmp/code-runner-evidence-' + str(uuid.uuid4()) + '.csv'
+            with open(path, 'w', encoding='utf-8', newline='') as handle:
+                handle.write(buffer.getvalue())
+            digest = hashlib.sha256()
+            with open(path, 'rb') as handle:
+                for chunk in iter(lambda: handle.read(65536), b''):
+                    digest.update(chunk)
+            return {'ok': True, 'error': None, 'path': path, 'rows': len(rows), 'columns': columns,
+                    'size_bytes': os.path.getsize(path), 'sha256': digest.hexdigest()}
+          input:
+            findings: "{{ vars.input.params.findings }}"
+        ignore_errors: true
+        mock_result:
+          data: {code_output: {ok: true, error: null, path: /tmp/code-runner-evidence-mock.csv, rows: 1, columns: [value], size_bytes: 20, sha256: mock}}
+        next: File Written
+
+      - name: File Written
+        type: decision
+        conditions:
+          - display: written
+            when: "{{ vars.steps.Write_CSV.data.code_output.ok | bool }}"
+            next: Verify and Clean
+        default: Summarise Write Failed
+
+      - name: Verify and Clean
+        type: connector
+        connector: code-runner
+        operation: run_python
+        params:
+          code: |
+            import hashlib
+            import os
+            path = params.get('path')
+            expected = params.get('sha256')
+            if not path or not os.path.isfile(path):
+                return {'verified': False, 'removed': False, 'sha256': None,
+                        'error': 'evidence file is gone before verification: ' + str(path)}
+            digest = hashlib.sha256()
+            with open(path, 'rb') as handle:
+                for chunk in iter(lambda: handle.read(65536), b''):
+                    digest.update(chunk)
+            found = digest.hexdigest()
+            verified = (found == expected)
+            os.remove(path)
+            return {'verified': verified, 'removed': True, 'sha256': found,
+                    'error': None if verified else 'hash mismatch: the file changed between write and read-back'}
+          input:
+            path: "{{ vars.steps.Write_CSV.data.code_output.path }}"
+            sha256: "{{ vars.steps.Write_CSV.data.code_output.sha256 }}"
+        ignore_errors: true
+        mock_result:
+          data: {code_output: {verified: true, removed: true, sha256: mock, error: null}}
+        next: Hash Verified
+
+      - name: Hash Verified
+        type: decision
+        conditions:
+          - display: verified
+            when: "{{ vars.steps.Verify_and_Clean.data.code_output.verified | bool }}"
+            next: Summarise Evidence Ready
+        default: Summarise Hash Mismatch
+
+      - name: Summarise Evidence Ready
+        type: set_variable
+        vars:
+          summary: |
+            EVIDENCE READY: {{ vars.steps.Write_CSV.data.code_output.rows }} finding(s), columns {{ vars.steps.Write_CSV.data.code_output.columns | join(', ') }}, {{ vars.steps.Write_CSV.data.code_output.size_bytes }} bytes, SHA256 {{ vars.steps.Write_CSV.data.code_output.sha256 }}. The file was read back, the hash matched and the copy on the node was removed; paste the hash into the case record as the artifact fingerprint.
+        next: End
+
+      - name: Summarise Hash Mismatch
+        type: set_variable
+        vars:
+          summary: |
+            HASH MISMATCH: the CSV was written but the read-back hash ({{ vars.steps.Verify_and_Clean.data.code_output.sha256 }}) does not match the write-time hash ({{ vars.steps.Write_CSV.data.code_output.sha256 }}). The file copy was removed; re-run the playbook and treat the earlier output as void.
+        next: End
+
+      - name: Summarise Write Failed
+        type: set_variable
+        vars:
+          summary: |
+            WRITE FAILED: {% if vars.steps.Write_CSV.data is defined %}{{ vars.steps.Write_CSV.data.code_output.error }}{% else %}the CSV step could not run{% endif %}. Fix the findings payload (a non-empty JSON array of objects) and run again.
+        next: End
+
+      - name: End
+        type: end
+
+  # ---------------------------------------------------------------------------
+  # Queue
+  # ---------------------------------------------------------------------------
+
+  - name: "Queue: Rank Alert Backlog by SLA Breach"
+    description: "Problem: the queue grows faster than the analysts, and nobody can see which alert will breach its service level next. This playbook takes a backlog as a JSON array of alerts (id, name, severity, created_at, status), computes each open alert's age against a severity SLA (critical 4 h, high 8 h, medium 24 h, low 72 h - overridable), and ranks the queue: breached first, then at-risk (less than a fifth of the SLA left), then healthy. Closed and resolved alerts are counted but not ranked, and rows whose timestamps cannot be parsed are reported instead of silently dropped. The summary names the breach count and the next alert to breach."
+    tag: "#Code Runner"
+    steps:
+      - name: Start
+        type: start
+        module: alerts
+        button_label: "Queue: Rank Alert Backlog by SLA Breach"
+        requires_record: false
+        inputVariables:
+          - {name: backlog, label: "Backlog as a JSON array of objects (id, name, severity, created_at, status)", formType: textarea}
+          - {name: sla_map, label: "Optional SLA hours as JSON, e.g. {\"critical\": 4, \"high\": 8}", formType: text}
+          - {name: now, label: "Optional 'now' as an ISO timestamp; blank means the FortiSOAR node's clock", formType: text}
+        next: Compute
+
+      - name: Compute
+        type: connector
+        connector: code-runner
+        operation: run_python
+        params:
+          code: |
+            import json
+            from datetime import datetime, timezone
+            rows = params.get('backlog')
+            if isinstance(rows, str):
+                try:
+                    rows = json.loads(rows)
+                except ValueError as err:
+                    return {'ok': False, 'error': 'backlog is not valid JSON: ' + str(err), 'queue': []}
+            if not isinstance(rows, list):
+                return {'ok': False, 'error': 'backlog must be a JSON array of alert objects', 'queue': []}
+            sla_map = {'critical': 4.0, 'high': 8.0, 'medium': 24.0, 'low': 72.0}
+            custom = params.get('sla_map')
+            if isinstance(custom, str) and custom.strip():
+                try:
+                    loaded = json.loads(custom)
+                except ValueError:
+                    loaded = None
+                if isinstance(loaded, dict):
+                    for key, value in loaded.items():
+                        try:
+                            sla_map[str(key).lower()] = float(value)
+                        except (TypeError, ValueError):
+                            pass
+            now = None
+            now_text = params.get('now')
+            if isinstance(now_text, str) and now_text.strip():
+                try:
+                    now = datetime.fromisoformat(now_text.strip().replace('Z', '+00:00'))
+                except ValueError:
+                    return {'ok': False, 'error': 'now is not an ISO timestamp: ' + now_text.strip(), 'queue': []}
+                if now.tzinfo is None:
+                    now = now.replace(tzinfo=timezone.utc)
+            if now is None:
+                now = datetime.now(timezone.utc)
+            closed = ('closed', 'resolved', 'cancelled')
+            queue = []
+            unparsable = []
+            skipped_closed = 0
+            for row in rows:
+                if not isinstance(row, dict):
+                    unparsable.append(str(row))
+                    continue
+                status = str(row.get('status') or '').strip().lower()
+                if status in closed:
+                    skipped_closed += 1
+                    continue
+                created_text = str(row.get('created_at') or '').strip()
+                try:
+                    created = datetime.fromisoformat(created_text.replace('Z', '+00:00'))
+                except ValueError:
+                    unparsable.append(str(row.get('id') or created_text))
+                    continue
+                if created.tzinfo is None:
+                    created = created.replace(tzinfo=timezone.utc)
+                severity = str(row.get('severity') or 'low').strip().lower()
+                sla_hours = sla_map.get(severity, sla_map['low'])
+                age_hours = (now - created).total_seconds() / 3600.0
+                minutes_left = round(sla_hours * 60.0 - age_hours * 60.0)
+                queue.append({
+                    'id': row.get('id'),
+                    'name': row.get('name') or row.get('id'),
+                    'severity': severity,
+                    'status': status or 'open',
+                    'age_hours': round(age_hours, 1),
+                    'sla_hours': sla_hours,
+                    'minutes_left': minutes_left,
+                    'breached': minutes_left <= 0,
+                    'at_risk': 0 < minutes_left <= sla_hours * 60.0 * 0.2,
+                })
+            queue.sort(key=lambda item: (not item['breached'], not item['at_risk'], item['minutes_left']))
+            next_breach = None
+            for item in queue:
+                if item['breached']:
+                    next_breach = {'id': item['id'], 'name': item['name'], 'minutes_left': item['minutes_left']}
+                    break
+            return {'ok': True, 'error': None, 'assessed': len(queue), 'skipped_closed': skipped_closed,
+                    'unparsable': unparsable,
+                    'breach_count': sum(1 for item in queue if item['breached']),
+                    'at_risk_count': sum(1 for item in queue if item['at_risk']),
+                    'next_breach': next_breach, 'queue': queue}
+          input:
+            backlog: "{{ vars.input.params.backlog }}"
+            sla_map: "{{ vars.input.params.sla_map }}"
+            now: "{{ vars.input.params.now }}"
+        ignore_errors: true
+        mock_result:
+          data: {code_output: {ok: true, error: null, assessed: 0, skipped_closed: 0, unparsable: [], breach_count: 0, at_risk_count: 0, next_breach: null, queue: []}}
+        next: Backlog Read
+
+      - name: Backlog Read
+        type: decision
+        conditions:
+          - display: backlog read
+            when: "{{ vars.steps.Compute.data.code_output.ok | bool }}"
+            next: Breaches Found
+        default: Summarise Bad Input
+
+      - name: Breaches Found
+        type: decision
+        conditions:
+          - display: breaches found
+            when: "{{ vars.steps.Compute.data.code_output.breach_count > 0 }}"
+            next: Summarise Breaches
+        default: Summarise Healthy
+
+      - name: Summarise Breaches
+        type: set_variable
+        vars:
+          summary: |
+            BREACHED: {{ vars.steps.Compute.data.code_output.breach_count }} of {{ vars.steps.Compute.data.code_output.assessed }} open alert(s) past SLA, {{ vars.steps.Compute.data.code_output.at_risk_count }} at risk, {{ vars.steps.Compute.data.code_output.skipped_closed }} closed skipped, {{ vars.steps.Compute.data.code_output.unparsable | length }} row(s) unparsable. Next to work: {{ vars.steps.Compute.data.code_output.next_breach.name }} ({{ vars.steps.Compute.data.code_output.next_breach.id }}), {{ vars.steps.Compute.data.code_output.next_breach.minutes_left | int }} minute(s) past its SLA. Ranked queue: {{ vars.steps.Compute.data.code_output.queue | map(attribute='id') | join(', ') }}.
+        next: End
+
+      - name: Summarise Healthy
+        type: set_variable
+        vars:
+          summary: |
+            NO BREACH: {{ vars.steps.Compute.data.code_output.assessed }} open alert(s) assessed, {{ vars.steps.Compute.data.code_output.at_risk_count }} at risk, {{ vars.steps.Compute.data.code_output.skipped_closed }} closed skipped, {{ vars.steps.Compute.data.code_output.unparsable | length }} row(s) unparsable. Next to watch: {{ vars.steps.Compute.data.code_output.queue[0].name if vars.steps.Compute.data.code_output.queue | length > 0 else 'nothing open' }}.
+        next: End
+
+      - name: Summarise Bad Input
+        type: set_variable
+        vars:
+          summary: |
+            BAD INPUT: {% if vars.steps.Compute.data is defined %}{{ vars.steps.Compute.data.code_output.error }}{% else %}the compute step could not run{% endif %}. Give the backlog as a JSON array of objects with id, severity and created_at.
         next: End
 
       - name: End

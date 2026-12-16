@@ -49,12 +49,12 @@ The **Gaps** column flags thin connectors (heuristic, not scored): only ingestio
 | share-misp-events-through-a-sharing-group | 15 | 76 (B) | 90 (A) | 2 / 13 / 0 | not live-verified; no offline tests |
 | horizon3-ai | 4 | 76 (B) | 35 (F) | 0 / 3 / 0 | no use-case playbooks (wrappers/ingestion only); not live-verified |
 | aws-extended | 34 | 74 (B) | 75 (B) | 3 / 0 / 0 | not live-verified; no offline tests |
+| code-runner | 1 | 74 (B) | 20 (F) | 5 / 0 / 0 | - |
 | fetch-incidents-from-an-elasticsearch-index-on-a-schedule | 10 | 73 (B) | 90 (A) | 0 / 9 / 2 | no use-case playbooks (wrappers/ingestion only); not live-verified; no offline tests |
 | ssh-v2 | 6 | 71 (B) | 35 (F) | 6 / 0 / 0 | not live-verified |
 | ansible-automation | 10 | 58 (C) | 45 (D) | 4 / 0 / 0 | output schemas missing; not live-verified |
 | edit-and-list-proofpoint-email-gateway-custom-lists | 6 | 52 (D) | 75 (B) | 1 / 3 / 0 | output schemas missing; not live-verified; no offline tests |
 | pull-cofense-triage-reports-by-category-id | 14 | 51 (D) | 45 (D) | 0 / 13 / 0 | no use-case playbooks (wrappers/ingestion only); output schemas missing; not live-verified; no offline tests |
 | ingest-group-ib-threat-attribution-collections | 3 | 51 (D) | 35 (F) | 1 / 2 / 0 | output schemas missing; not live-verified; no offline tests |
-| code-runner | 1 | 48 (D) | 10 (F) | 2 / 0 / 0 | output schemas missing; not live-verified |
 | quarantine-email-pairs-with-cofense-vision | 3 | 43 (D) | 45 (D) | 0 / 2 / 0 | no use-case playbooks (wrappers/ingestion only); output schemas missing; not live-verified; no offline tests |
 | run-exchange-online-powershell-with-certificate-auth | 1 | 34 (F) | 20 (F) | 0 / 0 / 0 | no playbooks; output schemas missing; not live-verified; no offline tests |

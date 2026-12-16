@@ -5,11 +5,11 @@
   "data": [
     {
       "@type": "WorkflowCollection",
-      "name": "Sample - Code Runner (Unrestricted) - 1.0.2",
-      "description": "Use-case playbooks for the Code Runner connector. They validate and score an event posted as JSON text and open an alert only when the score passes the threshold, and they classify a batch of indicators into block candidates and items to review.",
+      "name": "Sample - Code Runner (Unrestricted) - 1.0.3",
+      "description": "Use-case playbooks for the Code Runner connector. They validate and score an event posted as JSON text and open an alert only when the score passes the threshold, they classify a batch of indicators into block candidates and items to review, they parse raw text into typed indicator rows, they package findings as a hashed CSV evidence file, and they rank an alert backlog by SLA breach.",
       "visible": true,
       "image": null,
-      "uuid": "108b374e-26c2-5711-9580-83db6fa52431",
+      "uuid": "02778086-814b-525e-9e9c-c00603edb9fd",
       "recordTags": [],
       "workflows": [
         {
@@ -25,10 +25,10 @@
           "remoteExecutableFlag": 0,
           "parameters": [],
           "synchronous": false,
-          "lastModifyDate": 1796688719,
-          "collection": "/api/3/workflow_collections/108b374e-26c2-5711-9580-83db6fa52431",
+          "lastModifyDate": 1797387079,
+          "collection": "/api/3/workflow_collections/02778086-814b-525e-9e9c-c00603edb9fd",
           "versions": [],
-          "triggerStep": "/api/3/workflow_steps/027840bb-59ef-56fd-b691-98b983c4b062",
+          "triggerStep": "/api/3/workflow_steps/4881cf7e-8176-5751-9428-0995cebce70b",
           "steps": [
             {
               "@type": "WorkflowStep",
@@ -89,7 +89,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
               "group": null,
-              "uuid": "027840bb-59ef-56fd-b691-98b983c4b062"
+              "uuid": "4881cf7e-8176-5751-9428-0995cebce70b"
             },
             {
               "@type": "WorkflowStep",
@@ -107,7 +107,7 @@
                 },
                 "ignore_errors": true,
                 "mock_result": "{\n  \"data\": {\n    \"code_output\": {\n      \"valid\": true,\n      \"problems\": [],\n      \"normalized\": {\n        \"id\": \"mock-1\",\n        \"source\": \"edr\",\n        \"host\": \"ws-1\",\n        \"events\": [\n          {\n            \"name\": \"mock\",\n            \"score\": 10.0\n          }\n        ]\n      }\n    }\n  }\n}",
-                "version": "1.0.2",
+                "version": "1.0.3",
                 "name": "Code Runner (Unrestricted)",
                 "operationTitle": "Run Python (Unrestricted)",
                 "step_variables": [],
@@ -119,7 +119,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
-              "uuid": "05141fc0-09ba-5d5b-9827-2261bdc0ae97"
+              "uuid": "63a63f63-0b4f-56e6-ba72-d1b39dfe90cc"
             },
             {
               "@type": "WorkflowStep",
@@ -130,13 +130,13 @@
                   {
                     "option": "valid",
                     "condition": "{{ (vars.steps.Validate.data is defined and vars.steps.Validate.data is not none and vars.steps.Validate.data.code_output.valid) | bool }}",
-                    "step_iri": "/api/3/workflow_steps/fa7d10ec-d05f-5922-b30e-4356cfab9265",
+                    "step_iri": "/api/3/workflow_steps/aa27429c-b2bc-5ff8-ae89-a15d901e2ba3",
                     "step_name": "Score"
                   },
                   {
                     "option": "Else",
                     "default": true,
-                    "step_iri": "/api/3/workflow_steps/c3c10836-1c7d-523a-bebc-968ecea34ebe",
+                    "step_iri": "/api/3/workflow_steps/4abd0408-7cc4-539d-b866-2d05cccb2256",
                     "step_name": "Summarise Rejected"
                   }
                 ]
@@ -146,7 +146,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
               "group": null,
-              "uuid": "e93c441a-c601-5a03-994b-f709aed2bcd6"
+              "uuid": "ca28d15d-7d97-59bd-bcfa-6f03ad8659f7"
             },
             {
               "@type": "WorkflowStep",
@@ -163,7 +163,7 @@
                   }
                 },
                 "mock_result": "{\n  \"data\": {\n    \"code_output\": {\n      \"id\": \"mock-1\",\n      \"source\": \"edr\",\n      \"host\": \"ws-1\",\n      \"event_count\": 1,\n      \"max_score\": 10.0,\n      \"top_event\": \"mock\",\n      \"threshold\": 70.0,\n      \"escalate\": false,\n      \"critical_events\": []\n    }\n  }\n}",
-                "version": "1.0.2",
+                "version": "1.0.3",
                 "name": "Code Runner (Unrestricted)",
                 "operationTitle": "Run Python (Unrestricted)",
                 "step_variables": [],
@@ -175,7 +175,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
-              "uuid": "fa7d10ec-d05f-5922-b30e-4356cfab9265"
+              "uuid": "aa27429c-b2bc-5ff8-ae89-a15d901e2ba3"
             },
             {
               "@type": "WorkflowStep",
@@ -186,13 +186,13 @@
                   {
                     "option": "at or above threshold",
                     "condition": "{{ vars.steps.Score.data.code_output.escalate | bool }}",
-                    "step_iri": "/api/3/workflow_steps/45c17341-ea48-5d22-ab66-ffa1f2c6bd64",
+                    "step_iri": "/api/3/workflow_steps/f48a6a61-938b-5bd1-bdcd-4b905f9d64bd",
                     "step_name": "Name Alert"
                   },
                   {
                     "option": "Else",
                     "default": true,
-                    "step_iri": "/api/3/workflow_steps/a717e886-ec0d-5246-9e55-445a9a339a54",
+                    "step_iri": "/api/3/workflow_steps/ef23ee5f-a1da-5ee5-b14a-675f2b8f3eb5",
                     "step_name": "Summarise Recorded"
                   }
                 ]
@@ -202,7 +202,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
               "group": null,
-              "uuid": "46944e2d-d5fd-569e-8a31-b00afbe70f62"
+              "uuid": "a8007b81-5664-5a6e-9048-4a28fb4fa54c"
             },
             {
               "@type": "WorkflowStep",
@@ -217,7 +217,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
-              "uuid": "45c17341-ea48-5d22-ab66-ffa1f2c6bd64"
+              "uuid": "f48a6a61-938b-5bd1-bdcd-4b905f9d64bd"
             },
             {
               "@type": "WorkflowStep",
@@ -238,7 +238,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/2597053c-e718-44b4-8394-4d40fe26d357",
               "group": null,
-              "uuid": "2726a881-cfd9-5a0c-93b7-1c8587936313"
+              "uuid": "5add3607-4043-530f-923a-091b949b7f77"
             },
             {
               "@type": "WorkflowStep",
@@ -252,7 +252,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
-              "uuid": "9fb489ed-0354-5fd3-9c7b-4716b4cff36a"
+              "uuid": "dac12eb4-d75e-5adc-ac5f-46b148036536"
             },
             {
               "@type": "WorkflowStep",
@@ -266,7 +266,7 @@
               "left": "540",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
-              "uuid": "a717e886-ec0d-5246-9e55-445a9a339a54"
+              "uuid": "ef23ee5f-a1da-5ee5-b14a-675f2b8f3eb5"
             },
             {
               "@type": "WorkflowStep",
@@ -280,7 +280,7 @@
               "left": "540",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
-              "uuid": "c3c10836-1c7d-523a-bebc-968ecea34ebe"
+              "uuid": "4abd0408-7cc4-539d-b866-2d05cccb2256"
             },
             {
               "@type": "WorkflowStep",
@@ -291,7 +291,7 @@
                 "operation": "no_op",
                 "config": "",
                 "params": {},
-                "version": "3.7.2",
+                "version": "3.7.3",
                 "name": "Utilities",
                 "operationTitle": "Utils: No Operation",
                 "step_variables": [],
@@ -302,136 +302,136 @@
               "left": "540",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
-              "uuid": "3e07d7ef-498e-5276-8777-b6ce458831f2"
+              "uuid": "2e429adf-137d-5b46-875b-4dcb9d47cb2a"
             }
           ],
           "routes": [
             {
               "@type": "WorkflowRoute",
               "name": "Start -> Validate",
-              "targetStep": "/api/3/workflow_steps/05141fc0-09ba-5d5b-9827-2261bdc0ae97",
-              "sourceStep": "/api/3/workflow_steps/027840bb-59ef-56fd-b691-98b983c4b062",
+              "targetStep": "/api/3/workflow_steps/63a63f63-0b4f-56e6-ba72-d1b39dfe90cc",
+              "sourceStep": "/api/3/workflow_steps/4881cf7e-8176-5751-9428-0995cebce70b",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "16d2d5dd-09cb-5040-bd45-4913e458197a"
+              "uuid": "4c77e008-3f70-5071-b7a7-5b7c47b6ec19"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Validate -> Input Valid",
-              "targetStep": "/api/3/workflow_steps/e93c441a-c601-5a03-994b-f709aed2bcd6",
-              "sourceStep": "/api/3/workflow_steps/05141fc0-09ba-5d5b-9827-2261bdc0ae97",
+              "targetStep": "/api/3/workflow_steps/ca28d15d-7d97-59bd-bcfa-6f03ad8659f7",
+              "sourceStep": "/api/3/workflow_steps/63a63f63-0b4f-56e6-ba72-d1b39dfe90cc",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "c8b8d318-4706-5ad5-9a0b-636d1e6b68f7"
+              "uuid": "a6e5904a-acdc-5f56-aa6d-38a4aad52ae4"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Input Valid -> Score",
-              "targetStep": "/api/3/workflow_steps/fa7d10ec-d05f-5922-b30e-4356cfab9265",
-              "sourceStep": "/api/3/workflow_steps/e93c441a-c601-5a03-994b-f709aed2bcd6",
+              "targetStep": "/api/3/workflow_steps/aa27429c-b2bc-5ff8-ae89-a15d901e2ba3",
+              "sourceStep": "/api/3/workflow_steps/ca28d15d-7d97-59bd-bcfa-6f03ad8659f7",
               "label": "valid",
               "isExecuted": false,
               "group": null,
-              "uuid": "756a8b94-e630-5eba-9c82-10ecdf92e48c"
+              "uuid": "0106d681-5e97-50ae-93e8-0db242b1f9ff"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Input Valid -> Summarise Rejected",
-              "targetStep": "/api/3/workflow_steps/c3c10836-1c7d-523a-bebc-968ecea34ebe",
-              "sourceStep": "/api/3/workflow_steps/e93c441a-c601-5a03-994b-f709aed2bcd6",
+              "targetStep": "/api/3/workflow_steps/4abd0408-7cc4-539d-b866-2d05cccb2256",
+              "sourceStep": "/api/3/workflow_steps/ca28d15d-7d97-59bd-bcfa-6f03ad8659f7",
               "label": "Else",
               "isExecuted": false,
               "group": null,
-              "uuid": "008c1ec2-454a-5019-8bda-92feac532c14"
+              "uuid": "fb418c2a-4820-5d3f-8bd9-287369bea308"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Score -> Needs Escalation",
-              "targetStep": "/api/3/workflow_steps/46944e2d-d5fd-569e-8a31-b00afbe70f62",
-              "sourceStep": "/api/3/workflow_steps/fa7d10ec-d05f-5922-b30e-4356cfab9265",
+              "targetStep": "/api/3/workflow_steps/a8007b81-5664-5a6e-9048-4a28fb4fa54c",
+              "sourceStep": "/api/3/workflow_steps/aa27429c-b2bc-5ff8-ae89-a15d901e2ba3",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "d5ebc30b-c71d-5225-a8bd-e575b371701e"
+              "uuid": "1d8ecaba-6285-5e3c-bd69-f694ff068fa2"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Needs Escalation -> Name Alert",
-              "targetStep": "/api/3/workflow_steps/45c17341-ea48-5d22-ab66-ffa1f2c6bd64",
-              "sourceStep": "/api/3/workflow_steps/46944e2d-d5fd-569e-8a31-b00afbe70f62",
+              "targetStep": "/api/3/workflow_steps/f48a6a61-938b-5bd1-bdcd-4b905f9d64bd",
+              "sourceStep": "/api/3/workflow_steps/a8007b81-5664-5a6e-9048-4a28fb4fa54c",
               "label": "at or above threshold",
               "isExecuted": false,
               "group": null,
-              "uuid": "e658506b-5794-5438-bdb6-97f7f3ec7769"
+              "uuid": "58cfb003-5513-5871-af37-dd7ac6fe5f85"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Needs Escalation -> Summarise Recorded",
-              "targetStep": "/api/3/workflow_steps/a717e886-ec0d-5246-9e55-445a9a339a54",
-              "sourceStep": "/api/3/workflow_steps/46944e2d-d5fd-569e-8a31-b00afbe70f62",
+              "targetStep": "/api/3/workflow_steps/ef23ee5f-a1da-5ee5-b14a-675f2b8f3eb5",
+              "sourceStep": "/api/3/workflow_steps/a8007b81-5664-5a6e-9048-4a28fb4fa54c",
               "label": "Else",
               "isExecuted": false,
               "group": null,
-              "uuid": "250157d2-271b-5485-9a56-73c232b409b7"
+              "uuid": "8c1558dc-f793-5bf9-8b5c-78f6fb87b2af"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Name Alert -> Open Alert",
-              "targetStep": "/api/3/workflow_steps/2726a881-cfd9-5a0c-93b7-1c8587936313",
-              "sourceStep": "/api/3/workflow_steps/45c17341-ea48-5d22-ab66-ffa1f2c6bd64",
+              "targetStep": "/api/3/workflow_steps/5add3607-4043-530f-923a-091b949b7f77",
+              "sourceStep": "/api/3/workflow_steps/f48a6a61-938b-5bd1-bdcd-4b905f9d64bd",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "50f884c6-0d7a-5bd9-ab5b-18e8a2444096"
+              "uuid": "579fec26-b389-5a76-8c66-ba6bead9fac3"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Open Alert -> Summarise Escalated",
-              "targetStep": "/api/3/workflow_steps/9fb489ed-0354-5fd3-9c7b-4716b4cff36a",
-              "sourceStep": "/api/3/workflow_steps/2726a881-cfd9-5a0c-93b7-1c8587936313",
+              "targetStep": "/api/3/workflow_steps/dac12eb4-d75e-5adc-ac5f-46b148036536",
+              "sourceStep": "/api/3/workflow_steps/5add3607-4043-530f-923a-091b949b7f77",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "9784aa28-d20f-5a86-b3bc-207670a92620"
+              "uuid": "e00acabd-b024-5e31-9d10-bd879578aefd"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Summarise Escalated -> End",
-              "targetStep": "/api/3/workflow_steps/3e07d7ef-498e-5276-8777-b6ce458831f2",
-              "sourceStep": "/api/3/workflow_steps/9fb489ed-0354-5fd3-9c7b-4716b4cff36a",
+              "targetStep": "/api/3/workflow_steps/2e429adf-137d-5b46-875b-4dcb9d47cb2a",
+              "sourceStep": "/api/3/workflow_steps/dac12eb4-d75e-5adc-ac5f-46b148036536",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "733b60b8-823f-5538-a938-621fbe6d5790"
+              "uuid": "169c1199-a89f-5f3a-95e0-e931b07ea430"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Summarise Recorded -> End",
-              "targetStep": "/api/3/workflow_steps/3e07d7ef-498e-5276-8777-b6ce458831f2",
-              "sourceStep": "/api/3/workflow_steps/a717e886-ec0d-5246-9e55-445a9a339a54",
+              "targetStep": "/api/3/workflow_steps/2e429adf-137d-5b46-875b-4dcb9d47cb2a",
+              "sourceStep": "/api/3/workflow_steps/ef23ee5f-a1da-5ee5-b14a-675f2b8f3eb5",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "9aa31960-6860-5b74-bbce-6547a95e3f43"
+              "uuid": "a024beee-5c45-58ac-84a1-aceded52e0bc"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Summarise Rejected -> End",
-              "targetStep": "/api/3/workflow_steps/3e07d7ef-498e-5276-8777-b6ce458831f2",
-              "sourceStep": "/api/3/workflow_steps/c3c10836-1c7d-523a-bebc-968ecea34ebe",
+              "targetStep": "/api/3/workflow_steps/2e429adf-137d-5b46-875b-4dcb9d47cb2a",
+              "sourceStep": "/api/3/workflow_steps/4abd0408-7cc4-539d-b866-2d05cccb2256",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "9df98808-0a51-5658-b6e9-ffb0ff8c58c5"
+              "uuid": "f1bf4906-5ff4-53c7-8ee0-cb038205349f"
             }
           ],
           "groups": [],
           "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
           "playbookOrigin": null,
           "isEditable": true,
-          "uuid": "94cdee45-da9a-5a7c-8779-29e9c4ad117b",
+          "uuid": "6083402b-836a-5ca4-acad-de24592e83c8",
           "owners": [],
           "isPrivate": false
         },
@@ -448,10 +448,10 @@
           "remoteExecutableFlag": 0,
           "parameters": [],
           "synchronous": false,
-          "lastModifyDate": 1796688719,
-          "collection": "/api/3/workflow_collections/108b374e-26c2-5711-9580-83db6fa52431",
+          "lastModifyDate": 1797387079,
+          "collection": "/api/3/workflow_collections/02778086-814b-525e-9e9c-c00603edb9fd",
           "versions": [],
-          "triggerStep": "/api/3/workflow_steps/add9b627-a12e-59f9-b22b-a3583e315d4d",
+          "triggerStep": "/api/3/workflow_steps/62ea249f-b0e7-5b81-ad5a-1c0111063816",
           "steps": [
             {
               "@type": "WorkflowStep",
@@ -504,7 +504,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
               "group": null,
-              "uuid": "add9b627-a12e-59f9-b22b-a3583e315d4d"
+              "uuid": "62ea249f-b0e7-5b81-ad5a-1c0111063816"
             },
             {
               "@type": "WorkflowStep",
@@ -521,7 +521,7 @@
                 },
                 "ignore_errors": true,
                 "mock_result": "{\n  \"data\": {\n    \"code_output\": {\n      \"total\": 1,\n      \"duplicates\": 0,\n      \"public_ipv4\": [],\n      \"private_ipv4\": [],\n      \"sha256\": [],\n      \"md5\": [],\n      \"domains\": [],\n      \"urls\": [],\n      \"unknown\": []\n    }\n  }\n}",
-                "version": "1.0.2",
+                "version": "1.0.3",
                 "name": "Code Runner (Unrestricted)",
                 "operationTitle": "Run Python (Unrestricted)",
                 "step_variables": [],
@@ -533,7 +533,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
-              "uuid": "8bf23dee-e6dc-56a2-969e-12b58e9b1e98"
+              "uuid": "0024d8ef-158e-50f0-add9-9d2b8868d355"
             },
             {
               "@type": "WorkflowStep",
@@ -549,7 +549,7 @@
                   }
                 },
                 "mock_result": "{\n  \"data\": {\n    \"code_output\": {\n      \"total\": 1,\n      \"duplicates\": 0,\n      \"block_candidates\": [],\n      \"review_items\": [],\n      \"block_count\": 0,\n      \"review_count\": 0\n    }\n  }\n}",
-                "version": "1.0.2",
+                "version": "1.0.3",
                 "name": "Code Runner (Unrestricted)",
                 "operationTitle": "Run Python (Unrestricted)",
                 "step_variables": [],
@@ -561,7 +561,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
-              "uuid": "7d1fe34d-e725-54d0-b626-debd28a47bc8"
+              "uuid": "a39603de-e11e-546c-8b1d-710c40b66bde"
             },
             {
               "@type": "WorkflowStep",
@@ -572,13 +572,13 @@
                   {
                     "option": "block candidates found",
                     "condition": "{{ vars.steps.Prioritise.data is defined and vars.steps.Prioritise.data is not none and vars.steps.Prioritise.data.code_output.block_count > 0 }}",
-                    "step_iri": "/api/3/workflow_steps/b7812e43-4125-514c-8d9c-23b72c0a3a20",
+                    "step_iri": "/api/3/workflow_steps/7ae8658a-ec68-532f-8b17-398ae02e0c86",
                     "step_name": "Summarise Block List"
                   },
                   {
                     "option": "Else",
                     "default": true,
-                    "step_iri": "/api/3/workflow_steps/3248e5e2-3b06-57f4-9fe9-12c9a588af92",
+                    "step_iri": "/api/3/workflow_steps/1588393f-8382-511d-995b-955f901a1c92",
                     "step_name": "Summarise Nothing To Block"
                   }
                 ]
@@ -588,7 +588,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
               "group": null,
-              "uuid": "93ffadb0-4c44-5ba0-a344-991afbb12a48"
+              "uuid": "e1f7acfe-9c46-51f2-887d-7150e15c052e"
             },
             {
               "@type": "WorkflowStep",
@@ -602,7 +602,7 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
-              "uuid": "b7812e43-4125-514c-8d9c-23b72c0a3a20"
+              "uuid": "7ae8658a-ec68-532f-8b17-398ae02e0c86"
             },
             {
               "@type": "WorkflowStep",
@@ -616,7 +616,7 @@
               "left": "540",
               "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
               "group": null,
-              "uuid": "3248e5e2-3b06-57f4-9fe9-12c9a588af92"
+              "uuid": "1588393f-8382-511d-995b-955f901a1c92"
             },
             {
               "@type": "WorkflowStep",
@@ -627,7 +627,7 @@
                 "operation": "no_op",
                 "config": "",
                 "params": {},
-                "version": "3.7.2",
+                "version": "3.7.3",
                 "name": "Utilities",
                 "operationTitle": "Utils: No Operation",
                 "step_variables": [],
@@ -638,86 +638,1069 @@
               "left": "200",
               "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
               "group": null,
-              "uuid": "b513a959-2db6-5c97-b2e8-038746dafa96"
+              "uuid": "c55afbb6-872a-54cd-8621-3b50270a3d94"
             }
           ],
           "routes": [
             {
               "@type": "WorkflowRoute",
               "name": "Start -> Classify",
-              "targetStep": "/api/3/workflow_steps/8bf23dee-e6dc-56a2-969e-12b58e9b1e98",
-              "sourceStep": "/api/3/workflow_steps/add9b627-a12e-59f9-b22b-a3583e315d4d",
+              "targetStep": "/api/3/workflow_steps/0024d8ef-158e-50f0-add9-9d2b8868d355",
+              "sourceStep": "/api/3/workflow_steps/62ea249f-b0e7-5b81-ad5a-1c0111063816",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "7a64121d-408a-5550-a8be-5a12708c8946"
+              "uuid": "c07f12ad-98fb-5e03-8bc7-0ad6af90f621"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Classify -> Prioritise",
-              "targetStep": "/api/3/workflow_steps/7d1fe34d-e725-54d0-b626-debd28a47bc8",
-              "sourceStep": "/api/3/workflow_steps/8bf23dee-e6dc-56a2-969e-12b58e9b1e98",
+              "targetStep": "/api/3/workflow_steps/a39603de-e11e-546c-8b1d-710c40b66bde",
+              "sourceStep": "/api/3/workflow_steps/0024d8ef-158e-50f0-add9-9d2b8868d355",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "d93a2b15-626f-56e8-bfc3-9e532544ecc1"
+              "uuid": "f4e5208a-b980-569e-b38c-37c516ef50fd"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Prioritise -> Block Candidates Found",
-              "targetStep": "/api/3/workflow_steps/93ffadb0-4c44-5ba0-a344-991afbb12a48",
-              "sourceStep": "/api/3/workflow_steps/7d1fe34d-e725-54d0-b626-debd28a47bc8",
+              "targetStep": "/api/3/workflow_steps/e1f7acfe-9c46-51f2-887d-7150e15c052e",
+              "sourceStep": "/api/3/workflow_steps/a39603de-e11e-546c-8b1d-710c40b66bde",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "fb7962e4-dd83-5c65-826f-ab78c6d05407"
+              "uuid": "70a3e984-e787-53fe-96bf-c9c54f0b320f"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Block Candidates Found -> Summarise Block List",
-              "targetStep": "/api/3/workflow_steps/b7812e43-4125-514c-8d9c-23b72c0a3a20",
-              "sourceStep": "/api/3/workflow_steps/93ffadb0-4c44-5ba0-a344-991afbb12a48",
+              "targetStep": "/api/3/workflow_steps/7ae8658a-ec68-532f-8b17-398ae02e0c86",
+              "sourceStep": "/api/3/workflow_steps/e1f7acfe-9c46-51f2-887d-7150e15c052e",
               "label": "block candidates found",
               "isExecuted": false,
               "group": null,
-              "uuid": "0d118b9b-0b2c-594b-94fe-5dd5aabd069c"
+              "uuid": "9dfbfeb2-ec2c-54f6-afe4-9bd51c5a3d94"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Block Candidates Found -> Summarise Nothing To Block",
-              "targetStep": "/api/3/workflow_steps/3248e5e2-3b06-57f4-9fe9-12c9a588af92",
-              "sourceStep": "/api/3/workflow_steps/93ffadb0-4c44-5ba0-a344-991afbb12a48",
+              "targetStep": "/api/3/workflow_steps/1588393f-8382-511d-995b-955f901a1c92",
+              "sourceStep": "/api/3/workflow_steps/e1f7acfe-9c46-51f2-887d-7150e15c052e",
               "label": "Else",
               "isExecuted": false,
               "group": null,
-              "uuid": "933c535a-6a0c-56b4-9372-b335e98893ff"
+              "uuid": "e1b7b031-2396-50a6-8586-5d96ca6284b8"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Summarise Block List -> End",
-              "targetStep": "/api/3/workflow_steps/b513a959-2db6-5c97-b2e8-038746dafa96",
-              "sourceStep": "/api/3/workflow_steps/b7812e43-4125-514c-8d9c-23b72c0a3a20",
+              "targetStep": "/api/3/workflow_steps/c55afbb6-872a-54cd-8621-3b50270a3d94",
+              "sourceStep": "/api/3/workflow_steps/7ae8658a-ec68-532f-8b17-398ae02e0c86",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "d3357efc-4da8-53b2-a5ec-07901408f017"
+              "uuid": "8dc5f566-6b62-5d20-9d4c-3c782a96712a"
             },
             {
               "@type": "WorkflowRoute",
               "name": "Summarise Nothing To Block -> End",
-              "targetStep": "/api/3/workflow_steps/b513a959-2db6-5c97-b2e8-038746dafa96",
-              "sourceStep": "/api/3/workflow_steps/3248e5e2-3b06-57f4-9fe9-12c9a588af92",
+              "targetStep": "/api/3/workflow_steps/c55afbb6-872a-54cd-8621-3b50270a3d94",
+              "sourceStep": "/api/3/workflow_steps/1588393f-8382-511d-995b-955f901a1c92",
               "label": null,
               "isExecuted": false,
               "group": null,
-              "uuid": "3b1614b5-ff40-5838-8e4a-9152b430f010"
+              "uuid": "86929240-8afc-58c6-814e-d6f8debb7806"
             }
           ],
           "groups": [],
           "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
           "playbookOrigin": null,
           "isEditable": true,
-          "uuid": "97f1fc8d-3023-59b5-8f6d-baced1cd5385",
+          "uuid": "4c996858-7be4-572a-b5c7-cd1470c90bd0",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "Parse: Extract Indicators from Raw Text",
+          "aliasName": null,
+          "tag": "#Code Runner",
+          "recordTags": [],
+          "description": "Problem: an analyst is handed a blob of raw text - log lines, a note from a ticket, a pasted report - and needs the indicators in it as structured data, not as a wall of text. This playbook extracts URLs, e-mail addresses, SHA256/SHA1/MD5 hashes, IPv4 addresses (split into public and private) and domains from the text, dropping duplicates as it goes. When something was found, a second step turns the extraction into one row per indicator (value, type, block candidate) ready for the Indicators module or a CSV export; when nothing was found, the summary says so plainly.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1797387079,
+          "collection": "/api/3/workflow_collections/02778086-814b-525e-9e9c-c00603edb9fd",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/50f3e009-9d3a-5111-9a94-e3c62c0f0065",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "raw_text",
+                    "label": "Raw text to parse (log lines, ticket notes, a report)",
+                    "formType": "textarea",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "Parse: Extract Indicators from Raw Text",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "51d03f7e-15b1-59b6-9432-685a50eb745a",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "raw_text": "{{vars.request.data[\"raw_text\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "50f3e009-9d3a-5111-9a94-e3c62c0f0065"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Extract",
+              "description": null,
+              "arguments": {
+                "connector": "code-runner",
+                "operation": "run_python",
+                "params": {
+                  "code": "import ipaddress\nimport re\ntext = params.get('raw_text') or ''\nif not isinstance(text, str):\n    text = str(text)\nlines = [line for line in text.splitlines() if line.strip()]\nout = {'lines': len(lines), 'total_found': 0, 'urls': [], 'emails': [], 'sha256': [],\n       'sha1': [], 'md5': [], 'public_ipv4': [], 'private_ipv4': [], 'domains': []}\nurl_re = re.compile(r'https?://[^\\s<>\"\\']+', re.I)\nemail_re = re.compile(r'\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}\\b')\nipv4_re = re.compile(r'\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b')\ndomain_re = re.compile(r'\\b(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,63}\\b', re.I)\nhex_re = re.compile(r'\\b[0-9a-fA-F]{32,64}\\b')\nwork = text\ninternal_nets = [ipaddress.ip_network(net) for net in\n                 ('10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16',\n                  '127.0.0.0/8', '169.254.0.0/16')]\n# URLs first: they contain domains, so mask them before the domain pass.\nurls = []\nfor match in url_re.finditer(work):\n    urls.append(match.group(0).rstrip('.,;:)\\]}>\"\\''))\nfor value in urls:\n    work = work.replace(value, ' ')\nout['urls'] = sorted(set(urls))\nemails = []\nfor match in email_re.finditer(work):\n    emails.append(match.group(0).lower())\nfor value in emails:\n    work = work.replace(value, ' ')\nout['emails'] = sorted(set(emails))\nfor match in hex_re.finditer(work):\n    token = match.group(0).lower()\n    bucket = 'sha256' if len(token) == 64 else 'sha1' if len(token) == 40 else 'md5' if len(token) == 32 else None\n    if bucket and token not in out[bucket]:\n        out[bucket].append(token)\nfor match in ipv4_re.finditer(work):\n    value = match.group(0)\n    try:\n        address = ipaddress.IPv4Address(value)\n    except ValueError:\n        continue\n    # RFC1918/loopback/link-local only: Python's is_private also calls\n    # the documentation ranges (192.0.2.0/24, 198.51.100.0/24,\n    # 203.0.113.0/24) private, and those are routable on the internet.\n    internal = address.is_loopback or address.is_link_local or any(\n        address in net for net in internal_nets)\n    key = 'private_ipv4' if internal else 'public_ipv4'\n    if value not in out[key]:\n        out[key].append(value)\nfor value in list(out['public_ipv4']) + list(out['private_ipv4']):\n    work = work.replace(value, ' ')\ndomains = []\nfor match in domain_re.finditer(work):\n    value = match.group(0).lower().rstrip('.,;:)')\n    if value and value not in domains:\n        domains.append(value)\nout['domains'] = sorted(set(domains))\nfor key in ('urls', 'emails', 'sha256', 'sha1', 'md5', 'public_ipv4', 'private_ipv4', 'domains'):\n    out[key] = sorted(set(out[key]))\n    out['total_found'] += len(out[key])\nreturn out\n",
+                  "input": {
+                    "raw_text": "{{ vars.input.params.raw_text }}"
+                  }
+                },
+                "ignore_errors": true,
+                "mock_result": "{\n  \"data\": {\n    \"code_output\": {\n      \"lines\": 1,\n      \"total_found\": 0,\n      \"urls\": [],\n      \"emails\": [],\n      \"sha256\": [],\n      \"sha1\": [],\n      \"md5\": [],\n      \"public_ipv4\": [],\n      \"private_ipv4\": [],\n      \"domains\": []\n    }\n  }\n}",
+                "version": "1.0.3",
+                "name": "Code Runner (Unrestricted)",
+                "operationTitle": "Run Python (Unrestricted)",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "58cd76d5-0163-5166-aba2-ec969fc9c8e8"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Anything Found",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "indicators found",
+                    "condition": "{{ vars.steps.Extract.data.code_output.total_found > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/6fdf3900-f75b-57b7-a669-04f541c89d18",
+                    "step_name": "Format"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/c960e1d6-7c0c-51dd-a39b-7489703f04c1",
+                    "step_name": "Summarise Nothing Found"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "96392ed6-d323-5449-becc-4ef0bffa7c68"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Format",
+              "description": null,
+              "arguments": {
+                "connector": "code-runner",
+                "operation": "run_python",
+                "params": {
+                  "code": "import json\nextracted = params.get('extracted') or {}\nif isinstance(extracted, str):\n    extracted = json.loads(extracted)\nblock_types = ('public_ipv4', 'sha256', 'sha1', 'md5', 'domains')\nrows = []\nfor kind in ('urls', 'emails', 'sha256', 'sha1', 'md5', 'public_ipv4', 'private_ipv4', 'domains'):\n    for value in extracted.get(kind) or []:\n        rows.append({'value': value, 'type': kind,\n                     'block_candidate': kind in block_types})\nreturn {\n    'rows': rows,\n    'row_count': len(rows),\n    'block_count': sum(1 for row in rows if row['block_candidate']),\n    'types_present': sorted({row['type'] for row in rows}),\n}\n",
+                  "input": {
+                    "extracted": "{{ vars.steps.Extract.data.code_output | tojson }}"
+                  }
+                },
+                "ignore_errors": true,
+                "mock_result": "{\n  \"data\": {\n    \"code_output\": {\n      \"rows\": [],\n      \"row_count\": 0,\n      \"block_count\": 0,\n      \"types_present\": []\n    }\n  }\n}",
+                "version": "1.0.3",
+                "name": "Code Runner (Unrestricted)",
+                "operationTitle": "Run Python (Unrestricted)",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "6fdf3900-f75b-57b7-a669-04f541c89d18"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Summarise Parsed",
+              "description": null,
+              "arguments": {
+                "summary": "PARSED: {{ vars.steps.Extract.data.code_output.total_found }} indicator(s) from {{ vars.steps.Extract.data.code_output.lines }} line(s): {{ vars.steps.Extract.data.code_output.public_ipv4 | length }} public IPv4, {{ vars.steps.Extract.data.code_output.private_ipv4 | length }} private IPv4, {{ vars.steps.Extract.data.code_output.domains | length }} domain(s), {{ vars.steps.Extract.data.code_output.urls | length }} URL(s), {{ vars.steps.Extract.data.code_output.emails | length }} e-mail(s), {{ (vars.steps.Extract.data.code_output.sha256 | length) + (vars.steps.Extract.data.code_output.sha1 | length) + (vars.steps.Extract.data.code_output.md5 | length) }} hash(es). {{ vars.steps.Format.data.code_output.row_count }} row(s) built, {{ vars.steps.Format.data.code_output.block_count }} block candidate(s), types: {{ vars.steps.Format.data.code_output.types_present | join(', ') }}.\n"
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "171e7f8e-fef4-5bd3-87cf-501ce8742e6b"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Summarise Nothing Found",
+              "description": null,
+              "arguments": {
+                "summary": "NOTHING FOUND: {{ vars.steps.Extract.data.code_output.lines }} line(s) of text held no URL, e-mail, hash, IPv4 address or domain the parser knows. Check the text or parse it with a bespoke snippet.\n"
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "c960e1d6-7c0c-51dd-a39b-7489703f04c1"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "9eb4c0c3-c933-5869-8208-0658435872dd"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Extract",
+              "targetStep": "/api/3/workflow_steps/58cd76d5-0163-5166-aba2-ec969fc9c8e8",
+              "sourceStep": "/api/3/workflow_steps/50f3e009-9d3a-5111-9a94-e3c62c0f0065",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d9f43e62-8832-5421-958f-86603cfa3575"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Extract -> Anything Found",
+              "targetStep": "/api/3/workflow_steps/96392ed6-d323-5449-becc-4ef0bffa7c68",
+              "sourceStep": "/api/3/workflow_steps/58cd76d5-0163-5166-aba2-ec969fc9c8e8",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "fbb34b7e-33dd-5f21-afb5-49a63606d2cc"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Anything Found -> Format",
+              "targetStep": "/api/3/workflow_steps/6fdf3900-f75b-57b7-a669-04f541c89d18",
+              "sourceStep": "/api/3/workflow_steps/96392ed6-d323-5449-becc-4ef0bffa7c68",
+              "label": "indicators found",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0dde778a-40d1-5822-aa45-eddb1abe66d6"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Anything Found -> Summarise Nothing Found",
+              "targetStep": "/api/3/workflow_steps/c960e1d6-7c0c-51dd-a39b-7489703f04c1",
+              "sourceStep": "/api/3/workflow_steps/96392ed6-d323-5449-becc-4ef0bffa7c68",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "0d72c7b8-dc15-54cd-8aef-cb07ad7158aa"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Format -> Summarise Parsed",
+              "targetStep": "/api/3/workflow_steps/171e7f8e-fef4-5bd3-87cf-501ce8742e6b",
+              "sourceStep": "/api/3/workflow_steps/6fdf3900-f75b-57b7-a669-04f541c89d18",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "d5ea48da-4762-5058-b58c-3acda42fae75"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Summarise Parsed -> End",
+              "targetStep": "/api/3/workflow_steps/9eb4c0c3-c933-5869-8208-0658435872dd",
+              "sourceStep": "/api/3/workflow_steps/171e7f8e-fef4-5bd3-87cf-501ce8742e6b",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "efe823c8-2b07-50c7-b5d6-6d432c8daedd"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Summarise Nothing Found -> End",
+              "targetStep": "/api/3/workflow_steps/9eb4c0c3-c933-5869-8208-0658435872dd",
+              "sourceStep": "/api/3/workflow_steps/c960e1d6-7c0c-51dd-a39b-7489703f04c1",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "1f02404b-1fae-5718-b0e6-8d235233d8a9"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "d7fa3060-8839-5888-8255-13d2ff30b1bc",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "Evidence: Package Findings as a Hashed CSV",
+          "aliasName": null,
+          "tag": "#Code Runner",
+          "recordTags": [],
+          "description": "Problem: findings that live only in a playbook run vanish with the run's retention, and an analyst attaching evidence to a case needs an artifact with a fingerprint that proves it. This playbook takes a JSON array of findings, writes them to a CSV file on the FortiSOAR node (the filesystem access the unrestricted runner exists for), then a second step reads the file back, compares the SHA256 it computed at write time, and deletes the file so nothing is left behind. The summary carries the row count, the column order and the SHA256 to paste into the case.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1797387079,
+          "collection": "/api/3/workflow_collections/02778086-814b-525e-9e9c-c00603edb9fd",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/4f7a8eb0-2513-5a31-abc3-0b09a328a703",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "findings",
+                    "label": "Findings as a JSON array of objects",
+                    "formType": "textarea",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "Evidence: Package Findings as a Hashed CSV",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "8f393557-8b2e-54e2-883f-b46d57afd3e0",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "findings": "{{vars.request.data[\"findings\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "4f7a8eb0-2513-5a31-abc3-0b09a328a703"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Write CSV",
+              "description": null,
+              "arguments": {
+                "connector": "code-runner",
+                "operation": "run_python",
+                "params": {
+                  "code": "import csv\nimport hashlib\nimport io\nimport json\nimport os\nimport uuid\nfindings = params.get('findings')\nif isinstance(findings, str):\n    try:\n        findings = json.loads(findings)\n    except ValueError as err:\n        return {'ok': False, 'error': 'findings is not valid JSON: ' + str(err), 'path': None}\nif not isinstance(findings, list) or not findings:\n    return {'ok': False, 'error': 'findings must be a non-empty JSON array of objects', 'path': None}\nrows = [row for row in findings if isinstance(row, dict)]\nif not rows:\n    return {'ok': False, 'error': 'findings holds no JSON objects', 'path': None}\ncolumns = []\nfor row in rows:\n    for key in row:\n        if key not in columns:\n            columns.append(key)\nbuffer = io.StringIO()\nwriter = csv.DictWriter(buffer, fieldnames=columns, extrasaction='ignore')\nwriter.writeheader()\nwriter.writerows(rows)\npath = '/tmp/code-runner-evidence-' + str(uuid.uuid4()) + '.csv'\nwith open(path, 'w', encoding='utf-8', newline='') as handle:\n    handle.write(buffer.getvalue())\ndigest = hashlib.sha256()\nwith open(path, 'rb') as handle:\n    for chunk in iter(lambda: handle.read(65536), b''):\n        digest.update(chunk)\nreturn {'ok': True, 'error': None, 'path': path, 'rows': len(rows), 'columns': columns,\n        'size_bytes': os.path.getsize(path), 'sha256': digest.hexdigest()}\n",
+                  "input": {
+                    "findings": "{{ vars.input.params.findings }}"
+                  }
+                },
+                "ignore_errors": true,
+                "mock_result": "{\n  \"data\": {\n    \"code_output\": {\n      \"ok\": true,\n      \"error\": null,\n      \"path\": \"/tmp/code-runner-evidence-mock.csv\",\n      \"rows\": 1,\n      \"columns\": [\n        \"value\"\n      ],\n      \"size_bytes\": 20,\n      \"sha256\": \"mock\"\n    }\n  }\n}",
+                "version": "1.0.3",
+                "name": "Code Runner (Unrestricted)",
+                "operationTitle": "Run Python (Unrestricted)",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "18c1a0fa-7f5a-5cac-8f52-ffaf55a6f565"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "File Written",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "written",
+                    "condition": "{{ vars.steps.Write_CSV.data.code_output.ok | bool }}",
+                    "step_iri": "/api/3/workflow_steps/8a4c9625-cbab-508a-910c-bb1284d61b14",
+                    "step_name": "Verify and Clean"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/d273fa26-a4bd-5211-8edd-93cbd2427e8f",
+                    "step_name": "Summarise Write Failed"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "908fd4f0-6a20-550c-8701-9bb1b58d9d3e"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Verify and Clean",
+              "description": null,
+              "arguments": {
+                "connector": "code-runner",
+                "operation": "run_python",
+                "params": {
+                  "code": "import hashlib\nimport os\npath = params.get('path')\nexpected = params.get('sha256')\nif not path or not os.path.isfile(path):\n    return {'verified': False, 'removed': False, 'sha256': None,\n            'error': 'evidence file is gone before verification: ' + str(path)}\ndigest = hashlib.sha256()\nwith open(path, 'rb') as handle:\n    for chunk in iter(lambda: handle.read(65536), b''):\n        digest.update(chunk)\nfound = digest.hexdigest()\nverified = (found == expected)\nos.remove(path)\nreturn {'verified': verified, 'removed': True, 'sha256': found,\n        'error': None if verified else 'hash mismatch: the file changed between write and read-back'}\n",
+                  "input": {
+                    "path": "{{ vars.steps.Write_CSV.data.code_output.path }}",
+                    "sha256": "{{ vars.steps.Write_CSV.data.code_output.sha256 }}"
+                  }
+                },
+                "ignore_errors": true,
+                "mock_result": "{\n  \"data\": {\n    \"code_output\": {\n      \"verified\": true,\n      \"removed\": true,\n      \"sha256\": \"mock\",\n      \"error\": null\n    }\n  }\n}",
+                "version": "1.0.3",
+                "name": "Code Runner (Unrestricted)",
+                "operationTitle": "Run Python (Unrestricted)",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "8a4c9625-cbab-508a-910c-bb1284d61b14"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Hash Verified",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "verified",
+                    "condition": "{{ vars.steps.Verify_and_Clean.data.code_output.verified | bool }}",
+                    "step_iri": "/api/3/workflow_steps/3f059779-1ffd-53c2-b1f9-992b1d4edbc2",
+                    "step_name": "Summarise Evidence Ready"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/5bb13a4f-a0b2-59af-aa74-ee96c176ae7c",
+                    "step_name": "Summarise Hash Mismatch"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "32302d30-b404-59eb-81f0-519a5113c688"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Summarise Evidence Ready",
+              "description": null,
+              "arguments": {
+                "summary": "EVIDENCE READY: {{ vars.steps.Write_CSV.data.code_output.rows }} finding(s), columns {{ vars.steps.Write_CSV.data.code_output.columns | join(', ') }}, {{ vars.steps.Write_CSV.data.code_output.size_bytes }} bytes, SHA256 {{ vars.steps.Write_CSV.data.code_output.sha256 }}. The file was read back, the hash matched and the copy on the node was removed; paste the hash into the case record as the artifact fingerprint.\n"
+              },
+              "status": null,
+              "top": "770",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "3f059779-1ffd-53c2-b1f9-992b1d4edbc2"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Summarise Hash Mismatch",
+              "description": null,
+              "arguments": {
+                "summary": "HASH MISMATCH: the CSV was written but the read-back hash ({{ vars.steps.Verify_and_Clean.data.code_output.sha256 }}) does not match the write-time hash ({{ vars.steps.Write_CSV.data.code_output.sha256 }}). The file copy was removed; re-run the playbook and treat the earlier output as void.\n"
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "5bb13a4f-a0b2-59af-aa74-ee96c176ae7c"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Summarise Write Failed",
+              "description": null,
+              "arguments": {
+                "summary": "WRITE FAILED: {% if vars.steps.Write_CSV.data is defined %}{{ vars.steps.Write_CSV.data.code_output.error }}{% else %}the CSV step could not run{% endif %}. Fix the findings payload (a non-empty JSON array of objects) and run again.\n"
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "d273fa26-a4bd-5211-8edd-93cbd2427e8f"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "900",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "b2d01268-1e17-55e4-82ab-76ac3355c5c5"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Write CSV",
+              "targetStep": "/api/3/workflow_steps/18c1a0fa-7f5a-5cac-8f52-ffaf55a6f565",
+              "sourceStep": "/api/3/workflow_steps/4f7a8eb0-2513-5a31-abc3-0b09a328a703",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "c69774a4-aeb4-5e29-a14e-d63db6990b2e"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Write CSV -> File Written",
+              "targetStep": "/api/3/workflow_steps/908fd4f0-6a20-550c-8701-9bb1b58d9d3e",
+              "sourceStep": "/api/3/workflow_steps/18c1a0fa-7f5a-5cac-8f52-ffaf55a6f565",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "bf21dd0f-6309-5c2a-a2a7-b2352075a63a"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "File Written -> Verify and Clean",
+              "targetStep": "/api/3/workflow_steps/8a4c9625-cbab-508a-910c-bb1284d61b14",
+              "sourceStep": "/api/3/workflow_steps/908fd4f0-6a20-550c-8701-9bb1b58d9d3e",
+              "label": "written",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "3403bf55-f46d-54f6-9449-61c446c75148"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "File Written -> Summarise Write Failed",
+              "targetStep": "/api/3/workflow_steps/d273fa26-a4bd-5211-8edd-93cbd2427e8f",
+              "sourceStep": "/api/3/workflow_steps/908fd4f0-6a20-550c-8701-9bb1b58d9d3e",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "79c04480-e66f-598d-bffe-58673781fd7c"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Verify and Clean -> Hash Verified",
+              "targetStep": "/api/3/workflow_steps/32302d30-b404-59eb-81f0-519a5113c688",
+              "sourceStep": "/api/3/workflow_steps/8a4c9625-cbab-508a-910c-bb1284d61b14",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "993b7daa-7bf7-5690-bd26-4592d8c9e6e9"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Hash Verified -> Summarise Evidence Ready",
+              "targetStep": "/api/3/workflow_steps/3f059779-1ffd-53c2-b1f9-992b1d4edbc2",
+              "sourceStep": "/api/3/workflow_steps/32302d30-b404-59eb-81f0-519a5113c688",
+              "label": "verified",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "6fd2d549-3c5b-563a-9fea-97c0649c9e32"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Hash Verified -> Summarise Hash Mismatch",
+              "targetStep": "/api/3/workflow_steps/5bb13a4f-a0b2-59af-aa74-ee96c176ae7c",
+              "sourceStep": "/api/3/workflow_steps/32302d30-b404-59eb-81f0-519a5113c688",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "4bc63d72-a9e0-5766-b77f-6991bae24256"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Summarise Evidence Ready -> End",
+              "targetStep": "/api/3/workflow_steps/b2d01268-1e17-55e4-82ab-76ac3355c5c5",
+              "sourceStep": "/api/3/workflow_steps/3f059779-1ffd-53c2-b1f9-992b1d4edbc2",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "4028b43a-d16d-5b02-abcd-41d0e4425d63"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Summarise Hash Mismatch -> End",
+              "targetStep": "/api/3/workflow_steps/b2d01268-1e17-55e4-82ab-76ac3355c5c5",
+              "sourceStep": "/api/3/workflow_steps/5bb13a4f-a0b2-59af-aa74-ee96c176ae7c",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "3ac50973-299c-5cac-90d9-86be7b82aba2"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Summarise Write Failed -> End",
+              "targetStep": "/api/3/workflow_steps/b2d01268-1e17-55e4-82ab-76ac3355c5c5",
+              "sourceStep": "/api/3/workflow_steps/d273fa26-a4bd-5211-8edd-93cbd2427e8f",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "4a2a8f88-4ddb-5817-a079-a27432b6b3ed"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "e912a42f-f022-5a82-b707-c2f7a80ef4d3",
+          "owners": [],
+          "isPrivate": false
+        },
+        {
+          "@type": "Workflow",
+          "name": "Queue: Rank Alert Backlog by SLA Breach",
+          "aliasName": null,
+          "tag": "#Code Runner",
+          "recordTags": [],
+          "description": "Problem: the queue grows faster than the analysts, and nobody can see which alert will breach its service level next. This playbook takes a backlog as a JSON array of alerts (id, name, severity, created_at, status), computes each open alert's age against a severity SLA (critical 4 h, high 8 h, medium 24 h, low 72 h - overridable), and ranks the queue: breached first, then at-risk (less than a fifth of the SLA left), then healthy. Closed and resolved alerts are counted but not ranked, and rows whose timestamps cannot be parsed are reported instead of silently dropped. The summary names the breach count and the next alert to breach.",
+          "isActive": true,
+          "debug": false,
+          "singleRecordExecution": false,
+          "remoteExecutableFlag": 0,
+          "parameters": [],
+          "synchronous": false,
+          "lastModifyDate": 1797387079,
+          "collection": "/api/3/workflow_collections/02778086-814b-525e-9e9c-c00603edb9fd",
+          "versions": [],
+          "triggerStep": "/api/3/workflow_steps/c86699ad-3ff2-587d-9376-9c6573a34c59",
+          "steps": [
+            {
+              "@type": "WorkflowStep",
+              "name": "Start",
+              "description": null,
+              "arguments": {
+                "inputVariables": [
+                  {
+                    "name": "backlog",
+                    "label": "Backlog as a JSON array of objects (id, name, severity, created_at, status)",
+                    "formType": "textarea",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "sla_map",
+                    "label": "Optional SLA hours as JSON, e.g. {\"critical\": 4, \"high\": 8}",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  },
+                  {
+                    "name": "now",
+                    "label": "Optional 'now' as an ISO timestamp; blank means the FortiSOAR node's clock",
+                    "formType": "text",
+                    "dataType": "text",
+                    "type": "string"
+                  }
+                ],
+                "title": "Queue: Rank Alert Backlog by SLA Breach",
+                "resources": [
+                  "alerts"
+                ],
+                "route": "35c9817a-a04a-5e34-8ef0-b1a56599d1ad",
+                "step_variables": {
+                  "input": {
+                    "params": {
+                      "backlog": "{{vars.request.data[\"backlog\"]}}",
+                      "sla_map": "{{vars.request.data[\"sla_map\"]}}",
+                      "now": "{{vars.request.data[\"now\"]}}"
+                    },
+                    "records": "{{vars.input.records}}"
+                  }
+                },
+                "triggerOnSource": true,
+                "triggerOnReplicate": false,
+                "noRecordExecution": true,
+                "singleRecordExecution": false,
+                "__triggerLimit": true,
+                "executeButtonText": "Execute",
+                "showToasterMessage": {
+                  "visible": false,
+                  "messageVisible": true
+                },
+                "displayConditions": {
+                  "alerts": {
+                    "sort": [],
+                    "limit": 30,
+                    "logic": "AND",
+                    "filters": []
+                  }
+                }
+              },
+              "status": null,
+              "top": "120",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/f414d039-bb0d-4e59-9c39-a8f1e880b18a",
+              "group": null,
+              "uuid": "c86699ad-3ff2-587d-9376-9c6573a34c59"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Compute",
+              "description": null,
+              "arguments": {
+                "connector": "code-runner",
+                "operation": "run_python",
+                "params": {
+                  "code": "import json\nfrom datetime import datetime, timezone\nrows = params.get('backlog')\nif isinstance(rows, str):\n    try:\n        rows = json.loads(rows)\n    except ValueError as err:\n        return {'ok': False, 'error': 'backlog is not valid JSON: ' + str(err), 'queue': []}\nif not isinstance(rows, list):\n    return {'ok': False, 'error': 'backlog must be a JSON array of alert objects', 'queue': []}\nsla_map = {'critical': 4.0, 'high': 8.0, 'medium': 24.0, 'low': 72.0}\ncustom = params.get('sla_map')\nif isinstance(custom, str) and custom.strip():\n    try:\n        loaded = json.loads(custom)\n    except ValueError:\n        loaded = None\n    if isinstance(loaded, dict):\n        for key, value in loaded.items():\n            try:\n                sla_map[str(key).lower()] = float(value)\n            except (TypeError, ValueError):\n                pass\nnow = None\nnow_text = params.get('now')\nif isinstance(now_text, str) and now_text.strip():\n    try:\n        now = datetime.fromisoformat(now_text.strip().replace('Z', '+00:00'))\n    except ValueError:\n        return {'ok': False, 'error': 'now is not an ISO timestamp: ' + now_text.strip(), 'queue': []}\n    if now.tzinfo is None:\n        now = now.replace(tzinfo=timezone.utc)\nif now is None:\n    now = datetime.now(timezone.utc)\nclosed = ('closed', 'resolved', 'cancelled')\nqueue = []\nunparsable = []\nskipped_closed = 0\nfor row in rows:\n    if not isinstance(row, dict):\n        unparsable.append(str(row))\n        continue\n    status = str(row.get('status') or '').strip().lower()\n    if status in closed:\n        skipped_closed += 1\n        continue\n    created_text = str(row.get('created_at') or '').strip()\n    try:\n        created = datetime.fromisoformat(created_text.replace('Z', '+00:00'))\n    except ValueError:\n        unparsable.append(str(row.get('id') or created_text))\n        continue\n    if created.tzinfo is None:\n        created = created.replace(tzinfo=timezone.utc)\n    severity = str(row.get('severity') or 'low').strip().lower()\n    sla_hours = sla_map.get(severity, sla_map['low'])\n    age_hours = (now - created).total_seconds() / 3600.0\n    minutes_left = round(sla_hours * 60.0 - age_hours * 60.0)\n    queue.append({\n        'id': row.get('id'),\n        'name': row.get('name') or row.get('id'),\n        'severity': severity,\n        'status': status or 'open',\n        'age_hours': round(age_hours, 1),\n        'sla_hours': sla_hours,\n        'minutes_left': minutes_left,\n        'breached': minutes_left <= 0,\n        'at_risk': 0 < minutes_left <= sla_hours * 60.0 * 0.2,\n    })\nqueue.sort(key=lambda item: (not item['breached'], not item['at_risk'], item['minutes_left']))\nnext_breach = None\nfor item in queue:\n    if item['breached']:\n        next_breach = {'id': item['id'], 'name': item['name'], 'minutes_left': item['minutes_left']}\n        break\nreturn {'ok': True, 'error': None, 'assessed': len(queue), 'skipped_closed': skipped_closed,\n        'unparsable': unparsable,\n        'breach_count': sum(1 for item in queue if item['breached']),\n        'at_risk_count': sum(1 for item in queue if item['at_risk']),\n        'next_breach': next_breach, 'queue': queue}\n",
+                  "input": {
+                    "backlog": "{{ vars.input.params.backlog }}",
+                    "sla_map": "{{ vars.input.params.sla_map }}",
+                    "now": "{{ vars.input.params.now }}"
+                  }
+                },
+                "ignore_errors": true,
+                "mock_result": "{\n  \"data\": {\n    \"code_output\": {\n      \"ok\": true,\n      \"error\": null,\n      \"assessed\": 0,\n      \"skipped_closed\": 0,\n      \"unparsable\": [],\n      \"breach_count\": 0,\n      \"at_risk_count\": 0,\n      \"next_breach\": null,\n      \"queue\": []\n    }\n  }\n}",
+                "version": "1.0.3",
+                "name": "Code Runner (Unrestricted)",
+                "operationTitle": "Run Python (Unrestricted)",
+                "step_variables": [],
+                "pickFromTenant": false,
+                "config": ""
+              },
+              "status": null,
+              "top": "250",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "64419cce-5671-57fe-a491-fe2808c288ed"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Backlog Read",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "backlog read",
+                    "condition": "{{ vars.steps.Compute.data.code_output.ok | bool }}",
+                    "step_iri": "/api/3/workflow_steps/944365cb-7952-50d8-a55b-b9398b3b6962",
+                    "step_name": "Breaches Found"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/61d1ea65-61ad-5422-b3ab-3dcbebf0a175",
+                    "step_name": "Summarise Bad Input"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "380",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "3f93c6cb-5706-5d1f-aa4c-21b758ea4977"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Breaches Found",
+              "description": null,
+              "arguments": {
+                "conditions": [
+                  {
+                    "option": "breaches found",
+                    "condition": "{{ vars.steps.Compute.data.code_output.breach_count > 0 }}",
+                    "step_iri": "/api/3/workflow_steps/dd7ba9e3-667f-53f6-9783-769fb158009f",
+                    "step_name": "Summarise Breaches"
+                  },
+                  {
+                    "option": "Else",
+                    "default": true,
+                    "step_iri": "/api/3/workflow_steps/60fe871f-c3aa-52f0-9a75-c2b93758531b",
+                    "step_name": "Summarise Healthy"
+                  }
+                ]
+              },
+              "status": null,
+              "top": "510",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/12254cf5-5db7-4b1a-8cb1-3af081924b28",
+              "group": null,
+              "uuid": "944365cb-7952-50d8-a55b-b9398b3b6962"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Summarise Breaches",
+              "description": null,
+              "arguments": {
+                "summary": "BREACHED: {{ vars.steps.Compute.data.code_output.breach_count }} of {{ vars.steps.Compute.data.code_output.assessed }} open alert(s) past SLA, {{ vars.steps.Compute.data.code_output.at_risk_count }} at risk, {{ vars.steps.Compute.data.code_output.skipped_closed }} closed skipped, {{ vars.steps.Compute.data.code_output.unparsable | length }} row(s) unparsable. Next to work: {{ vars.steps.Compute.data.code_output.next_breach.name }} ({{ vars.steps.Compute.data.code_output.next_breach.id }}), {{ vars.steps.Compute.data.code_output.next_breach.minutes_left | int }} minute(s) past its SLA. Ranked queue: {{ vars.steps.Compute.data.code_output.queue | map(attribute='id') | join(', ') }}.\n"
+              },
+              "status": null,
+              "top": "640",
+              "left": "200",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "dd7ba9e3-667f-53f6-9783-769fb158009f"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Summarise Healthy",
+              "description": null,
+              "arguments": {
+                "summary": "NO BREACH: {{ vars.steps.Compute.data.code_output.assessed }} open alert(s) assessed, {{ vars.steps.Compute.data.code_output.at_risk_count }} at risk, {{ vars.steps.Compute.data.code_output.skipped_closed }} closed skipped, {{ vars.steps.Compute.data.code_output.unparsable | length }} row(s) unparsable. Next to watch: {{ vars.steps.Compute.data.code_output.queue[0].name if vars.steps.Compute.data.code_output.queue | length > 0 else 'nothing open' }}.\n"
+              },
+              "status": null,
+              "top": "640",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "60fe871f-c3aa-52f0-9a75-c2b93758531b"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "Summarise Bad Input",
+              "description": null,
+              "arguments": {
+                "summary": "BAD INPUT: {% if vars.steps.Compute.data is defined %}{{ vars.steps.Compute.data.code_output.error }}{% else %}the compute step could not run{% endif %}. Give the backlog as a JSON array of objects with id, severity and created_at.\n"
+              },
+              "status": null,
+              "top": "510",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/04d0cf46-b6a8-42c4-8683-60a7eaa69e8f",
+              "group": null,
+              "uuid": "61d1ea65-61ad-5422-b3ab-3dcbebf0a175"
+            },
+            {
+              "@type": "WorkflowStep",
+              "name": "End",
+              "description": null,
+              "arguments": {
+                "connector": "cyops_utilities",
+                "operation": "no_op",
+                "config": "",
+                "params": {},
+                "version": "3.7.3",
+                "name": "Utilities",
+                "operationTitle": "Utils: No Operation",
+                "step_variables": [],
+                "pickFromTenant": false
+              },
+              "status": null,
+              "top": "770",
+              "left": "540",
+              "stepType": "/api/3/workflow_step_types/0bfed618-0316-11e7-93ae-92361f002671",
+              "group": null,
+              "uuid": "f5217803-d446-51b0-bb43-5afbd7471b94"
+            }
+          ],
+          "routes": [
+            {
+              "@type": "WorkflowRoute",
+              "name": "Start -> Compute",
+              "targetStep": "/api/3/workflow_steps/64419cce-5671-57fe-a491-fe2808c288ed",
+              "sourceStep": "/api/3/workflow_steps/c86699ad-3ff2-587d-9376-9c6573a34c59",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "57716e77-d34b-57ca-be05-0227bc36fd16"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Compute -> Backlog Read",
+              "targetStep": "/api/3/workflow_steps/3f93c6cb-5706-5d1f-aa4c-21b758ea4977",
+              "sourceStep": "/api/3/workflow_steps/64419cce-5671-57fe-a491-fe2808c288ed",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "8a479727-b78e-5447-ad97-635c4c26d29b"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Backlog Read -> Breaches Found",
+              "targetStep": "/api/3/workflow_steps/944365cb-7952-50d8-a55b-b9398b3b6962",
+              "sourceStep": "/api/3/workflow_steps/3f93c6cb-5706-5d1f-aa4c-21b758ea4977",
+              "label": "backlog read",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "35b2e07e-6fd6-5e88-8833-b48102c1579a"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Backlog Read -> Summarise Bad Input",
+              "targetStep": "/api/3/workflow_steps/61d1ea65-61ad-5422-b3ab-3dcbebf0a175",
+              "sourceStep": "/api/3/workflow_steps/3f93c6cb-5706-5d1f-aa4c-21b758ea4977",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "4b6a25a5-0785-5058-a02b-50c2ee9cc183"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Breaches Found -> Summarise Breaches",
+              "targetStep": "/api/3/workflow_steps/dd7ba9e3-667f-53f6-9783-769fb158009f",
+              "sourceStep": "/api/3/workflow_steps/944365cb-7952-50d8-a55b-b9398b3b6962",
+              "label": "breaches found",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "ef5ad9bf-6af6-50ea-93a9-3f867ed924f1"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Breaches Found -> Summarise Healthy",
+              "targetStep": "/api/3/workflow_steps/60fe871f-c3aa-52f0-9a75-c2b93758531b",
+              "sourceStep": "/api/3/workflow_steps/944365cb-7952-50d8-a55b-b9398b3b6962",
+              "label": "Else",
+              "isExecuted": false,
+              "group": null,
+              "uuid": "2ee0e48a-4914-57c3-8be8-c57690bc1a0d"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Summarise Breaches -> End",
+              "targetStep": "/api/3/workflow_steps/f5217803-d446-51b0-bb43-5afbd7471b94",
+              "sourceStep": "/api/3/workflow_steps/dd7ba9e3-667f-53f6-9783-769fb158009f",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "9f45e788-cdee-55ce-ac0d-a3072cc306e6"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Summarise Healthy -> End",
+              "targetStep": "/api/3/workflow_steps/f5217803-d446-51b0-bb43-5afbd7471b94",
+              "sourceStep": "/api/3/workflow_steps/60fe871f-c3aa-52f0-9a75-c2b93758531b",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "840718ed-dc4e-5a2d-a7fb-10c5754184fc"
+            },
+            {
+              "@type": "WorkflowRoute",
+              "name": "Summarise Bad Input -> End",
+              "targetStep": "/api/3/workflow_steps/f5217803-d446-51b0-bb43-5afbd7471b94",
+              "sourceStep": "/api/3/workflow_steps/61d1ea65-61ad-5422-b3ab-3dcbebf0a175",
+              "label": null,
+              "isExecuted": false,
+              "group": null,
+              "uuid": "7c9acd3d-40a0-5abd-92e3-95bee9d8a5bc"
+            }
+          ],
+          "groups": [],
+          "priority": "/api/3/picklists/9e8d41e4-8ada-4a2c-bd02-07f62c6d0a00",
+          "playbookOrigin": null,
+          "isEditable": true,
+          "uuid": "56ad4c58-1d5f-52d3-b37e-c5fe99f8c7ca",
           "owners": [],
           "isPrivate": false
         }
