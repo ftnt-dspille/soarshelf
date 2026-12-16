@@ -340,7 +340,8 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("src", help="playbook .json, pack .zip, info.json, or https://github.com/OWNER/REPO[/tree/BRANCH/PATH]")
     a.add_argument("--title", help="defaults to the manifest's label/title")
     a.add_argument("--summary", help="defaults to the manifest's description")
-    a.add_argument("--use-case", action="append", required=True, help="repeatable, 1 to 3")
+    a.add_argument("--use-case", action="append",
+                   help="repeatable, 1 to 3 (a re-add defaults to the item's current use cases)")
     a.add_argument("--tag", action="append")
     a.add_argument("--description", type=Path, help="markdown file for the long description")
     a.add_argument("--source", help="source repository URL (set automatically for a GitHub URL)")

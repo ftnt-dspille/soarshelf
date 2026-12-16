@@ -3,17 +3,36 @@ summary: Send email via SMTP (stdlib smtplib, pydantic-validated, returns a stru
 description: ''
 use_cases:
 - notification
+- utility
 tags:
 - email
 - smtp
 author: ftnt-dspille
-version: 1.0.4
+version: 1.0.5
 tests:
   offline: true
-  e2e: false
-  coverage: 78.9
+  e2e: true
+  coverage: 82.5
 min_version: null
 license: MIT
 published: '2026-10-06'
+updated: '2026-12-16'
 source: https://github.com/ftnt-dspille/connector-smtp
 author_id: 99558074
+tested:
+- platform: 8.0.1
+  version: 1.0.5
+  sha256: 44c0dc08295ba513fa7d709566e1270e4767deab4cac44eebc3f7a0dc94aa887
+  result: ran
+  playbooks:
+  - 'Notify: Send Email and Verify Result'
+  - 'Preflight: Validate Message Then Send'
+  - 'Bulk: Send Notice to Each Recipient'
+  notes: 'ran on FortiSOAR 8.0.1 (10-case live harness, tests/live/test_use_cases_e2e.py)
+    against a local SMTP sink: delivered to two test addresses with the structured send result
+    verified (message ID, accepted count); refused a run with no To address; refused a
+    not-an-address recipient and listed the empty subject and empty body in the preflight
+    report; refused a batch with an address outside the allowed domain and a batch of six
+    (over the five-address cap), sending nothing; with the configuration pointed at a closed
+    port every send failed and each playbook reported the failure instead of claiming a send'
+

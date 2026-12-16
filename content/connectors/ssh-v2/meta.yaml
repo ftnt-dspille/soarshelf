@@ -4,25 +4,49 @@ summary: Run quoted commands and scripts, transfer files over SFTP and pin host 
 description: ''
 use_cases:
 - utility
+- containment
 tags:
 - ssh
 - sftp
 author: ftnt-dspille
-version: 1.0.1
+version: 1.0.2
 tests:
   offline: true
-  e2e: false
-  coverage: 0.0
+  e2e: true
+  coverage: 92.9
 min_version: null
 license: MIT
 published: '2026-12-06'
 source: https://github.com/ftnt-dspille/connector-ssh-v2
 author_id: 99558074
-updated: '2026-12-12'
+updated: '2026-12-16'
 changelog:
+- version: 1.0.2
+  date: '2026-12-16'
+  notes: '##### What''s Changed Help link and completed parameter tooltips** (Run Script''s script, Download
+    File''s attachment name, List Directory''s path), and the live harness renamed so the shelf''s test-signal
+    scanner finds it. Live-verified on 8.0.1: installed on a lab box and all six sample playbooks ran
+    green through the 12-case live harness.'
 - version: 1.0.1
   date: '2026-12-12'
-  notes: '##### What''s Changed Sample use-case playbooks** ("Sample - SSH v2 - 1.0.1"), each chaining several operations and ending in a summary an analyst can act on: Host diagnostics into an alert: uptime, disk, memory and failed units, with a verdict and an optional comment on the alert. Stale lock remediation: a run_script precheck, removal only when the lock is old enough, and a read-back that the path'
+  notes: '##### What''s Changed Sample use-case playbooks** ("Sample - SSH v2 - 1.0.1"), each chaining
+    several operations and ending in a summary an analyst can act on: Host diagnostics into an alert:
+    uptime, disk, memory and failed units, with a verdict and an optional comment on the alert. Stale
+    lock remediation: a run_script precheck, removal only when the lock is old enough, and a read-back
+    that the path'
 - version: 1.0.0
   date: '2026-12-06'
   notes: First published.
+tested:
+- platform: 8.0.1
+  version: 1.0.2
+  sha256: c720a460af85de111e32e8873d3869920547eb1791154a78183d51ea42966a9e
+  result: ran
+  playbooks:
+  - 'SSH: Host Diagnostics to Record'
+  - 'SSH: Remediate Stale Lock With Gate'
+  - 'SSH: Config Drift Check'
+  - 'SSH: Collect Newest Log as Attachment'
+  - 'SSH: Stage Attachment on Server and Verify'
+  - 'SSH: Verify Host Key Identity'
+  notes: six sample playbooks ran green on the lab box; verdicts checked against the server state

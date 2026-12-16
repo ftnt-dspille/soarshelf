@@ -137,6 +137,69 @@ def test_connector_update_matches_on_manifest_name(tmp_path):
     assert other.decision == "reject" and len(list((content / "connectors").iterdir())) == 1
 
 
+def test_readd_keeps_the_shelf_s_listing_fields(tmp_path):
+    """A re-add from the source repo must not wipe what the shelf published (the #123
+    shelf sync lost fortidast's PR #117 help_online link exactly this way)."""
+    content = tmp_path / "content"
+    (content / "connectors").mkdir(parents=True)
+    (content / "contributors.yaml").write_text("{}\n")
+    form = {"title": "Look things up", "summary": "Looks things up somewhere.", "useCases": ["utility"],
+            "rightsConfirmed": True}
+    linked = {**CONNECTOR, "help_online": "https://github.com/me/my-conn#readme"}
+    first = intake(_write(tmp_path, _conn_files(**{"my-conn/info.json": json.dumps(linked).encode()})),
+                   form, "me", content, author_id=7)
+    meta_path = first.written / "meta.yaml"
+    meta = yaml.safe_load(meta_path.read_text())
+    meta["tests"] = {"offline": True, "e2e": True, "coverage": 77.2}     # the shelf's own test signals
+    meta_path.write_text(yaml.safe_dump(meta, sort_keys=False))
+    # the source repo's manifest leaves help_online empty (as connector-fortinet-fortidast's did);
+    # the sync's form carries the use cases it always must (meta.required)
+    source = {**CONNECTOR, "version": "1.3.0", "help_online": ""}
+    res = intake(_write(tmp_path, _conn_files(**{"my-conn/info.json": json.dumps(source).encode()}),
+                        "my-conn_1.3.0.tgz"), form, "me", content, author_id=7)
+    assert res.update and res.previous_version == "1.2.0" and res.decision != "reject"
+    kept = json.loads((res.written / "package/my-conn/info.json").read_text())
+    assert kept["help_online"] == "https://github.com/me/my-conn#readme" and kept["version"] == "1.3.0"
+    after = yaml.safe_load((res.written / "meta.yaml").read_text())
+    assert after["use_cases"] == ["utility"]
+    assert after["tests"] == {"offline": True, "e2e": True, "coverage": 77.2}
+    assert not any(c["id"] == "listing.upstream" for c in res.checks)
+
+
+def test_readd_reports_a_new_upstream_value_instead_of_keeping_the_old(tmp_path):
+    content = tmp_path / "content"
+    (content / "connectors").mkdir(parents=True)
+    (content / "contributors.yaml").write_text("{}\n")
+    form = {"title": "Look things up", "summary": "Looks things up somewhere.", "useCases": ["utility"],
+            "rightsConfirmed": True}
+    linked = {**CONNECTOR, "help_online": "https://github.com/me/my-conn#readme"}
+    intake(_write(tmp_path, _conn_files(**{"my-conn/info.json": json.dumps(linked).encode()})),
+           form, "me", content, author_id=7)
+    moved = {**CONNECTOR, "version": "1.3.0", "help_online": "https://github.com/me/my-conn/wiki"}
+    res = intake(_write(tmp_path, _conn_files(**{"my-conn/info.json": json.dumps(moved).encode()}),
+                        "my-conn_1.3.0.tgz"), form, "me", content, author_id=7)
+    kept = json.loads((res.written / "package/my-conn/info.json").read_text())
+    assert kept["help_online"] == "https://github.com/me/my-conn/wiki"     # upstream's value wins
+    note = [c for c in res.checks if c["id"] == "listing.upstream"]
+    assert len(note) == 1 and note[0]["severity"] == "info" and note[0]["location"] == "my-conn/info.json"
+    assert "wiki" in note[0]["detail"] and "#readme" in note[0]["detail"]
+
+
+def test_readd_takes_a_field_the_shelf_never_set(tmp_path):
+    content = tmp_path / "content"
+    (content / "connectors").mkdir(parents=True)
+    (content / "contributors.yaml").write_text("{}\n")
+    form = {"title": "Look things up", "summary": "Looks things up somewhere.", "useCases": ["utility"],
+            "rightsConfirmed": True}
+    intake(_write(tmp_path, _conn_files()), form, "me", content, author_id=7)
+    linked = {**CONNECTOR, "version": "1.3.0", "help_online": "https://github.com/me/my-conn#readme"}
+    res = intake(_write(tmp_path, _conn_files(**{"my-conn/info.json": json.dumps(linked).encode()}),
+                        "my-conn_1.3.0.tgz"), form, "me", content, author_id=7)
+    kept = json.loads((res.written / "package/my-conn/info.json").read_text())
+    assert kept["help_online"] == "https://github.com/me/my-conn#readme"
+    assert not any(c["id"] == "listing.upstream" for c in res.checks)
+
+
 @pytest.mark.parametrize("files,links,why", [
     ({"my-conn/info.json": json.dumps(CONNECTOR).encode(), "my-conn/lib.so": b"\x7fELF"}, (), "package.file-types"),
     ({"my-conn/info.json": json.dumps(CONNECTOR).encode(), "../evil.py": b"x"}, (), "package.path"),
