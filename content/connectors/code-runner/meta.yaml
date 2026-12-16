@@ -4,24 +4,58 @@ summary: 'Execute Python snippets with no sandbox restrictions: top-level return
 description: ''
 use_cases:
 - utility
+- triage
 tags:
 - python
 author: ftnt-dspille
-version: 1.0.2
+version: 1.0.3
 tests:
   offline: true
-  e2e: false
+  e2e: true
   coverage: 75.0
 min_version: null
 license: MIT
 published: '2026-10-06'
 source: https://github.com/ftnt-dspille/connector-code-runner
 author_id: 99558074
-updated: '2026-12-12'
+updated: '2026-12-16'
 changelog:
+- version: 1.0.3
+  date: '2026-12-16'
+  notes: '##### What''s Changed **Output schema for Run Python**, taken from real responses captured on
+    a live FortiSOAR 8.0.1 box (the operation was executed there through the integration service): the
+    step result is `{"code_output": <what the snippet returned>}`. **Three new use-case playbooks** (the
+    sample collection grows from two to five): Parse: Extract Indicators from Raw Text (URLs, e-mails,
+    hashes, IPv4 public vs internal RFC1918, domains, then one row per indicator); Evidence: Package Findings
+    as a Hashed CSV (write, read back, compare the SHA256, remove the file); Queue: Rank Alert Backlog
+    by SLA Breach (severity SLA, breached, at-risk and healthy work ranked, unparsable rows reported).
+    Fix: Enrich: Classify and Prioritise Indicators no longer files the documentation ranges (192.0.2.0/24,
+    198.51.100.0/24, 203.0.113.0/24) as private; only RFC1918, loopback and link-local addresses are internal.
+    All five sample playbooks imported and ran to completion on the live box; the result is recorded in
+    the item''s `tested` entry.'
 - version: 1.0.2
   date: '2026-12-12'
-  notes: '##### What''s Changed Sample use-case playbooks** ("Sample - Code Runner (Unrestricted) - 1.0.2"), each chaining several Run Python steps with decisions between them: Triage: validate an event posted as JSON text (required fields, types, score range), score it, and open an alert only when the top score reaches the threshold. Enrich: drop duplicates from a batch of indicators, classify them (public '
+  notes: '##### What''s Changed Sample use-case playbooks** ("Sample - Code Runner (Unrestricted) - 1.0.2"),
+    each chaining several Run Python steps with decisions between them: Triage: validate an event posted
+    as JSON text (required fields, types, score range), score it, and open an alert only when the top
+    score reaches the threshold. Enrich: drop duplicates from a batch of indicators, classify them (public '
 - version: 1.0.1
   date: '2026-10-06'
   notes: First published.
+tested:
+- platform: 8.0.1
+  version: 1.0.3
+  sha256: fc8f9f4f6364f74cb74d252d398ee55defb950d54bde3ecd7622e57029c67ffe
+  result: ran
+  playbooks:
+  - 'Triage: Validate, Score and Escalate Event'
+  - 'Enrich: Classify and Prioritise Indicators'
+  - 'Parse: Extract Indicators from Raw Text'
+  - 'Evidence: Package Findings as a Hashed CSV'
+  - 'Queue: Rank Alert Backlog by SLA Breach'
+  notes: 'Ran on a live FortiSOAR 8.0.1 box: all five sample playbooks imported and ran to completion
+    (one run each); inputs chosen so no records were created (escalation threshold above the top score).
+    The connector itself was installed fresh from the same package and passed its health check.
+    After the Enrich classification fix (documentation ranges are not internal), the sample collection
+    was reinstalled and the end-to-end suite passed 6 of 6, with each run checked against an independent
+    classification.'
