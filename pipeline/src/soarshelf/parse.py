@@ -7,6 +7,9 @@ from .model import ParsedCollection, ParsedPlaybook, Step
 
 
 def _tail(iri: Any) -> str:
+    # An export from a box can carry the referenced object embedded (a dict with its own @id) instead of the bare IRI.
+    if isinstance(iri, dict):
+        iri = iri.get("@id") or iri.get("uuid")
     return str(iri or "").rstrip("/").rsplit("/", 1)[-1]
 
 
