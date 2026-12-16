@@ -9,7 +9,7 @@ tags:
 - ansible
 - automation
 author: ftnt-dspille
-version: 1.0.1
+version: 1.0.2
 tests:
   offline: true
   e2e: false
@@ -19,11 +19,58 @@ license: MIT
 published: '2026-10-06'
 source: https://github.com/ftnt-dspille/connector-ansible-automation
 author_id: 99558074
-updated: '2026-12-12'
+updated: '2026-12-16'
 changelog:
+- version: 1.0.2
+  date: '2026-12-16'
+  notes: 'Every operation now declares an output_schema, taken from real responses captured on a live
+    FortiSOAR 8.0.1 box. The sample playbook collection grows from four to seven use-case playbooks: a
+    read-only file-IOC hunt that reports which hosts carry the indicator, a host triage snapshot posted
+    to the alert as evidence, and a kernel patch-level verification across the fleet. All seven playbooks
+    ran to completion on the live box.'
 - version: 1.0.1
   date: '2026-12-12'
-  notes: 'Ships the sample playbook collection "Sample - Ansible Automation - 1.0.1" (playbooks/playbooks.json, built from playbooks/playbooks.yaml). It has four use-case playbooks: a remediation that validates, previews in check mode, gates on the preview and only then applies; a fleet check that runs an ad-hoc module and reports reachable and unreachable hosts; a long job that runs asynchronously, polls t'
+  notes: 'Ships the sample playbook collection "Sample - Ansible Automation - 1.0.1" (playbooks/playbooks.json,
+    built from playbooks/playbooks.yaml). It has four use-case playbooks: a remediation that validates,
+    previews in check mode, gates on the preview and only then applies; a fleet check that runs an ad-hoc
+    module and reports reachable and unreachable hosts; a long job that runs asynchronously, polls t'
 - version: 1.0.0
   date: '2026-10-06'
   notes: First published.
+tested:
+- platform: 8.0.1
+  version: 1.0.2
+  sha256: 139c0562683502c43f64b5de29c5510cdd034a6213035ef97a8e8cd108b0ae42
+  result: ran
+  playbooks:
+  - 'Remediate: Preview-Gated File Change'
+  - 'Fleet: Ad-hoc Reachability and Module Check'
+  - 'Long Job: Async Run With Poll and Cancel'
+  - 'Hunt: File IOC Sweep'
+  - 'Verify: Kernel Patch Level Across the Fleet'
+  - 'Evidence: Host Triage Snapshot to the Alert'
+  - 'Prepare: Confirm Module Before Run'
+  notes: 'Ran on a live FortiSOAR 8.0.1 box with the connector configured against its local Ansible runtime:
+    all seven sample playbooks imported and ran to completion (one run per playbook).'
+- platform: 8.0.1
+  version: 1.0.2
+  sha256: 30b72db7f2be0074f2d2e265c23563409e168fbe8f626044f7f5b986c797f7be
+  result: ran
+  playbooks:
+  - 'Evidence: Host Triage Snapshot to the Alert'
+  notes: 'Intermediate 1.0.2 build (only the Evidence summary fix differs from the final build):
+    the Evidence playbook re-ran to completion here; all seven ran against the other two builds.'
+- platform: 8.0.1
+  version: 1.0.2
+  sha256: e2c2897e5f7473911666617818eb37c5d7a2b06b742570fe91ffda2a36e2f9ef
+  result: ran
+  playbooks:
+  - 'Remediate: Preview-Gated File Change'
+  - 'Fleet: Ad-hoc Reachability and Module Check'
+  - 'Long Job: Async Run With Poll and Cancel'
+  - 'Hunt: File IOC Sweep'
+  - 'Verify: Kernel Patch Level Across the Fleet'
+  - 'Evidence: Host Triage Snapshot to the Alert'
+  - 'Prepare: Confirm Module Before Run'
+  notes: 'Ran on a live FortiSOAR 8.0.1 box with the connector configured against its local Ansible runtime:
+    all seven sample playbooks imported and ran to completion (one run per playbook).'
