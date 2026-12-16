@@ -32,12 +32,12 @@ The **Gaps** column flags thin connectors (heuristic, not scored): only ingestio
 | read-and-update-defender-for-office-365-alerts-through-micro | 6 | 90 (A) | 75 (B) | 1 / 3 / 3 | not live-verified |
 | run-microsoft-purview-ediscovery-cases-holds-and-searches-th | 38 | 90 (A) | 75 (B) | 0 / 0 / 0 | no playbooks |
 | enrich-hunt-and-patch-endpoints-from-ninjaone | 56 | 88 (A) | 100 (A) | 5 / 0 / 0 | output schemas missing |
+| smtp-ng | 6 | 88 (A) | 75 (B) | 3 / 0 / 0 | - |
 | read-and-write-secrets-in-hashicorp-vault-kv | 10 | 88 (A) | 65 (C) | 4 / 0 / 0 | not live-verified |
 | call-any-microsoft-graph-endpoint-paging-batch-and-five-sign | 8 | 88 (A) | 45 (D) | 3 / 6 / 0 | not live-verified |
 | manage-an-inline-ai-gateway-and-its-guardrails | 30 | 87 (A) | 75 (B) | 5 / 0 / 3 | - |
 | microsoft-365-audit-log-subscriptions-content-and-audit-even | 8 | 85 (B) | 70 (B) | 1 / 7 / 0 | not live-verified |
 | generic-http | 12 | 85 (B) | 65 (C) | 7 / 0 / 0 | not live-verified |
-| smtp-ng | 6 | 84 (B) | 65 (C) | 0 / 0 / 0 | no playbooks; not live-verified |
 | jira-tickets-and-service-desk-requests | 46 | 83 (B) | 75 (B) | 3 / 28 / 0 | output schemas missing; not live-verified |
 | cisco-asa | 9 | 82 (B) | 75 (B) | 0 / 8 / 0 | no use-case playbooks (wrappers/ingestion only); not live-verified |
 | fortinet-fortisase | 10 | 81 (B) | 75 (B) | 5 / 8 / 0 | not live-verified |
