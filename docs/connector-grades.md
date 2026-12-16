@@ -35,6 +35,7 @@ The **Gaps** column flags thin connectors (heuristic, not scored): only ingestio
 | smtp-ng | 6 | 88 (A) | 75 (B) | 3 / 0 / 0 | - |
 | read-and-write-secrets-in-hashicorp-vault-kv | 10 | 88 (A) | 65 (C) | 4 / 0 / 0 | not live-verified |
 | call-any-microsoft-graph-endpoint-paging-batch-and-five-sign | 8 | 88 (A) | 45 (D) | 3 / 6 / 0 | not live-verified |
+| ssh-v2 | 6 | 88 (A) | 45 (D) | 6 / 0 / 0 | - |
 | manage-an-inline-ai-gateway-and-its-guardrails | 30 | 87 (A) | 75 (B) | 5 / 0 / 3 | - |
 | microsoft-365-audit-log-subscriptions-content-and-audit-even | 8 | 85 (B) | 70 (B) | 1 / 7 / 0 | not live-verified |
 | generic-http | 12 | 85 (B) | 65 (C) | 7 / 0 / 0 | not live-verified |
@@ -50,7 +51,6 @@ The **Gaps** column flags thin connectors (heuristic, not scored): only ingestio
 | horizon3-ai | 4 | 76 (B) | 35 (F) | 0 / 3 / 0 | no use-case playbooks (wrappers/ingestion only); not live-verified |
 | aws-extended | 34 | 74 (B) | 75 (B) | 3 / 0 / 0 | not live-verified; no offline tests |
 | fetch-incidents-from-an-elasticsearch-index-on-a-schedule | 10 | 73 (B) | 90 (A) | 0 / 9 / 2 | no use-case playbooks (wrappers/ingestion only); not live-verified; no offline tests |
-| ssh-v2 | 6 | 71 (B) | 35 (F) | 6 / 0 / 0 | not live-verified |
 | ansible-automation | 10 | 58 (C) | 45 (D) | 4 / 0 / 0 | output schemas missing; not live-verified |
 | edit-and-list-proofpoint-email-gateway-custom-lists | 6 | 52 (D) | 75 (B) | 1 / 3 / 0 | output schemas missing; not live-verified; no offline tests |
 | pull-cofense-triage-reports-by-category-id | 14 | 51 (D) | 45 (D) | 0 / 13 / 0 | no use-case playbooks (wrappers/ingestion only); output schemas missing; not live-verified; no offline tests |
