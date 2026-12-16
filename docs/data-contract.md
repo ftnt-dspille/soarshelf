@@ -78,6 +78,8 @@ interface ItemSummary {
   tested: Tested | null;           // best live test of THIS version; null if none
   /** Connectors only, when the item is an enhanced fork of a Content Hub connector. */
   enhanced?: ForkBadge | null;
+  gapCount?: number;               // connectors only: gaps the grade report lists (0 when none);
+                                   // absent on older builds and for every other type
 }
 
 // From meta.yaml `tested`, written by `soarshelf test-live --record`.
@@ -119,6 +121,22 @@ interface ItemDetail extends ItemSummary {
   enhanced: EnhancedFork | null;   // connectors only: hub original it forks + the operation-level diff
   changelog: { version: string; date: string; notes: string }[];  // newest first; from
                                    // meta.yaml `changelog`, empty until the first update
+  quality?: QualityGaps | null;    // connectors only: the grade report's gaps and packaged-playbook
+                                   // counts, computed by the pipeline's grader (`soarshelf grade`)
+}
+// The grader computes `quality` from the connector's own package and meta.yaml at build
+// time (pipeline/src/soarshelf/grade.py), so the site shows the report's findings without
+// parsing docs/connector-grades.md. `needsUseCasePlaybooks` is true for exactly the three
+// playbook gaps (only ingestion playbooks, no use-case playbooks, or fewer than three
+// use-case playbooks for 20+ operations); the item page shows its "Needs use-case
+// playbooks" note when it is. `gapCount` in ItemSummary feeds the browse "Needs work"
+// filter and the per-card gap count.
+
+interface QualityGaps {
+  gaps: string[];                  // e.g. "no use-case playbooks (wrappers/ingestion only)",
+                                   // "output schemas missing", "not live-verified"
+  playbooks: { useCase: number; wrappers: number; ingestion: number };  // packaged samples
+  needsUseCasePlaybooks: boolean;
 }
 // The fork diff is re-measured against the hub snapshot at every build, not stored from
 // the fork point: when the vendor later absorbs a fork's additions upstream, `added`

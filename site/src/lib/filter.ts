@@ -14,6 +14,8 @@ export interface FilterState {
   triggers: string[];
   tested: TestResult[];
   noCode: boolean;
+  /** Connectors only: the grade report lists at least one gap for them. */
+  needsWork: boolean;
   sort: SortKey;
 }
 
@@ -28,6 +30,7 @@ export const EMPTY_FILTERS: FilterState = {
   triggers: [],
   tested: [],
   noCode: false,
+  needsWork: false,
   sort: 'relevance'
 };
 
@@ -66,6 +69,7 @@ export function parseFilters(params: { get(name: string): string | null }): Filt
     triggers: list(params, PARAM.triggers),
     tested: list(params, PARAM.tested).filter((t): t is TestResult => TESTED.includes(t as TestResult)),
     noCode: params.get('nocode') === '1',
+    needsWork: params.get('needswork') === '1',
     sort: SORTS.includes(sort) ? sort : 'relevance'
   };
 }
@@ -77,6 +81,7 @@ export function serializeFilters(f: FilterState): string {
     if (f[k].length) p.set(PARAM[k], f[k].join(','));
   }
   if (f.noCode) p.set('nocode', '1');
+  if (f.needsWork) p.set('needswork', '1');
   if (f.sort !== 'relevance') p.set('sort', f.sort);
   const s = p.toString();
   return s ? `?${s}` : '';
@@ -85,8 +90,13 @@ export function serializeFilters(f: FilterState): string {
 export function activeFilterCount(f: FilterState): number {
   return (
     f.types.length + f.useCases.length + f.connectors.length + f.hub.length + f.triggers.length + f.tested.length +
-    (f.noCode ? 1 : 0)
+    (f.noCode ? 1 : 0) + (f.needsWork ? 1 : 0)
   );
+}
+
+/** A connector the grade report lists at least one gap for; the "Needs work" filter keeps these. */
+function hasGaps(item: ItemSummary): boolean {
+  return item.type === 'connector' && (item.gapCount ?? 0) > 0;
 }
 
 export interface Search {
@@ -182,6 +192,7 @@ function matchesFacet(item: ItemSummary, f: FilterState, key: FacetKey): boolean
 function matches(item: ItemSummary, f: FilterState, scores: Map<string, number> | null, skip?: FacetKey): boolean {
   if (scores && !scores.has(item.slug)) return false;
   if (f.noCode && item.hasCode) return false;
+  if (f.needsWork && !hasGaps(item)) return false;
   for (const k of Object.keys(PARAM) as FacetKey[]) {
     if (k !== skip && !matchesFacet(item, f, k)) return false;
   }

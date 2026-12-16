@@ -154,6 +154,33 @@ def quality_gaps(shape: dict, signals: dict, n_ops: int) -> list[str]:
     return gaps
 
 
+def needs_use_case_note(signals: dict, n_ops: int) -> bool:
+    """True when one of the three playbook gaps applies: only ingestion playbooks, no
+    use-case playbooks (wrappers/ingestion only), or too few use-case playbooks for the
+    operation count. The site shows this as a "Needs use-case playbooks" note; a
+    connector with 3+ use-case playbooks never qualifies."""
+    uc = signals["playbooks_use_case"]
+    return signals["playbooks_total"] > 0 and (uc == 0 or (uc < 3 and n_ops >= 20))
+
+
+def quality_for_item(conn_dir: Path) -> dict | None:
+    """A connector's grade-report gaps, shaped for the site's item JSON.
+
+    The site build calls this so the item page and browse cards can show the report's
+    gaps without the site parsing the report or re-classifying playbooks. None when the
+    directory holds no connector manifest."""
+    g = grade_connector(conn_dir)
+    if g is None:
+        return None
+    sg = g.signals
+    return dict(
+        gaps=list(sg["gaps"]),
+        playbooks={"useCase": sg["playbooks_use_case"], "wrappers": sg["playbooks_wrappers"],
+                   "ingestion": sg["playbooks_ingestion"]},
+        needsUseCasePlaybooks=needs_use_case_note(sg, g.n_ops),
+    )
+
+
 def grade_connector(conn_dir: Path) -> Grade | None:
     """Grade a single ``content/connectors/<slug>/`` directory."""
     meta_f = conn_dir / "meta.yaml"

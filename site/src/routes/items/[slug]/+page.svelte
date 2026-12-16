@@ -2,7 +2,7 @@
   import { browser } from '$app/env';
   import { SITE } from '#lib/config';
   import { connectorIcons, connectorLabels } from '#lib/data';
-  import { CODE_TYPES, TYPE_LABEL, formatBytes, formatDate, lastChange, testedHint } from '#lib/format';
+  import { CODE_TYPES, TYPE_LABEL, formatBytes, formatDate, lastChange, plural, testedHint } from '#lib/format';
   import type { ChangelogEntry, ItemDetail, SetupStep } from '#lib/types';
   import ParamList from '#lib/components/ParamList.svelte';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
@@ -560,6 +560,19 @@
               <p class="mt-2 text-muted">Not verified yet.</p>
             {/if}
             <a href="/guide#tested" class="mt-2 inline-block text-xs text-accent-text hover:underline">How we verify</a>
+          </div>
+        {/if}
+        {#if item.type === 'connector' && item.quality?.needsUseCasePlaybooks}
+          {@const q = item.quality}
+          <div class="rounded-xl border border-line p-4">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-faint">Needs use-case playbooks</h2>
+            <p class="mt-2 text-muted">
+              {q.playbooks.useCase === 0
+                ? 'No use-case playbooks yet: a use-case playbook chains several operations into one workflow.'
+                : `${plural(q.playbooks.useCase, 'use-case playbook')} among the ${item.operations?.length ?? 0} operations — a use-case playbook chains several into one workflow.`}
+            </p>
+            <p class="mt-1.5 text-xs tabular-nums text-faint">Use case / wrapper / ingestion: {q.playbooks.useCase} / {q.playbooks.wrappers} / {q.playbooks.ingestion}</p>
+            <a href="/guide#contributing" class="mt-2 inline-block text-xs text-accent-text hover:underline">Add one</a>
           </div>
         {/if}
         {#if data.inCollections.length}

@@ -24,6 +24,7 @@ from typing import Any
 import yaml
 
 from . import SITE_NAME, SITE_URL, config, maintainers, refs
+from .grade import quality_for_item
 from .hubindex import ICON_DIR, LOCAL_ICON_DIR, HubIndex, hub_index
 from .process import Processed, process
 
@@ -341,6 +342,10 @@ def build(content: Path, out: Path) -> int:
             print(f"✗ {item.relative_to(content)}: payload is a {res.detail['type']}, folder says {kind}")
             continue
         detail = {k: v for k, v in res.detail.items() if not k.startswith("_")}
+        # The grade report's gaps ride the same channel as the checks (connectors only):
+        # the grader computes them here, so the site never parses the report itself.
+        if detail["type"] == "connector" and (quality := quality_for_item(item)) is not None:
+            detail["quality"] = quality
         # A widget's own icon (content/widgets/<slug>/icon.svg, made by
         # scripts/widget_icons.py) sits where a connector card shows its logo.
         if detail["type"] == "widget" and (item / "icon.svg").is_file():
@@ -382,6 +387,9 @@ def build(content: Path, out: Path) -> int:
         # Playbook names per collection, so browse search finds an item by any playbook
         # inside it and can link to that playbook (#playbooks/<collection>:<playbook>).
         summary["playbooks"] = [[pb["name"] for pb in c["playbooks"]] for c in detail.get("collections") or []]
+        # Browse cards need only the count, not the gap list itself (connectors only).
+        if detail["type"] == "connector":
+            summary["gapCount"] = len((detail.get("quality") or {}).get("gaps") or [])
         summaries.append(summary)
         published.append((detail, yaml.safe_load((item / "meta.yaml").read_text()) or {}))
         print(f"✓ {item.relative_to(content)}")

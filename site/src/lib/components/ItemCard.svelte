@@ -12,13 +12,16 @@
     item,
     labels,
     icons = {},
-    matched = null
+    matched = null,
+    showGaps = false
   }: {
     item: ItemSummary;
     labels: Map<string, string>;
     /** connector machine name -> icon URL, the same ones the playbook canvas shows. */
     icons?: Record<string, string>;
     matched?: { name: string; key: string } | null;
+    /** Browse shows the grade report's gap count on each card, but only while the Needs-work filter is on. */
+    showGaps?: boolean;
   } = $props();
   // Built-in connectors (utilities, code snippet) are in nearly every playbook, so the
   // card leads with the ones that tell you what it integrates with.
@@ -38,6 +41,14 @@
   <!-- One line: type on the left, status as icons on the right (labels on hover and for screen readers). -->
   <div class="flex items-center gap-2">
     <TypePill type={item.type} />
+    {#if showGaps && item.gapCount}
+      <span
+        class="inline-flex shrink-0 items-center rounded-md bg-surface-2 px-2 py-0.5 text-xs font-medium text-muted"
+        title="{item.gapCount} gap{item.gapCount === 1 ? '' : 's'} in this connector's grade report"
+      >
+        {item.gapCount} gap{item.gapCount === 1 ? '' : 's'}
+      </span>
+    {/if}
     {#if item.tested?.result === 'ran'}
       <span class="inline-flex shrink-0 items-center gap-1 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent-text" title={testedHint(item.tested)}>
         <BadgeCheck size={13} aria-hidden="true" />Verified

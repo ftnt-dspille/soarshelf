@@ -60,6 +60,8 @@ export interface ItemSummary {
   enhanced?: ForkBadge | null;
   /** Playbook names per collection (playbooks and packs). Older builds don't carry it. */
   playbooks?: string[][];
+  /** Connectors: how many gaps the grade report lists (0 when none). Older builds don't carry it. */
+  gapCount?: number;
 }
 
 /** ran: the listed playbooks ran to completion on a live FortiSOAR. imported: the download imported cleanly. */
@@ -139,6 +141,19 @@ export interface ItemDetail extends ItemSummary {
   changelog?: ChangelogEntry[];
   /** Every live test, newest platform first, including tests of older versions. */
   tests?: TestEntry[];
+  /** Connectors: the grade report's gaps and packaged-playbook counts, computed by the pipeline's grader. */
+  quality?: QualityGaps | null;
+}
+
+/** The gaps part of a connector's grade (docs/connector-grades.md), carried by the build so the
+ * site shows the report's findings without parsing the report or re-classifying playbooks. */
+export interface QualityGaps {
+  /** Short reasons the catalogue entry is thin, e.g. "no use-case playbooks (wrappers/ingestion only)". */
+  gaps: string[];
+  /** The packaged sample playbooks by kind. */
+  playbooks: { useCase: number; wrappers: number; ingestion: number };
+  /** One of the three playbook gaps applies: ingestion only, no use-case playbooks, or few for the operation count. */
+  needsUseCasePlaybooks: boolean;
 }
 
 export interface ChangelogEntry {
