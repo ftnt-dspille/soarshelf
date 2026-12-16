@@ -87,6 +87,25 @@ describe('facets', () => {
     expect(run({ noCode: true })).not.toContain('phishing-response-kit');
   });
 
+  it('keeps only connectors with grade gaps behind the needs-work filter', () => {
+    const withGaps = idx.items.map((i) =>
+      i.type === 'connector' ? { ...i, gapCount: 2 } : i
+    );
+    const s = createSearch(withGaps, idx.connectors, idx.useCases);
+    const got = applyFilters(withGaps, { ...EMPTY_FILTERS, needsWork: true }, s).map((i) => i.slug);
+    expect(got).toEqual(['shodan-lite-connector']);
+    // Older builds carry no gapCount, and a clean connector counts as no gap.
+    const sparse = withGaps.map((i) =>
+      i.slug === 'shodan-lite-connector' ? { ...i, gapCount: undefined } : { ...i, gapCount: 0 }
+    );
+    expect(run({ needsWork: true })).toEqual([]);
+    expect(applyFilters(sparse, { ...EMPTY_FILTERS, needsWork: true }, s)).toEqual([]);
+    // Facet counts follow the filtered set (as with noCode): only the flagged connectors remain.
+    const counts = facetCounts(withGaps, { ...EMPTY_FILTERS, needsWork: true }, s);
+    expect(counts.types.get('connector')).toBe(1);
+    expect(counts.types.get('playbook')).toBeUndefined();
+  });
+
   it('counts a facet ignoring its own selection', () => {
     const f = { ...EMPTY_FILTERS, types: ['connector' as const] };
     const counts = facetCounts(idx.items, f, search);
@@ -97,9 +116,10 @@ describe('facets', () => {
 
 describe('url state', () => {
   it('round-trips through query params', () => {
-    const f: FilterState = { ...EMPTY_FILTERS, q: 'ip rep', types: ['playbook'], connectors: ['virustotal', 'abuseipdb'], noCode: true, sort: 'newest' };
+    const f: FilterState = { ...EMPTY_FILTERS, q: 'ip rep', types: ['playbook'], connectors: ['virustotal', 'abuseipdb'], noCode: true, needsWork: true, sort: 'newest' };
     const qs = serializeFilters(f);
     expect(parseFilters(new URLSearchParams(qs))).toEqual(f);
+    expect(qs).toContain('needswork=1');
     expect(serializeFilters(EMPTY_FILTERS)).toBe('');
   });
 
@@ -112,6 +132,7 @@ describe('url state', () => {
 
   it('counts active filters and toggles values', () => {
     expect(activeFilterCount({ ...EMPTY_FILTERS, types: ['playbook'], noCode: true })).toBe(2);
+    expect(activeFilterCount({ ...EMPTY_FILTERS, needsWork: true })).toBe(1);
     expect(toggle(['a', 'b'], 'a')).toEqual(['b']);
     expect(toggle(['a'], 'b')).toEqual(['a', 'b']);
   });

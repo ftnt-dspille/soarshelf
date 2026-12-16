@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from soarshelf.grade import grade_all, grade_connector, _letter, playbook_shape, quality_gaps
+from soarshelf.grade import grade_all, grade_connector, _letter, needs_use_case_note, playbook_shape, quality_gaps, quality_for_item
 
 CONTENT = Path(__file__).resolve().parents[2] / "content"
 
@@ -173,3 +173,59 @@ def test_grade_connector_with_zero_operations(tmp_path):
     assert g.quality_grade == "F" and g.use_case == 0 and g.use_case_grade == "F"
     assert g.signals["gaps"] == ["no playbooks", "output schemas missing", "stub health check",
                                  "not live-verified", "no offline tests"]
+
+
+def test_needs_use_case_note_matches_the_three_playbook_gaps():
+    # Exactly the three playbook gaps: ingestion only, no use-case playbooks
+    # (wrappers/ingestion only), or too few use-case playbooks for the op count.
+    sig = lambda total, uc: {"playbooks_total": total, "playbooks_use_case": uc}
+    assert not needs_use_case_note(sig(0, 0), 30)      # "no playbooks" is its own gap, not one of the three
+    assert needs_use_case_note(sig(3, 0), 10)          # ingestion playbooks only
+    assert needs_use_case_note(sig(8, 0), 9)           # no use-case playbooks (wrappers/ingestion only)
+    assert needs_use_case_note(sig(30, 2), 29)         # few for the op count
+    assert needs_use_case_note(sig(1, 2), 20)          # boundary: uc < 3 and n_ops == 20
+    assert not needs_use_case_note(sig(5, 2), 19)      # under 20 ops, 1-2 use cases are fine
+    assert not needs_use_case_note(sig(30, 3), 95)     # 3+ use-case playbooks never qualify
+    assert not needs_use_case_note(sig(23, 23), 95)
+
+
+def test_quality_for_item_shapes_the_report_gaps_for_the_site(tmp_path):
+    conn = tmp_path / "acme"
+    top = conn / "package" / "acme"
+    top.mkdir(parents=True)
+    (top / "info.json").write_text(json.dumps({
+        "name": "acme", "description": "Does one thing.",
+        "operations": [{"operation": "get_device", "title": "Get Device",
+                        "output_schema": {"type": "object"}}] * 25}))
+    (top / "playbooks").mkdir()
+    (top / "playbooks" / "playbooks.json").write_text(json.dumps(
+        {"data": [{"workflows": [{"name": "Get Device"} for _ in range(8)]}]}))
+    q = quality_for_item(conn)
+    assert q is not None
+    assert q["gaps"] == ["no use-case playbooks (wrappers/ingestion only)", "stub health check",
+                         "not live-verified", "no offline tests"]
+    assert q["playbooks"] == {"useCase": 0, "wrappers": 8, "ingestion": 0}
+    assert q["needsUseCasePlaybooks"] is True
+
+
+def test_quality_for_item_manifest_only_listing_has_no_playbook_note(tmp_path):
+    # Listed by manifest only: no packaged playbooks, so the report says "no playbooks".
+    # That is not one of the three playbook gaps, so the item page shows no note.
+    conn = tmp_path / "acme"
+    top = conn / "package" / "acme"
+    top.mkdir(parents=True)
+    (top / "info.json").write_text(json.dumps({"name": "acme", "operations": []}))
+    q = quality_for_item(conn)
+    assert q is not None
+    assert q["gaps"][0] == "no playbooks"
+    assert q["needsUseCasePlaybooks"] is False
+    assert q["playbooks"] == {"useCase": 0, "wrappers": 0, "ingestion": 0}
+
+
+def test_quality_for_item_without_a_packaged_manifest(tmp_path):
+    # The grader reads the packaged manifest (package/**/info.json) only, so a
+    # directory without one has no grade and the build shows no gaps for it.
+    (tmp_path / "info.json").write_text(json.dumps({"name": "acme", "operations": []}))
+    (tmp_path / "empty").mkdir()
+    assert quality_for_item(tmp_path / "empty") is None
+    assert quality_for_item(tmp_path) is None

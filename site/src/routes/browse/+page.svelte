@@ -115,6 +115,19 @@
   <div class="py-4">
     <label class="flex cursor-pointer items-center justify-between gap-3 text-sm">
       <span>
+        <span class="block font-medium">Needs work</span>
+        <span class="block text-xs text-faint">Connectors with at least one quality gap</span>
+      </span>
+      <input type="checkbox" bind:checked={f.needsWork} class="peer sr-only" />
+      <span
+        class="relative h-5 w-9 shrink-0 rounded-full bg-surface-3 transition peer-checked:bg-accent peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--ring)] after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-4"
+        aria-hidden="true"
+      ></span>
+    </label>
+  </div>
+  <div class="py-4">
+    <label class="flex cursor-pointer items-center justify-between gap-3 text-sm">
+      <span>
         <span class="block font-medium">No code steps</span>
         <span class="block text-xs text-faint">Hide items that run custom Python</span>
       </span>
@@ -190,7 +203,7 @@
         </label>
       </div>
 
-      {#if chips.length || f.noCode}
+      {#if chips.length || f.noCode || f.needsWork}
         <div class="mt-3 flex flex-wrap items-center gap-2">
           {#each chips as c (c.key + c.v)}
             <button
@@ -210,6 +223,14 @@
               aria-label="Remove filter no code steps">No code<X size={12} class="text-faint" aria-hidden="true" /></button
             >
           {/if}
+          {#if f.needsWork}
+            <button
+              type="button"
+              onclick={() => (f.needsWork = false)}
+              class="inline-flex items-center gap-1 rounded-full border border-line bg-surface py-1 pr-2 pl-3 text-xs"
+              aria-label="Remove filter needs work">Needs work<X size={12} class="text-faint" aria-hidden="true" /></button
+            >
+          {/if}
           <button type="button" onclick={clearAll} class="px-1 text-xs font-medium text-accent-text hover:underline">Clear all</button>
         </div>
       {/if}
@@ -217,7 +238,7 @@
       {#if results.length}
         <div class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {#each results as item (item.slug)}
-            <ItemCard {item} {labels} {icons} matched={matchedPlaybook(item, f.q)} />
+            <ItemCard {item} {labels} {icons} matched={matchedPlaybook(item, f.q)} showGaps={f.needsWork} />
           {/each}
         </div>
       {:else}
