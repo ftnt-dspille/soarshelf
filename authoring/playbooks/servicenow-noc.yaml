@@ -252,20 +252,17 @@ playbooks:
         next: Check window
 
       - name: Check window
-        type: code_snippet
-        code: |
-          import time
-          changes = {{ vars.steps.Find_approved_changes.data.result | default([], true) | tojson }}
-          now = time.strftime('%Y-%m-%d %H:%M:%S', time.gmtime())
-          hits = [c.get('number', '') for c in changes if c.get('start_date', '') <= now <= c.get('end_date', '')]
-          print({'outcome': 'allow' if hits else 'deny', 'change': hits[0] if hits else ''})
+        type: set_variable
+        comment: ServiceNow's start and end dates are UTC 'YYYY-MM-DD HH:mm:ss', so they compare as text against now in the same format. No code step, so the box's Code Snippet allow-list does not matter.
+        vars:
+          window_change: "{% set now = arrow.utcnow().format('YYYY-MM-DD HH:mm:ss') %}{% set ns = namespace(hit='') %}{% for c in vars.steps.Find_approved_changes.data.result | default([], true) %}{% if not ns.hit and (c.start_date | default('', true)) <= now and now <= (c.end_date | default('', true)) %}{% set ns.hit = c.number %}{% endif %}{% endfor %}{{ ns.hit }}"
         next: Window open
 
       - name: Window open
         type: decision
         conditions:
           - display: Allow
-            when: "{{ vars.steps.Check_window.data.code_output.outcome == 'allow' }}"
+            when: "{{ vars.window_change | length > 0 }}"
             next: Allow result
         default: Deny result
 
@@ -273,9 +270,9 @@ playbooks:
         type: set_variable
         vars:
           outcome: allow
-          note: "Change window open: approved change {{ vars.steps.Check_window.data.code_output.change }} covers {{ vars.ci }} now."
+          note: "Change window open: approved change {{ vars.window_change }} covers {{ vars.ci }} now."
           ci_sys_id: "{{ vars.ci_sys_id }}"
-          change_number: "{{ vars.steps.Check_window.data.code_output.change }}"
+          change_number: "{{ vars.window_change }}"
 
       - name: Deny result
         type: set_variable
