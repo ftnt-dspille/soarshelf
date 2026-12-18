@@ -17,6 +17,8 @@ def _check(args: argparse.Namespace) -> int:
 
     meta = yaml.safe_load(Path(args.meta).read_text()) if args.meta else {
         "title": args.file.stem, "summary": "self-check", "use_cases": ["utility"]}
+    if args.content:
+        return _check_as_submitted(args, meta)
     meta.setdefault("slug", args.file.stem)
     res = process(meta, args.file, args.trust, hub_index())
     if args.clean_out and res.download is not None:
@@ -32,6 +34,41 @@ def _check(args: argparse.Namespace) -> int:
             if c.get("detail") and c["severity"] != "pass":
                 print(f"     {c['detail']}")
         print(f"\nDecision for a '{args.trust}' contributor: {res.decision.upper()}")
+        for r in res.reasons:
+            print(f"  - {r}")
+    return 1 if res.decision == "reject" else 0
+
+
+def _check_as_submitted(args: argparse.Namespace, meta: dict) -> int:
+    """The site's own intake, run on a scratch copy of its content: what an upload would be told, before it is sent.
+
+    Catches what the plain check cannot: a playbook already published under another listing, a slug clash,
+    the contributor's trust tier, and the upload form's fields (meta.yaml keys mapped as the form maps them)."""
+    import shutil
+    import tempfile
+
+    from .hubindex import hub_index
+    from .submission import form_from_meta, intake
+
+    author = args.author or str(meta.get("author") or "")
+    author_id = args.author_id if args.author_id is not None else meta.get("author_id")
+    if not author:
+        print("error: give --author <github login> (or an `author:` in the meta.yaml)", file=sys.stderr)
+        return 2
+    with tempfile.TemporaryDirectory() as tmp:
+        scratch = Path(tmp) / "content"
+        shutil.copytree(args.content, scratch)
+        res = intake(args.file, form_from_meta(meta), author, scratch, hub_index(),
+                     int(author_id) if author_id is not None else None)
+    if args.json:
+        print(json.dumps(res.to_dict(), indent=1))
+    else:
+        for c in res.checks:
+            loc = f"  [{c['location']}]" if c.get("location") else ""
+            print(f" {_ICON[c['severity']]} {c['title']}{loc}")
+            if c.get("detail") and c["severity"] != "pass":
+                print(f"     {c['detail']}")
+        print(f"\nDecision as the site would give it to '{author}': {res.decision.upper()}")
         for r in res.reasons:
             print(f"  - {r}")
     return 1 if res.decision == "reject" else 0
@@ -313,6 +350,11 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--meta", type=Path, help="meta.yaml for the listing (optional)")
     c.add_argument("--trust", default="new", choices=["new", "contributor", "trusted", "maintainer"])
     c.add_argument("--json", action="store_true")
+    c.add_argument("--content", type=Path,
+                   help="the site's content/ folder: run the real upload intake against a scratch copy of it "
+                        "(already-published playbooks, slug clashes, your trust tier, the form's fields)")
+    c.add_argument("--author", help="with --content: your GitHub login (default: author in the meta.yaml)")
+    c.add_argument("--author-id", type=int, help="with --content: your numeric GitHub id (default: author_id in the meta.yaml)")
     c.add_argument("--clean-out", type=Path, help="write the sanitized file (what gets published) here")
     c.set_defaults(fn=_check)
 
@@ -464,7 +506,7 @@ def main(argv: list[str] | None = None) -> int:
     sb.add_argument("--item", help="slug of the item this file updates: keeps its listing, sets the new version")
     sb.add_argument("--version", help="with --item: the new version (default: the package's own, else a patch bump)")
     sb.add_argument("--changes", help="with --item: the changelog line")
-    sb.add_argument("--meta", type=Path, help="submission form as a JSON object (a new item)")
+    sb.add_argument("--meta", type=Path, help="a new item's listing: the meta.yaml you use with `check --meta`, or the upload form as a JSON object")
     sb.add_argument("--site", help="site URL (default: $SOARSHELF_SITE or the public site)")
     sb.set_defaults(fn=_submit)
 

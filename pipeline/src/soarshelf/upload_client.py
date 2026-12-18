@@ -260,6 +260,18 @@ def _read_meta(path: Path) -> dict:
         raise UploadError(f"{path} is not UTF-8 text") from None
     except OSError as exc:
         raise UploadError(f"cannot read {path}: {exc.strerror or exc}") from None
+    if path.suffix.lower() in (".yaml", ".yml"):
+        # The listing's own meta.yaml: the same file `soarshelf check --meta` reads.
+        import yaml
+
+        from .submission import form_from_meta
+        try:
+            loaded = yaml.safe_load(text)
+        except yaml.YAMLError as exc:
+            raise UploadError(f"{path} is not valid YAML: {exc}") from None
+        if not isinstance(loaded, dict):
+            raise UploadError(f"{path} must hold a mapping, not a {type(loaded).__name__}")
+        return form_from_meta(loaded)
     try:
         form = json.loads(text)
     except ValueError:

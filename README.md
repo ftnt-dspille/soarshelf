@@ -39,6 +39,8 @@ cd site && npm install && npm run dev
 ```bash
 soarshelf check my-playbook.json                       # report + publish decision
 soarshelf check my-playbook.json --meta meta.yaml --clean-out playbook.json
+soarshelf check my-pack.zip --meta meta.yaml --content content --author <your-login>   # the site's own intake, before you submit
+soarshelf submit my-pack.zip --meta meta.yaml                                          # the same meta.yaml works here
 ```
 
 `--clean-out` writes exactly what the site would publish. Commit that file,
