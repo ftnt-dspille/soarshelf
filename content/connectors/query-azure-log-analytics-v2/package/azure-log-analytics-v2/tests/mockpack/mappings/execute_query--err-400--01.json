@@ -1,0 +1,62 @@
+{
+  "name": "execute_query err-400 step 1",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/v1/workspaces/0ed56655-88f6-5a35-b35a-681e13e5a3e6/query",
+    "queryParameters": {
+      "api-version": {
+        "equalTo": "2022-10-27_Preview"
+      }
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "692349c9-9e5f-5204-b028-b6c664547cef"
+    },
+    "jsonBody": {
+      "error": {
+        "message": "The request had some invalid properties",
+        "code": "BadArgumentError",
+        "correlationId": "692349c9-9e5f-5204-b028-b6c664547cef",
+        "innererror": {
+          "code": "SyntaxError",
+          "message": "A recognition error occurred in the query.",
+          "innererror": {
+            "code": "SYN0002",
+            "message": "Query could not be parsed at '|' on line [1,18]",
+            "line": 1,
+            "pos": 18,
+            "token": "|"
+          }
+        }
+      }
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "execute_query",
+      "case": "err-400",
+      "step": 1,
+      "kind": "error",
+      "provenance": "recorded",
+      "auth": true,
+      "exchange": {
+        "query": {
+          "api-version": "2022-10-27_Preview"
+        },
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/json"
+        },
+        "request_body": "{\"query\": \"Heartbeat | where | take\"}"
+      },
+      "host": "loganalytics"
+    }
+  },
+  "scenarioName": "execute_query--err-400",
+  "requiredScenarioState": "step-1",
+  "newScenarioState": "step-2"
+}

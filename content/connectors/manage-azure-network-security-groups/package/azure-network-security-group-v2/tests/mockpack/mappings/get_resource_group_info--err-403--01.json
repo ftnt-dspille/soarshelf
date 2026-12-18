@@ -1,0 +1,49 @@
+{
+  "name": "get_resource_group_info err-403 step 1",
+  "priority": 5,
+  "request": {
+    "method": "GET",
+    "urlPath": "/subscriptions/9020f50b-37a4-5a5c-9f76-44315a3d114e/resourceGroups/rg-does-not-exist-example",
+    "queryParameters": {
+      "api-version": {
+        "equalTo": "2021-04-01"
+      }
+    }
+  },
+  "response": {
+    "status": 403,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "36e66a34-a7b4-5a80-ae97-2ac95a13b539"
+    },
+    "jsonBody": {
+      "error": {
+        "code": "AuthorizationFailed",
+        "message": "The client 'ab3bc02a-0679-5904-a0cd-c3e173bf9221' with object id '0ff4e332-0e5d-51ec-92fc-821ccabbfc26' does not have authorization to perform action 'Microsoft.Resources/subscriptions/resourceGroups/read' over scope '/subscriptions/9020f50b-37a4-5a5c-9f76-44315a3d114e/resourceGroups/rg-does-not-exist-example' or the scope is invalid. If access was recently granted, please refresh your credentials."
+      }
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "get_resource_group_info",
+      "case": "err-403",
+      "step": 1,
+      "kind": "error",
+      "provenance": "recorded",
+      "auth": true,
+      "exchange": {
+        "query": {
+          "api-version": "2021-04-01"
+        },
+        "request_headers": {
+          "accept": "application/json"
+        },
+        "request_body": null
+      },
+      "host": "arm"
+    }
+  },
+  "scenarioName": "get_resource_group_info--err-403",
+  "requiredScenarioState": "step-1",
+  "newScenarioState": "step-2"
+}

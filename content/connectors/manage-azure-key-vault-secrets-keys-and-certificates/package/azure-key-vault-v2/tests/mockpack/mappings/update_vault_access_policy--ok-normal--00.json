@@ -1,0 +1,78 @@
+{
+  "name": "update_vault_access_policy ok-normal step 0",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/293bf8f6-f34c-5ca8-b4b3-22c77c4944a5/oauth2/v2.0/token"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "9332d4c5-5474-574b-9abc-4163d73de7c4"
+    },
+    "jsonBody": {
+      "token_type": "Bearer",
+      "expires_in": 3599,
+      "ext_expires_in": 3599,
+      "access_token": "REDACTED-JWT"
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "update_vault_access_policy",
+      "case": "ok-normal",
+      "step": 0,
+      "kind": "success",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "request_body": "grant_type=client_credentials&client_id=ab3bc02a-0679-5904-a0cd-c3e173bf9221&client_secret=REDACTED&scope=https%3A%2F%2Fmanagement.azure.com%2F.default"
+      },
+      "host": "login",
+      "case_meta": {
+        "config": {
+          "tenant_id": "293bf8f6-f34c-5ca8-b4b3-22c77c4944a5",
+          "client_id": "ab3bc02a-0679-5904-a0cd-c3e173bf9221",
+          "client_secret": "REDACTED",
+          "subscription_id": "9020f50b-37a4-5a5c-9f76-44315a3d114e",
+          "vault_name": "kv-example",
+          "verify_ssl": true
+        },
+        "params": {
+          "vault_name": "kv-mockpack-tw1",
+          "resource_group_name": "rg-example",
+          "operation_kind": "add",
+          "access_policies": "[{\"tenantId\": \"293bf8f6-f34c-5ca8-b4b3-22c77c4944a5\", \"objectId\": \"2d9ed859-7b0b-552e-ab8a-e2be489be6b1\", \"permissions\": {\"secrets\": [\"get\", \"list\"]}}]"
+        },
+        "variant": "normal",
+        "data_class": "tenant",
+        "note": "",
+        "result": {
+          "id": "/subscriptions/9020f50b-37a4-5a5c-9f76-44315a3d114e/resourceGroups/rg-example/providers/Microsoft.KeyVault/vaults/kv-mockpack-tw1/accessPolicies/",
+          "type": "Microsoft.KeyVault/vaults/accessPolicies",
+          "properties": {
+            "accessPolicies": [
+              {
+                "tenantId": "293bf8f6-f34c-5ca8-b4b3-22c77c4944a5",
+                "objectId": "2d9ed859-7b0b-552e-ab8a-e2be489be6b1",
+                "permissions": {
+                  "secrets": "REDACTED"
+                }
+              }
+            ]
+          }
+        },
+        "error": null
+      }
+    }
+  },
+  "scenarioName": "update_vault_access_policy--ok-normal",
+  "requiredScenarioState": "Started",
+  "newScenarioState": "step-1"
+}

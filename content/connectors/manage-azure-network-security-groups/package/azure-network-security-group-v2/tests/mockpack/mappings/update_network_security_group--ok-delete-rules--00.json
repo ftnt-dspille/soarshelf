@@ -1,0 +1,236 @@
+{
+  "name": "update_network_security_group ok-delete-rules step 0",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/293bf8f6-f34c-5ca8-b4b3-22c77c4944a5/oauth2/v2.0/token"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "ccf1b9ab-27b1-55dc-b82e-434ded7c4e56"
+    },
+    "jsonBody": {
+      "token_type": "Bearer",
+      "expires_in": 3599,
+      "ext_expires_in": 3599,
+      "access_token": "REDACTED-JWT"
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "update_network_security_group",
+      "case": "ok-delete-rules",
+      "step": 0,
+      "kind": "success",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "request_body": "grant_type=client_credentials&client_id=ab3bc02a-0679-5904-a0cd-c3e173bf9221&client_secret=REDACTED&scope=https%3A%2F%2Fmanagement.azure.com%2F.default"
+      },
+      "host": "login",
+      "case_meta": {
+        "config": {
+          "tenant_id": "293bf8f6-f34c-5ca8-b4b3-22c77c4944a5",
+          "client_id": "ab3bc02a-0679-5904-a0cd-c3e173bf9221",
+          "client_secret": "REDACTED",
+          "resource": "https://management.azure.com",
+          "verify_ssl": true,
+          "timeout": "60"
+        },
+        "params": {
+          "subscription_id": "9020f50b-37a4-5a5c-9f76-44315a3d114e",
+          "resource_group_name": "rg-example",
+          "nsg_name": "nsg-mockpack-tw",
+          "operation_to_perform_on_network_security_group": "Delete Rules",
+          "rules_to_delete": [
+            "block-example-host"
+          ]
+        },
+        "variant": "delete-rules",
+        "data_class": "tenant",
+        "note": "",
+        "result": {
+          "id": "/subscriptions/9020f50b-37a4-5a5c-9f76-44315a3d114e/resourceGroups/rg-example/providers/Microsoft.Network/networkSecurityGroups/nsg-mockpack-tw",
+          "name": "nsg-mockpack-tw",
+          "type": "Microsoft.Network/networkSecurityGroups",
+          "location": "eastus",
+          "etag": "W/\"317473ff-066e-5e23-8cc2-02ecec454d03\"",
+          "tags": null,
+          "properties": {
+            "provisioningState": "Updating",
+            "resourceGuid": "9f94f0e8-20bd-5eef-b7c4-a3139a2fab64",
+            "securityRules": [
+              {
+                "name": "block-example-range",
+                "id": "/subscriptions/9020f50b-37a4-5a5c-9f76-44315a3d114e/resourceGroups/rg-example/providers/Microsoft.Network/networkSecurityGroups/nsg-mockpack-tw/securityRules/block-example-range",
+                "etag": "W/\"317473ff-066e-5e23-8cc2-02ecec454d03\"",
+                "type": "Microsoft.Network/networkSecurityGroups/securityRules",
+                "properties": {
+                  "provisioningState": "Updating",
+                  "sourcePortRange": "*",
+                  "destinationPortRange": "445",
+                  "sourceAddressPrefix": "198.51.100.208/24",
+                  "destinationAddressPrefix": "*",
+                  "priority": 300,
+                  "description": "Example rule",
+                  "protocol": "Tcp",
+                  "access": "Deny",
+                  "direction": "Inbound",
+                  "sourcePortRanges": [],
+                  "destinationPortRanges": [],
+                  "sourceAddressPrefixes": [],
+                  "destinationAddressPrefixes": []
+                }
+              }
+            ],
+            "defaultSecurityRules": [
+              {
+                "name": "AllowVnetInBound",
+                "id": "/subscriptions/9020f50b-37a4-5a5c-9f76-44315a3d114e/resourceGroups/rg-example/providers/Microsoft.Network/networkSecurityGroups/nsg-mockpack-tw/defaultSecurityRules/AllowVnetInBound",
+                "etag": "W/\"317473ff-066e-5e23-8cc2-02ecec454d03\"",
+                "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+                "properties": {
+                  "provisioningState": "Updating",
+                  "sourcePortRange": "*",
+                  "destinationPortRange": "*",
+                  "sourceAddressPrefix": "VirtualNetwork",
+                  "destinationAddressPrefix": "VirtualNetwork",
+                  "priority": 65000,
+                  "description": "Allow inbound traffic from all VMs in VNET",
+                  "protocol": "*",
+                  "access": "Allow",
+                  "direction": "Inbound",
+                  "sourcePortRanges": [],
+                  "destinationPortRanges": [],
+                  "sourceAddressPrefixes": [],
+                  "destinationAddressPrefixes": []
+                }
+              },
+              {
+                "name": "AllowAzureLoadBalancerInBound",
+                "id": "/subscriptions/9020f50b-37a4-5a5c-9f76-44315a3d114e/resourceGroups/rg-example/providers/Microsoft.Network/networkSecurityGroups/nsg-mockpack-tw/defaultSecurityRules/AllowAzureLoadBalancerInBound",
+                "etag": "W/\"317473ff-066e-5e23-8cc2-02ecec454d03\"",
+                "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+                "properties": {
+                  "provisioningState": "Updating",
+                  "sourcePortRange": "*",
+                  "destinationPortRange": "*",
+                  "sourceAddressPrefix": "AzureLoadBalancer",
+                  "destinationAddressPrefix": "*",
+                  "priority": 65001,
+                  "description": "Allow inbound traffic from azure load balancer",
+                  "protocol": "*",
+                  "access": "Allow",
+                  "direction": "Inbound",
+                  "sourcePortRanges": [],
+                  "destinationPortRanges": [],
+                  "sourceAddressPrefixes": [],
+                  "destinationAddressPrefixes": []
+                }
+              },
+              {
+                "name": "DenyAllInBound",
+                "id": "/subscriptions/9020f50b-37a4-5a5c-9f76-44315a3d114e/resourceGroups/rg-example/providers/Microsoft.Network/networkSecurityGroups/nsg-mockpack-tw/defaultSecurityRules/DenyAllInBound",
+                "etag": "W/\"317473ff-066e-5e23-8cc2-02ecec454d03\"",
+                "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+                "properties": {
+                  "provisioningState": "Updating",
+                  "sourcePortRange": "*",
+                  "destinationPortRange": "*",
+                  "sourceAddressPrefix": "*",
+                  "destinationAddressPrefix": "*",
+                  "priority": 65500,
+                  "description": "Deny all inbound traffic",
+                  "protocol": "*",
+                  "access": "Deny",
+                  "direction": "Inbound",
+                  "sourcePortRanges": [],
+                  "destinationPortRanges": [],
+                  "sourceAddressPrefixes": [],
+                  "destinationAddressPrefixes": []
+                }
+              },
+              {
+                "name": "AllowVnetOutBound",
+                "id": "/subscriptions/9020f50b-37a4-5a5c-9f76-44315a3d114e/resourceGroups/rg-example/providers/Microsoft.Network/networkSecurityGroups/nsg-mockpack-tw/defaultSecurityRules/AllowVnetOutBound",
+                "etag": "W/\"317473ff-066e-5e23-8cc2-02ecec454d03\"",
+                "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+                "properties": {
+                  "provisioningState": "Updating",
+                  "sourcePortRange": "*",
+                  "destinationPortRange": "*",
+                  "sourceAddressPrefix": "VirtualNetwork",
+                  "destinationAddressPrefix": "VirtualNetwork",
+                  "priority": 65000,
+                  "description": "Allow outbound traffic from all VMs to all VMs in VNET",
+                  "protocol": "*",
+                  "access": "Allow",
+                  "direction": "Outbound",
+                  "sourcePortRanges": [],
+                  "destinationPortRanges": [],
+                  "sourceAddressPrefixes": [],
+                  "destinationAddressPrefixes": []
+                }
+              },
+              {
+                "name": "AllowInternetOutBound",
+                "id": "/subscriptions/9020f50b-37a4-5a5c-9f76-44315a3d114e/resourceGroups/rg-example/providers/Microsoft.Network/networkSecurityGroups/nsg-mockpack-tw/defaultSecurityRules/AllowInternetOutBound",
+                "etag": "W/\"317473ff-066e-5e23-8cc2-02ecec454d03\"",
+                "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+                "properties": {
+                  "provisioningState": "Updating",
+                  "sourcePortRange": "*",
+                  "destinationPortRange": "*",
+                  "sourceAddressPrefix": "*",
+                  "destinationAddressPrefix": "Internet",
+                  "priority": 65001,
+                  "description": "Allow outbound traffic from all VMs to Internet",
+                  "protocol": "*",
+                  "access": "Allow",
+                  "direction": "Outbound",
+                  "sourcePortRanges": [],
+                  "destinationPortRanges": [],
+                  "sourceAddressPrefixes": [],
+                  "destinationAddressPrefixes": []
+                }
+              },
+              {
+                "name": "DenyAllOutBound",
+                "id": "/subscriptions/9020f50b-37a4-5a5c-9f76-44315a3d114e/resourceGroups/rg-example/providers/Microsoft.Network/networkSecurityGroups/nsg-mockpack-tw/defaultSecurityRules/DenyAllOutBound",
+                "etag": "W/\"317473ff-066e-5e23-8cc2-02ecec454d03\"",
+                "type": "Microsoft.Network/networkSecurityGroups/defaultSecurityRules",
+                "properties": {
+                  "provisioningState": "Updating",
+                  "sourcePortRange": "*",
+                  "destinationPortRange": "*",
+                  "sourceAddressPrefix": "*",
+                  "destinationAddressPrefix": "*",
+                  "priority": 65500,
+                  "description": "Deny all outbound traffic",
+                  "protocol": "*",
+                  "access": "Deny",
+                  "direction": "Outbound",
+                  "sourcePortRanges": [],
+                  "destinationPortRanges": [],
+                  "sourceAddressPrefixes": [],
+                  "destinationAddressPrefixes": []
+                }
+              }
+            ]
+          }
+        },
+        "error": null
+      }
+    }
+  },
+  "scenarioName": "update_network_security_group--ok-delete-rules",
+  "requiredScenarioState": "Started",
+  "newScenarioState": "step-1"
+}

@@ -1,0 +1,70 @@
+{
+  "name": "list_audit_log err-403 step 1",
+  "priority": 5,
+  "request": {
+    "method": "GET",
+    "urlPath": "/example-org/_apis/audit/auditlog",
+    "queryParameters": {
+      "startTime": {
+        "equalTo": "2026-01-01T00:00:00Z"
+      },
+      "endTime": {
+        "equalTo": "2026-01-02T00:00:00Z"
+      },
+      "batchSize": {
+        "equalTo": "5"
+      },
+      "api-version": {
+        "equalTo": "7.1-preview.1"
+      }
+    }
+  },
+  "response": {
+    "status": 403,
+    "headers": {
+      "content-type": "application/json; charset=utf-8"
+    },
+    "jsonBody": {
+      "$id": "1",
+      "customProperties": {
+        "Descriptor": "Microsoft.VisualStudio.Services.Claims.AadServicePrincipal;293bf8f6-f34c-5ca8-b4b3-22c77c4944a5\\0ff4e332-0e5d-51ec-92fc-821ccabbfc26",
+        "IdentityDisplayName": "example-app",
+        "Token": "AllPermissions",
+        "RequestedPermissions": 1,
+        "NamespaceId": "5129172d-0fda-5304-b11d-5d2a9dd296b4"
+      },
+      "innerException": null,
+      "message": "Access Denied: 661ac2b2-7684-5b44-a07a-39c1fa35c7b9 needs the following permission(s) to perform this action: View audit log",
+      "typeName": "Microsoft.VisualStudio.Services.Security.AccessCheckException, Microsoft.VisualStudio.Services.WebApi",
+      "typeKey": "AccessCheckException",
+      "errorCode": 0,
+      "eventId": 3000
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "list_audit_log",
+      "case": "err-403",
+      "step": 1,
+      "kind": "error",
+      "provenance": "recorded",
+      "auth": true,
+      "exchange": {
+        "query": {
+          "startTime": "2026-01-01T00:00:00Z",
+          "endTime": "2026-01-02T00:00:00Z",
+          "batchSize": "5",
+          "api-version": "7.1-preview.1"
+        },
+        "request_headers": {
+          "accept": "application/json"
+        },
+        "request_body": null
+      },
+      "host": "audit"
+    }
+  },
+  "scenarioName": "list_audit_log--err-403",
+  "requiredScenarioState": "step-1",
+  "newScenarioState": "step-2"
+}

@@ -1,0 +1,66 @@
+{
+  "name": "execute_query err-400 step 0",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/293bf8f6-f34c-5ca8-b4b3-22c77c4944a5/oauth2/v2.0/token"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "7c822c81-5154-566a-9b55-31bd2652adee"
+    },
+    "jsonBody": {
+      "token_type": "Bearer",
+      "expires_in": 3599,
+      "ext_expires_in": 3599,
+      "access_token": "REDACTED-JWT"
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "execute_query",
+      "case": "err-400",
+      "step": 0,
+      "kind": "error",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "request_body": "grant_type=client_credentials&client_id=ab3bc02a-0679-5904-a0cd-c3e173bf9221&client_secret=REDACTED&scope=https%3A%2F%2Fapi.loganalytics.io%2F.default"
+      },
+      "host": "login",
+      "case_meta": {
+        "config": {
+          "tenant_id": "293bf8f6-f34c-5ca8-b4b3-22c77c4944a5",
+          "client_id": "ab3bc02a-0679-5904-a0cd-c3e173bf9221",
+          "client_secret": "REDACTED",
+          "subscription_id": "9020f50b-37a4-5a5c-9f76-44315a3d114e",
+          "resource_group_name": "rg-example",
+          "workspace_id": "0ed56655-88f6-5a35-b35a-681e13e5a3e6",
+          "workspace_name": "law-example",
+          "verify_ssl": true
+        },
+        "params": {
+          "query": "Heartbeat | where | take"
+        },
+        "variant": "400",
+        "data_class": "tenant",
+        "note": "Invalid KQL: the API answers 400 with a BadArgumentError body.",
+        "result": null,
+        "error": {
+          "type": "ConnectorError",
+          "message": "Request POST /v1/workspaces/0ed56655-88f6-5a35-b35a-681e13e5a3e6/query returned HTTP 400 BadArgumentError: The request had some invalid properties"
+        }
+      }
+    }
+  },
+  "scenarioName": "execute_query--err-400",
+  "requiredScenarioState": "Started",
+  "newScenarioState": "step-1"
+}

@@ -1,0 +1,85 @@
+{
+  "name": "get_key ok-normal step 0",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/293bf8f6-f34c-5ca8-b4b3-22c77c4944a5/oauth2/v2.0/token"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "871dcf83-ad13-5255-b9a3-27f65cc62350"
+    },
+    "jsonBody": {
+      "token_type": "Bearer",
+      "expires_in": 3599,
+      "ext_expires_in": 3599,
+      "access_token": "REDACTED-JWT"
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "get_key",
+      "case": "ok-normal",
+      "step": 0,
+      "kind": "success",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "request_body": "grant_type=client_credentials&client_id=ab3bc02a-0679-5904-a0cd-c3e173bf9221&client_secret=REDACTED&scope=https%3A%2F%2Fvault.azure.net%2F.default"
+      },
+      "host": "login",
+      "case_meta": {
+        "config": {
+          "tenant_id": "293bf8f6-f34c-5ca8-b4b3-22c77c4944a5",
+          "client_id": "ab3bc02a-0679-5904-a0cd-c3e173bf9221",
+          "client_secret": "REDACTED",
+          "subscription_id": "9020f50b-37a4-5a5c-9f76-44315a3d114e",
+          "vault_name": "kv-example",
+          "verify_ssl": true
+        },
+        "params": {
+          "key_name": "example-rsa-key"
+        },
+        "variant": "normal",
+        "data_class": "tenant",
+        "note": "",
+        "result": {
+          "key": {
+            "kid": "https://kv-example.vault.azure.net/keys/example-rsa-key/849188de54c045d6b7b28d89aeac7bc8",
+            "kty": "RSA",
+            "key_ops": [
+              "encrypt",
+              "decrypt",
+              "sign",
+              "verify",
+              "wrapKey",
+              "unwrapKey"
+            ],
+            "n": "zA_RjlbIFWLcAK_zmctZP6jN4daCLCEfqg98kOO315sLMTGGU2vUuUHkNB11WBv17-GUt-OlOqx1e0T_lvyCdu8O5iNOlesoB7y6g_3Vdl-clsKSzHO46HomoadwCsrxaUa5vey1J3XVJ0Wxm5ffOCMeItH11Ugco6oCYZhzP4BjZKZuiIhMOj7KjXTYq-cMJLQz_Zech_bFr2s5GoLLS0UayxcK3l18-2OlEy-9RsDPOJbDdRDWVrkWVezNJBMyqSBXHvgS2rQ3fizpepolNG38pxkq5_x9nACmK8TkCtUYd6QhTb5w3UIGuAIBjnmy-Ue0uhsgCWPAxH1HKy2r0Q",
+            "e": "AQAB"
+          },
+          "attributes": {
+            "enabled": true,
+            "key_size": 2048,
+            "created": 1795967646,
+            "updated": 1795967646,
+            "recoveryLevel": "CustomizedRecoverable+Purgeable",
+            "recoverableDays": 7,
+            "exportable": false
+          }
+        },
+        "error": null
+      }
+    }
+  },
+  "scenarioName": "get_key--ok-normal",
+  "requiredScenarioState": "Started",
+  "newScenarioState": "step-1"
+}

@@ -1,0 +1,69 @@
+{
+  "name": "add_pull_request_reviewer err-400 step 0",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/293bf8f6-f34c-5ca8-b4b3-22c77c4944a5/oauth2/v2.0/token"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "906199cc-cb74-518e-9a89-7db67c326a50"
+    },
+    "jsonBody": {
+      "token_type": "Bearer",
+      "expires_in": 3599,
+      "ext_expires_in": 3599,
+      "access_token": "REDACTED-JWT"
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "add_pull_request_reviewer",
+      "case": "err-400",
+      "step": 0,
+      "kind": "error",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "request_body": "grant_type=client_credentials&client_id=ab3bc02a-0679-5904-a0cd-c3e173bf9221&client_secret=REDACTED&scope=fb1c5790-5f22-5e36-97b6-40969603f96f%2F.default"
+      },
+      "host": "login",
+      "case_meta": {
+        "config": {
+          "server_url": "https://dev.azure.com",
+          "organization": "example-org",
+          "project": "Testing",
+          "auth_type": "Entra ID Service Principal",
+          "tenant_id": "293bf8f6-f34c-5ca8-b4b3-22c77c4944a5",
+          "client_id": "ab3bc02a-0679-5904-a0cd-c3e173bf9221",
+          "client_secret": "REDACTED",
+          "api_version": "7.1",
+          "verify_ssl": true
+        },
+        "params": {
+          "repository_id": "sample-app",
+          "pull_request_id": 14,
+          "reviewer": "47040496-7758-5947-b2fd-6b2015723642"
+        },
+        "variant": "400",
+        "data_class": "tenant",
+        "note": "An abandoned pull request cannot be edited: TF401181.",
+        "result": null,
+        "error": {
+          "type": "ConnectorError",
+          "message": "PUT /Testing/_apis/git/repositories/sample-app/pullRequests/14/reviewers/47040496-7758-5947-b2fd-6b2015723642 returned HTTP 400: TF401181: The pull request cannot be edited due to its state."
+        }
+      }
+    }
+  },
+  "scenarioName": "add_pull_request_reviewer--err-400",
+  "requiredScenarioState": "Started",
+  "newScenarioState": "step-1"
+}

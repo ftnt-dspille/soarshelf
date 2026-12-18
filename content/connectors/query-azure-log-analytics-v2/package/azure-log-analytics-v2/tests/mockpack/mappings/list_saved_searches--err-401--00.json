@@ -1,0 +1,69 @@
+{
+  "name": "list_saved_searches err-401 step 0",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/293bf8f6-f34c-5ca8-b4b3-22c77c4944a5/oauth2/v2.0/token"
+  },
+  "response": {
+    "status": 401,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "aee113bc-9ea4-5c66-9b5d-3dd05111b769"
+    },
+    "jsonBody": {
+      "error": "invalid_client",
+      "error_description": "AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client secret value, not the client secret ID, for a secret added to app 'ab3bc02a-0679-5904-a0cd-c3e173bf9221'. Trace ID: aee113bc-9ea4-5c66-9b5d-3dd05111b769 Correlation ID: 4122f1e1-7ea6-53d8-a519-118695c0ad25 Timestamp: 1970-01-01 15:34:22Z",
+      "error_codes": [
+        7000215
+      ],
+      "timestamp": "1970-01-01 15:34:22Z",
+      "trace_id": "aee113bc-9ea4-5c66-9b5d-3dd05111b769",
+      "correlation_id": "4122f1e1-7ea6-53d8-a519-118695c0ad25",
+      "error_uri": "{{pack.base_url}}/login/error?code=7000215"
+    },
+    "transformers": [
+      "response-template"
+    ]
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "list_saved_searches",
+      "case": "err-401",
+      "step": 0,
+      "kind": "error",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "request_body": "grant_type=client_credentials&client_id=ab3bc02a-0679-5904-a0cd-c3e173bf9221&client_secret=REDACTED&scope=https%3A%2F%2Fmanagement.azure.com%2F.default"
+      },
+      "host": "login",
+      "case_meta": {
+        "config": {
+          "tenant_id": "293bf8f6-f34c-5ca8-b4b3-22c77c4944a5",
+          "client_id": "ab3bc02a-0679-5904-a0cd-c3e173bf9221",
+          "client_secret": "REDACTED",
+          "subscription_id": "9020f50b-37a4-5a5c-9f76-44315a3d114e",
+          "resource_group_name": "rg-example",
+          "workspace_id": "0ed56655-88f6-5a35-b35a-681e13e5a3e6",
+          "workspace_name": "law-example",
+          "verify_ssl": true
+        },
+        "params": {},
+        "variant": "401",
+        "data_class": "tenant",
+        "note": "Wrong client secret on purpose.",
+        "result": null,
+        "error": {
+          "type": "ConnectorError",
+          "message": "Could not get an access token: HTTP 401: AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client secret value, not the client secret ID, for a secret added to app 'ab3bc02a-0679-5904-a0cd-c3e173bf9221'."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "name": "get_firewall_policy_rule_collection err-404 step 0",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/293bf8f6-f34c-5ca8-b4b3-22c77c4944a5/oauth2/v2.0/token"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "18f0cd79-ea3d-5c5d-9988-1f49f305488e"
+    },
+    "jsonBody": {
+      "token_type": "Bearer",
+      "expires_in": 3599,
+      "ext_expires_in": 3599,
+      "access_token": "REDACTED-JWT"
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "get_firewall_policy_rule_collection",
+      "case": "err-404",
+      "step": 0,
+      "kind": "error",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "request_body": "grant_type=client_credentials&client_id=ab3bc02a-0679-5904-a0cd-c3e173bf9221&client_secret=REDACTED&scope=https%3A%2F%2Fmanagement.azure.com%2F.default"
+      },
+      "host": "login",
+      "case_meta": {
+        "config": {
+          "resource": "https://management.azure.com",
+          "tenant_id": "293bf8f6-f34c-5ca8-b4b3-22c77c4944a5",
+          "client_id": "ab3bc02a-0679-5904-a0cd-c3e173bf9221",
+          "client_secret": "REDACTED",
+          "subscription_id": "9020f50b-37a4-5a5c-9f76-44315a3d114e",
+          "resource_group_name": "rg-example",
+          "api_version": "2024-05-01",
+          "verify_ssl": true
+        },
+        "params": {
+          "firewall_policy_name": "fwp-mockpack-tw",
+          "rule_collection_group_name": "rcg-does-not-exist-example"
+        },
+        "variant": "404",
+        "data_class": "tenant",
+        "note": "",
+        "result": null,
+        "error": {
+          "type": "ConnectorError",
+          "message": "404: ResourceNotFound: Resource '/subscriptions/9020f50b-37a4-5a5c-9f76-44315a3d114e/resourceGroups/rg-example/providers/Microsoft.Network/firewallPolicies/fwp-mockpack-tw/ruleCollectionGroups/rcg-does-not-exist-example' was not found."
+        }
+      }
+    }
+  },
+  "scenarioName": "get_firewall_policy_rule_collection--err-404",
+  "requiredScenarioState": "Started",
+  "newScenarioState": "step-1"
+}

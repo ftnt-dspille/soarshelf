@@ -1,0 +1,92 @@
+{
+  "name": "execute_api_request ok-put-policy step 0",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/293bf8f6-f34c-5ca8-b4b3-22c77c4944a5/oauth2/v2.0/token"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "ba96795b-080f-517d-b1c1-fbdda1e85e52"
+    },
+    "jsonBody": {
+      "token_type": "Bearer",
+      "expires_in": 3599,
+      "ext_expires_in": 3599,
+      "access_token": "REDACTED-JWT"
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "execute_api_request",
+      "case": "ok-put-policy",
+      "step": 0,
+      "kind": "success",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "request_body": "grant_type=client_credentials&client_id=ab3bc02a-0679-5904-a0cd-c3e173bf9221&client_secret=REDACTED&scope=https%3A%2F%2Fmanagement.azure.com%2F.default"
+      },
+      "host": "login",
+      "case_meta": {
+        "config": {
+          "resource": "https://management.azure.com",
+          "tenant_id": "293bf8f6-f34c-5ca8-b4b3-22c77c4944a5",
+          "client_id": "ab3bc02a-0679-5904-a0cd-c3e173bf9221",
+          "client_secret": "REDACTED",
+          "subscription_id": "9020f50b-37a4-5a5c-9f76-44315a3d114e",
+          "resource_group_name": "rg-example",
+          "api_version": "2024-05-01",
+          "verify_ssl": true
+        },
+        "params": {
+          "method": "PUT",
+          "endpoint": "/subscriptions/9020f50b-37a4-5a5c-9f76-44315a3d114e/resourceGroups/rg-example/providers/Microsoft.Network/firewallPolicies/fwp-mockpack-tw",
+          "body": {
+            "location": "eastus",
+            "properties": {
+              "sku": {
+                "tier": "Basic"
+              }
+            }
+          }
+        },
+        "variant": "put-policy",
+        "data_class": "tenant",
+        "note": "Needs Microsoft.Network/firewallPolicies/write (Network Contributor). Throwaway Basic policy, deleted below.",
+        "result": {
+          "status_code": 201,
+          "body": {
+            "properties": {
+              "size": "0.00124836 MB",
+              "sku": {
+                "tier": "Basic"
+              },
+              "childPolicies": [],
+              "ruleCollectionGroups": [],
+              "firewalls": [],
+              "threatIntelMode": "Alert",
+              "provisioningState": "Updating"
+            },
+            "id": "/subscriptions/9020f50b-37a4-5a5c-9f76-44315a3d114e/resourceGroups/rg-example/providers/Microsoft.Network/firewallPolicies/fwp-mockpack-tw",
+            "name": "fwp-mockpack-tw",
+            "type": "Microsoft.Network/FirewallPolicies",
+            "etag": "25da7307-a4c7-515f-b21d-6c29695fa915",
+            "location": "eastus"
+          }
+        },
+        "error": null
+      }
+    }
+  },
+  "scenarioName": "execute_api_request--ok-put-policy",
+  "requiredScenarioState": "Started",
+  "newScenarioState": "step-1"
+}

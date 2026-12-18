@@ -1,0 +1,78 @@
+{
+  "name": "unblock_ip ok-not-present step 0",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/293bf8f6-f34c-5ca8-b4b3-22c77c4944a5/oauth2/v2.0/token"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "9ea02cfe-b80f-5040-9dd4-cb3e837c604f"
+    },
+    "jsonBody": {
+      "token_type": "Bearer",
+      "expires_in": 3599,
+      "ext_expires_in": 3599,
+      "access_token": "REDACTED-JWT"
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "unblock_ip",
+      "case": "ok-not-present",
+      "step": 0,
+      "kind": "success",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "request_body": "grant_type=client_credentials&client_id=ab3bc02a-0679-5904-a0cd-c3e173bf9221&client_secret=REDACTED&scope=https%3A%2F%2Fmanagement.azure.com%2F.default"
+      },
+      "host": "login",
+      "case_meta": {
+        "config": {
+          "resource": "https://management.azure.com",
+          "tenant_id": "293bf8f6-f34c-5ca8-b4b3-22c77c4944a5",
+          "client_id": "ab3bc02a-0679-5904-a0cd-c3e173bf9221",
+          "client_secret": "REDACTED",
+          "subscription_id": "9020f50b-37a4-5a5c-9f76-44315a3d114e",
+          "resource_group_name": "rg-example",
+          "api_version": "2024-05-01",
+          "verify_ssl": true
+        },
+        "params": {
+          "ip_group_name": "ipg-mockpack-tw",
+          "ips": "198.51.100.107"
+        },
+        "variant": "not-present",
+        "data_class": "tenant",
+        "note": "The address is not in the group: no write is sent.",
+        "result": {
+          "ip_group_name": "ipg-mockpack-tw",
+          "changed": false,
+          "added": [],
+          "already_present": [],
+          "removed": [],
+          "not_present": [
+            "198.51.100.107"
+          ],
+          "ip_addresses": [
+            "198.51.100.62/24",
+            "198.51.100.208/28"
+          ],
+          "ip_group": null
+        },
+        "error": null
+      }
+    }
+  },
+  "scenarioName": "unblock_ip--ok-not-present",
+  "requiredScenarioState": "Started",
+  "newScenarioState": "step-1"
+}

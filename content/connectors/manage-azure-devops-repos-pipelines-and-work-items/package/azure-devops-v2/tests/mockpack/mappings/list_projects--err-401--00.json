@@ -1,0 +1,72 @@
+{
+  "name": "list_projects err-401 step 0",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/293bf8f6-f34c-5ca8-b4b3-22c77c4944a5/oauth2/v2.0/token"
+  },
+  "response": {
+    "status": 401,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "9b52f37a-2c98-51e6-8120-194099d5e0ff"
+    },
+    "jsonBody": {
+      "error": "invalid_client",
+      "error_description": "AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client secret value, not the client secret ID, for a secret added to app 'ab3bc02a-0679-5904-a0cd-c3e173bf9221'. Trace ID: 9b52f37a-2c98-51e6-8120-194099d5e0ff Correlation ID: b96f4969-2428-5520-9a15-303f8c2e2fde Timestamp: 1970-01-01 15:53:58Z",
+      "error_codes": [
+        7000215
+      ],
+      "timestamp": "1970-01-01 15:53:58Z",
+      "trace_id": "9b52f37a-2c98-51e6-8120-194099d5e0ff",
+      "correlation_id": "b96f4969-2428-5520-9a15-303f8c2e2fde",
+      "error_uri": "{{pack.base_url}}/login/error?code=7000215"
+    },
+    "transformers": [
+      "response-template"
+    ]
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "list_projects",
+      "case": "err-401",
+      "step": 0,
+      "kind": "error",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "request_body": "grant_type=client_credentials&client_id=ab3bc02a-0679-5904-a0cd-c3e173bf9221&client_secret=REDACTED&scope=fb1c5790-5f22-5e36-97b6-40969603f96f%2F.default"
+      },
+      "host": "login",
+      "case_meta": {
+        "config": {
+          "server_url": "https://dev.azure.com",
+          "organization": "example-org",
+          "project": "Testing",
+          "auth_type": "Entra ID Service Principal",
+          "tenant_id": "293bf8f6-f34c-5ca8-b4b3-22c77c4944a5",
+          "client_id": "ab3bc02a-0679-5904-a0cd-c3e173bf9221",
+          "client_secret": "REDACTED",
+          "api_version": "7.1",
+          "verify_ssl": true
+        },
+        "params": {
+          "top": 1
+        },
+        "variant": "401",
+        "data_class": "tenant",
+        "note": "Wrong client secret on purpose.",
+        "result": null,
+        "error": {
+          "type": "ConnectorError",
+          "message": "Microsoft Entra ID refused the client credentials (HTTP 401): AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client secret value, not the client secret ID, for a secret added to app 'ab3bc02a-0679-5904-a0cd-c3e173bf9221'."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "name": "delete_key_vault ok-normal step 0",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/293bf8f6-f34c-5ca8-b4b3-22c77c4944a5/oauth2/v2.0/token"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "f5b67b00-0076-544b-8f83-73453ae4bf1f"
+    },
+    "jsonBody": {
+      "token_type": "Bearer",
+      "expires_in": 3599,
+      "ext_expires_in": 3599,
+      "access_token": "REDACTED-JWT"
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "delete_key_vault",
+      "case": "ok-normal",
+      "step": 0,
+      "kind": "success",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "request_body": "grant_type=client_credentials&client_id=ab3bc02a-0679-5904-a0cd-c3e173bf9221&client_secret=REDACTED&scope=https%3A%2F%2Fmanagement.azure.com%2F.default"
+      },
+      "host": "login",
+      "case_meta": {
+        "config": {
+          "tenant_id": "293bf8f6-f34c-5ca8-b4b3-22c77c4944a5",
+          "client_id": "ab3bc02a-0679-5904-a0cd-c3e173bf9221",
+          "client_secret": "REDACTED",
+          "subscription_id": "9020f50b-37a4-5a5c-9f76-44315a3d114e",
+          "vault_name": "kv-example",
+          "verify_ssl": true
+        },
+        "params": {
+          "vault_name": "kv-mockpack-tw1",
+          "resource_group_name": "rg-example"
+        },
+        "variant": "normal",
+        "data_class": "tenant",
+        "note": "Soft delete: the name stays reserved until purge.",
+        "result": {
+          "status": 200,
+          "result": "Successfully deleted the vault"
+        },
+        "error": null
+      }
+    }
+  },
+  "scenarioName": "delete_key_vault--ok-normal",
+  "requiredScenarioState": "Started",
+  "newScenarioState": "step-1"
+}

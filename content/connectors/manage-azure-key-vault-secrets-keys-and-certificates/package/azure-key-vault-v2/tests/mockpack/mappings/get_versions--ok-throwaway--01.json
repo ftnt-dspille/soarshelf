@@ -1,0 +1,73 @@
+{
+  "name": "get_versions ok-throwaway step 1",
+  "priority": 5,
+  "request": {
+    "method": "GET",
+    "urlPath": "/secrets/mockpack-throwaway-secret/versions",
+    "queryParameters": {
+      "api-version": {
+        "equalTo": "7.4"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "ceecf3bf-d3aa-547a-9db4-d6b3a483ca2b"
+    },
+    "jsonBody": {
+      "value": [
+        {
+          "id": "{{pack.base_url}}/vault/secrets/mockpack-throwaway-secret/0123456789abcdef0123456789abcdef",
+          "attributes": {
+            "enabled": true,
+            "created": 1797608672,
+            "updated": 1797608704,
+            "recoveryLevel": "CustomizedRecoverable+Purgeable",
+            "recoverableDays": 7
+          }
+        },
+        {
+          "contentType": "text/plain",
+          "id": "{{pack.base_url}}/vault/secrets/mockpack-throwaway-secret/c641fa48f1e74f7fbe83141a38eacdb3",
+          "attributes": {
+            "enabled": true,
+            "created": 1797608702,
+            "updated": 1797608702,
+            "recoveryLevel": "CustomizedRecoverable+Purgeable",
+            "recoverableDays": 7
+          }
+        }
+      ],
+      "nextLink": null
+    },
+    "transformers": [
+      "response-template"
+    ]
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "get_versions",
+      "case": "ok-throwaway",
+      "step": 1,
+      "kind": "success",
+      "provenance": "recorded",
+      "auth": true,
+      "exchange": {
+        "query": {
+          "api-version": "7.4"
+        },
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/json"
+        },
+        "request_body": null
+      },
+      "host": "vault"
+    }
+  },
+  "scenarioName": "get_versions--ok-throwaway",
+  "requiredScenarioState": "step-1",
+  "newScenarioState": "step-2"
+}
