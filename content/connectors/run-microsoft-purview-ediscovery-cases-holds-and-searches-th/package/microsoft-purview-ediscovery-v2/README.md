@@ -101,6 +101,7 @@ China clouds are mapped).
 | Client Secret | password | Client secret of the app registration |
 | Graph Host | text | Default `https://graph.microsoft.com`; national clouds use their own |
 | Authority Host | text | Default `https://login.microsoftonline.com`; empty derives it from the Graph host |
+| Graph Host / Authority Host (override) | text | Leave empty for the real service; set to a mock server URL (Authority needs https) for demos and tests |
 | Verify SSL | checkbox | Default on |
 | Request Timeout (seconds) | text | Default 60, applied to token and Graph calls |
 

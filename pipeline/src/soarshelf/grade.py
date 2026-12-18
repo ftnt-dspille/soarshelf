@@ -24,6 +24,8 @@ from pathlib import Path
 
 import yaml
 
+from mockpack.coverage import report as mock_report
+
 _ENRICH = re.compile(r"\b(get|list|query|lookup|search|fetch|retrieve|enrich|scan|check|detail|download|read)\b")
 _ACTION = re.compile(r"\b(block|unblock|isolat|quarantin|remediat|contain|disable|revoke|suspend|reset|terminate|ban|mute|resolve)\b")
 _CRUD = re.compile(r"\b(create|update|delete|add|set|move|assign|post|patch|send|approve|share)\b")
@@ -225,19 +227,23 @@ def grade_connector(conn_dir: Path) -> Grade | None:
     coverage = float(tests.get("coverage") or 0)
     _COVERAGE_TARGET = 80.0  # coverage at/above this earns the full coverage weight
 
+    # Response mocks (tests/mockpack/, mockpack stubs): saved vendor responses per operation.
+    mocks = mock_signals(pkgdir, [o.get("operation") for o in ops if o.get("operation")])
+
     enrich = bool(_ENRICH.search(opnames))
     action = bool(_ACTION.search(opnames) or _CRUD.search(opnames))
     ingest = bool(_INGEST.search(opnames))
 
     quality = (
-        22 * out_frac                                   # contracts & chainability
-        + 13 * min(len(ops) / 12, 1)                    # capability breadth
+        20 * out_frac                                   # contracts & chainability
+        + 12 * min(len(ops) / 12, 1)                    # capability breadth
         + 10 * (1 if health else 0)                     # real health check
-        + (5 * op_desc + 3 * bool(info.get("description")) + 3 * bool(info.get("help_online")) + 2 * p_doc)  # docs (13)
+        + (4 * op_desc + 3 * bool(info.get("description")) + 3 * bool(info.get("help_online")) + 2 * p_doc)  # docs (12)
         + (5 * p_doc + (5 if pickers else 0))           # usability (10)
         + (3 if cfg else 0) + (2 if pw_ok else 0)       # config hygiene (5)
-        + (3 if reqs else 0) + (3 if icons else 0) + (2 if latin else 0) + (2 if source else 0)  # packaging (10)
-        + (4 * has_offline + 4 * has_e2e + 9 * min(coverage / _COVERAGE_TARGET, 1))  # testing (17)
+        + (2 if reqs else 0) + (2 if icons else 0) + (2 if latin else 0) + (2 if source else 0)  # packaging (8)
+        + (3 * has_offline + 3 * has_e2e + 7 * min(coverage / _COVERAGE_TARGET, 1))  # testing (13)
+        + mocks["points"]                               # response mocks (10): see docs/RUBRIC.md
     )
     use_case = (
         25 * (1 if enrich else 0)
@@ -255,8 +261,11 @@ def grade_connector(conn_dir: Path) -> Grade | None:
         enrichment=enrich, action=action, ingestion=ingest,
         playbooks_total=shape["total"], playbooks_ingestion=shape["ingestion"],
         playbooks_wrappers=shape["wrappers"], playbooks_use_case=shape["use_case"],
+        response_mocks=dict(ops=mocks["ops"], success=mocks["success"], success_recorded=mocks["success_recorded"],
+                            error=mocks["error"], error_recorded=mocks["error_recorded"], points=mocks["points"],
+                            missing_success=mocks["missing_success"], missing_error=mocks["missing_error"]),
     )
-    signals["gaps"] = quality_gaps(shape, signals, len(ops))
+    signals["gaps"] = quality_gaps(shape, signals, len(ops)) + mocks["gaps"]
     return Grade(
         slug=conn_dir.name,
         n_ops=len(ops),
@@ -283,14 +292,17 @@ def report_markdown(grades: list[Grade]) -> str:
         "The **Gaps** column flags thin connectors (heuristic, not scored): only ingestion playbooks, no "
         "use-case playbooks, few for the operation count, missing output schemas, stub health check, "
         "unverified, no tests.", "",
-        "| Connector | Ops | Quality | Use-case | Playbooks (use case / wrapper / ingestion) | Gaps |",
-        "|---|--:|:--:|:--:|:--:|---|",
+        "| Connector | Ops | Quality | Use-case | Playbooks (use case / wrapper / ingestion) | "
+        "Response mocks (success / error-class, of ops) | Gaps |",
+        "|---|--:|:--:|:--:|:--:|:--:|---|",
     ]
     for g in grades:
         sg = g.signals
         pb = f"{sg['playbooks_use_case']} / {sg['playbooks_wrappers']} / {sg['playbooks_ingestion']}"
+        rm = sg["response_mocks"]
+        mocks = f"{rm['success']} / {rm['error']} of {rm['ops']}"
         lines.append(f"| {g.slug} | {g.n_ops} | {g.quality} ({g.quality_grade}) | {g.use_case} ({g.use_case_grade}) "
-                     f"| {pb} | {'; '.join(sg['gaps']) or '-'} |")
+                     f"| {pb} | {mocks} | {'; '.join(sg['gaps']) or '-'} |")
     return "\n".join(lines) + "\n"
 
 
@@ -338,9 +350,62 @@ def base_grades(content: Path, base: str, slugs: set[str]) -> dict:
     return found
 
 
+_MOCK_CREDIT = {"recorded": 1.0, "derived": 0.5}  # docs/RUBRIC.md: recorded full credit, derived half, synthetic none
+_W_SUCCESS, _W_ERROR = 6.0, 4.0
+
+
+def mock_signals(pkgdir: Path, ops: list[str]) -> dict:
+    """Response-mock signals for one connector package, from the pack's mockpack coverage report (WP6)."""
+    pack = pkgdir / "tests" / "mockpack"
+    n = len(ops)
+    empty = dict(ops=n, success=0, success_recorded=0, error=0, error_recorded=0, points=0.0,
+                 missing_success=list(ops), missing_error=list(ops), gaps=[])
+    if n == 0:
+        return empty
+    if not (pack / "pack.json").exists():
+        return {**empty, "gaps": ["no response mocks: tests/mockpack/ holds no pack"]}
+    rep = mock_report(pack, ops)
+    succ_credit, err_credit = [], []
+    success = success_rec = error = error_rec = 0
+    missing_s, missing_e = [], []
+    for op in ops:
+        o = rep["operations"].get(op) or {"success": False, "error_classes": [], "cases": {}}
+        ok = [c["provenance"] for c in o["cases"].values() if c["kind"] == "success"]
+        er = [c["provenance"] for c in o["cases"].values() if c["kind"] == "error"]
+        best_ok = max((_MOCK_CREDIT.get(p, 0.0) for p in ok), default=0.0)
+        best_er = max((_MOCK_CREDIT.get(p, 0.0) for p in er), default=0.0)
+        succ_credit.append(best_ok)
+        err_credit.append(best_er)
+        if o["success"]:
+            success += 1
+        else:
+            missing_s.append(op)
+        success_rec += int(best_ok == 1.0)
+        if o["error_classes"]:
+            error += 1
+        else:
+            missing_e.append(op)
+        error_rec += int(best_er == 1.0)
+    points = _W_SUCCESS * sum(succ_credit) / n + _W_ERROR * sum(err_credit) / n
+    gaps = [g for g in rep["gaps"] if g.split(":", 1)[0] in set(ops)]
+    return dict(ops=n, success=success, success_recorded=success_rec, error=error, error_recorded=error_rec,
+                points=round(points, 2), missing_success=missing_s, missing_error=missing_e, gaps=gaps)
+
+
+def mock_percent(g: Grade) -> float:
+    rm = g.signals["response_mocks"]
+    return 100.0 * rm["success"] / rm["ops"] if rm["ops"] else 100.0
+
+
+def mock_summary(g: Grade) -> str:
+    rm = g.signals["response_mocks"]
+    return (f"mocks {rm['success']}/{rm['ops']} ops with a success mock ({rm['success_recorded']} recorded), "
+            f"{rm['error']}/{rm['ops']} with an error-class mock")
+
+
 def run(content: Path, out: Path | None = None, as_json: bool = False,
         gate: bool = False, min_quality: int = 0, min_use_case: int = 0,
-        base: str | None = None, widgets: bool = False) -> int:
+        base: str | None = None, widgets: bool = False, min_mocks: int = 0) -> int:
     if widgets:
         if gate:
             raise SystemExit("the grade gate covers connectors only; drop --gate with --widgets")
@@ -374,14 +439,19 @@ def run(content: Path, out: Path | None = None, as_json: bool = False,
             return old is None or g.quality < old.quality or g.use_case < old.use_case
 
         failures = [g for g in checked if fails(g)]
+        # Opt-in response-mock floor (off by default): changed connectors must have a success mock for at least
+        # min_mocks percent of their operations. Existing connectors are not held to it until someone changes them.
+        if min_mocks:
+            failures += [g for g in checked if g not in failures and mock_percent(g) < min_mocks]
         print(f"grade gate: {scope}; floor quality>={min_quality}, use-case>={min_use_case}"
-              f" (existing connectors under the floor pass if no axis drops)")
+              f" (existing connectors under the floor pass if no axis drops)"
+              + (f"; response-mock floor {min_mocks}% of operations" if min_mocks else ""))
         for g in checked:
             mark = "FAIL" if g in failures else "ok"
             old = before.get(g.slug)
             was = f" [was {old.quality}/{old.use_case}]" if old else " [new]" if base else ""
             print(f"  [{mark}] {g.slug}: quality {g.quality} ({g.quality_grade}), "
-                  f"use-case {g.use_case} ({g.use_case_grade}){was}")
+                  f"use-case {g.use_case} ({g.use_case_grade}){was}; {mock_summary(g)}")
         if failures:
             print(f"\n{len(failures)} connector(s) below the bar. See docs/RUBRIC.md for how each "
                   f"dimension is scored and the fastest ways to raise a grade.")
