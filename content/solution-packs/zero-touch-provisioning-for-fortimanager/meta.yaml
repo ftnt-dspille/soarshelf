@@ -1,0 +1,70 @@
+title: Zero-touch provisioning for FortiManager
+summary: 'Automates FortiManager zero-touch provisioning: register devices, render and queue config steps,
+  push and validate them, and report each run.'
+description: "ZTP Flow 2 turns a FortiManager into a zero-touch provisioning engine for FortiSOAR:\ndevices\
+  \ discovered on a FortiManager are registered, profiles of automation steps are\napplied to them, and\
+  \ the framework renders, queues, runs and validates every step\nthrough playbook-driven workflow steps\
+  \ - with a run group reporting dashboard.\n\n## What you get\n\n- 12 custom modules (managers, devices,\
+  \ templates, metadata sources, automation\n  actions/profiles/steps, run groups, system settings) with\
+  \ layouts and views.\n- 5 playbook collections: Triggers (device/run-group state machine), Functions\n\
+  \  (rendering, queueing, FortiManager proxy API calls, record utilities), FMG\n  Microservices (config\
+  \ push, firmware, policy packages), Buttons (record actions),\n  and Custom.\n- `ZTPF Dashboard - Automation\
+  \ Run Group Reporting` and `ZTPF Dashboard - Template Map`\n  dashboards.\n- The `ztpfAdmin` and `ztpfPlaybookAppliance`\
+  \ roles, and a `ztpfSystemSettings`\n  record set with default settings.\n\n## Install notes\n\n1. Install\
+  \ the solution pack with the Import Wizard (`import_config.import_file()`).\n   This pack ships JSON\
+  \ only - install the four ZTPF widgets from their shelf items\n   (see note 3) so the dashboards render.\
+  \ Requires FortiSOAR 7.2.0 or newer.\n2. The `fortinet-fortimanager-json-rpc` connector is declared\
+  \ in the pack and is\n   installed from the Content Hub with it; configure one connection per\n   FortiManager\
+  \ before use.\n3. The four ZTPF widgets (`ZTP Automation Step Graph`, `ZTP Group Timer`,\n   `ZTP Run\
+  \ Report`, `ZTPF Template Map`) are NOT bundled in this pack - install\n   them from their shelf items\
+  \ (`ztpf-automation-graph`, `ztpf-group-timer`,\n   `ztpf-run-report`, `ztpf-template-map`); `C3 Charts`,\
+  \ `Playbook Buttons` and\n   `Playbook Execution Wizard` install from the Content Hub.\n4. Give your\
+  \ operators the `ztpfAdmin` role, and the account that runs playbook\n   steps the `ztpfPlaybookAppliance`\
+  \ role.\n\n## Widget note for this posting (2.0.66)\n\nWidgets are NOT bundled in this pack - install\
+  \ the ZTPF widget items separately\n(`ztpf-automation-graph`, `ztpf-group-timer`, `ztpf-run-report`,\
+  \ `ztpf-template-map`);\nfresh installs need them for the dashboards to render. Bundling returns in\
+  \ 2.0.67\nonce the shelf pipeline supports `bundles`.\n\n## Getting started\n\nAdd a Manager record\
+  \ for your FortiManager, let the framework discover devices,\nreview them, then apply an automation\
+  \ profile and run the group. The bundled\ndashboard reports each run group step by step. Full documentation\
+  \ lives in the\npack's GitHub repository."
+use_cases:
+- utility
+tags:
+- fortimanager
+- zero-touch
+- provisioning
+- fortinet
+- automation
+- network-security
+author: fortijames
+version: 2.0.66
+min_version: 7.2.0
+license: MIT
+published: '2026-12-18'
+source: https://github.com/fortijames/solution-pack-fortimanager-ztp-framework
+official_fork:
+- playbook: Randomly Create Model Devices - by Manager Record
+  of: Randomly Create Model Devices - by Manager Record
+  reason: Inherited unchanged from the FortiManager ZTP Flow pack (same author); re-listed for the 2.x
+    pack.
+- playbook: '> get fmg supported firmware'
+  of: '> get fmg supported firmware'
+  reason: Inherited unchanged from the FortiManager ZTP Flow pack (same author); re-listed for the 2.x
+    pack.
+- playbook: '> get fmg supported platforms'
+  of: '> get fmg supported platforms'
+  reason: Inherited unchanged from the FortiManager ZTP Flow pack (same author); re-listed for the 2.x
+    pack.
+- playbook: '> exec task and return standard output of results'
+  of: '> fmg exec task - return standard output of results'
+  reason: Renamed successor of the FortiManager ZTP Flow playbook '> fmg exec task - return standard output
+    of results' (same author).
+- playbook: '> install config on devices'
+  of: '> fmg install config - on devices'
+  reason: Renamed successor of the FortiManager ZTP Flow playbook '> fmg install config - on devices'
+    (same author).
+- playbook: '> reinstall policy package on devices'
+  of: '> fmg reinstall policy package - on devices'
+  reason: Renamed successor of the FortiManager ZTP Flow playbook '> fmg reinstall policy package - on
+    devices' (same author).
+author_id: 18267818
