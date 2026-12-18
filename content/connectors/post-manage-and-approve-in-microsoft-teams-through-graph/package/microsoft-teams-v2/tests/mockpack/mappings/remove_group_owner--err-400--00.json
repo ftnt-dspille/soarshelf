@@ -1,0 +1,72 @@
+{
+  "name": "remove_group_owner err-400 step 0",
+  "priority": 5,
+  "request": {
+    "method": "DELETE",
+    "urlPath": "/v1.0/groups/ID296988d34e4187/owners/ID8009fb72bcaf34/$ref"
+  },
+  "response": {
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "request-id": "7e475387-8a90-51c9-a611-9142b67117c7",
+      "client-request-id": "7e475387-8a90-51c9-a611-9142b67117c7"
+    },
+    "jsonBody": {
+      "error": {
+        "code": "Request_BadRequest",
+        "message": "The group must have at least one owner, hence this owner cannot be removed.",
+        "innerError": {
+          "date": "1970-01-01T00:00:00",
+          "request-id": "7e475387-8a90-51c9-a611-9142b67117c7",
+          "client-request-id": "7e475387-8a90-51c9-a611-9142b67117c7"
+        }
+      }
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "remove_group_owner",
+      "case": "err-400",
+      "step": 0,
+      "kind": "error",
+      "provenance": "recorded",
+      "auth": true,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/json",
+          "consistencylevel": "eventual"
+        },
+        "request_body": null
+      },
+      "case_meta": {
+        "config": {
+          "auth_type": "Without a User - Application Permission",
+          "resource": "https://graph.microsoft.com",
+          "tenant_id": "IDb6145912a8a533",
+          "client_id": "ID12228ba3539cf1",
+          "client_secret": "REDACTED",
+          "verify_ssl": true,
+          "config_id": "mockpack-config",
+          "accessToken": "REDACTED",
+          "expiresOn": 4102444800.0,
+          "enable_teams_bot": false
+        },
+        "params": {
+          "group_id": "ID296988d34e4187",
+          "owner_id": "ID8009fb72bcaf34"
+        },
+        "variant": "400",
+        "data_class": "tenant",
+        "note": "The last owner of a group cannot be removed.",
+        "result": null,
+        "error": {
+          "type": "ConnectorError",
+          "message": "Response [400:Bad Request Details: The group must have at least one owner, hence this owner cannot be removed.]"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "name": "add_device_to_group err-401 step 0",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/IDb6145912a8a533/oauth2/v2.0/token"
+  },
+  "response": {
+    "status": 401,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "24b42351-e4a3-5337-be7b-ef28e17bb9c3"
+    },
+    "jsonBody": {
+      "error": "invalid_client",
+      "error_description": "AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client secret value, not the client secret ID, for a secret added to app 'ID12228ba3539cf1'. Trace ID: 24b42351-e4a3-5337-be7b-ef28e17bb9c3 Correlation ID: c4e84325-a249-5272-b8c7-0bc5f812498e Timestamp: 1970-01-01 16:25:47Z",
+      "error_codes": [
+        7000215
+      ],
+      "timestamp": "1970-01-01 16:25:47Z",
+      "trace_id": "24b42351-e4a3-5337-be7b-ef28e17bb9c3",
+      "correlation_id": "c4e84325-a249-5272-b8c7-0bc5f812498e",
+      "error_uri": "https://login.microsoftonline.com/error?code=7000215"
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "add_device_to_group",
+      "case": "err-401",
+      "step": 0,
+      "kind": "error",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "request_body": "grant_type=client_credentials&client_id=ID12228ba3539cf1&client_secret=REDACTED&scope=https%3A%2F%2Fgraph.microsoft.com%2F.default"
+      },
+      "case_meta": {
+        "config": {
+          "resource": "https://graph.microsoft.com",
+          "tenant_id": "IDb6145912a8a533",
+          "client_id": "ID12228ba3539cf1",
+          "client_secret": "REDACTED",
+          "verify_ssl": true
+        },
+        "params": {
+          "groupId": "ID585e76f714a061",
+          "deviceId": "ID65f8b51413bda7"
+        },
+        "variant": "401",
+        "data_class": "tenant",
+        "note": "Wrong client secret on purpose: the token endpoint refuses it (invalid_client).",
+        "result": null,
+        "error": {
+          "type": "ConnectorError",
+          "message": "Token request failed: AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client secret value, not the client secret ID, for a secret added to app 'ID12228ba3539cf1'. Trace ID: 24b42351-e4a3-5337-be7b-ef28e17bb9c3 Correlation ID: 4fec1613-58bb-420d-a601-be"
+        }
+      }
+    }
+  }
+}

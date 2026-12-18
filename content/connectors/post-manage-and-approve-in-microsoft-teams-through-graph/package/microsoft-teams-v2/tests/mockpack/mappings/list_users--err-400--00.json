@@ -1,0 +1,82 @@
+{
+  "name": "list_users err-400 step 0",
+  "priority": 5,
+  "request": {
+    "method": "GET",
+    "urlPath": "/v1.0/users",
+    "queryParameters": {
+      "$filter": {
+        "equalTo": "notAProperty eq 'x'"
+      },
+      "$count": {
+        "equalTo": "true"
+      }
+    }
+  },
+  "response": {
+    "status": 400,
+    "headers": {
+      "content-type": "application/json",
+      "request-id": "d0b4c55c-d603-546d-8f00-69e9155354b7",
+      "client-request-id": "d0b4c55c-d603-546d-8f00-69e9155354b7"
+    },
+    "jsonBody": {
+      "error": {
+        "code": "Request_UnsupportedQuery",
+        "message": "Property 'notAProperty' does not exist as a declared property or extension property.",
+        "innerError": {
+          "date": "1970-01-01T00:00:00",
+          "request-id": "d0b4c55c-d603-546d-8f00-69e9155354b7",
+          "client-request-id": "d0b4c55c-d603-546d-8f00-69e9155354b7"
+        }
+      }
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "list_users",
+      "case": "err-400",
+      "step": 0,
+      "kind": "error",
+      "provenance": "recorded",
+      "auth": true,
+      "exchange": {
+        "query": {
+          "$filter": "notAProperty eq 'x'",
+          "$count": "true"
+        },
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/json",
+          "consistencylevel": "eventual"
+        },
+        "request_body": null
+      },
+      "case_meta": {
+        "config": {
+          "auth_type": "Without a User - Application Permission",
+          "resource": "https://graph.microsoft.com",
+          "tenant_id": "IDb6145912a8a533",
+          "client_id": "ID12228ba3539cf1",
+          "client_secret": "REDACTED",
+          "verify_ssl": true,
+          "config_id": "mockpack-config",
+          "accessToken": "REDACTED",
+          "expiresOn": 4102444800.0,
+          "enable_teams_bot": false
+        },
+        "params": {
+          "$filter": "notAProperty eq 'x'"
+        },
+        "variant": "400",
+        "data_class": "tenant",
+        "note": "",
+        "result": null,
+        "error": {
+          "type": "ConnectorError",
+          "message": "Response [400:Bad Request Details: Property 'notAProperty' does not exist as a declared property or extension property.]"
+        }
+      }
+    }
+  }
+}

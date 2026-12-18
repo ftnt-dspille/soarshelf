@@ -1,0 +1,70 @@
+{
+  "name": "block_new_ips err-401 step 0",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/IDb6145912a8a533/oauth2/v2.0/token"
+  },
+  "response": {
+    "status": 401,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "9ed11894-87fe-5c98-8753-6e93335ffaac"
+    },
+    "jsonBody": {
+      "error": "invalid_client",
+      "error_description": "AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client secret value, not the client secret ID, for a secret added to app 'ID12228ba3539cf1'. Trace ID: 9ed11894-87fe-5c98-8753-6e93335ffaac Correlation ID: 17ab4d3b-69c7-5a7d-b1c1-72033ba20790 Timestamp: 1970-01-01 16:18:13Z",
+      "error_codes": [
+        7000215
+      ],
+      "timestamp": "1970-01-01 16:18:13Z",
+      "trace_id": "9ed11894-87fe-5c98-8753-6e93335ffaac",
+      "correlation_id": "17ab4d3b-69c7-5a7d-b1c1-72033ba20790",
+      "error_uri": "https://login.microsoftonline.com/error?code=7000215"
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "block_new_ips",
+      "case": "err-401",
+      "step": 0,
+      "kind": "error",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "request_body": "grant_type=client_credentials&client_id=ID12228ba3539cf1&client_secret=REDACTED&scope=https%3A%2F%2Fgraph.microsoft.com%2F.default+offline_access"
+      },
+      "case_meta": {
+        "config": {
+          "auth_type": "Without a User - Application Permission",
+          "resource": "https://graph.microsoft.com",
+          "tenant_id": "IDb6145912a8a533",
+          "client_id": "ID12228ba3539cf1",
+          "client_secret": "REDACTED",
+          "access_token": "REDACTED",
+          "expires_in": "1970-01-01 11:14:42.472215",
+          "refresh_token": "REDACTED",
+          "verify_ssl": true,
+          "config_id": "mockpack-config"
+        },
+        "params": {
+          "namedLocationID": "ID2c7f8489f1f219",
+          "ipv4Ranges": "198.51.100.165/24"
+        },
+        "variant": "401",
+        "data_class": "tenant",
+        "note": "Wrong client secret on purpose: the token endpoint answers 401 (invalid_client).",
+        "result": null,
+        "error": {
+          "type": "ConnectorError",
+          "message": "Response 401: Unauthorized \n Error Message: AADSTS7000215: Invalid client secret provided. Ensure the secret being sent in the request is the client secret value, not the client secret ID, for a secret added to app 'ID12228ba3539cf1'. Trace ID: 9ed11894-87fe-5c98-8753-6e93335ffaac Correlation ID: 17ab4d3b-69c7-5a7d-b1c1-72033ba20790 Timestamp: 1970-01-01 16:18:13Z"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "name": "bypass_activation_lock_of_device ok-normal step 0",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/IDb6145912a8a533/oauth2/v2.0/token"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "9796eccb-ec6f-57b8-a2a2-3b264d6e8e19"
+    },
+    "jsonBody": {
+      "token_type": "Bearer",
+      "expires_in": 3599,
+      "ext_expires_in": 3599,
+      "access_token": "REDACTED"
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "bypass_activation_lock_of_device",
+      "case": "ok-normal",
+      "step": 0,
+      "kind": "success",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "request_body": "grant_type=client_credentials&client_id=ID12228ba3539cf1&client_secret=REDACTED&scope=https%3A%2F%2Fgraph.microsoft.com%2F.default"
+      },
+      "case_meta": {
+        "config": {
+          "resource": "https://graph.microsoft.com",
+          "tenant_id": "IDb6145912a8a533",
+          "client_id": "ID12228ba3539cf1",
+          "client_secret": "REDACTED",
+          "verify_ssl": true
+        },
+        "params": {
+          "managedDeviceId": "ddc47401-3c3c-52d8-8728-46048814a9a4"
+        },
+        "variant": "normal",
+        "data_class": "tenant",
+        "note": "Graph accepts this action (204) even for an id that is not enrolled; the connector reports accepted.",
+        "result": {
+          "managedDeviceId": "ddc47401-3c3c-52d8-8728-46048814a9a4",
+          "action": "bypass_activation_lock_of_device",
+          "http_status": 204,
+          "accepted": true
+        },
+        "error": null
+      }
+    }
+  },
+  "scenarioName": "bypass_activation_lock_of_device--ok-normal",
+  "requiredScenarioState": "Started",
+  "newScenarioState": "step-1"
+}

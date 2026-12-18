@@ -1,0 +1,93 @@
+{
+  "name": "get_risky_users_list ok-empty step 0",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/IDb6145912a8a533/oauth2/v2.0/token"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "dbc93388-6468-5466-a518-9bee83ee81f5"
+    },
+    "jsonBody": {
+      "token_type": "Bearer",
+      "expires_in": 3599,
+      "ext_expires_in": 3599,
+      "access_token": "REDACTED"
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "get_risky_users_list",
+      "case": "ok-empty",
+      "step": 0,
+      "kind": "success",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "request_body": "grant_type=client_credentials&client_id=ID12228ba3539cf1&client_secret=REDACTED&scope=https%3A%2F%2Fgraph.microsoft.com%2F.default+offline_access"
+      },
+      "case_meta": {
+        "config": {
+          "auth_type": "Without a User - Application Permission",
+          "resource": "https://graph.microsoft.com",
+          "tenant_id": "IDb6145912a8a533",
+          "client_id": "ID12228ba3539cf1",
+          "client_secret": "REDACTED",
+          "access_token": "REDACTED",
+          "expires_in": "1970-01-01 11:14:42.472215",
+          "refresh_token": null,
+          "verify_ssl": true,
+          "config_id": "mockpack-config",
+          "accessToken": "REDACTED",
+          "expiresOn": 1797614259.826656
+        },
+        "params": {
+          "top": 10,
+          "filter": "riskLevel eq 'high'"
+        },
+        "variant": "empty",
+        "data_class": "tenant",
+        "note": "",
+        "result": {
+          "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#identityProtection/riskyUsers",
+          "value": [
+            {
+              "id": "166f038c-694f-59ac-856b-4772c95aebc4",
+              "isDeleted": true,
+              "isProcessing": false,
+              "riskLevel": "high",
+              "riskState": "confirmedCompromised",
+              "riskDetail": "adminConfirmedUserCompromised",
+              "riskLastUpdatedDateTime": "1970-01-01T00:08:53.8627192Z",
+              "userDisplayName": null,
+              "userPrincipalName": null
+            },
+            {
+              "id": "406a8214-03f2-5ae6-85fc-48b8300951e5",
+              "isDeleted": false,
+              "isProcessing": false,
+              "riskLevel": "high",
+              "riskState": "confirmedCompromised",
+              "riskDetail": "adminConfirmedUserCompromised",
+              "riskLastUpdatedDateTime": "1970-01-01T00:13:38.0570146Z",
+              "userDisplayName": null,
+              "userPrincipalName": null
+            }
+          ]
+        },
+        "error": null
+      }
+    }
+  },
+  "scenarioName": "get_risky_users_list--ok-empty",
+  "requiredScenarioState": "Started",
+  "newScenarioState": "step-1"
+}

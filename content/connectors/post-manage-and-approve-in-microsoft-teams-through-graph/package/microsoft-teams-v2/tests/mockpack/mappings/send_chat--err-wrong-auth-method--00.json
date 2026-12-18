@@ -1,0 +1,75 @@
+{
+  "name": "send_chat err-wrong-auth-method step 0",
+  "priority": 5,
+  "request": {
+    "method": "GET",
+    "urlPath": "/v1.0/users",
+    "queryParameters": {
+      "$filter": {
+        "equalTo": "user-3519fe5d@example.com'"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8",
+      "request-id": "54b74c9c-54dc-5ab2-a7ae-0d03283fd1ef",
+      "client-request-id": "54b74c9c-54dc-5ab2-a7ae-0d03283fd1ef",
+      "odata-version": "4.0"
+    },
+    "jsonBody": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users",
+      "value": []
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "send_chat",
+      "case": "err-wrong-auth-method",
+      "step": 0,
+      "kind": "error",
+      "provenance": "recorded",
+      "auth": true,
+      "exchange": {
+        "query": {
+          "$filter": "user-3519fe5d@example.com'"
+        },
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/json",
+          "consistencylevel": "eventual"
+        },
+        "request_body": null
+      },
+      "case_meta": {
+        "config": {
+          "auth_type": "Without a User - Application Permission",
+          "resource": "https://graph.microsoft.com",
+          "tenant_id": "IDb6145912a8a533",
+          "client_id": "ID12228ba3539cf1",
+          "client_secret": "REDACTED",
+          "verify_ssl": true,
+          "config_id": "mockpack-config",
+          "accessToken": "REDACTED",
+          "expiresOn": 4102444800.0,
+          "enable_teams_bot": false
+        },
+        "params": {
+          "sender_user_email": "user-555fe1b4@example.com",
+          "receiver_user_email": "user-0e3e4a94@example.com",
+          "message_type": "Text",
+          "message": "mockpack probe"
+        },
+        "variant": "wrong-auth-method",
+        "data_class": "tenant",
+        "note": "",
+        "result": null,
+        "error": {
+          "type": "ConnectorError",
+          "message": "No user found with the specified email address"
+        }
+      }
+    }
+  }
+}
