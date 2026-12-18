@@ -123,6 +123,8 @@ export interface ItemDetail extends ItemSummary {
   };
   checks: CheckResult[];
   collections: Collection[];
+  /** Solution packs only: modules, roles, variables and the rest of what the pack installs. */
+  inside?: PackInside | null;
   /** Null for a connector or widget listed by manifest only (its code stays in the source repo). */
   download: { path: string; filename: string; sha256: string; bytes: number } | null;
   /** Images from a connector or widget package, re-encoded by the pipeline. */
@@ -222,6 +224,27 @@ export interface CheckResult {
   title: string;
   detail: string;
   location?: string;
+}
+
+/** What a solution pack puts on a box beyond its playbooks, read from its info.json and content folders. */
+export interface PackInside {
+  modules: {
+    apiName: string;
+    name: string;
+    /** True when the module ships with FortiSOAR: the pack adds fields to it rather than creating it. */
+    stock: boolean;
+    unique: string[];
+    fields: { name: string; title: string; kind: string; picklist: string | null; links: string | null; unique: boolean; required: boolean }[];
+  }[];
+  roles: {
+    name: string;
+    description: string;
+    permissions: { module: string; create: boolean; read: boolean; update: boolean; delete: boolean; execute: boolean }[];
+  }[];
+  globalVariables: { name: string; default: string }[];
+  recordTags: string[];
+  others: { kind: string; count: number; names: string[] }[];
+  publisher: string;
 }
 
 export interface Collection {

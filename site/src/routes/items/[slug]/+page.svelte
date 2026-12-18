@@ -14,6 +14,7 @@
   import ScreenshotCarousel from '#lib/components/ScreenshotCarousel.svelte';
   import PlaybookViewer from '#lib/components/PlaybookViewer.svelte';
   import CheckList from '#lib/components/CheckList.svelte';
+  import PackContents from '#lib/components/PackContents.svelte';
   import ReportDialog from '#lib/components/ReportDialog.svelte';
   import Download from '@lucide/svelte/icons/download';
   import Code from '@lucide/svelte/icons/code';
@@ -100,12 +101,13 @@
   const icons = $derived(connectorIcons(data.index));
   const useCases = $derived(data.index.useCases.filter((u) => item.useCases.includes(u.id)));
 
-  type Tab = 'overview' | 'playbooks' | 'setup' | 'dependencies' | 'checks';
+  type Tab = 'overview' | 'contents' | 'playbooks' | 'setup' | 'dependencies' | 'checks';
   const issues = $derived(item.checks.filter((c) => c.severity === 'warn' || c.severity === 'block').length);
   const playbookTotal = $derived(item.collections.reduce((n, c) => n + c.playbooks.length, 0));
   const tabs = $derived(
     [
       { id: 'overview' as Tab, label: 'Overview', badge: null },
+      item.inside ? { id: 'contents' as Tab, label: 'Contents', badge: null } : null,
       playbookTotal ? { id: 'playbooks' as Tab, label: 'Playbooks', badge: String(playbookTotal) } : null,
       { id: 'setup' as Tab, label: 'Setup', badge: String(item.setup.length) },
       { id: 'dependencies' as Tab, label: 'Dependencies', badge: null },
@@ -660,6 +662,8 @@
         {/if}
       </aside>
     </div>
+  {:else if tab === 'contents' && item.inside}
+    <PackContents {item} connectorLabels={labels} />
   {:else if tab === 'playbooks'}
     {#if browser}
       <PlaybookViewer collections={item.collections} {labels} {icons} initialKey={pbKey} initialStep={stepId} download={item.download} onview={viewing} />
