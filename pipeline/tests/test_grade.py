@@ -198,8 +198,9 @@ def test_quality_for_item_shapes_the_report_gaps_for_the_site(tmp_path):
         {"data": [{"workflows": [{"name": "Get Device"} for _ in range(8)]}]}))
     q = quality_for_item(conn)
     assert q is not None
-    assert q["gaps"] == ["no use-case playbooks (wrappers/ingestion only)", "stub health check",
-                         "not live-verified", "no offline tests"]
+    assert q["gaps"][:4] == ["no use-case playbooks (wrappers/ingestion only)", "stub health check",
+                             "not live-verified", "no offline tests"]
+    assert "no response mocks: tests/mockpack/ holds no pack" in q["gaps"]
     assert q["playbooks"] == {"useCase": 0, "wrappers": 8, "ingestion": 0}
     assert q["needsUseCasePlaybooks"] is True
 

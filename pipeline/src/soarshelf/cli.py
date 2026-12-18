@@ -88,7 +88,7 @@ def _grade(args: argparse.Namespace) -> int:
     from .grade import run
     return run(args.content, args.out, as_json=args.json, gate=args.gate,
                min_quality=args.min_quality, min_use_case=args.min_use_case, base=args.base,
-               widgets=args.widgets)
+               widgets=args.widgets, min_mocks=args.min_mocks)
 
 
 def _follow(args: argparse.Namespace) -> int:
@@ -473,6 +473,7 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--min-use-case", type=int, default=70, help="minimum Use-case score to pass the gate (default 70 = B)")
     g.add_argument("--base", default=None, help="git ref: gate only connectors changed since it (e.g. origin/main). Omit to gate every connector.")
     g.add_argument("--widgets", action="store_true", help="grade widgets (quality, see docs/RUBRIC.md#widgets) instead of connectors; reports only, no gate")
+    g.add_argument("--min-mocks", type=int, default=0, metavar="PCT", help="with --gate: changed connectors need a success response mock for at least PCT percent of operations (default 0 = off; see docs/RUBRIC.md)")
     g.set_defaults(fn=_grade)
 
     fo = sub.add_parser("follow", help="bring solution packs' bundled widgets/connectors to their latest version (writes pack.zip, bumps the pack)")
