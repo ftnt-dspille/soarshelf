@@ -1,0 +1,68 @@
+{
+  "name": "create_threat_intelligence_indicator err-403 step 0",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/241ddb33-c928-5638-888a-4bf0d4dde281/oauth2/v2.0/token"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "66bd4e63-1b7f-5532-8b7c-2b4ab7142a52"
+    },
+    "jsonBody": {
+      "token_type": "Bearer",
+      "expires_in": 3599,
+      "ext_expires_in": 3599,
+      "access_token": "REDACTED-JWT"
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "create_threat_intelligence_indicator",
+      "case": "err-403",
+      "step": 0,
+      "kind": "error",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "request_body": "grant_type=client_credentials&client_id=54a0d99d-15a0-5455-8e7c-c657c4edd117&client_secret=REDACTED&scope=https%3A%2F%2Fmanagement.azure.com%2F.default"
+      },
+      "case_meta": {
+        "config": {
+          "resource": "https://management.azure.com",
+          "tenant_id": "241ddb33-c928-5638-888a-4bf0d4dde281",
+          "authority_host": "https://login.microsoftonline.com",
+          "client_id": "54a0d99d-15a0-5455-8e7c-c657c4edd117",
+          "client_secret": "REDACTED",
+          "WorkspaceSubscriptionId": "f60fdd6e-1465-560c-9063-10b4bc10b4c7",
+          "WorkspaceResourceGroup": "example",
+          "WorkspaceName": "example",
+          "verify_ssl": true
+        },
+        "params": {
+          "displayName": "person-61018bf6",
+          "patternType": "Domain Name",
+          "source": "x"
+        },
+        "variant": "403",
+        "data_class": "tenant",
+        "note": "App registration with no Azure RBAC role on the workspace: ARM answers 403 AuthorizationFailed",
+        "result": null,
+        "error": {
+          "type": "ConnectorError",
+          "message": "HTTP 403 POST: AuthorizationFailed: The client '54a0d99d-15a0-5455-8e7c-c657c4edd117' with object id '225219f3-66d5-59f1-997e-52cc29728cf9' does not have authorization to perform action 'Microsoft.SecurityInsights/threatIntelligence/createIndicator/action' over scope '/subscriptions/f60fdd6e-1465-560c-9063-10b4bc10b4c7/resourceGroups/example/providers/Microsoft.OperationalInsights/workspaces/example/providers/Microsoft.SecurityInsights/threatIntelligence/main' or the scope is invalid. If access was recently granted, please refresh your credentials."
+        }
+      }
+    }
+  },
+  "scenarioName": "create_threat_intelligence_indicator--err-403",
+  "requiredScenarioState": "Started",
+  "newScenarioState": "step-1"
+}

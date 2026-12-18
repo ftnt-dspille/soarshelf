@@ -1,0 +1,56 @@
+{
+  "name": "residual_copies ok-normal step 3",
+  "priority": 5,
+  "request": {
+    "method": "GET",
+    "urlPath": "/v1.0/users/user-0856b0cb@example.com/messages",
+    "queryParameters": {
+      "$search": {
+        "equalTo": "\"subject:\\\"mockpack-no-such-subject\\\"\""
+      },
+      "$select": {
+        "equalTo": "id,parentFolderId"
+      },
+      "$top": {
+        "equalTo": "50"
+      }
+    }
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; odata.metadata=minimal; odata.streaming=true; IEEE754Compatible=false; charset=utf-8",
+      "request-id": "455d1b60-fd46-50c6-b61f-afde74735e88",
+      "client-request-id": "455d1b60-fd46-50c6-b61f-afde74735e88"
+    },
+    "jsonBody": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users('alicia%tbaeba59d.example.com')/messages(id,parentFolderId)",
+      "value": []
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "residual_copies",
+      "case": "ok-normal",
+      "step": 3,
+      "kind": "success",
+      "provenance": "recorded",
+      "auth": true,
+      "exchange": {
+        "query": {
+          "$search": "\"subject:\\\"mockpack-no-such-subject\\\"\"",
+          "$select": "id,parentFolderId",
+          "$top": "50"
+        },
+        "request_headers": {
+          "accept": "application/json",
+          "consistencylevel": "eventual"
+        },
+        "request_body": null
+      }
+    }
+  },
+  "scenarioName": "residual_copies--ok-normal",
+  "requiredScenarioState": "step-3",
+  "newScenarioState": "step-4"
+}

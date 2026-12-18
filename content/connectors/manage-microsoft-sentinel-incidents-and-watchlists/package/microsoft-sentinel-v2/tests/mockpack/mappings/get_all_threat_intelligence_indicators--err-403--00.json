@@ -1,0 +1,73 @@
+{
+  "name": "get_all_threat_intelligence_indicators err-403 step 0",
+  "priority": 5,
+  "request": {
+    "method": "GET",
+    "urlPath": "/subscriptions/f60fdd6e-1465-560c-9063-10b4bc10b4c7/resourceGroups/example/providers/Microsoft.OperationalInsights/workspaces/example/providers/Microsoft.SecurityInsights/threatIntelligence/main/indicators",
+    "queryParameters": {
+      "$top": {
+        "equalTo": "1"
+      },
+      "api-version": {
+        "equalTo": "2025-09-01"
+      }
+    }
+  },
+  "response": {
+    "status": 403,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "d1712985-5b36-55ab-a0fc-1bca6028510f"
+    },
+    "jsonBody": {
+      "error": {
+        "code": "AuthorizationFailed",
+        "message": "The client '54a0d99d-15a0-5455-8e7c-c657c4edd117' with object id '225219f3-66d5-59f1-997e-52cc29728cf9' does not have authorization to perform action 'Microsoft.SecurityInsights/threatIntelligence/indicators/read' over scope '/subscriptions/f60fdd6e-1465-560c-9063-10b4bc10b4c7/resourceGroups/example/providers/Microsoft.OperationalInsights/workspaces/example/providers/Microsoft.SecurityInsights/threatIntelligence/main' or the scope is invalid. If access was recently granted, please refresh your credentials."
+      }
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "get_all_threat_intelligence_indicators",
+      "case": "err-403",
+      "step": 0,
+      "kind": "error",
+      "provenance": "recorded",
+      "auth": true,
+      "exchange": {
+        "query": {
+          "$top": "1",
+          "api-version": "2025-09-01"
+        },
+        "request_headers": {
+          "accept": "application/json"
+        },
+        "request_body": null
+      },
+      "case_meta": {
+        "config": {
+          "resource": "https://management.azure.com",
+          "tenant_id": "241ddb33-c928-5638-888a-4bf0d4dde281",
+          "authority_host": "https://login.microsoftonline.com",
+          "client_id": "54a0d99d-15a0-5455-8e7c-c657c4edd117",
+          "client_secret": "REDACTED",
+          "WorkspaceSubscriptionId": "f60fdd6e-1465-560c-9063-10b4bc10b4c7",
+          "WorkspaceResourceGroup": "example",
+          "WorkspaceName": "example",
+          "verify_ssl": true
+        },
+        "params": {
+          "$top": 1
+        },
+        "variant": "403",
+        "data_class": "tenant",
+        "note": "App registration with no Azure RBAC role on the workspace: ARM answers 403 AuthorizationFailed",
+        "result": null,
+        "error": {
+          "type": "ConnectorError",
+          "message": "HTTP 403 GET: AuthorizationFailed: The client '54a0d99d-15a0-5455-8e7c-c657c4edd117' with object id '225219f3-66d5-59f1-997e-52cc29728cf9' does not have authorization to perform action 'Microsoft.SecurityInsights/threatIntelligence/indicators/read' over scope '/subscriptions/f60fdd6e-1465-560c-9063-10b4bc10b4c7/resourceGroups/example/providers/Microsoft.OperationalInsights/workspaces/example/providers/Microsoft.SecurityInsights/threatIntelligence/main' or the scope is invalid. If access was recently granted, please refresh your credentials."
+        }
+      }
+    }
+  }
+}

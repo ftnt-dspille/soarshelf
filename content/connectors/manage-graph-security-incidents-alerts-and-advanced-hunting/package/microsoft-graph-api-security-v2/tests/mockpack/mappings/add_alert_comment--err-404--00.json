@@ -1,0 +1,68 @@
+{
+  "name": "add_alert_comment err-404 step 0",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/241ddb33-c928-5638-888a-4bf0d4dde281/oauth2/v2.0/token"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "ef26b5a9-4581-53be-8c04-967b8ec752a2"
+    },
+    "jsonBody": {
+      "token_type": "Bearer",
+      "expires_in": 3599,
+      "ext_expires_in": 3599,
+      "access_token": "REDACTED-JWT"
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "add_alert_comment",
+      "case": "err-404",
+      "step": 0,
+      "kind": "error",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "*/*",
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "request_body": "grant_type=client_credentials&client_id=1c36fd1c-cf0a-5b72-bd36-c5b259dc0470&client_secret=REDACTED&scope=https%3A%2F%2Fgraph.microsoft.com%2F.default+offline_access"
+      },
+      "case_meta": {
+        "config": {
+          "auth_type": "Without a User - Application Permission",
+          "resource": "https://graph.microsoft.com",
+          "tenant_id": "241ddb33-c928-5638-888a-4bf0d4dde281",
+          "client_id": "1c36fd1c-cf0a-5b72-bd36-c5b259dc0470",
+          "client_secret": "REDACTED",
+          "verify_ssl": true,
+          "config_id": "mockpack-config",
+          "accessToken": "REDACTED-JWT",
+          "expiresOn": 1797613268.524077,
+          "refresh_token": null
+        },
+        "params": {
+          "alertID": "fce1c0a4-2888-5e6b-a94f-66f27c6b6dd0_1",
+          "comment": "mockpack probe"
+        },
+        "variant": "404",
+        "data_class": "tenant",
+        "note": "Comment on an alert that does not exist: no object is created",
+        "result": null,
+        "error": {
+          "type": "ConnectorError",
+          "message": "Microsoft Graph Error | Status=404 | Code=ResourceNotFound | Message=Alert fce1c0a4-2888-5e6b-a94f-66f27c6b6dd0_1 was not found."
+        }
+      }
+    }
+  },
+  "scenarioName": "add_alert_comment--err-404",
+  "requiredScenarioState": "Started",
+  "newScenarioState": "step-1"
+}

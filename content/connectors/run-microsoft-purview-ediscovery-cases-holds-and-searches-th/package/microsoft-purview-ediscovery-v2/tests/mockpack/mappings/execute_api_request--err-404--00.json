@@ -1,0 +1,81 @@
+{
+  "name": "execute_api_request err-404 step 0",
+  "priority": 5,
+  "request": {
+    "method": "POST",
+    "urlPath": "/241ddb33-c928-5638-888a-4bf0d4dde281/oauth2/v2.0/token"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "client-request-id": "e770e148-c16b-5a9d-bc46-6448ae1aa0aa",
+      "x-ms-request-id": "c12939c6-39fb-5830-835a-baa175c10cf9"
+    },
+    "jsonBody": {
+      "token_type": "Bearer",
+      "expires_in": 3599,
+      "ext_expires_in": 3599,
+      "access_token": "REDACTED-JWT"
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "execute_api_request",
+      "case": "err-404",
+      "step": 0,
+      "kind": "error",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "query": {},
+        "request_headers": {
+          "accept": "application/json",
+          "content-type": "application/x-www-form-urlencoded"
+        },
+        "request_body": "client_id=1c36fd1c-cf0a-5b72-bd36-c5b259dc0470&grant_type=client_credentials&client_info=1&client_secret=REDACTED&scope=https%3A%2F%2Fgraph.microsoft.com%2F.default"
+      },
+      "case_meta": {
+        "config": {
+          "tenant_id": "241ddb33-c928-5638-888a-4bf0d4dde281",
+          "client_id": "1c36fd1c-cf0a-5b72-bd36-c5b259dc0470",
+          "client_secret": "REDACTED",
+          "graph_host": "https://graph.microsoft.com",
+          "authority_host": "https://login.microsoftonline.com",
+          "verify_ssl": true,
+          "timeout": "60",
+          "msal_token_cache": "REDACTED"
+        },
+        "params": {
+          "method": "GET",
+          "path": "ediscoveryCases/00000000-0000-0000-0000-000000000000"
+        },
+        "variant": "unknown-id",
+        "data_class": "tenant",
+        "note": "Unknown case id: Graph answers 401 UnknownError; the operation returns the vendor error as data",
+        "result": {
+          "method": "GET",
+          "path": "/v1.0/security/cases/ediscoveryCases/00000000-0000-0000-0000-000000000000",
+          "status_code": 401,
+          "ok": false,
+          "location": null,
+          "body": {
+            "error": {
+              "code": "UnknownError",
+              "message": "",
+              "innerError": {
+                "date": "1970-01-01T00:00:00",
+                "request-id": "a21526af-f03f-5f19-8186-bc14a831d7ac",
+                "client-request-id": "a21526af-f03f-5f19-8186-bc14a831d7ac"
+              }
+            }
+          }
+        },
+        "error": null
+      }
+    }
+  },
+  "scenarioName": "execute_api_request--err-404",
+  "requiredScenarioState": "Started",
+  "newScenarioState": "step-1"
+}
