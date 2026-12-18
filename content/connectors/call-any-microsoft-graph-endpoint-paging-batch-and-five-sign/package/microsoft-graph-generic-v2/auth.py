@@ -30,7 +30,6 @@ import time
 from urllib.parse import parse_qs, urlparse
 
 import msal
-import requests
 from connectors.core.connector import ConnectorError, get_logger
 
 try:
@@ -42,9 +41,6 @@ except ImportError:  # offline test stubs provide their own
 logger = get_logger('microsoft-graph-generic-v2')
 
 DEFAULT_AUTHORITY = 'https://login.microsoftonline.com'
-# Loopback plain-HTTP base URLs are the one override that is not https: a local test double (the soarshelf
-# Microsoft mock) answers on 127.0.0.1 or localhost, so a token never leaves the machine. Anything else is https.
-LOOPBACK_HOSTS = ('127.0.0.1', 'localhost')
 DEFAULT_GRAPH_HOST = 'graph.microsoft.com'
 DEFAULT_REDIRECT = 'http://localhost'
 AUTH_METHODS = ('Client Secret', 'Client Certificate', 'Device Code',
@@ -76,6 +72,40 @@ def _bool_param(value):
     return str(value or '').strip().lower() in ('true', '1', 'yes')
 
 
+def _override_url(value: str, label: str) -> str:
+    """An http(s) URL (path allowed) with no credentials, query or fragment, without a trailing slash."""
+    try:
+        parts = urlparse(value)
+        valid = (parts.scheme in ('http', 'https') and bool(parts.hostname) and not parts.username
+                 and not parts.password and not parts.query and not parts.fragment and '\\' not in value)
+    except ValueError:
+        valid = False
+    if not valid:
+        raise ConnectorError('{0} must be an http or https URL without credentials, query or '
+                             'fragment: {1!r}'.format(label, value))
+    return value.rstrip('/')
+
+
+def graph_base(host: str, default: str, label: str) -> tuple:
+    """(host, base URL) for the Graph Host field.
+
+    A bare hostname (optionally host:port) or an https URL without a path keeps today's behavior:
+    base is https://<host>. An http URL or a URL with a path is the mock/proxy override (for
+    example a mock server pack URL); it is used as the API base as given.
+    """
+    host = (host or '').strip().rstrip('/')
+    if not host:
+        return default, 'https://' + default
+    if '://' in host:
+        parsed = urlparse(host)
+        if parsed.scheme == 'https' and parsed.netloc and not parsed.path:
+            return normalize_host(host, default, label), 'https://' + parsed.netloc
+        base = _override_url(host, label)
+        return urlparse(base).netloc, base
+    host = normalize_host(host, default, label)
+    return host, 'https://' + host
+
+
 def normalize_host(host: str, default: str, label: str) -> str:
     """A bare hostname (optionally host:port), or an error.
 
@@ -96,23 +126,15 @@ def normalize_host(host: str, default: str, label: str) -> str:
     return host
 
 
-def is_loopback_http(value: str) -> bool:
-    """True for http://127.0.0.1[:port] or http://localhost[:port] (the mock base-URL override)."""
-    parsed = urlparse((value or '').strip())
-    return parsed.scheme == 'http' and parsed.hostname in LOOPBACK_HOSTS and bool(parsed.netloc)
-
-
 def normalize_authority(authority_host: str) -> str:
     host = (authority_host or '').strip().rstrip('/') or DEFAULT_AUTHORITY
-    if is_loopback_http(host):
-        return host
-    if not host.startswith('https://'):
+    if '://' not in host:
         host = 'https://' + host
     parsed = urlparse(host)
-    if parsed.scheme != 'https' or not parsed.netloc or parsed.path:
-        raise ConnectorError('Authority Host must be an https host such as '
-                             'https://login.microsoftonline.com (or http://127.0.0.1:<port> for a local mock)')
-    return host
+    if parsed.scheme == 'https' and parsed.netloc and not parsed.path:
+        return host
+    # A path or plain http is the mock/proxy override; MSAL itself still requires https.
+    return _override_url(host, 'Authority Host')
 
 
 class GraphAuth:
@@ -124,13 +146,9 @@ class GraphAuth:
         if self.auth_method not in AUTH_METHODS:
             raise ConnectorError('auth_method must be one of: {0}'.format(', '.join(AUTH_METHODS)))
         self.authority_host = normalize_authority(config.get('authority_host'))
-        raw_graph = (config.get('graph_host') or '').strip().rstrip('/')
-        if is_loopback_http(raw_graph):
-            self.graph_scheme, self.graph_host = 'http', urlparse(raw_graph).netloc
-        else:
-            self.graph_scheme = 'https'
-            self.graph_host = normalize_host(config.get('graph_host'), DEFAULT_GRAPH_HOST, 'Graph Host')
-        self.graph_base = '{0}://{1}'.format(self.graph_scheme, self.graph_host)
+        self.graph_host, self.graph_base = graph_base(config.get('graph_host'), DEFAULT_GRAPH_HOST, 'Graph Host')
+        # Scopes name the real Graph resource unless a host name was configured (sovereign clouds).
+        self._scope_host = DEFAULT_GRAPH_HOST if self.graph_base != 'https://' + self.graph_host else self.graph_host
         self.tenant_id = (config.get('tenant_id') or '').strip()
         self.client_id = (config.get('client_id') or '').strip()
         self.verify_ssl = _bool_param(config.get('verify_ssl'))
@@ -154,10 +172,10 @@ class GraphAuth:
             parts = [part for part in
                      configured.replace(',', ' ').split(' ') if part.strip()]
             scopes = [part if '://' in part
-                      else '{0}/{1}'.format(self.graph_base, part.lstrip('/'))
+                      else 'https://{0}/{1}'.format(self._scope_host, part.lstrip('/'))
                       for part in parts]
         else:
-            scopes = ['{0}/.default'.format(self.graph_base)]
+            scopes = ['https://{0}/.default'.format(self._scope_host)]
         # offline_access is a reserved scope MSAL adds itself for the
         # delegated (public client) flows; passing it raises a ValueError.
         return scopes
@@ -222,8 +240,6 @@ class GraphAuth:
     def acquire_token(self, connector_info: dict = None) -> dict:
         """A token response (access_token included) for the configured method."""
         if self.auth_method == 'Client Secret' or self.auth_method == 'Client Certificate':
-            if is_loopback_http(self.authority_host):
-                return self._checked(self._loopback_token())
             result = self._cca().acquire_token_for_client(scopes=self.scopes)
             return self._checked(result)
         if self.auth_method == 'Managed Identity':
@@ -235,7 +251,7 @@ class GraphAuth:
         identity = msal.UserAssignedManagedIdentity(client_id=self.client_id) \
             if self.client_id else msal.SystemAssignedManagedIdentity()
         client = msal.ManagedIdentityClient(identity, http_client=Session())
-        result = client.get_token('{0}/.default'.format(self.graph_base))
+        result = client.get_token('https://{0}/.default'.format(self._scope_host))
         return self._checked(result)
 
     def _acquire_delegated(self, connector_info: dict) -> dict:
@@ -253,20 +269,6 @@ class GraphAuth:
         raise ConnectorError('No signed-in user for this configuration. Run '
                              'Start Device Login and Complete Device Login (or '
                              'Get Auth Code URL and Complete Auth Login) first.')
-
-    def _loopback_token(self) -> dict:
-        """Client-credentials token from a loopback mock authority. msal refuses non-https authorities, so the
-        standard client-credentials form is posted directly, to loopback only (see LOOPBACK_HOSTS)."""
-        if self.auth_method != 'Client Secret':
-            raise ConnectorError('Client Certificate needs a real authority; the loopback mock accepts Client Secret only')
-        form = {'client_id': self.client_id, 'grant_type': 'client_credentials',
-                'scope': ' '.join(self.scopes), 'client_secret': self.config.get('client_secret') or ''}
-        try:
-            resp = requests.post('{0}/{1}/oauth2/v2.0/token'.format(self.authority_host, self.tenant_id or 'common'),
-                                 data=form, timeout=self.timeout)
-            return resp.json()
-        except (requests.RequestException, ValueError) as error:
-            raise ConnectorError('Authentication failed (loopback token request): {0}'.format(error.__class__.__name__))
 
     @staticmethod
     def _checked(result: dict) -> dict:

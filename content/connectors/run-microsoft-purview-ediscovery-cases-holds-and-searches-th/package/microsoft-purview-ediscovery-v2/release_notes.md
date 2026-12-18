@@ -1,5 +1,9 @@
 # Release notes
 
+## 2.0.2
+
+- Optional base-URL override fields (leave empty for the real service; set to a mock server for demos and tests). With the fields empty nothing changes.
+
 ## 2.0.1
 
 - New operation Residual Copies: after a purge, counts the mail copies a search's content query still matches in each custodian's mail folders (Graph messages search, ConsistencyLevel eventual; needs Mail.Read with admin consent). Copies a purge moved to Recoverable Items are not counted.

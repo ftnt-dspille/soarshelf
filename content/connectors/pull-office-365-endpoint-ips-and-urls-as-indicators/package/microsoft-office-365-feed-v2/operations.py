@@ -30,23 +30,30 @@ def _verify(config):
     return bool(config.get('verify_ssl', True))
 
 
+def feed_base(config):
+    """The feed base URL: the real one, or the API base URL override (http or https, no credentials, query
+    or fragment) so a mock server or proxy can stand in."""
+    value = str((config or {}).get('api_base_url') or '').strip()
+    if not value:
+        return constant.FEED_BASE
+    parts = urlparse(value)
+    try:
+        valid = (parts.scheme in ('http', 'https') and bool(parts.hostname) and not parts.username
+                 and not parts.password and not parts.query and not parts.fragment)
+    except ValueError:
+        valid = False
+    if not valid:
+        raise ConnectorError('API base URL (override) must be an http or https URL without credentials, '
+                             'query or fragment: {0!r}'.format(value))
+    return value.rstrip('/')
+
+
 def _split_services(value):
     if not value:
         return ['All']
     if isinstance(value, str):
         return [s.strip() for s in value.split(',') if s.strip()]
     return [str(s).strip() for s in value if str(s).strip()]
-
-
-def _feed_base(config):
-    """The feed's base URL: the public endpoints service, or a loopback plain-HTTP base URL override (a local
-    test double). Anything else must be https, so the feed is never fetched over plain HTTP off the machine."""
-    value = str(config.get('feed_base_url') or '').strip().rstrip('/') or constant.FEED_BASE
-    parsed = urlparse(value)
-    loopback = parsed.scheme == 'http' and parsed.hostname in ('127.0.0.1', 'localhost') and bool(parsed.netloc)
-    if loopback or (parsed.scheme == 'https' and parsed.netloc and not parsed.path):
-        return value
-    raise ConnectorError('Feed Base URL must be https://endpoints.office.com or http://127.0.0.1:<port> for a local mock')
 
 
 def build_feed_url(kind, region, services, client_request_id, path_kind, base=None):
@@ -93,7 +100,7 @@ def fetch_feed(url, verify):
 
 
 def get_versions(region, verify, base=None):
-    url = build_feed_url('version', region, ['All'], str(uuid.uuid4()), 'version', base=base)
+    url = build_feed_url('version', region, ['All'], str(uuid.uuid4()), 'version', base)
     data = fetch_feed(url, verify)
     if isinstance(data, dict):
         # /version/<region> returns one object for one instance; a list only when unscoped.
@@ -147,7 +154,7 @@ def fetch_indicator(config, params, **kwargs):
     limit = params.get('limit')
     limit = int(limit) if limit not in (None, '', 0) else -1
 
-    base = _feed_base(config)
+    base = feed_base(config)
     versions = get_versions(region, verify, base)
     match = [v for v in versions if v.get('instance') == region]
     if not match:
@@ -164,7 +171,7 @@ def fetch_indicator(config, params, **kwargs):
             return {'result': 'Indicators are up to date', 'up_to_date': True, 'region': region,
                     'lastUpdated': latest}
 
-    url = build_feed_url('endpoints', region, services, str(uuid.uuid4()), 'endpoints', base=base)
+    url = build_feed_url('endpoints', region, services, str(uuid.uuid4()), 'endpoints', base)
     entries = fetch_feed(url, verify)
     if not isinstance(entries, list):
         entries = []
@@ -215,7 +222,7 @@ def execute_api_request(config, params, **kwargs):
     query = {str(k): str(v) for k, v in query.items()}
     query.setdefault('ClientRequestId', str(uuid.uuid4()))
     try:
-        resp = requests.get(_feed_base(config) + endpoint, params=query,
+        resp = requests.get(feed_base(config) + endpoint, params=query,
                             verify=_verify(config), timeout=constant.REQUEST_TIMEOUT)
     except requests.exceptions.RequestException as err:
         raise ConnectorError('Request failed: {0}'.format(err))
@@ -228,7 +235,7 @@ def execute_api_request(config, params, **kwargs):
 
 def check_health_ex(config):
     region = config.get('regions') or 'Worldwide'
-    versions = get_versions(region, _verify(config), _feed_base(config))
+    versions = get_versions(region, _verify(config), feed_base(config))
     return any(v.get('instance') == region for v in versions)
 
 
