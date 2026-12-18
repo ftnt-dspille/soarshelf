@@ -15,14 +15,15 @@ high on one and low on the other  -  a thin read-only connector can be beautiful
 
 | Dimension | Pts | Signal | Why it matters |
 |---|--:|---|---|
-| Output contracts | 22 | fraction of operations with a non-empty `output_schema` | Without a declared output, a playbook author can't map a step's result into the next step or a record. This is the single biggest driver of whether a connector is pleasant to orchestrate. |
-| Capability breadth | 13 | `min(n_ops / 12, 1)` | More operations = more you can do, with diminishing returns past ~12. |
+| Output contracts | 20 | fraction of operations with a non-empty `output_schema` | Without a declared output, a playbook author can't map a step's result into the next step or a record. This is the single biggest driver of whether a connector is pleasant to orchestrate. |
+| Capability breadth | 12 | `min(n_ops / 12, 1)` | More operations = more you can do, with diminishing returns past ~12. |
 | Real health check | 10 | `check_health()` in `connector.py` actually makes a network call (not a stub that returns `True`) | A health check that only returns success hides misconfiguration until a playbook fails mid-run. |
-| Documentation | 13 | op descriptions (5) + top-level description (3) + `help_online` link (3) + parameter tooltips/descriptions (2) | An analyst configures from these strings; blanks mean guesswork. |
+| Documentation | 12 | op descriptions (4) + top-level description (3) + `help_online` link (3) + parameter descriptions (2) | An analyst configures from these strings; blanks mean guesswork. |
 | Usability | 10 | parameter docs (5) + any dynamic/`apiOperation` dropdown pickers (5) | Dynamic dropdowns (pick a group/policy/mailbox) prevent fat-finger errors and make steps editable with Jinja. |
 | Config hygiene | 5 | config has fields (3) + secret fields typed `password` (2) | Secrets rendered in plain text are a real leak; a config with zero fields usually means an under-modelled connector. |
-| Packaging & provenance | 10 | `requirements.txt` (3) + icons (3) + latin-1 clean (2) + a `source` repo link (2) | FortiSOAR loads sources latin-1, so an en/em dash breaks install; icons and a source repo are table stakes for a published item. |
-| Testing | 17 | offline suite present (4) + live/e2e suite present (4) + line coverage `9 * min(coverage / 80, 1)` (9) | Measured from the source repo into `meta.tests` by `scripts/populate_test_signals.py`. A connector with a real offline suite, a live suite, and high coverage is far more trustworthy than one that only parses. Replaces the old self-declared "live-verified" flag with measured evidence. |
+| Packaging & provenance | 8 | `requirements.txt` (2) + icons (2) + latin-1 clean (2) + a `source` repo link (2) | FortiSOAR loads sources latin-1, so an en/em dash breaks install; icons and a source repo are table stakes for a published item. |
+| Testing | 13 | offline suite present (3) + live/e2e suite present (3) + line coverage `7 * min(coverage / 80, 1)` (7) | Measured from the source repo into `meta.tests` by `scripts/populate_test_signals.py`. A connector with a real offline suite, a live suite, and high coverage is far more trustworthy than one that only parses. Replaces the old self-declared "live-verified" flag with measured evidence. |
+| Response mocks | 10 | per operation: success mock (6) and error-class mock (4); a recorded mock earns full credit, a hand-derived mock half (`mockpack` stubs, see `docs/MOCKS.md`) | An operation with no saved response cannot be built, tested or demoed without a live tenant. |
 
 ## Axis 2  -  Use-case fitness (how much it enables), 100 pts
 
@@ -82,6 +83,10 @@ environment (Python 3.12, the libraries FortiSOAR ships per
 `requirements.txt`) and defines a `Connector` subclass with `execute` and `check_health`.
 A library the code imports but `requirements.txt` does not list, and FortiSOAR does not
 ship, fails here instead of on the first box that installs it.
+
+Response-mock coverage is opt-in as a floor: `soarshelf grade --gate --min-mocks PCT` also fails
+changed connectors whose mock coverage is below PCT (default 0, off). Mock gaps are printed as
+"N of M operations have no response mock: ..." and the report shows success and error-class counts.
 
 Run it locally before opening a PR:
 

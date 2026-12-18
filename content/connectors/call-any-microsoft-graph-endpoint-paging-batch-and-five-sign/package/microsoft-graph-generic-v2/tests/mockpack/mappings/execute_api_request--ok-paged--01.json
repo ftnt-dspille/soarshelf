@@ -1,0 +1,107 @@
+{
+  "name": "execute_api_request ok-paged step 1",
+  "scenarioName": "execute_api_request/ok-paged",
+  "requiredScenarioState": "Started",
+  "newScenarioState": "step-1",
+  "priority": 5,
+  "request": {
+    "method": "GET",
+    "urlPath": "/v1.0/users"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "content-type": "application/json;odata.metadata=minimal;odata.streaming=true;IEEE754Compatible=false;charset=utf-8",
+      "request-id": "2e6325a5-fb85-530d-991e-6915d5fd9a2b",
+      "client-request-id": "90ecc1e2-c656-55fe-bcae-3000e51d7c53",
+      "odata-version": "4.0"
+    },
+    "jsonBody": {
+      "@odata.context": "https://graph.microsoft.com/v1.0/$metadata#users(id,displayName)",
+      "@odata.nextLink": "https://graph.microsoft.com/v1.0/users?$top=1&$select=id%2cdisplayName&$skiptoken=RFNwdAIAAQAAACc6YWxpY2lhQENTRUZvcnRpU09BUjE4Ny5vbm1pY3Jvc29mdC5jb20pVXNlcl9kM2NkODA1NS1jMTU3LTQ3YzYtYTY2ZS0yNTQ0MGQ4ZWJhNDi5AAAAAAAAAAAAAA",
+      "value": [
+        {
+          "id": "26c494b5-aeb6-5ca4-b570-a53743263011",
+          "displayName": "person-bde62042"
+        }
+      ]
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "execute_api_request",
+      "case": "ok-paged",
+      "step": 1,
+      "kind": "success",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "host": "graph.microsoft.com",
+        "query": {
+          "$top": "1",
+          "$select": "id,displayName"
+        },
+        "headers": {
+          "accept": "application/json"
+        },
+        "body": null,
+        "truncated": null
+      },
+      "case_meta": {
+        "connector": "microsoft-graph-generic-v2",
+        "connector_version": "3.0.2",
+        "operation": "execute_api_request",
+        "case": "ok-paged",
+        "variant": "paged",
+        "kind": "success",
+        "provenance": "recorded",
+        "data_class": "tenant",
+        "source": {
+          "vendor": "Microsoft Graph and Microsoft Entra ID (client credentials)",
+          "api_version": "v1.0"
+        },
+        "note": "",
+        "config": {
+          "auth_method": "Client Secret",
+          "tenant_id": "e6fbb019-c05d-5109-883c-ebb520acc29b",
+          "client_id": "c71048bd-7f9b-5eeb-b43d-e02e75280ae0",
+          "client_secret": "REDACTED",
+          "api_version": "v1.0",
+          "graph_host": "graph.microsoft.com",
+          "authority_host": "https://login.microsoftonline.com",
+          "verify_ssl": true,
+          "timeout": "30"
+        },
+        "params": {
+          "method": "GET",
+          "url": "/users",
+          "query_params": {
+            "$top": "1",
+            "$select": "id,displayName"
+          },
+          "paginate": true,
+          "max_pages": 3
+        },
+        "result": {
+          "items": [
+            {
+              "id": "26c494b5-aeb6-5ca4-b570-a53743263011",
+              "displayName": "person-bde62042"
+            },
+            {
+              "id": "00ebb97f-306a-50a2-9f85-bf7f6475902d",
+              "displayName": "person-6110e6ad"
+            },
+            {
+              "id": "73b07719-78ab-52f5-8239-6393e0576eb3",
+              "displayName": "person-8e6d7bb9"
+            }
+          ],
+          "count": 3,
+          "pages": 3
+        },
+        "error": null
+      }
+    }
+  }
+}

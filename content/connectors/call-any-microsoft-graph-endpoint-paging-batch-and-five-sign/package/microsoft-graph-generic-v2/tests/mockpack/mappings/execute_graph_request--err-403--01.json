@@ -1,0 +1,84 @@
+{
+  "name": "execute_graph_request err-403 step 1",
+  "scenarioName": "execute_graph_request/err-403",
+  "requiredScenarioState": "Started",
+  "newScenarioState": "step-1",
+  "priority": 5,
+  "request": {
+    "method": "GET",
+    "urlPath": "/v1.0/reports/getOffice365ActiveUserCounts(period='D7')"
+  },
+  "response": {
+    "status": 403,
+    "headers": {
+      "content-type": "application/json",
+      "request-id": "e17ffcd4-5c8b-57f3-923f-7a2c1cbddfb5",
+      "client-request-id": "e9de6eaf-8a90-556a-b57d-10d012ad8251"
+    },
+    "jsonBody": {
+      "error": {
+        "code": "UnknownError",
+        "message": "{\"error\":{\"code\":\"S2SUnauthorized\",\"message\":\"Invalid permission.\"}}",
+        "innerError": {
+          "date": "1970-01-01T00:00:00",
+          "request-id": "e17ffcd4-5c8b-57f3-923f-7a2c1cbddfb5",
+          "client-request-id": "e9de6eaf-8a90-556a-b57d-10d012ad8251"
+        }
+      }
+    }
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "execute_graph_request",
+      "case": "err-403",
+      "step": 1,
+      "kind": "error",
+      "provenance": "recorded",
+      "auth": false,
+      "exchange": {
+        "host": "graph.microsoft.com",
+        "query": {},
+        "headers": {
+          "accept": "application/json"
+        },
+        "body": null,
+        "truncated": null
+      },
+      "case_meta": {
+        "connector": "microsoft-graph-generic-v2",
+        "connector_version": "3.0.2",
+        "operation": "execute_graph_request",
+        "case": "err-403",
+        "variant": "403",
+        "kind": "error",
+        "provenance": "recorded",
+        "data_class": "tenant",
+        "source": {
+          "vendor": "Microsoft Graph and Microsoft Entra ID (client credentials)",
+          "api_version": "v1.0"
+        },
+        "note": "The report endpoint is refused for this app registration (no reports permission). The 403 body names no permission; the permission is inferred from the endpoint, not verified by a grant.",
+        "config": {
+          "auth_method": "Client Secret",
+          "tenant_id": "e6fbb019-c05d-5109-883c-ebb520acc29b",
+          "client_id": "c71048bd-7f9b-5eeb-b43d-e02e75280ae0",
+          "client_secret": "REDACTED",
+          "api_version": "v1.0",
+          "graph_host": "graph.microsoft.com",
+          "authority_host": "https://login.microsoftonline.com",
+          "verify_ssl": true,
+          "timeout": "30"
+        },
+        "params": {
+          "method": "GET",
+          "url": "/reports/getOffice365ActiveUserCounts(period='D7')"
+        },
+        "result": null,
+        "error": {
+          "type": "ConnectorError",
+          "message": "GET /reports/getOffice365ActiveUserCounts(period='D7') returned HTTP 403 UnknownError: {\"error\":{\"code\":\"S2SUnauthorized\",\"message\":\"Invalid permission.\"}}"
+        }
+      }
+    }
+  }
+}
