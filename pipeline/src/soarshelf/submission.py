@@ -147,6 +147,29 @@ def to_meta(form: dict[str, Any], author: str) -> dict[str, Any]:
     return meta
 
 
+def form_from_meta(meta: dict[str, Any]) -> dict[str, Any]:
+    """Inverse of :func:`to_meta`: a listing's meta.yaml as the upload form (docs/api.md SubmissionMeta).
+
+    Lets a contributor keep one meta.yaml and use it for ``check`` and ``submit`` alike.
+    The rights confirmation is the contributor's own statement, so it is always set here:
+    the command only runs when they ask to submit or check their own file."""
+    form: dict[str, Any] = {
+        "title": meta.get("title") or "",
+        "summary": meta.get("summary") or "",
+        "description": meta.get("description") or "",
+        "version": str(meta.get("version") or ""),
+        "minVersion": str(meta.get("min_version") or meta.get("minVersion") or ""),
+        "useCases": list(meta.get("use_cases") or meta.get("useCases") or []),
+        "tags": list(meta.get("tags") or []),
+        "rightsConfirmed": True,
+    }
+    for src, dst in (("source", "source"), ("solution_packs", "solutionPacks"),
+                     ("official_fork", "officialFork"), ("enhances", "enhances")):
+        if meta.get(src):
+            form[dst] = meta[src]
+    return form
+
+
 @dataclass
 class IntakeResult:
     decision: str

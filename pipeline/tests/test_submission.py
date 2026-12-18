@@ -244,3 +244,45 @@ def test_update_with_its_own_pictures_replaces_the_old_ones(tmp_path):
     (item / "package" / "w" / "images" / "old.png").write_bytes(b"old")
     kept = _kept_on_update(item, {"w-1.0.1/images/new.png": b"new", "w-1.0.1/info.json": b"{}"})
     assert kept == {}
+
+
+def test_form_from_meta_round_trips_the_form_fields():
+    from soarshelf.submission import form_from_meta
+    meta = {"title": "A pack", "summary": "Does a thing well.", "description": "d", "version": 1.0,
+            "min_version": "8.0.0", "use_cases": ["containment"], "tags": ["a-tag"],
+            "official_fork": [{"playbook": "p", "of": "q", "reason": "r"}], "published": "2026-12-17"}
+    form = form_from_meta(meta)
+    assert form["useCases"] == ["containment"] and form["minVersion"] == "8.0.0"
+    assert form["officialFork"][0]["of"] == "q" and form["rightsConfirmed"] is True
+    again = to_meta(form, "alice")
+    assert again["use_cases"] == meta["use_cases"] and again["official_fork"] == meta["official_fork"]
+
+
+def test_submit_reads_a_meta_yaml(tmp_path):
+    from soarshelf.upload_client import _read_meta
+    p = tmp_path / "meta.yaml"
+    p.write_text(yaml.safe_dump({"title": "A pack", "summary": "Does a thing well.", "use_cases": ["utility"],
+                                 "min_version": "8.0.0", "official_fork": [{"playbook": "p", "of": "q"}]}))
+    form = _read_meta(p)
+    assert form["useCases"] == ["utility"] and form["officialFork"] and form["rightsConfirmed"] is True
+
+
+def test_check_content_reports_what_the_site_would(tmp_path, doc, hub, write_json, capsys):
+    """`check --content` is the real intake on a scratch copy: a playbook already published is a reject, nothing is written."""
+    import argparse
+
+    from soarshelf import cli
+    content = _content(tmp_path)
+    src = write_json(doc)
+    first = intake(src, {**FORM, "rightsConfirmed": True}, "alice", content, hub, author_id=7)
+    assert first.decision != "reject"
+    before = sorted(p.as_posix() for p in content.rglob("*"))
+    meta = tmp_path / "meta.yaml"
+    meta.write_text(yaml.safe_dump({"title": "Another listing", "summary": "Same playbook again.",
+                                    "use_cases": ["utility"], "author": "mallory", "author_id": 9}))
+    args = argparse.Namespace(file=src, meta=meta, trust="new", json=False, clean_out=None,
+                              content=content, author=None, author_id=None)
+    rc = cli._check(args)
+    out = capsys.readouterr().out
+    assert rc == 1 and "Already published" in out and "REJECT" in out
+    assert sorted(p.as_posix() for p in content.rglob("*")) == before   # the real content is untouched
