@@ -42,6 +42,11 @@ export async function login(req: Request, env: Env): Promise<Response> {
     return redirect(next, [await sessionCookie(env, u)]);
   }
 
+  // The state cookie is host-bound and GitHub always returns to SITE_ORIGIN, so a sign-in
+  // started on another host (the *.pages.dev address) would lose its cookie. Restart on the canonical host.
+  const here = new URL(req.url);
+  if (here.origin !== env.SITE_ORIGIN) return redirect(`${env.SITE_ORIGIN}/api/auth/login?next=${encodeURIComponent(next)}`, []);
+
   const state = randomHex();
   const url = new URL('https://github.com/login/oauth/authorize');
   url.searchParams.set('client_id', env.GITHUB_CLIENT_ID);
@@ -67,8 +72,17 @@ export async function callback(req: Request, env: Env): Promise<Response> {
       redirect_uri: `${env.SITE_ORIGIN}/api/auth/callback`
     })
   });
-  const token = ((await tokenRes.json()) as { access_token?: string }).access_token;
-  if (!token) throw new HttpError(400, 'GitHub sign-in failed');
+  const tokenBody = (await tokenRes.json().catch(() => ({}))) as { access_token?: string; error?: string; error_description?: string };
+  const token = tokenBody.access_token;
+  if (!token) {
+    // GitHub answers 200 with an error body; keep its reason so a failure is diagnosable.
+    console.error('github token exchange failed', tokenRes.status, tokenBody.error, tokenBody.error_description);
+    const hint =
+      tokenBody.error === 'bad_verification_code'
+        ? 'That sign-in link was already used or expired. Start again from the Sign in button.'
+        : 'GitHub sign-in failed';
+    throw new HttpError(400, tokenBody.error ? `${hint} (${tokenBody.error})` : hint);
+  }
 
   const userRes = await fetch('https://api.github.com/user', {
     headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'user-agent': 'soarshelf' }

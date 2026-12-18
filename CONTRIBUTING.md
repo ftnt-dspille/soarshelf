@@ -9,7 +9,7 @@ All three run the same checks, and a maintainer reviews every item before it goe
    - a playbook collection: export it as JSON;
    - a solution pack: export it as a zip;
    - a connector or widget: the `.tgz` file you install.
-2. Go to https://soarshelf.cse-fortisoar.com/submit and sign in with GitHub.
+2. Go to https://soarshelf.pages.dev/submit and sign in with GitHub.
 3. Drop the file in, give it a title, a one-line summary and a use case, and click **Submit**.
 
 ## Option 2: Ask your AI agent (FortiSOAR agentic toolkit)
