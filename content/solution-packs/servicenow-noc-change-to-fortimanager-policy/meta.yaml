@@ -1,0 +1,71 @@
+title: ServiceNow NOC change to FortiManager policy
+summary: An approved ServiceNow firewall change becomes a FortiManager policy when its window opens, after
+  a person approves the install.
+description: 'A NOC raises a firewall rule change in ServiceNow. When the change is approved and its maintenance
+  window is
+
+  open, this pack turns it into a FortiSOAR Policy Request, builds the policy on FortiManager, waits for
+  a person
+
+  to choose **Push to Firewall**, installs the package to the FortiGate, and closes the change in ServiceNow
+  with
+
+  the evidence in a work note.
+
+
+  What is in the pack:
+
+
+  - the scheduled pull of approved changes (every 5 minutes) and the change window guard
+
+  - the Policy Requests module with its views, and the **Policy Request Automation** playbooks
+
+  - the ServiceNow quarantine threat feed
+
+  - a demo kit: **00 Setup**, **10 Reset** and **20 Verify**
+
+  - one role, **NOC Policy Request Operator**, with access to the Policy Requests module only
+
+
+  Before you run anything, install and configure (each with a default configuration): the ServiceNow connector,
+
+  the ServiceNow CMDB connector and the [FortiManager JSON-RPC connector](/items/fortinet-fortimanager-json-rpc)
+
+  (use the soarshelf version, not the older Content Hub one). Then fill the five `NOC_*` global variables.
+
+  The pack does nothing until they are set. Assign the role to the people who work Policy Requests, and
+  give **Full App Permissions** (the role the Playbook appliance
+
+  runs scheduled playbooks with) access to the Policy Requests module, or the scheduled pull fails with
+  403. Run
+
+  **NOC Demo - 00 Setup**, then **NOC Demo - 20 Verify**: it reads READY when every connection works.
+
+
+  Try it on a lab FortiManager first. To update to a newer version, uninstall the pack and delete its
+  playbook
+
+  collections, then install the new one.'
+use_cases:
+- containment
+- case-management
+tags:
+- servicenow
+- fortimanager
+- firewall
+- noc
+author: ftnt-dspille
+version: 1.0.6
+min_version: 8.0.0
+license: MIT
+published: '2026-12-18'
+official_fork:
+- playbook: '> policy request: get or create fmg policy package'
+  of: '> get or create fmg policy package'
+  reason: Fixes the 'iod' typo in the OID condition so the package lookup matches the right ADOM. Kept
+    in the pack so it needs no other solution pack.
+- playbook: '> get firewall policies  - by adom and package'
+  of: '> get fmg adom packages'
+  reason: Unchanged copy of the ZTP Flow package lookup, and this pack does not call it. Kept so the pack
+    needs no other solution pack; it can be dropped in a later version.
+author_id: 99558074
