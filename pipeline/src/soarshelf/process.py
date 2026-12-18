@@ -22,7 +22,7 @@ from typing import Any
 from pyfsr.exports import Export, ExportError
 from pyfsr.exports import Severity as PackSeverity
 
-from . import config, deps as deps_mod, graph, maintainers, policy, setup_guide
+from . import config, deps as deps_mod, graph, inside, maintainers, policy, setup_guide
 from .checks import brand, secrets, structure
 from .hubindex import HubIndex
 from .intake import Upload, load_json, read_upload
@@ -774,6 +774,7 @@ def process(meta: dict[str, Any], payload: Path, trust: str, hub: HubIndex,
         "widget": widget,
         "checks": [r.to_dict() for r in sorted(results, key=_order)],
         "collections": graph.collections_graph(collections),
+        "inside": inside.summarize(up.members or {}) if kind == "solution-pack" else None,
         "download": {"path": f"/downloads/{slug}/{filename}", "filename": filename,
                      "sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body)} if hosted else None,
         "icon": f"/downloads/{slug}/{icon_file}" if icon_file else None,

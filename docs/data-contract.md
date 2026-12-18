@@ -112,6 +112,7 @@ interface ItemDetail extends ItemSummary {
   };
   checks: CheckResult[];           // every check that ran, incl. passes
   collections: Collection[];       // graph for the viewer
+  inside?: PackInside | null;      // solution packs: modules and fields, roles, global variables, record tags, other contents (pipeline/inside.py)
   download: { path: string; filename: string; sha256: string; bytes: number };
   source: string | null;           // repository; required for connectors and widgets
   operations: ConnectorOperation[];  // connectors only
