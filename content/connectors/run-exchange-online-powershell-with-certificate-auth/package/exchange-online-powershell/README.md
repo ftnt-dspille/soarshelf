@@ -76,7 +76,23 @@ openssl req -x509 -newkey rsa:2048 -nodes -keyout key.pem -out cert.pem -days 73
 The certificate is not a password, but treat the PEM like a key: restrict who can read the
 directory on the node, and rotate it before it expires.
 
-### 4. Give the app an Exchange role (service principal in Exchange)
+### 4. Give the app an Exchange role
+
+There are two ways. Pick one.
+
+**Option A: an Entra directory role on the app's service principal (tested live for reads).**
+Entra admin center > **Roles & admins** > the role > **Add assignments** > **Select member(s)** >
+choose the app (its enterprise application, type Enterprise application) > **Next** > assignment
+type **Active** (an eligible assignment does not apply to an app) > enter a justification > **Assign**.
+No Exchange PowerShell is needed for this option, and no `New-ServicePrincipal` step.
+
+- Read only: **Global Reader**. It was tested live and covers every read operation in the table
+  below except `search_unified_audit_log` (see the table).
+- Reads and writes: **Exchange Administrator**. Broader than most use cases need, so prefer
+  Option B role groups once you know which operations you use.
+- Allow a few minutes after the assignment before the first sign-in works.
+
+**Option B: Exchange role groups (not tested live).**
 
 The app needs a service principal object in Exchange Online, then a role group. Run this as an
 Exchange admin, with the ExchangeOnlineManagement module:
@@ -127,40 +143,41 @@ Permissions are Exchange role groups, the same for every operation that uses the
 - **inferred**: from the cmdlet's documented purpose and the usual role group for it. Not checked
   against a live tenant. Confirm it with `Get-ManagementRoleAssignment` in your tenant before you
   rely on it.
-- **live**: seen working in a live run (none yet, see the release notes).
+- **live**: seen working in a live run with the Global Reader directory role (Option A above). Writes were
+  not run live, so their rows stay inferred.
 
-| Operation | Cmdlets | Access | Exchange role group (basis: inferred) |
-|---|---|---|---|
-| `get_mailbox` | Get-EXOMailbox | read | View-Only Recipients |
-| `get_mailbox_statistics` | Get-EXOMailboxStatistics | read | View-Only Recipients |
-| `get_mailbox_permissions` | Get-EXOMailboxPermission, Get-EXORecipientPermission, Get-Mailbox | read | View-Only Recipients |
-| `add_mailbox_permission` | Add-MailboxPermission, Add-RecipientPermission, Set-Mailbox | write | Recipient Management |
-| `remove_mailbox_permission` | Remove-MailboxPermission, Remove-RecipientPermission, Set-Mailbox | write | Recipient Management |
-| `get_mailbox_forwarding` | Get-EXOMailbox | read | View-Only Recipients |
-| `clear_mailbox_forwarding` | Set-Mailbox | write | Recipient Management |
-| `get_inbox_rules` | Get-InboxRule | read | Mail Recipients |
-| `disable_inbox_rule` | Disable-InboxRule | write | Mail Recipients |
-| `remove_inbox_rule` | Remove-InboxRule | destructive | Mail Recipients |
-| `get_transport_rules` | Get-TransportRule | read | View-Only Configuration |
-| `set_transport_rule_state` | Enable-TransportRule, Disable-TransportRule | write | Transport Rules (or Organization Management) |
-| `get_message_trace` | Get-MessageTraceV2 | read | Message Tracking |
-| `get_quarantine_messages` | Get-QuarantineMessage | read | Quarantine |
-| `release_quarantine_message` | Release-QuarantineMessage | write | Quarantine |
-| `delete_quarantine_message` | Delete-QuarantineMessage | destructive | Quarantine |
-| `get_distribution_groups` | Get-DistributionGroup | read | View-Only Recipients |
-| `get_distribution_group_members` | Get-DistributionGroupMember | read | View-Only Recipients |
-| `add_distribution_group_member` | Add-DistributionGroupMember | write | Distribution Groups |
-| `remove_distribution_group_member` | Remove-DistributionGroupMember | write | Distribution Groups |
-| `set_litigation_hold` | Set-Mailbox (LitigationHoldEnabled) | write | Recipient Management |
-| `search_unified_audit_log` | Search-UnifiedAuditLog | read | View-Only Audit Logs |
-| `get_mailbox_audit_status` | Get-EXOMailbox | read | View-Only Recipients |
-| `get_tenant_block_list` | Get-TenantAllowBlockListItems | read | Security Reader (or View-Only Organization Management) |
-| `block_sender` | Get-TenantAllowBlockListItems, New-TenantAllowBlockListItems | write | Organization Management (or Security Administrator) |
-| `unblock_sender` | Get-TenantAllowBlockListItems, Remove-TenantAllowBlockListItems | destructive | Organization Management (or Security Administrator) |
-| `get_accepted_domains` | Get-AcceptedDomain | read | View-Only Configuration |
-| `get_connectors` | Get-InboundConnector, Get-OutboundConnector | read | View-Only Configuration |
-| healthcheck | Get-AcceptedDomain | read | View-Only Configuration |
-| `execute_powershell_command` | whatever the text calls | depends on the text | every role group the app is in (see the warning) |
+| Operation | Cmdlets | Access | Exchange role group (basis: inferred) | Run live with Global Reader |
+|---|---|---|---|---|
+| `get_mailbox` | Get-EXOMailbox | read | View-Only Recipients | yes |
+| `get_mailbox_statistics` | Get-EXOMailboxStatistics | read | View-Only Recipients | yes |
+| `get_mailbox_permissions` | Get-EXOMailboxPermission, Get-EXORecipientPermission, Get-Mailbox | read | View-Only Recipients | yes |
+| `add_mailbox_permission` | Add-MailboxPermission, Add-RecipientPermission, Set-Mailbox | write | Recipient Management | not run (write) |
+| `remove_mailbox_permission` | Remove-MailboxPermission, Remove-RecipientPermission, Set-Mailbox | write | Recipient Management | not run (write) |
+| `get_mailbox_forwarding` | Get-EXOMailbox | read | View-Only Recipients | yes |
+| `clear_mailbox_forwarding` | Set-Mailbox | write | Recipient Management | not run (write) |
+| `get_inbox_rules` | Get-InboxRule | read | Mail Recipients | yes |
+| `disable_inbox_rule` | Disable-InboxRule | write | Mail Recipients | not run (write) |
+| `remove_inbox_rule` | Remove-InboxRule | destructive | Mail Recipients | not run (write) |
+| `get_transport_rules` | Get-TransportRule | read | View-Only Configuration | yes |
+| `set_transport_rule_state` | Enable-TransportRule, Disable-TransportRule | write | Transport Rules (or Organization Management) | not run (write) |
+| `get_message_trace` | Get-MessageTraceV2 | read | Message Tracking | yes |
+| `get_quarantine_messages` | Get-QuarantineMessage | read | Quarantine | yes |
+| `release_quarantine_message` | Release-QuarantineMessage | write | Quarantine | not run (write) |
+| `delete_quarantine_message` | Delete-QuarantineMessage | destructive | Quarantine | not run (write) |
+| `get_distribution_groups` | Get-DistributionGroup | read | View-Only Recipients | yes |
+| `get_distribution_group_members` | Get-DistributionGroupMember | read | View-Only Recipients | yes |
+| `add_distribution_group_member` | Add-DistributionGroupMember | write | Distribution Groups | not run (write) |
+| `remove_distribution_group_member` | Remove-DistributionGroupMember | write | Distribution Groups | not run (write) |
+| `set_litigation_hold` | Set-Mailbox (LitigationHoldEnabled) | write | Recipient Management | not run (write) |
+| `search_unified_audit_log` | Search-UnifiedAuditLog | read | View-Only Audit Logs | no: the cmdlet is not available to Global Reader ("is not recognized as a name of a cmdlet"); needs View-Only Audit Logs or an audit role |
+| `get_mailbox_audit_status` | Get-EXOMailbox | read | View-Only Recipients | yes |
+| `get_tenant_block_list` | Get-TenantAllowBlockListItems | read | Security Reader (or View-Only Organization Management) | yes |
+| `block_sender` | Get-TenantAllowBlockListItems, New-TenantAllowBlockListItems | write | Organization Management (or Security Administrator) | not run (write) |
+| `unblock_sender` | Get-TenantAllowBlockListItems, Remove-TenantAllowBlockListItems | destructive | Organization Management (or Security Administrator) | not run (write) |
+| `get_accepted_domains` | Get-AcceptedDomain | read | View-Only Configuration | yes |
+| `get_connectors` | Get-InboundConnector, Get-OutboundConnector | read | View-Only Configuration | yes |
+| healthcheck | Get-AcceptedDomain | read | View-Only Configuration | yes |
+| `execute_powershell_command` | whatever the text calls | depends on the text | every role group the app is in (see the warning) | yes for read commands; a write cmdlet is refused the same way |
 
 Least-privilege sets:
 
@@ -222,10 +239,19 @@ domain, date, enum, length).
 | `App ID must be the application (client) ID GUID ...` | Copy the Application (client) ID from the app Overview page. |
 | `Certificate file not found` / `not readable` | Check the path on the node, and that the integration workers can read the file. |
 | `PowerShell (pwsh) was not found` | Install PowerShell 7 or set **PowerShell Path**. |
+| `AADSTS700027 ... certificate ... is not registered on application` | The certificate in the PEM is not the one uploaded to the app. Upload this certificate's public part, or point **Certificate Path** at the right PEM. |
+| `AADSTS700016 Application with identifier ... was not found` | Wrong **App ID**, or the app is in another tenant. |
+| `AADSTS90002 Tenant ... not found` | Wrong **Organization** (use the primary domain or the tenant GUID). |
+| `The term 'X' is not recognized as a name of a cmdlet` | The app's role does not expose that cmdlet (a role is missing, not a typo). Assign a role that includes it. |
 | `Import-Module ... ExchangeOnlineManagement` not found | Install the module for all users (see Requirements), or set **PowerShell Module Path**. |
 | Errors from Exchange Online (text is passed through verbatim) | Read the message. Common causes: the service principal is missing in Exchange (step 4), the role group does not include the cmdlet, or the certificate does not match the app. |
 | `The SSL connection could not be established` | The node cannot reach Microsoft sign-in. Check outbound DNS and proxy rules for `login.microsoftonline.com` and `outlook.office365.com`. |
 | `Timeout` | Raise **Timeout (seconds)**, or narrow the query (for example a shorter trace window). |
+
+## Offline testing with a fake pwsh
+
+`tests/mockpack/pwsh/` holds recorded fixtures and a fake `pwsh` that answers from them, so every operation can run
+with no tenant. See `docs/MOCKS.md` in the shelf package for how to use it and how the fixtures were recorded.
 
 ## Files
 

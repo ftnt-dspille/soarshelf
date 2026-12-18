@@ -165,16 +165,22 @@ def _window_defaults(payload, days_default):
 # Field lists are fixed here, so output stays small and predictable.
 # ---------------------------------------------------------------------------
 
+# Get-EXOMailbox returns only a small default property set; every other field comes back null unless it is named
+# in -Properties. Without this a mailbox that forwards mail would read as not forwarding.
+EXO_PROPS = ('ExchangeGuid, ForwardingAddress, ForwardingSmtpAddress, DeliverToMailboxAndForward, LitigationHoldEnabled, '
+             'LitigationHoldDuration, LitigationHoldDate, AuditEnabled, AuditLogAgeLimit, AuditAdmin, AuditDelegate, '
+             'AuditOwner, WhenCreated')
+
 MAILBOX_FIELDS = ('DisplayName, PrimarySmtpAddress, RecipientTypeDetails, ExchangeGuid, ForwardingAddress, '
                   'ForwardingSmtpAddress, DeliverToMailboxAndForward, LitigationHoldEnabled, AuditEnabled, WhenCreated')
 
 BODY_GET_MAILBOX = '''
-if ($p.identity) { Get-EXOMailbox -Identity $p.identity -ErrorAction Stop | Select-Object %s }
-else { Get-EXOMailbox -ResultSize $p.resultSize | Select-Object %s }
-''' % (MAILBOX_FIELDS, MAILBOX_FIELDS)
+if ($p.identity) { Get-EXOMailbox -Identity $p.identity -Properties %s -ErrorAction Stop | Select-Object %s }
+else { Get-EXOMailbox -ResultSize $p.resultSize -Properties %s | Select-Object %s }
+''' % (EXO_PROPS, MAILBOX_FIELDS, EXO_PROPS, MAILBOX_FIELDS)
 
 BODY_GET_MAILBOX_STATS = '''
-Get-EXOMailboxStatistics -Identity $p.identity | Select-Object DisplayName, ItemCount, TotalItemSize, LastLogonTime, LastUserActionTime
+Get-EXOMailboxStatistics -Identity $p.identity | Select-Object DisplayName, ItemCount, @{ n = 'TotalItemSize'; e = { [string]$_.TotalItemSize } }, LastLogonTime, LastUserActionTime
 '''
 
 BODY_GET_PERMS = '''
@@ -202,13 +208,13 @@ switch ($p.permission) {
 FORWARD_FIELDS = 'ForwardingAddress, ForwardingSmtpAddress, DeliverToMailboxAndForward'
 
 BODY_GET_FORWARD = '''
-Get-EXOMailbox -Identity $p.identity -ErrorAction Stop | Select-Object DisplayName, PrimarySmtpAddress, %s
-''' % FORWARD_FIELDS
+Get-EXOMailbox -Identity $p.identity -Properties %s -ErrorAction Stop | Select-Object DisplayName, PrimarySmtpAddress, %s
+''' % (FORWARD_FIELDS, FORWARD_FIELDS)
 
 BODY_CLEAR_FORWARD = '''
 Set-Mailbox -Identity $p.identity -ForwardingAddress $null -ForwardingSmtpAddress $null -DeliverToMailboxAndForward $false
-Get-EXOMailbox -Identity $p.identity | Select-Object DisplayName, PrimarySmtpAddress, %s
-''' % FORWARD_FIELDS
+Get-EXOMailbox -Identity $p.identity -Properties %s | Select-Object DisplayName, PrimarySmtpAddress, %s
+''' % (FORWARD_FIELDS, FORWARD_FIELDS)
 
 RULE_FIELDS = 'Name, Identity, Enabled, Priority, Description, ForwardTo, ForwardAsAttachmentTo, RedirectTo, DeleteMessage, MoveToFolder, MarkAsRead, From, SubjectContainsWords'
 
@@ -299,7 +305,7 @@ $found = @(Get-DistributionGroupMember -Identity $p.group -ResultSize Unlimited 
 BODY_SET_LITIGATION_HOLD = '''
 if ($p.enabled -and $p.durationDays) { Set-Mailbox -Identity $p.identity -LitigationHoldEnabled $true -LitigationHoldDuration $p.durationDays -Confirm:$false | Out-Null }
 else { Set-Mailbox -Identity $p.identity -LitigationHoldEnabled $p.enabled -Confirm:$false | Out-Null }
-Get-EXOMailbox -Identity $p.identity | Select-Object DisplayName, PrimarySmtpAddress, LitigationHoldEnabled, LitigationHoldDuration, LitigationHoldDate
+Get-EXOMailbox -Identity $p.identity -Properties LitigationHoldEnabled, LitigationHoldDuration, LitigationHoldDate | Select-Object DisplayName, PrimarySmtpAddress, LitigationHoldEnabled, LitigationHoldDuration, LitigationHoldDate
 '''
 
 BODY_AUDIT_LOG = '''
@@ -310,7 +316,7 @@ Search-UnifiedAuditLog @args2 | Select-Object CreationDate, UserIds, Operations,
 '''
 
 BODY_MAILBOX_AUDIT = '''
-Get-EXOMailbox -Identity $p.identity -ErrorAction Stop | Select-Object DisplayName, PrimarySmtpAddress, AuditEnabled, AuditLogAgeLimit, AuditAdmin, AuditDelegate, AuditOwner
+Get-EXOMailbox -Identity $p.identity -Properties AuditEnabled, AuditLogAgeLimit, AuditAdmin, AuditDelegate, AuditOwner -ErrorAction Stop | Select-Object DisplayName, PrimarySmtpAddress, AuditEnabled, AuditLogAgeLimit, AuditAdmin, AuditDelegate, AuditOwner
 '''
 
 BODY_GET_BLOCK = '''
