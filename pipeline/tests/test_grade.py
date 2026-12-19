@@ -168,7 +168,7 @@ def test_grade_connector_with_zero_operations(tmp_path):
     assert g is not None and g.n_ops == 0
     assert g.quality_grade == "F" and g.use_case == 0 and g.use_case_grade == "F"
     assert g.signals["gaps"] == ["no playbooks", "output schemas missing", "stub health check",
-                                 "not live-verified", "no offline tests"]
+                                 "not live-verified", "no offline tests", "no use-case playbook run live"]
 
 
 def test_needs_use_case_note_matches_the_three_playbook_gaps():

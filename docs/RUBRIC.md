@@ -15,7 +15,8 @@ high on one and low on the other  -  a thin read-only connector can be beautiful
 
 | Dimension | Pts | Signal | Why it matters |
 |---|--:|---|---|
-| Output contracts | 20 | fraction of operations with a non-empty `output_schema` | Without a declared output, a playbook author can't map a step's result into the next step or a record. This is the single biggest driver of whether a connector is pleasant to orchestrate. |
+| Output schemas | 12 | fraction of operations with a non-empty `output_schema` | Without a declared output, a playbook author can't map a step's result into the next step or a record. This is the single biggest driver of whether a connector is pleasant to orchestrate. |
+| Typed output models | 8 | fraction of operations that are keys of the package's operation-to-model map (`OPERATION_MODELS` or `OUTPUT_MODELS` in `typed/*.py`), read statically | A schema says what a step returns; a typed model is checked against real responses by the connector's own tests, so a renamed or retyped vendor field fails a test instead of a playbook. |
 | Capability breadth | 12 | `min(n_ops / 12, 1)` | More operations = more you can do, with diminishing returns past ~12. |
 | Real health check | 10 | `check_health()` in `connector.py` actually makes a network call (not a stub that returns `True`) | A health check that only returns success hides misconfiguration until a playbook fails mid-run. |
 | Documentation | 12 | op descriptions (4) + top-level description (3) + `help_online` link (3) + parameter descriptions (2) | An analyst configures from these strings; blanks mean guesswork. |
@@ -23,7 +24,7 @@ high on one and low on the other  -  a thin read-only connector can be beautiful
 | Config hygiene | 5 | config has fields (3) + secret fields typed `password` (2) | Secrets rendered in plain text are a real leak; a config with zero fields usually means an under-modelled connector. |
 | Packaging & provenance | 8 | `requirements.txt` (2) + icons (2) + latin-1 clean (2) + a `source` repo link (2) | FortiSOAR loads sources latin-1, so an en/em dash breaks install; icons and a source repo are table stakes for a published item. |
 | Testing | 13 | offline suite present (3) + live/e2e suite present (3) + line coverage `7 * min(coverage / 80, 1)` (7) | Measured from the source repo into `meta.tests` by `scripts/populate_test_signals.py`. A connector with a real offline suite, a live suite, and high coverage is far more trustworthy than one that only parses. Replaces the old self-declared "live-verified" flag with measured evidence. |
-| Response mocks | 10 | per operation: success mock (6) and error-class mock (4); a recorded mock earns full credit, a hand-derived mock half (`mockpack` stubs, see `docs/MOCKS.md`) | An operation with no saved response cannot be built, tested or demoed without a live tenant. |
+| Response mocks | 10 | per operation: success mock (6) and error-class mock (4); a recorded mock earns full credit, a hand-derived mock half (`mockpack` stubs, see `docs/MOCKS.md`). An error class counts only when the operation's own call answers with the error: a case whose only error is the sign-in (the token request refused) is the same stub for every operation and earns nothing | An operation with no saved response cannot be built, tested or demoed without a live tenant, and one with no saved refusal cannot be tested for how it fails. |
 
 ## Axis 2  -  Use-case fitness (how much it enables), 100 pts
 
@@ -32,13 +33,14 @@ high on one and low on the other  -  a thin read-only connector can be beautiful
 | Enrichment | 25 | has read/get/list/query/lookup ops | Nearly every playbook starts by pulling context. |
 | Action | 30 | has containment (block/isolate/quarantine/remediate/disable/revoke/...) **or** CRUD (create/update/delete/send/approve/...) ops | A connector that can only read can't *do* anything  -  the heart of orchestration is acting. |
 | Scheduled ingestion | 25 | has a fetch/pull op over incidents/alerts/events/cases/feeds | Ingestion connectors seed the whole SOC workflow (alerts -> triage -> response). |
-| Curated use cases | 20 | `min(len(meta.use_cases) / 2, 1)` | Two or more curated use-case tags on the listing means the value is articulated, not just implied. |
+| Curated use cases | 10 | `min(len(meta.use_cases) / 2, 1)` | Two or more curated use-case tags on the listing means the value is articulated, not just implied. |
+| Use cases run live | 10 | `min(n / 2, 1)`, where n is the use-case playbooks a `tested` entry with result `ran` or `passed` names: the connector's own entries, plus every playbook item and solution pack whose playbooks call this connector (one per item when its entry names no playbooks) | A use case that has never run on a box is a claim. The gap list names each linked playbook item with no live run. |
 
 ## How to read a grade
 
 - **High Q, high U**  -  flagship. Feature it, verify it, lead with it.
 - **Low Q, high U**  -  valuable capability, rough build. The fastest wins live here:
-  add `output_schema` to the operations, add a real health check, verify it.
+  add `output_schema` and typed output models to the operations, add a real health check, verify it.
 - **High Q, low U**  -  polished but narrow (often read-only). Fine as-is; pair it with a
   use-case playbook that shows where it fits.
 - **Low Q, low U**  -  candidate for a rework or for removal if the Content Hub already
@@ -56,6 +58,13 @@ high on one and low on the other  -  a thin read-only connector can be beautiful
   signals are measured out-of-band (from the source repo, by
   `scripts/populate_test_signals.py`) and cached in `meta.tests`; the grader only reads
   that block.
+
+## Without mockpack installed
+
+The grader reads response mocks through `mockpack.coverage` when mockpack is installed. CI does not
+install it (it is not published), so `soarshelf.mockcov` reads the pack's stubs directly in that case,
+with the same result for the parts the grader uses. The op-level error check is soarshelf's own on
+both paths.
 
 ## Extending it
 
