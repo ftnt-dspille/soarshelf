@@ -107,3 +107,12 @@ def test_pwsh_cases_are_graded_like_a_pack(tmp_path):
     assert "block_sender: no error-class mock" in rep["gaps"] and "block_sender: only derived mocks" in rep["gaps"]
     assert "get_connectors: no success mock" in rep["gaps"]
     assert pwsh_op_errors(tmp_path) == {"get_mailbox": {"err-not-found"}}
+
+
+def test_merge_reports_unions_cases_per_operation():
+    from soarshelf.mockcov import merge_reports
+    a = {"operations": {"op": {"success": True, "error_classes": [], "cases": {"ok": {"kind": "success", "provenance": "derived"}}}}}
+    b = {"operations": {"op": {"success": False, "error_classes": ["err-x"], "cases": {"err-x": {"kind": "error", "provenance": "recorded"}}}}}
+    m = merge_reports([a, b], ["op", "other"])
+    assert m["operations"]["op"]["success"] and m["operations"]["op"]["error_classes"] == ["err-x"]
+    assert "other: no success mock" in m["gaps"] and not any(g.startswith("op:") and "no" in g for g in m["gaps"])

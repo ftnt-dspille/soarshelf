@@ -103,6 +103,34 @@ def pwsh_report(pack: Path, ops: list[str]) -> dict:
     return {"operations": res, "gaps": gaps}
 
 
+def merge_reports(reports: list[dict], ops: list[str]) -> dict:
+    """One report from several (a pack's stubs and recorded pwsh cases): cases are unioned per operation."""
+    res = {op: {"success": False, "error_classes": [], "cases": {}} for op in ops}
+    for rep in reports:
+        for op, o in (rep.get("operations") or {}).items():
+            r = res.get(op)
+            if r is None:
+                continue
+            r["success"] = r["success"] or bool(o.get("success"))
+            for name in o.get("error_classes") or []:
+                if name not in r["error_classes"]:
+                    r["error_classes"].append(name)
+            for name, c in (o.get("cases") or {}).items():
+                prev = r["cases"].get(name)
+                if prev is None or c.get("provenance") == "recorded":
+                    r["cases"][name] = c
+    gaps = []
+    for op, o in res.items():
+        if not o["success"]:
+            gaps.append(f"{op}: no success mock")
+        if not o["error_classes"]:
+            gaps.append(f"{op}: no error-class mock")
+        provs = {c["provenance"] for c in o["cases"].values()}
+        if provs and "recorded" not in provs:
+            gaps.append(f"{op}: only derived mocks")
+    return {"operations": res, "gaps": gaps}
+
+
 def pwsh_op_errors(pack: Path) -> dict[str, set[str]]:
     out: dict[str, set[str]] = {}
     for m in pwsh_cases(pack):

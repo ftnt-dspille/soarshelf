@@ -28,7 +28,7 @@ from pathlib import Path
 
 import yaml
 
-from .mockcov import op_level_errors, pwsh_op_errors, pwsh_report, report as mock_report
+from .mockcov import merge_reports, op_level_errors, pwsh_op_errors, pwsh_report, report as mock_report
 
 _ENRICH = re.compile(r"\b(get|list|query|lookup|search|fetch|retrieve|enrich|scan|check|detail|download|read)\b")
 _ACTION = re.compile(r"\b(block|unblock|isolat|quarantin|remediat|contain|disable|revoke|suspend|reset|terminate|ban|mute|resolve)\b")
@@ -464,20 +464,25 @@ _W_SUCCESS, _W_ERROR = 6.0, 4.0
 def mock_signals(pkgdir: Path, ops: list[str]) -> dict:
     """Response-mock signals for one connector package, from the pack's mockpack coverage report (WP6)."""
     pack = pkgdir / "tests" / "mockpack"
-    if not pack.is_dir() and (pkgdir.parent.parent / "tests" / "mockpack").is_dir():
-        pack = pkgdir.parent.parent / "tests" / "mockpack"          # kept beside the package, at the connector folder's root
+    root_pack = pkgdir.parent.parent / "tests" / "mockpack"          # a pack may sit at the connector folder's root
     n = len(ops)
     empty = dict(ops=n, success=0, success_recorded=0, error=0, error_recorded=0, points=0.0,
                  missing_success=list(ops), missing_error=list(ops), gaps=[])
     if n == 0:
         return empty
-    if (pack / "pwsh" / "cases").is_dir() and not (pack / "pack.json").exists():
-        rep, op_err = pwsh_report(pack, ops), pwsh_op_errors(pack)         # a PowerShell connector: recorded cmdlet runs
-    elif not (pack / "pack.json").exists():
+    reports, op_err = [], {}
+    if (pack / "pack.json").exists():
+        reports.append(mock_report(pack, ops))
+        for k, v in op_level_errors(pack).items():
+            op_err.setdefault(k, set()).update(v)
+    for d in (pack, root_pack):                                     # a PowerShell connector's recorded cmdlet runs
+        if (d / "pwsh" / "cases").is_dir():
+            reports.append(pwsh_report(d, ops))
+            for k, v in pwsh_op_errors(d).items():
+                op_err.setdefault(k, set()).update(v)
+    if not reports:
         return {**empty, "gaps": ["no response mocks: tests/mockpack/ holds no pack"]}
-    else:
-        rep = mock_report(pack, ops)
-        op_err = op_level_errors(pack)
+    rep = merge_reports(reports, ops)
     succ_credit, err_credit = [], []
     success = success_rec = error = error_rec = 0
     missing_s, missing_e, signin_only = [], [], []
