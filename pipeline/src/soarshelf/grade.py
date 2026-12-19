@@ -28,7 +28,7 @@ from pathlib import Path
 
 import yaml
 
-from .mockcov import op_level_errors, report as mock_report
+from .mockcov import op_level_errors, pwsh_op_errors, pwsh_report, report as mock_report
 
 _ENRICH = re.compile(r"\b(get|list|query|lookup|search|fetch|retrieve|enrich|scan|check|detail|download|read)\b")
 _ACTION = re.compile(r"\b(block|unblock|isolat|quarantin|remediat|contain|disable|revoke|suspend|reset|terminate|ban|mute|resolve)\b")
@@ -469,10 +469,13 @@ def mock_signals(pkgdir: Path, ops: list[str]) -> dict:
                  missing_success=list(ops), missing_error=list(ops), gaps=[])
     if n == 0:
         return empty
-    if not (pack / "pack.json").exists():
+    if (pack / "pwsh" / "cases").is_dir() and not (pack / "pack.json").exists():
+        rep, op_err = pwsh_report(pack, ops), pwsh_op_errors(pack)         # a PowerShell connector: recorded cmdlet runs
+    elif not (pack / "pack.json").exists():
         return {**empty, "gaps": ["no response mocks: tests/mockpack/ holds no pack"]}
-    rep = mock_report(pack, ops)
-    op_err = op_level_errors(pack)
+    else:
+        rep = mock_report(pack, ops)
+        op_err = op_level_errors(pack)
     succ_credit, err_credit = [], []
     success = success_rec = error = error_rec = 0
     missing_s, missing_e, signin_only = [], [], []
