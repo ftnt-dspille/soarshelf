@@ -207,8 +207,9 @@ cases and declined gates, reads back what it changed, and ends with a plain-lang
 descriptions, the operation coverage matrix and the proof status are in
 `docs/use-cases.md`.
 
-Status: the playbooks are validated offline (wiring, reachability and the 38-operation coverage),
-not yet proven on a live box. See the proof status in `docs/use-cases.md`.
+Status: the playbooks are validated offline (wiring, reachability and the 38-operation coverage), and
+eight of the nine jobs ran live on a FortiSOAR box (see the connector item's tested entry for the branches
+proven and not proven). The permanent purge job has not been run live.
 
 ## Lab networks
 
