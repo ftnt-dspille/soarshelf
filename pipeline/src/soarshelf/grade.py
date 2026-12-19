@@ -464,6 +464,8 @@ _W_SUCCESS, _W_ERROR = 6.0, 4.0
 def mock_signals(pkgdir: Path, ops: list[str]) -> dict:
     """Response-mock signals for one connector package, from the pack's mockpack coverage report (WP6)."""
     pack = pkgdir / "tests" / "mockpack"
+    if not pack.is_dir() and (pkgdir.parent.parent / "tests" / "mockpack").is_dir():
+        pack = pkgdir.parent.parent / "tests" / "mockpack"          # kept beside the package, at the connector folder's root
     n = len(ops)
     empty = dict(ops=n, success=0, success_recorded=0, error=0, error_recorded=0, points=0.0,
                  missing_success=list(ops), missing_error=list(ops), gaps=[])
