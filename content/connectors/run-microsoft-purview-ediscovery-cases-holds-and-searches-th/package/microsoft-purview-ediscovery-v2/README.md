@@ -94,6 +94,7 @@ China clouds are mapped).
 
 ## Configuration
 
+<<<<<<< HEAD
 | Field | Type | Where to find it (Microsoft Entra admin center) | Notes |
 |---|---|---|---|
 | Tenant ID | text | Entra ID > Overview > Tenant ID | Directory ID or the primary domain |
@@ -103,6 +104,18 @@ China clouds are mapped).
 | Authority Host | text | fixed value in the commercial cloud | Default `https://login.microsoftonline.com`; empty derives it from the Graph host |
 | Verify SSL | checkbox | not in the portal | Default on. Keep it on; see "Lab networks" below |
 | Request Timeout (seconds) | text | not in the portal | Default 60, applied to token and Graph calls |
+=======
+| Field | Type | Notes |
+|---|---|---|
+| Tenant ID | text | Entra ID tenant (directory) ID or domain |
+| Client ID | text | Application (client) ID |
+| Client Secret | password | Client secret of the app registration |
+| Graph Host | text | Default `https://graph.microsoft.com`; national clouds use their own |
+| Authority Host | text | Default `https://login.microsoftonline.com`; empty derives it from the Graph host |
+| Graph Host / Authority Host (override) | text | Leave empty for the real service; set to a mock server URL (Authority needs https) for demos and tests |
+| Verify SSL | checkbox | Default on |
+| Request Timeout (seconds) | text | Default 60, applied to token and Graph calls |
+>>>>>>> origin/grade-to-spec
 
 Health Check acquires a token and reads one page of eDiscovery cases.
 
