@@ -56,3 +56,14 @@ changelog:
   notes: "Prose corrected: Device lookup and sync now ends in Sync Requested against the lab's enrolled
     Windows client, so that branch is live-tested. The companion connector item (2.1.5) lists the
     destructive-operations campaign. The playbooks themselves are unchanged."
+tested:
+- platform: '8.0.1'
+  version: 1.0.1
+  result: ran
+  playbooks:
+  - Intune - Inventory check
+  notes: >-
+    Intune - Inventory check ran on a FortiSOAR box against a Microsoft 365 test tenant: it listed the two enrolled
+    devices and took the devices-present route. Branches proven: devices present. Branches not proven: no devices
+    enrolled. Device lookup and sync, Harden endpoint on incident and Block IP on endpoint firewall were not run in this
+    pass, because they act on enrolled devices or their groups and the only enrolled devices are real lab machines.
