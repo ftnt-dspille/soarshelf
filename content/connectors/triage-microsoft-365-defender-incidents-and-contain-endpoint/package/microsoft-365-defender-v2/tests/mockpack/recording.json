@@ -1381,6 +1381,144 @@
         "client_secret": "$env:M365_BOT_CLIENT_SECRET"
       },
       "note": "App registration without any application role: the API answers 403 and names the roles it needs"
+    },
+    {
+      "operation": "update_incident",
+      "case": "ok-normal",
+      "kind": "success",
+      "variant": "normal",
+      "params": {
+        "id": "$env:MP_INCIDENT_ID",
+        "comment": "mockpack check",
+        "status": "Active"
+      },
+      "writes": true,
+      "throwaway_ids": [
+        "$env:MP_INCIDENT_ID"
+      ],
+      "note": "The lab Windows server onboarded to Defender for Endpoint."
+    },
+    {
+      "operation": "run_av_scan",
+      "case": "ok-normal",
+      "kind": "success",
+      "variant": "normal",
+      "params": {
+        "id": "$env:MP_MACHINE_ID",
+        "scan_type": "Quick",
+        "comment": "mockpack"
+      },
+      "writes": true,
+      "throwaway_ids": [
+        "$env:MP_MACHINE_ID"
+      ],
+      "note": "The lab Windows server onboarded to Defender for Endpoint."
+    },
+    {
+      "operation": "collect_investigation_package",
+      "case": "ok-normal",
+      "kind": "success",
+      "variant": "normal",
+      "params": {
+        "id": "$env:MP_MACHINE_ID",
+        "comment": "mockpack"
+      },
+      "writes": true,
+      "throwaway_ids": [
+        "$env:MP_MACHINE_ID"
+      ],
+      "note": "The lab Windows server onboarded to Defender for Endpoint."
+    },
+    {
+      "operation": "restrict_app_execution",
+      "case": "ok-normal",
+      "kind": "success",
+      "variant": "normal",
+      "params": {
+        "id": "$env:MP_MACHINE_ID",
+        "comment": "mockpack"
+      },
+      "writes": true,
+      "throwaway_ids": [
+        "$env:MP_MACHINE_ID"
+      ],
+      "note": "The lab Windows server onboarded to Defender for Endpoint."
+    },
+    {
+      "operation": "unrestrict_app_execution",
+      "case": "ok-normal",
+      "kind": "success",
+      "variant": "normal",
+      "params": {
+        "id": "$env:MP_MACHINE_ID",
+        "comment": "mockpack"
+      },
+      "writes": true,
+      "throwaway_ids": [
+        "$env:MP_MACHINE_ID"
+      ],
+      "note": "The lab Windows server onboarded to Defender for Endpoint."
+    },
+    {
+      "operation": "isolate_machine",
+      "case": "ok-normal",
+      "kind": "success",
+      "variant": "normal",
+      "params": {
+        "id": "$env:MP_MACHINE_ID",
+        "isolation_type": "Selective",
+        "comment": "mockpack"
+      },
+      "writes": true,
+      "throwaway_ids": [
+        "$env:MP_MACHINE_ID"
+      ],
+      "note": "The lab Windows server onboarded to Defender for Endpoint."
+    },
+    {
+      "operation": "cancel_machine_action",
+      "case": "ok-normal",
+      "kind": "success",
+      "variant": "normal",
+      "params": {
+        "id": "$env:MP_PKG_ACTION_ID",
+        "comment": "mockpack"
+      },
+      "writes": true,
+      "throwaway_ids": [
+        "$env:MP_PKG_ACTION_ID"
+      ],
+      "note": "The lab Windows server onboarded to Defender for Endpoint."
+    },
+    {
+      "operation": "get_machine_action",
+      "case": "ok-normal",
+      "kind": "success",
+      "variant": "normal",
+      "params": {
+        "id": "$env:MP_PKG_ACTION_ID"
+      },
+      "writes": true,
+      "throwaway_ids": [
+        "$env:MP_PKG_ACTION_ID"
+      ],
+      "note": "The lab Windows server onboarded to Defender for Endpoint."
+    },
+    {
+      "operation": "stop_and_quarantine_file",
+      "case": "err-404-unknown-file",
+      "kind": "error",
+      "variant": "404",
+      "params": {
+        "id": "$env:MP_MACHINE_ID",
+        "sha1": "0000000000000000000000000000000000000001",
+        "comment": "mockpack"
+      },
+      "writes": true,
+      "throwaway_ids": [
+        "$env:MP_MACHINE_ID"
+      ],
+      "note": "A file hash the machine has never seen."
     }
   ],
   "connector_config": {
