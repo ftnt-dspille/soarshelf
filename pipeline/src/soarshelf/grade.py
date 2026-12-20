@@ -24,8 +24,6 @@ from pathlib import Path
 
 import yaml
 
-from mockpack.coverage import report as mock_report
-
 _ENRICH = re.compile(r"\b(get|list|query|lookup|search|fetch|retrieve|enrich|scan|check|detail|download|read)\b")
 _ACTION = re.compile(r"\b(block|unblock|isolat|quarantin|remediat|contain|disable|revoke|suspend|reset|terminate|ban|mute|resolve)\b")
 _CRUD = re.compile(r"\b(create|update|delete|add|set|move|assign|post|patch|send|approve|share)\b")
@@ -364,6 +362,12 @@ def mock_signals(pkgdir: Path, ops: list[str]) -> dict:
         return empty
     if not (pack / "pack.json").exists():
         return {**empty, "gaps": ["no response mocks: tests/mockpack/ holds no pack"]}
+    try:
+        # Optional: the mockpack tooling is a separate package. Where it is not installed (the
+        # submission intake workflow), response mocks are left ungraded instead of crashing the run.
+        from mockpack.coverage import report as mock_report
+    except ModuleNotFoundError:
+        return {**empty, "gaps": ["response mocks not graded: the mockpack package is not installed here"]}
     rep = mock_report(pack, ops)
     succ_credit, err_credit = [], []
     success = success_rec = error = error_rec = 0
