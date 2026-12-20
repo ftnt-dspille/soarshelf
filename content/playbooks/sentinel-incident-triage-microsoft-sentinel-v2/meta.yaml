@@ -19,3 +19,17 @@ min_version: 8.0.1
 license: MIT
 published: '2026-11-29'
 author_id: 99558074
+tested:
+- platform: '8.0.1'
+  version: 1.0.0
+  result: ran
+  playbooks:
+  - Sentinel Incident Triage
+  notes: >-
+    Sentinel Incident Triage ran on a FortiSOAR box against a Log Analytics workspace with Sentinel enabled, through
+    the Sentinel v2 connector. An incident id Sentinel does not know took the not-found route (the read answered 404
+    and the playbook continued to Mark Not Found). A High severity incident with action triage was set to Active,
+    escalated and commented, with no bookmarks on it. A closed incident with action close and classification
+    FalsePositive took the closed route. Branches proven: not found, triage with escalation and no bookmarks, close.
+    Branches not proven: triage of a non-High incident, triage with bookmarks. The triaged incident was set back to
+    New afterwards.
