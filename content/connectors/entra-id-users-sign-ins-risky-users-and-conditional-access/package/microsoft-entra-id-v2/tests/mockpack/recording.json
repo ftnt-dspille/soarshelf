@@ -1156,6 +1156,122 @@
       },
       "note": "A user id that does not exist: the log is simply empty.",
       "writes": false
+    },
+    {
+      "operation": "list_user_sign_ins",
+      "case": "err-403-no-permission",
+      "kind": "error",
+      "variant": "403",
+      "config": {
+        "client_id": "$env:RH_CLIENT_ID",
+        "client_secret": "$env:RH_CLIENT_SECRET"
+      },
+      "params": {
+        "user": "$env:EN_USER_UPN",
+        "top": 3
+      },
+      "note": "A second app registration without this permission: the API refuses it."
+    },
+    {
+      "operation": "confirm_risky_user_compromised",
+      "case": "err-403-no-permission",
+      "kind": "error",
+      "variant": "403",
+      "config": {
+        "client_id": "$env:RH_CLIENT_ID",
+        "client_secret": "$env:RH_CLIENT_SECRET"
+      },
+      "params": {
+        "userIds": "$env:EN_USER_ID"
+      },
+      "note": "A second app registration without this permission: the API refuses it.",
+      "writes": true,
+      "throwaway_ids": [
+        "$env:EN_USER_ID",
+        "riskyUsers"
+      ]
+    },
+    {
+      "operation": "dismiss_risky_user",
+      "case": "err-403-no-permission",
+      "kind": "error",
+      "variant": "403",
+      "config": {
+        "client_id": "$env:RH_CLIENT_ID",
+        "client_secret": "$env:RH_CLIENT_SECRET"
+      },
+      "params": {
+        "userIds": "$env:EN_USER_ID"
+      },
+      "note": "A second app registration without this permission: the API refuses it.",
+      "writes": true,
+      "throwaway_ids": [
+        "$env:EN_USER_ID",
+        "riskyUsers"
+      ]
+    },
+    {
+      "operation": "get_all_named_locations",
+      "case": "err-403-no-permission",
+      "kind": "error",
+      "variant": "403",
+      "config": {
+        "client_id": "$env:RH_CLIENT_ID",
+        "client_secret": "$env:RH_CLIENT_SECRET"
+      },
+      "params": {
+        "top": 5,
+        "includeCount": true
+      },
+      "note": "A second app registration without this permission: the API refuses it."
+    },
+    {
+      "operation": "list_named_location_choices",
+      "case": "err-403-no-permission",
+      "kind": "error",
+      "variant": "403",
+      "config": {
+        "client_id": "$env:RH_CLIENT_ID",
+        "client_secret": "$env:RH_CLIENT_SECRET"
+      },
+      "params": {},
+      "note": "A second app registration without this permission: the API refuses it."
+    },
+    {
+      "operation": "list_named_location_id_choices",
+      "case": "err-403-no-permission",
+      "kind": "error",
+      "variant": "403",
+      "config": {
+        "client_id": "$env:RH_CLIENT_ID",
+        "client_secret": "$env:RH_CLIENT_SECRET"
+      },
+      "params": {},
+      "note": "A second app registration without this permission: the API refuses it."
+    },
+    {
+      "operation": "list_conditional_access_policy_choices",
+      "case": "err-403-no-permission",
+      "kind": "error",
+      "variant": "403",
+      "config": {
+        "client_id": "$env:RH_CLIENT_ID",
+        "client_secret": "$env:RH_CLIENT_SECRET"
+      },
+      "params": {},
+      "note": "A second app registration without this permission: the API refuses it."
+    },
+    {
+      "operation": "list_risky_user_choices",
+      "case": "err-403-no-permission",
+      "kind": "error",
+      "variant": "403",
+      "config": {
+        "client_id": "$env:RH_CLIENT_ID",
+        "client_secret": "$env:RH_CLIENT_SECRET"
+      },
+      "params": {},
+      "note": "A second app registration without this permission: the API refuses it."
     }
   ]
 }

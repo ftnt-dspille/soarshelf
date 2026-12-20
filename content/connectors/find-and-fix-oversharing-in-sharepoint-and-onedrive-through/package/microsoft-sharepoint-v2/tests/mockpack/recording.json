@@ -1780,6 +1780,34 @@
       },
       "note": "A drive id Graph cannot parse.",
       "writes": false
+    },
+    {
+      "operation": "health_check",
+      "case": "err-403-no-permission",
+      "kind": "error",
+      "variant": "403",
+      "config": {
+        "client_id": "$env:RH_CLIENT_ID",
+        "client_secret": "$env:RH_CLIENT_SECRET"
+      },
+      "params": {},
+      "note": "A second app registration without this permission: the API refuses it."
+    },
+    {
+      "operation": "revoke_permission",
+      "case": "err-404-bad-input",
+      "kind": "error",
+      "variant": "404",
+      "params": {
+        "drive_id": "$env:SP_DRIVE",
+        "file_path": "mockpack-nosuch/none.txt",
+        "permission_id": "nosuch"
+      },
+      "note": "A file that does not exist.",
+      "writes": true,
+      "throwaway_ids": [
+        "$env:SP_DRIVE"
+      ]
     }
   ]
 }
