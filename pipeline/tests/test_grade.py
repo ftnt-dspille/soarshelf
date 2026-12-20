@@ -226,3 +226,24 @@ def test_quality_for_item_without_a_packaged_manifest(tmp_path):
     (tmp_path / "empty").mkdir()
     assert quality_for_item(tmp_path / "empty") is None
     assert quality_for_item(tmp_path) is None
+
+
+def test_mock_signals_without_mockpack_package_does_not_crash(tmp_path, monkeypatch):
+    """The submission intake workflow has no mockpack package: a pack with mocks is left ungraded."""
+    import builtins
+    from soarshelf import grade
+
+    pack = tmp_path / "tests" / "mockpack"
+    pack.mkdir(parents=True)
+    (pack / "pack.json").write_text("{}")
+    real_import = builtins.__import__
+
+    def no_mockpack(name, *a, **k):
+        if name.split(".")[0] == "mockpack":
+            raise ModuleNotFoundError(name)
+        return real_import(name, *a, **k)
+
+    monkeypatch.setattr(builtins, "__import__", no_mockpack)
+    out = grade.mock_signals(tmp_path, ["get_thing"])
+    assert out["success"] == 0 and out["points"] == 0.0
+    assert out["gaps"] == ["response mocks not graded: the mockpack package is not installed here"]
