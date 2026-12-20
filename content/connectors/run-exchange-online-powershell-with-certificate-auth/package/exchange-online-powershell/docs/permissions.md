@@ -32,6 +32,6 @@ Each row is derived from the requests this operation makes (recorded against a r
 | Unblock sender (`unblock_sender`) | n/a | Exchange.ManageAsApp plus an Exchange role group or Entra directory role on the app; what a cmdlet may do is decided by that role, see the README | n/a |
 | Get accepted domains (`get_accepted_domains`) | n/a | Exchange.ManageAsApp plus an Exchange role group or Entra directory role on the app; what a cmdlet may do is decided by that role, see the README | n/a |
 | Get mail flow connectors (`get_connectors`) | n/a | Exchange.ManageAsApp plus an Exchange role group or Entra directory role on the app; what a cmdlet may do is decided by that role, see the README | n/a |
-| Execute PowerShell Command (free-form, high risk) (`execute_powershell_command`) | `POST /adminapi/beta/99053985-3095-5194-bd65-30fa9dcab21c/InvokeCommand` | Exchange.ManageAsApp plus an Exchange role group or Entra directory role on the app; what a cmdlet may do is decided by that role, see the README | n/a |
+| Execute PowerShell Command (free-form, high risk) (`execute_powershell_command`) | `POST /adminapi/beta/{id}/invokecommand` | Exchange.ManageAsApp plus an Exchange role group or Entra directory role on the app; what a cmdlet may do is decided by that role, see the README | n/a |
 
 Bold permissions are the least privileged Microsoft lists for that call; any other permission listed beside it also works. Grant the narrowest set for the operations you use, then give admin consent.

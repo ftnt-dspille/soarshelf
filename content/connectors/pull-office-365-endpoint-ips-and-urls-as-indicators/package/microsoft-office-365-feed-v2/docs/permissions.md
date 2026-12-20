@@ -4,7 +4,7 @@ Each row is derived from the requests this operation makes (recorded against a r
 
 | Operation | Calls | Application permission (client credentials) | Delegated permission |
 |---|---|---|---|
-| Fetch Indicators (`fetch_indicator`) | `GET /version/Worldwide`<br>`GET /endpoints/Worldwide` | none: the endpoints web service is public and the connector sends no credentials | n/a |
-| Execute API Request (`execute_api_request`) | `GET /endpoints/Worldwide`<br>`GET /version/Worldwide` | none: the endpoints web service is public and the connector sends no credentials | n/a |
+| Fetch Indicators (`fetch_indicator`) | `GET /version/worldwide`<br>`GET /endpoints/worldwide` | none: the endpoints web service is public and the connector sends no credentials | n/a |
+| Execute API Request (`execute_api_request`) | `GET /endpoints/worldwide`<br>`GET /version/worldwide` | none: the endpoints web service is public and the connector sends no credentials | n/a |
 
 Bold permissions are the least privileged Microsoft lists for that call; any other permission listed beside it also works. Grant the narrowest set for the operations you use, then give admin consent.
