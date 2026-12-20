@@ -1955,6 +1955,151 @@
           "$filter": "notAProperty eq 'x'"
         }
       }
+    },
+    {
+      "operation": "send_message",
+      "case": "ok-delegated",
+      "kind": "success",
+      "variant": "normal",
+      "config": {
+        "auth_type": "On behalf of User - Delegate Permission",
+        "accessToken": "$env:TM_DELEGATED_TOKEN"
+      },
+      "params": {
+        "group_id": "$env:TM_TEAM_ID",
+        "channel_id": "$env:TM_CH_GEN",
+        "message_type": "Text",
+        "message": "mockpack message"
+      },
+      "writes": true,
+      "throwaway_ids": [
+        "$env:TM_TEAM_ID"
+      ],
+      "note": "Delegated sign-in as the lab test user: sending as a user needs it, the app-only token is refused."
+    },
+    {
+      "operation": "reply_messages",
+      "case": "ok-delegated",
+      "kind": "success",
+      "variant": "normal",
+      "config": {
+        "auth_type": "On behalf of User - Delegate Permission",
+        "accessToken": "$env:TM_DELEGATED_TOKEN"
+      },
+      "params": {
+        "group_id": "$env:TM_TEAM_ID",
+        "channel_id": "$env:TM_CH_GEN",
+        "message_id": "$env:TM_MSG_ID",
+        "message": "mockpack reply"
+      },
+      "writes": true,
+      "throwaway_ids": [
+        "$env:TM_TEAM_ID"
+      ],
+      "note": "Delegated sign-in as the lab test user: sending as a user needs it, the app-only token is refused."
+    },
+    {
+      "operation": "messages_mention",
+      "case": "ok-delegated",
+      "kind": "success",
+      "variant": "normal",
+      "config": {
+        "auth_type": "On behalf of User - Delegate Permission",
+        "accessToken": "$env:TM_DELEGATED_TOKEN"
+      },
+      "params": {
+        "group_id": "$env:TM_TEAM_ID",
+        "channel_id": "$env:TM_CH_GEN",
+        "message": "mockpack mention",
+        "user_id": "$env:TM_USER_ID",
+        "displayName": "mockpack"
+      },
+      "writes": true,
+      "throwaway_ids": [
+        "$env:TM_TEAM_ID"
+      ],
+      "note": "Delegated sign-in as the lab test user: sending as a user needs it, the app-only token is refused."
+    },
+    {
+      "operation": "update_message",
+      "case": "ok-delegated",
+      "kind": "success",
+      "variant": "normal",
+      "config": {
+        "auth_type": "On behalf of User - Delegate Permission",
+        "accessToken": "$env:TM_DELEGATED_TOKEN"
+      },
+      "params": {
+        "scope": "channel",
+        "team_id": "$env:TM_TEAM_ID",
+        "channel_id": "$env:TM_CH_GEN",
+        "message_id": "$env:TM_MSG_ID",
+        "message": "mockpack edited"
+      },
+      "writes": true,
+      "throwaway_ids": [
+        "$env:TM_TEAM_ID"
+      ],
+      "note": "Delegated sign-in as the lab test user: sending as a user needs it, the app-only token is refused."
+    },
+    {
+      "operation": "pin_message",
+      "case": "ok-delegated",
+      "kind": "success",
+      "variant": "normal",
+      "config": {
+        "auth_type": "On behalf of User - Delegate Permission",
+        "accessToken": "$env:TM_DELEGATED_TOKEN"
+      },
+      "params": {
+        "chat_id": "$env:TM_CHAT_ID",
+        "message_id": "$env:TM_CHAT_MSG_ID"
+      },
+      "writes": true,
+      "throwaway_ids": [
+        "$env:TM_CHAT_ID"
+      ],
+      "note": "Delegated sign-in as the lab test user: sending as a user needs it, the app-only token is refused."
+    },
+    {
+      "operation": "create_chat",
+      "case": "ok-delegated",
+      "kind": "success",
+      "variant": "normal",
+      "config": {
+        "auth_type": "On behalf of User - Delegate Permission",
+        "accessToken": "$env:TM_DELEGATED_TOKEN"
+      },
+      "params": {
+        "chat_type": "oneOnOne",
+        "members": "$env:TM_OWNER_UPN,$env:TM_USER_UPN"
+      },
+      "writes": true,
+      "throwaway_ids": [
+        "/chats"
+      ],
+      "note": "Delegated sign-in as the lab test user: sending as a user needs it, the app-only token is refused."
+    },
+    {
+      "operation": "delete_message",
+      "case": "ok-delegated",
+      "kind": "success",
+      "variant": "normal",
+      "config": {
+        "auth_type": "On behalf of User - Delegate Permission",
+        "accessToken": "$env:TM_DELEGATED_TOKEN"
+      },
+      "params": {
+        "scope": "channel",
+        "team_id": "$env:TM_TEAM_ID",
+        "channel_id": "$env:TM_CH_GEN",
+        "message_id": "$env:TM_MSG_ID"
+      },
+      "writes": true,
+      "throwaway_ids": [
+        "$env:TM_TEAM_ID"
+      ],
+      "note": "Delegated sign-in as the lab test user: sending as a user needs it, the app-only token is refused."
     }
   ]
 }
