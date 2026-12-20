@@ -260,3 +260,5 @@ with no tenant. See `docs/MOCKS.md` in the shelf package for how to use it and h
 - `execute_powershell_command.py`: the free-form operation.
 - `playbooks/playbooks.yaml`: sample playbook source (build with fsrpb).
 - `release_notes.md`: change history and what is live tested.
+
+The exact permission each operation needs, with the requests it makes: [docs/permissions.md](docs/permissions.md).

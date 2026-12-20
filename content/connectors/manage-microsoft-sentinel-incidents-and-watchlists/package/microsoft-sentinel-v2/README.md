@@ -138,3 +138,5 @@ reason for each synthetic mock.
 
 `scripts/package.sh` builds `dist/microsoft-sentinel-v2-<version>.tgz` with a single top-level
 `microsoft-sentinel-v2/` directory.
+
+The exact permission each operation needs, with the requests it makes: [docs/permissions.md](docs/permissions.md).
