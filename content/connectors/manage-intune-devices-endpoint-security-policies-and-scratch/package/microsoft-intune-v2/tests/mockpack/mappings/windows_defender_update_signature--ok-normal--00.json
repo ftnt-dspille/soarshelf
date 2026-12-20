@@ -3,33 +3,62 @@
   "priority": 5,
   "request": {
     "method": "POST",
-    "urlPath": "/v1.0/deviceManagement/managedDevices/507a05db-6466-5486-bcbe-5151ab900e1a/windowsDefenderUpdateSignatures"
+    "urlPath": "/5c69158a-5cf6-5454-a917-3842bff7700a/oauth2/v2.0/token"
   },
   "response": {
-    "status": 204,
-    "headers": {}
+    "status": 200,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-ms-request-id": "bc8d6a1d-f374-523c-9d32-85feef8fdfd0"
+    },
+    "jsonBody": {
+      "token_type": "Bearer",
+      "expires_in": 3599,
+      "ext_expires_in": 3599,
+      "access_token": "REDACTED"
+    }
   },
   "metadata": {
     "mockpack": {
       "operation": "windows_defender_update_signature",
-      "auth": true,
+      "case": "ok-normal",
+      "step": 0,
+      "kind": "success",
+      "provenance": "recorded",
+      "auth": false,
       "exchange": {
         "query": {},
         "request_headers": {
-          "accept": "application/json"
+          "accept": "*/*",
+          "content-type": "application/x-www-form-urlencoded"
         },
-        "request_body": null
+        "request_body": "grant_type=client_credentials&client_id=db2c5d41-9300-5a3e-b236-a49c3fb2a4b6&client_secret=REDACTED&scope=https%3A%2F%2Fgraph.microsoft.com%2F.default"
       },
-      "step": 0,
-      "case": "ok-normal",
-      "kind": "success",
-      "provenance": "derived",
       "case_meta": {
+        "config": {
+          "resource": "https://graph.microsoft.com",
+          "tenant_id": "5c69158a-5cf6-5454-a917-3842bff7700a",
+          "client_id": "db2c5d41-9300-5a3e-b236-a49c3fb2a4b6",
+          "client_secret": "REDACTED",
+          "verify_ssl": true
+        },
+        "params": {
+          "managedDeviceId": "68b71aa6-a84b-510e-927a-d496e8360dd2"
+        },
         "variant": "normal",
-        "note": "DERIVED success mock. The request shape comes from a recorded refusal of the same operation; the success response is written from the vendor docs because the test tenant could not produce it (no licence, role or throwaway object).",
-        "result": null,
+        "data_class": "tenant",
+        "note": "An enrolled lab Windows VM, acted on with the action approved for recording.",
+        "result": {
+          "managedDeviceId": "68b71aa6-a84b-510e-927a-d496e8360dd2",
+          "action": "windows_defender_update_signature",
+          "http_status": 204,
+          "accepted": true
+        },
         "error": null
       }
     }
-  }
+  },
+  "scenarioName": "windows_defender_update_signature--ok-normal",
+  "requiredScenarioState": "Started",
+  "newScenarioState": "step-1"
 }
