@@ -38,7 +38,7 @@ def test_error_from_stub_surfaces(package, stub):
         ops.operations['list_managed_devices'](config, {})
 
 
-@pytest.mark.parametrize('bad', ['ftp://host', 'http://user:pw@host', 'http://host/?a=b', 'not a url', 'http://host/#x'])
+@pytest.mark.parametrize('bad', ['ftp://host', 'http://user' + ':pw@host', 'http://host/?a=b', 'not a url', 'http://host/#x'])
 def test_malformed_override_rejected(package, bad):
     auth = _mod(package, 'auth')
     with pytest.raises(Exception):

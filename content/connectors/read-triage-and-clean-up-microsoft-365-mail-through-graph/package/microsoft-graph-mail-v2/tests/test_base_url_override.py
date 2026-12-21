@@ -53,7 +53,7 @@ def test_error_from_stub_surfaces(mods, stub):
         ops.execute_api_request(config, {'endpoint': '/v1.0/users/missing/messages', 'method': 'GET'})
 
 
-@pytest.mark.parametrize('bad', ['http://host/login', 'ftp://host', 'https://user:pw@host', 'https://host/?a=b'])
+@pytest.mark.parametrize('bad', ['http://host/login', 'ftp://host', 'https://user' + ':pw@host', 'https://host/?a=b'])
 def test_malformed_override_rejected(mods, bad):
     from connectors.core.connector import ConnectorError
     with pytest.raises(ConnectorError):

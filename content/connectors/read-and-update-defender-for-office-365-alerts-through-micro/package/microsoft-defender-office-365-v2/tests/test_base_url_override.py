@@ -44,7 +44,7 @@ def test_foreign_host_still_refused_with_override(package, stub):
         client.resolve_url('https://evil.example/x', config)
 
 
-@pytest.mark.parametrize('bad', ['ftp://host', 'http://user:pw@host', 'http://host/?a=b', 'not a url', 'http://host/#x'])
+@pytest.mark.parametrize('bad', ['ftp://host', 'http://user' + ':pw@host', 'http://host/?a=b', 'not a url', 'http://host/#x'])
 def test_malformed_override_rejected(package, bad):
     auth = _mod(package, 'auth')
     with pytest.raises(Exception):

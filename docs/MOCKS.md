@@ -44,8 +44,10 @@ soarshelf grade --content content --out docs/connector-grades.md
 ## What the grader scores
 
 `soarshelf grade` reads the pack through `mockpack.coverage` and adds 10 points to Quality (docs/RUBRIC.md, Response
-mocks): 6 for a success mock per operation, 4 for an error-class mock, recorded in full and derived at half. Gaps are
-listed as `<operation>: no success mock`, `<operation>: no error-class mock`, `<operation>: only derived mocks`.
+mocks): 6 for a success mock per operation, 4 for an error-class mock, recorded in full and derived at half. An
+error-class case counts only when the operation's own call answers with the error; a case whose only error is the
+sign-in earns nothing. Gaps are listed as `<operation>: no success mock`, `<operation>: no error-class mock`,
+`<operation>: only derived mocks`, `<operation>: error mocks are sign-in failures only`.
 `soarshelf grade --gate --min-mocks PCT` (off by default) also fails changed connectors below PCT percent of success
 mocks.
 

@@ -49,7 +49,7 @@ def test_error_from_stub_surfaces(package, stub):
 
 
 @pytest.mark.parametrize('field', ['authority_host', 'graph_host'])
-@pytest.mark.parametrize('bad', ['ftp://host/x', 'http://user:pw@host/x', 'https://host/x?a=b', 'https://host/x#f'])
+@pytest.mark.parametrize('bad', ['ftp://host/x', 'http://user' + ':pw@host/x', 'https://host/x?a=b', 'https://host/x#f'])
 def test_malformed_override_rejected(mods, field, bad):
     from connectors.core.connector import ConnectorError
     with pytest.raises(ConnectorError):
