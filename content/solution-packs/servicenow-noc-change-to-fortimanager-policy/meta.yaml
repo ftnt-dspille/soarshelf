@@ -1,51 +1,26 @@
 title: ServiceNow NOC change to FortiManager policy
 summary: An approved ServiceNow firewall change becomes a FortiManager policy when its window opens, after
   a person approves the install.
-description: 'A NOC raises a firewall rule change in ServiceNow. When the change is approved and its maintenance
-  window is
-
-  open, this pack turns it into a FortiSOAR Policy Request, builds the policy on FortiManager, waits for
-  a person
-
-  to choose **Push to Firewall**, installs the package to the FortiGate, and closes the change in ServiceNow
-  with
-
-  the evidence in a work note.
-
-
-  What is in the pack:
-
-
-  - the scheduled pull of approved changes (every 5 minutes) and the change window guard
-
-  - the Policy Requests module with its views, and the **Policy Request Automation** playbooks
-
-  - the ServiceNow quarantine threat feed
-
-  - a demo kit: **00 Setup**, **10 Reset** and **20 Verify**
-
-  - one role, **NOC Policy Request Operator**, with access to the Policy Requests module only
-
-
-  Before you run anything, install and configure (each with a default configuration): the ServiceNow connector,
-
-  the ServiceNow CMDB connector and the [FortiManager JSON-RPC connector](/items/fortinet-fortimanager-json-rpc)
-
-  (use the soarshelf version, not the older Content Hub one). Then fill the five `NOC_*` global variables.
-
-  The pack does nothing until they are set. Assign the role to the people who work Policy Requests, and
-  give **Full App Permissions** (the role the Playbook appliance
-
-  runs scheduled playbooks with) access to the Policy Requests module, or the scheduled pull fails with
-  403. Run
-
-  **NOC Demo - 00 Setup**, then **NOC Demo - 20 Verify**: it reads READY when every connection works.
-
-
-  Try it on a lab FortiManager first. To update to a newer version, uninstall the pack and delete its
-  playbook
-
-  collections, then install the new one.'
+description: "A NOC raises a firewall rule change in ServiceNow. When the change is approved and its maintenance\
+  \ window is\nopen, this pack turns it into a FortiSOAR Policy Request, builds the policy on FortiManager,\
+  \ waits for a person\nto choose **Push to Firewall**, installs the package to the FortiGate, and closes\
+  \ the change in ServiceNow with\nthe evidence in a work note.\n\nWhat is in the pack:\n\n- the scheduled\
+  \ pull of approved changes (every 5 minutes) and the change window guard\n- the Policy Requests module\
+  \ with its views, and the **Policy Request Automation** playbooks\n- the ServiceNow quarantine threat\
+  \ feed\n- a demo kit: **00 Setup**, **10 Reset** and **20 Verify**\n- one role, **NOC Policy Request\
+  \ Operator**, with access to the Policy Requests module only\n- the **NOC Control Room** dashboard:\
+  \ the setup wizard (choose the use cases, set the five `NOC_*` variables from the\n  widget, check the\
+  \ connectors and permissions), an overview with counts, the manual playbooks, runs and approvals.\n\
+  \  It needs the [Playbook Control Panel widget](/items/playbook-control-panel) (1.0.17 or later): install\
+  \ it first\n\nBefore you run anything, install and configure (each with a default configuration): the\
+  \ ServiceNow connector,\nthe ServiceNow CMDB connector and the [FortiManager JSON-RPC connector](/items/fortinet-fortimanager-json-rpc)\n\
+  (use the soarshelf version, not the older Content Hub one). Then fill the five `NOC_*` global variables.\n\
+  The pack does nothing until they are set. Assign the role to the people who work Policy Requests, and\
+  \ give **Full App Permissions** (the role the Playbook appliance\nruns scheduled playbooks with) access\
+  \ to the Policy Requests module, or the scheduled pull fails with 403. Run\n**NOC Demo - 00 Setup**,\
+  \ then **NOC Demo - 20 Verify**: it reads READY when every connection works.\n\nTry it on a lab FortiManager\
+  \ first. To update to a newer version, uninstall the pack and delete its playbook\ncollections, then\
+  \ install the new one."
 use_cases:
 - containment
 - case-management
@@ -55,7 +30,7 @@ tags:
 - firewall
 - noc
 author: ftnt-dspille
-version: 1.0.6
+version: 1.0.10
 min_version: 8.0.0
 license: MIT
 published: '2026-12-18'
@@ -69,3 +44,12 @@ official_fork:
   reason: Unchanged copy of the ZTP Flow package lookup, and this pack does not call it. Kept so the pack
     needs no other solution pack; it can be dropped in a later version.
 author_id: 99558074
+updated: '2026-12-20'
+changelog:
+- version: 1.0.10
+  date: '2026-12-20'
+  notes: The scheduled firewall rule pull now ships disabled. Adds the NOC Control Room dashboard with
+    the setup wizard and the NOC Pack Setup declaration for the Playbook Control Panel.
+- version: 1.0.6
+  date: '2026-12-18'
+  notes: First published.
