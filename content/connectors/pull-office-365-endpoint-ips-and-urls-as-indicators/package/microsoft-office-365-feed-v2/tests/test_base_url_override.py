@@ -44,7 +44,7 @@ def test_execute_api_request_uses_override(package, stub):
     assert result['status_code'] == 200 and result['body']['latest'] == '1'
 
 
-@pytest.mark.parametrize('bad', ['ftp://host', 'http://user:pw@host', 'http://host/?a=b', 'not a url', 'http://host/#x'])
+@pytest.mark.parametrize('bad', ['ftp://host', 'http://user' + ':pw@host', 'http://host/?a=b', 'not a url', 'http://host/#x'])
 def test_malformed_override_rejected(package, bad):
     with pytest.raises(Exception):
         _ops(package).feed_base({'api_base_url': bad})

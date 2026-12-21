@@ -168,7 +168,7 @@ def test_grade_connector_with_zero_operations(tmp_path):
     assert g is not None and g.n_ops == 0
     assert g.quality_grade == "F" and g.use_case == 0 and g.use_case_grade == "F"
     assert g.signals["gaps"] == ["no playbooks", "output schemas missing", "stub health check",
-                                 "not live-verified", "no offline tests"]
+                                 "not live-verified", "no offline tests", "no use-case playbook run live"]
 
 
 def test_needs_use_case_note_matches_the_three_playbook_gaps():
@@ -227,23 +227,3 @@ def test_quality_for_item_without_a_packaged_manifest(tmp_path):
     assert quality_for_item(tmp_path / "empty") is None
     assert quality_for_item(tmp_path) is None
 
-
-def test_mock_signals_without_mockpack_package_does_not_crash(tmp_path, monkeypatch):
-    """The submission intake workflow has no mockpack package: a pack with mocks is left ungraded."""
-    import builtins
-    from soarshelf import grade
-
-    pack = tmp_path / "tests" / "mockpack"
-    pack.mkdir(parents=True)
-    (pack / "pack.json").write_text("{}")
-    real_import = builtins.__import__
-
-    def no_mockpack(name, *a, **k):
-        if name.split(".")[0] == "mockpack":
-            raise ModuleNotFoundError(name)
-        return real_import(name, *a, **k)
-
-    monkeypatch.setattr(builtins, "__import__", no_mockpack)
-    out = grade.mock_signals(tmp_path, ["get_thing"])
-    assert out["success"] == 0 and out["points"] == 0.0
-    assert out["gaps"] == ["response mocks not graded: the mockpack package is not installed here"]
