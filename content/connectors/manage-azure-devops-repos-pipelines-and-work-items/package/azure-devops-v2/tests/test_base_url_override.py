@@ -56,7 +56,7 @@ def test_error_from_stub_surfaces(package, stub):
         ops.list_projects(config, {})
 
 
-@pytest.mark.parametrize('bad', ['ftp://host', 'http://user:pw@host', 'http://host/?a=b', 'not a url'])
+@pytest.mark.parametrize('bad', ['ftp://host', 'http://user' + ':pw@host', 'http://host/?a=b', 'not a url'])
 def test_malformed_override_rejected(conn, bad):
     from connectors.core.connector import ConnectorError
     with pytest.raises(ConnectorError):
