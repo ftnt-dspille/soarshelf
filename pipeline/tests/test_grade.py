@@ -226,3 +226,4 @@ def test_quality_for_item_without_a_packaged_manifest(tmp_path):
     (tmp_path / "empty").mkdir()
     assert quality_for_item(tmp_path / "empty") is None
     assert quality_for_item(tmp_path) is None
+
