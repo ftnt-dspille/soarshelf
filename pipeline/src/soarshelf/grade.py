@@ -1,11 +1,13 @@
 """Grade published connectors on two orthogonal axes.
 
-Quality (Q) = how well-built the connector is: output contracts, breadth, a real
-health check, documentation, usability, config hygiene, packaging, and its measured
-testing (an offline suite, a live/e2e suite, and line coverage).
+Quality (Q) = how well-built the connector is: output contracts (declared output schemas
+and typed output models), breadth, a real health check, documentation, usability, config
+hygiene, packaging, its measured testing (an offline suite, a live/e2e suite, and line
+coverage), and saved vendor responses per operation.
 
 Use-case fitness (U) = how much orchestration it enables: enrichment reads, actions
-(containment or CRUD), scheduled ingestion, and the curated use-case tags on its listing.
+(containment or CRUD), scheduled ingestion, the curated use-case tags on its listing, and
+use-case playbooks that were run live on a box.
 
 The two are independent on purpose: a connector can enable rich use cases yet ship
 thin (no output schemas), and a polished connector can be read-only. A letter grade
@@ -17,12 +19,16 @@ and its ``meta.yaml`` -- nothing external, so ``grade`` runs offline in CI.
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 from dataclasses import dataclass, asdict
+from functools import lru_cache
 from pathlib import Path
 
 import yaml
+
+from .mockcov import op_level_errors, report as mock_report
 
 _ENRICH = re.compile(r"\b(get|list|query|lookup|search|fetch|retrieve|enrich|scan|check|detail|download|read)\b")
 _ACTION = re.compile(r"\b(block|unblock|isolat|quarantin|remediat|contain|disable|revoke|suspend|reset|terminate|ban|mute|resolve)\b")
@@ -138,6 +144,79 @@ def playbook_shape(pkgdir: Path, ops: list) -> dict:
                 use_case=len(rest) - len(wrappers))
 
 
+_MODEL_MAP = re.compile(r"^(OPERATION|OUTPUT|OP|OUT)_?MODELS$")
+
+
+def typed_output_ops(pkgdir: Path) -> set[str] | None:
+    """Operations that have a typed output model: the keys of the operation-to-model map
+    (``OPERATION_MODELS``, ``OUTPUT_MODELS``) in the package's ``typed/`` modules. Read
+    statically, so grading never imports connector code. None when the package has no
+    such map at all."""
+    found = False
+    keys: set[str] = set()
+    for f in sorted(pkgdir.glob("typed/**/*.py")):
+        try:
+            tree = ast.parse(f.read_text(encoding="utf-8", errors="replace"))
+        except (SyntaxError, ValueError):
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Assign) and len(node.targets) == 1:
+                target, value = node.targets[0], node.value
+            elif isinstance(node, ast.AnnAssign) and node.value is not None:
+                target, value = node.target, node.value
+            else:
+                continue
+            if isinstance(target, ast.Name) and _MODEL_MAP.match(target.id) and isinstance(value, ast.Dict):
+                found = True
+                keys |= {k.value for k in value.keys if isinstance(k, ast.Constant) and isinstance(k.value, str)}
+    return keys if found else None
+
+
+_RAN = {"ran", "passed"}
+
+
+def _live_runs(meta: dict, is_playbook_item: bool) -> tuple[set[str], bool]:
+    """(playbook names a ``tested`` entry says ran live, whether any entry ran live).
+    A playbook item's run with no names counts as one run of the item."""
+    names: set[str] = set()
+    ran = False
+    for entry in meta.get("tested") or [] if isinstance(meta.get("tested"), list) else []:
+        if not isinstance(entry, dict) or str(entry.get("result", "")).lower() not in _RAN:
+            continue
+        ran = True
+        names |= {n for n in entry.get("playbooks") or [] if isinstance(n, str)}
+    if ran and not names and is_playbook_item:
+        names.add("(item)")
+    return names, ran
+
+
+@lru_cache(maxsize=4)
+def linked_playbook_items(content: str) -> dict[str, dict[str, dict]]:
+    """connector machine name -> {item slug: {"live": playbook names run live, "ran": bool}}
+    for the playbook items and solution packs whose playbooks call that connector."""
+    from .refs import scan
+    root = Path(content)
+    if not (root / "playbooks").is_dir() and not (root / "solution-packs").is_dir():
+        return {}
+    out: dict[str, dict[str, dict]] = {}
+    metas: dict[str, dict] = {}
+    for target in scan(root).values():
+        item_dir = next((root / k / target.item for k in ("playbooks", "solution-packs")
+                         if (root / k / target.item).is_dir()), None)
+        if item_dir is None:
+            continue                                    # a connector's own bundled samples
+        if target.item not in metas:
+            mf = item_dir / "meta.yaml"
+            try:
+                metas[target.item] = (yaml.safe_load(mf.read_text()) or {}) if mf.exists() else {}
+            except yaml.YAMLError:
+                metas[target.item] = {}
+        live, ran = _live_runs(metas[target.item], True)
+        for conn in target.connectors:
+            out.setdefault(conn, {})[target.item] = {"live": live, "ran": ran}
+    return out
+
+
 def quality_gaps(shape: dict, signals: dict, n_ops: int) -> list[str]:
     """Short, human-readable reasons a connector is thin, shown in the report. Not scored."""
     gaps = []
@@ -157,6 +236,24 @@ def quality_gaps(shape: dict, signals: dict, n_ops: int) -> list[str]:
         gaps.append("not live-verified")
     if not signals["tests_offline"]:
         gaps.append("no offline tests")
+    return gaps
+
+
+def spec_gaps(signals: dict, n_ops: int) -> list[str]:
+    """Gaps against the connector spec that quality_gaps does not cover: operations without a
+    typed output model, and use-case playbooks that never ran live. Not scored here; the
+    matching points are in grade_connector."""
+    gaps = []
+    if n_ops and signals.get("typed_models_frac", 1) < 1:
+        missing = signals.get("ops_without_typed_model") or []
+        gaps.append("no typed output models" if signals["typed_models_frac"] == 0
+                    else f"{len(missing)} op(s) without a typed output model: {', '.join(missing[:5])}"
+                    + (" ..." if len(missing) > 5 else ""))
+    not_live = [i for i, v in (signals.get("linked_playbook_items") or {}).items() if not v["ran"]]
+    if not_live:
+        gaps.append(f"use-case playbooks not run live: {', '.join(sorted(not_live))}")
+    if signals.get("live_use_case_playbooks", 1) == 0:
+        gaps.append("no use-case playbook run live")
     return gaps
 
 
@@ -202,6 +299,9 @@ def grade_connector(conn_dir: Path) -> Grade | None:
     opnames = " ".join((o.get("operation", "") + " " + o.get("title", "")).lower() for o in ops)
 
     out_frac = sum(1 for o in ops if o.get("output_schema")) / n
+    typed = typed_output_ops(pkgdir)
+    no_model = [o.get("operation") for o in ops if o.get("operation") and (typed is None or o["operation"] not in typed)]
+    typed_frac = (1 - len(no_model) / n) if ops else 0.0
     op_desc = sum(1 for o in ops if (o.get("description") or "").strip()) / n
     p_doc = sum(1 for p in params if (p.get("tooltip") or p.get("description"))) / max(len(params), 1)
     health = _health_is_real(pkgdir)
@@ -215,6 +315,11 @@ def grade_connector(conn_dir: Path) -> Grade | None:
     verified = bool(meta.get("tested") or meta.get("verified"))
     latin = _latin1_clean(pkgdir)
     use_cases = len(meta.get("use_cases") or [])
+    # Use-case playbooks run live: the connector's own ``tested`` entries that name playbooks,
+    # plus the playbook items and solution packs that call this connector and record a live run.
+    own_live, _ = _live_runs(meta, False)
+    linked = linked_playbook_items(str(conn_dir.resolve().parent.parent)).get(info.get("name", ""), {})
+    live_names = set(own_live) | {f"{item}:{n}" for item, v in linked.items() for n in v["live"]}
 
     # Measured test signals, written into meta.yaml from the source repo by
     # scripts/populate_test_signals.py (offline/e2e suites present, line
@@ -225,29 +330,37 @@ def grade_connector(conn_dir: Path) -> Grade | None:
     coverage = float(tests.get("coverage") or 0)
     _COVERAGE_TARGET = 80.0  # coverage at/above this earns the full coverage weight
 
+    # Response mocks (tests/mockpack/, mockpack stubs): saved vendor responses per operation.
+    mocks = mock_signals(pkgdir, [o.get("operation") for o in ops if o.get("operation")])
+
     enrich = bool(_ENRICH.search(opnames))
     action = bool(_ACTION.search(opnames) or _CRUD.search(opnames))
     ingest = bool(_INGEST.search(opnames))
 
     quality = (
-        22 * out_frac                                   # contracts & chainability
-        + 13 * min(len(ops) / 12, 1)                    # capability breadth
+        12 * out_frac + 8 * typed_frac                  # contracts: output schemas (12) + typed output models (8)
+        + 12 * min(len(ops) / 12, 1)                    # capability breadth
         + 10 * (1 if health else 0)                     # real health check
-        + (5 * op_desc + 3 * bool(info.get("description")) + 3 * bool(info.get("help_online")) + 2 * p_doc)  # docs (13)
+        + (4 * op_desc + 3 * bool(info.get("description")) + 3 * bool(info.get("help_online")) + 2 * p_doc)  # docs (12)
         + (5 * p_doc + (5 if pickers else 0))           # usability (10)
         + (3 if cfg else 0) + (2 if pw_ok else 0)       # config hygiene (5)
-        + (3 if reqs else 0) + (3 if icons else 0) + (2 if latin else 0) + (2 if source else 0)  # packaging (10)
-        + (4 * has_offline + 4 * has_e2e + 9 * min(coverage / _COVERAGE_TARGET, 1))  # testing (17)
+        + (2 if reqs else 0) + (2 if icons else 0) + (2 if latin else 0) + (2 if source else 0)  # packaging (8)
+        + (3 * has_offline + 3 * has_e2e + 7 * min(coverage / _COVERAGE_TARGET, 1))  # testing (13)
+        + mocks["points"]                               # response mocks (10): see docs/RUBRIC.md
     )
     use_case = (
         25 * (1 if enrich else 0)
         + 30 * (1 if action else 0)
         + 25 * (1 if ingest else 0)
-        + 20 * min(use_cases / 2, 1)
+        + 10 * min(use_cases / 2, 1)                    # curated use-case tags
+        + 10 * min(len(live_names) / 2, 1)              # use-case playbooks run live
     )
     shape = playbook_shape(pkgdir, ops)
     signals = dict(
-        out_schema_frac=round(out_frac, 2), op_desc_frac=round(op_desc, 2),
+        out_schema_frac=round(out_frac, 2), typed_models_frac=round(typed_frac, 2),
+        ops_without_typed_model=no_model, live_use_case_playbooks=len(live_names),
+        linked_playbook_items={k: {"ran": v["ran"], "live": sorted(v["live"])} for k, v in sorted(linked.items())},
+        op_desc_frac=round(op_desc, 2),
         param_doc_frac=round(p_doc, 2), real_health_check=health, dynamic_pickers=pickers,
         config_fields=len(cfg), secrets_typed=pw_ok, icons=icons, requirements=reqs,
         latin1_clean=latin, source_link=source, verified=verified, use_case_tags=use_cases,
@@ -255,8 +368,11 @@ def grade_connector(conn_dir: Path) -> Grade | None:
         enrichment=enrich, action=action, ingestion=ingest,
         playbooks_total=shape["total"], playbooks_ingestion=shape["ingestion"],
         playbooks_wrappers=shape["wrappers"], playbooks_use_case=shape["use_case"],
+        response_mocks=dict(ops=mocks["ops"], success=mocks["success"], success_recorded=mocks["success_recorded"],
+                            error=mocks["error"], error_recorded=mocks["error_recorded"], points=mocks["points"],
+                            missing_success=mocks["missing_success"], missing_error=mocks["missing_error"]),
     )
-    signals["gaps"] = quality_gaps(shape, signals, len(ops))
+    signals["gaps"] = quality_gaps(shape, signals, len(ops)) + spec_gaps(signals, len(ops)) + mocks["gaps"]
     return Grade(
         slug=conn_dir.name,
         n_ops=len(ops),
@@ -283,14 +399,17 @@ def report_markdown(grades: list[Grade]) -> str:
         "The **Gaps** column flags thin connectors (heuristic, not scored): only ingestion playbooks, no "
         "use-case playbooks, few for the operation count, missing output schemas, stub health check, "
         "unverified, no tests.", "",
-        "| Connector | Ops | Quality | Use-case | Playbooks (use case / wrapper / ingestion) | Gaps |",
-        "|---|--:|:--:|:--:|:--:|---|",
+        "| Connector | Ops | Quality | Use-case | Playbooks (use case / wrapper / ingestion) | "
+        "Response mocks (success / error-class, of ops) | Gaps |",
+        "|---|--:|:--:|:--:|:--:|:--:|---|",
     ]
     for g in grades:
         sg = g.signals
         pb = f"{sg['playbooks_use_case']} / {sg['playbooks_wrappers']} / {sg['playbooks_ingestion']}"
+        rm = sg["response_mocks"]
+        mocks = f"{rm['success']} / {rm['error']} of {rm['ops']}"
         lines.append(f"| {g.slug} | {g.n_ops} | {g.quality} ({g.quality_grade}) | {g.use_case} ({g.use_case_grade}) "
-                     f"| {pb} | {'; '.join(sg['gaps']) or '-'} |")
+                     f"| {pb} | {mocks} | {'; '.join(sg['gaps']) or '-'} |")
     return "\n".join(lines) + "\n"
 
 
@@ -338,9 +457,69 @@ def base_grades(content: Path, base: str, slugs: set[str]) -> dict:
     return found
 
 
+_MOCK_CREDIT = {"recorded": 1.0, "derived": 0.5}  # docs/RUBRIC.md: recorded full credit, derived half, synthetic none
+_W_SUCCESS, _W_ERROR = 6.0, 4.0
+
+
+def mock_signals(pkgdir: Path, ops: list[str]) -> dict:
+    """Response-mock signals for one connector package, from the pack's mockpack coverage report (WP6)."""
+    pack = pkgdir / "tests" / "mockpack"
+    n = len(ops)
+    empty = dict(ops=n, success=0, success_recorded=0, error=0, error_recorded=0, points=0.0,
+                 missing_success=list(ops), missing_error=list(ops), gaps=[])
+    if n == 0:
+        return empty
+    if not (pack / "pack.json").exists():
+        return {**empty, "gaps": ["no response mocks: tests/mockpack/ holds no pack"]}
+    rep = mock_report(pack, ops)
+    op_err = op_level_errors(pack)
+    succ_credit, err_credit = [], []
+    success = success_rec = error = error_rec = 0
+    missing_s, missing_e, signin_only = [], [], []
+    for op in ops:
+        o = rep["operations"].get(op) or {"success": False, "error_classes": [], "cases": {}}
+        ok = [c["provenance"] for c in o["cases"].values() if c["kind"] == "success"]
+        # An error class counts only when the operation's own call errors (docs/RUBRIC.md):
+        # a sign-in failure is the same stub for every operation and shows nothing about this one.
+        er = [c["provenance"] for name, c in o["cases"].items()
+              if c["kind"] == "error" and name in op_err.get(op, set())]
+        best_ok = max((_MOCK_CREDIT.get(p, 0.0) for p in ok), default=0.0)
+        best_er = max((_MOCK_CREDIT.get(p, 0.0) for p in er), default=0.0)
+        succ_credit.append(best_ok)
+        err_credit.append(best_er)
+        if o["success"]:
+            success += 1
+        else:
+            missing_s.append(op)
+        success_rec += int(best_ok == 1.0)
+        if er:
+            error += 1
+        else:
+            missing_e.append(op)
+            if o["error_classes"]:
+                signin_only.append(op)
+        error_rec += int(best_er == 1.0)
+    points = _W_SUCCESS * sum(succ_credit) / n + _W_ERROR * sum(err_credit) / n
+    gaps = [g for g in rep["gaps"] if g.split(":", 1)[0] in set(ops)]
+    gaps += [f"{op}: error mocks are sign-in failures only" for op in signin_only]
+    return dict(ops=n, success=success, success_recorded=success_rec, error=error, error_recorded=error_rec,
+                points=round(points, 2), missing_success=missing_s, missing_error=missing_e, gaps=gaps)
+
+
+def mock_percent(g: Grade) -> float:
+    rm = g.signals["response_mocks"]
+    return 100.0 * rm["success"] / rm["ops"] if rm["ops"] else 100.0
+
+
+def mock_summary(g: Grade) -> str:
+    rm = g.signals["response_mocks"]
+    return (f"mocks {rm['success']}/{rm['ops']} ops with a success mock ({rm['success_recorded']} recorded), "
+            f"{rm['error']}/{rm['ops']} with an error-class mock")
+
+
 def run(content: Path, out: Path | None = None, as_json: bool = False,
         gate: bool = False, min_quality: int = 0, min_use_case: int = 0,
-        base: str | None = None, widgets: bool = False) -> int:
+        base: str | None = None, widgets: bool = False, min_mocks: int = 0) -> int:
     if widgets:
         if gate:
             raise SystemExit("the grade gate covers connectors only; drop --gate with --widgets")
@@ -374,14 +553,19 @@ def run(content: Path, out: Path | None = None, as_json: bool = False,
             return old is None or g.quality < old.quality or g.use_case < old.use_case
 
         failures = [g for g in checked if fails(g)]
+        # Opt-in response-mock floor (off by default): changed connectors must have a success mock for at least
+        # min_mocks percent of their operations. Existing connectors are not held to it until someone changes them.
+        if min_mocks:
+            failures += [g for g in checked if g not in failures and mock_percent(g) < min_mocks]
         print(f"grade gate: {scope}; floor quality>={min_quality}, use-case>={min_use_case}"
-              f" (existing connectors under the floor pass if no axis drops)")
+              f" (existing connectors under the floor pass if no axis drops)"
+              + (f"; response-mock floor {min_mocks}% of operations" if min_mocks else ""))
         for g in checked:
             mark = "FAIL" if g in failures else "ok"
             old = before.get(g.slug)
             was = f" [was {old.quality}/{old.use_case}]" if old else " [new]" if base else ""
             print(f"  [{mark}] {g.slug}: quality {g.quality} ({g.quality_grade}), "
-                  f"use-case {g.use_case} ({g.use_case_grade}){was}")
+                  f"use-case {g.use_case} ({g.use_case_grade}){was}; {mock_summary(g)}")
         if failures:
             print(f"\n{len(failures)} connector(s) below the bar. See docs/RUBRIC.md for how each "
                   f"dimension is scored and the fastest ways to raise a grade.")
