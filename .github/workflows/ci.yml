@@ -29,7 +29,9 @@ jobs:
           uv venv
           uv pip install -e '.[test]' pip-audit
           .venv/bin/pytest -q
-          .venv/bin/pip-audit --skip-editable
+          # pillow CVE-2026-137940: no fixed release exists yet (13.0.0 is latest on PyPI).
+          # Drop this ignore as soon as a fixed pillow lands.
+          .venv/bin/pip-audit --skip-editable --ignore-vuln CVE-2026-137940
 
       # The readable YAML views next to each playbook must match the JSON they came from.
       - name: Playbook YAML views are current
