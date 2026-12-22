@@ -1,0 +1,39 @@
+{
+  "name": "get_user ok-normal step 3",
+  "request": {
+    "method": "POST",
+    "urlPath": "/",
+    "bodyPatterns": [
+      {
+        "contains": "Action=ListMFADevices"
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "text/xml"
+    },
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListMFADevicesResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListMFADevicesResult><MFADevices><member><UserName>alice</UserName><SerialNumber>arn:aws:iam::123456789012:mfa/alice</SerialNumber><EnableDate>2026-02-01T00:00:00Z</EnableDate></member></MFADevices><IsTruncated>false</IsTruncated></ListMFADevicesResult><ResponseMetadata><RequestId>00000000-0000-4000-8000-000000000000</RequestId></ResponseMetadata></ListMFADevicesResponse>"
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "get_user",
+      "case": "ok-normal",
+      "step": 3,
+      "kind": "success",
+      "provenance": "derived",
+      "auth": true,
+      "note": "Hand-derived from the botocore IAM service model (2010-05-08); no AWS credentials exist in this lab, so nothing was recorded live.",
+      "case_meta": {
+        "params": {
+          "UserName": "alice"
+        },
+        "data_class": "synthetic"
+      }
+    }
+  },
+  "scenarioName": "get_user--ok-normal",
+  "requiredScenarioState": "step-3",
+  "newScenarioState": "step-4"
+}

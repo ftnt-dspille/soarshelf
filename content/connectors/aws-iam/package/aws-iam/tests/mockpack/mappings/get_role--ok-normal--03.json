@@ -1,0 +1,38 @@
+{
+  "name": "get_role ok-normal step 3",
+  "request": {
+    "method": "POST",
+    "urlPath": "/",
+    "bodyPatterns": [
+      {
+        "contains": "Action=ListInstanceProfilesForRole"
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "text/xml"
+    },
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ListInstanceProfilesForRoleResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><ListInstanceProfilesForRoleResult><InstanceProfiles><member><Path>/</Path><InstanceProfileName>ec2-instance-profile</InstanceProfileName><InstanceProfileId>example-instanceprofileid</InstanceProfileId><Arn>arn:aws:iam::123456789012:user/alice</Arn><CreateDate>2026-01-15T10:00:00Z</CreateDate><Roles><member><Path>/</Path><RoleName>ec2-instance-role</RoleName><RoleId>AROAEXAMPLE1234ABCD</RoleId><Arn>arn:aws:iam::123456789012:user/alice</Arn><CreateDate>2026-01-15T10:00:00Z</CreateDate><AssumeRolePolicyDocument>{\"Version\":\"2012-10-17\",\"Statement\":[]}</AssumeRolePolicyDocument><Description>Mocked IAM entity for the aws-iam connector pack</Description><MaxSessionDuration>1</MaxSessionDuration><MaxSigninSessionDuration>1</MaxSigninSessionDuration><PermissionsBoundary><PermissionsBoundaryType>policy</PermissionsBoundaryType><PermissionsBoundaryArn>arn:aws:iam::aws:policy/ViewOnlyAccess</PermissionsBoundaryArn></PermissionsBoundary><Tags><member><Key>team</Key><Value>soc</Value></member></Tags><RoleLastUsed><LastUsedDate>2026-12-21T17:02:00Z</LastUsedDate><Region>us-east-1</Region></RoleLastUsed><SourceRoleTemplate><TemplateArn>example-templatearn</TemplateArn><TemplateMinorVersion>1</TemplateMinorVersion></SourceRoleTemplate></member></Roles><Tags><member><Key>team</Key><Value>soc</Value></member></Tags></member></InstanceProfiles><IsTruncated>false</IsTruncated></ListInstanceProfilesForRoleResult><ResponseMetadata><RequestId>00000000-0000-4000-8000-000000000000</RequestId></ResponseMetadata></ListInstanceProfilesForRoleResponse>"
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "get_role",
+      "case": "ok-normal",
+      "step": 3,
+      "kind": "success",
+      "provenance": "derived",
+      "auth": true,
+      "note": "Hand-derived from the botocore IAM service model (2010-05-08); no AWS credentials exist in this lab, so nothing was recorded live.",
+      "case_meta": {
+        "params": {
+          "RoleName": "ec2-instance-role"
+        },
+        "data_class": "synthetic"
+      }
+    }
+  },
+  "scenarioName": "get_role--ok-normal",
+  "requiredScenarioState": "step-3"
+}

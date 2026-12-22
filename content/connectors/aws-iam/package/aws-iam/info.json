@@ -76,6 +76,17 @@
           "cn-north-1"
         ],
         "value": "us-east-1"
+      },
+      {
+        "title": "API Base URL (override)",
+        "required": false,
+        "editable": true,
+        "visible": true,
+        "type": "text",
+        "name": "api_base_url",
+        "value": "",
+        "tooltip": "Leave empty to use the AWS endpoints. Set to a mock or proxy URL for testing.",
+        "description": "Leave empty to use the AWS endpoints (https://iam.amazonaws.com and the matching STS endpoint). Set to a mock or proxy URL, for example a mockpack pack URL, to point the IAM and STS calls at another host. With the field empty the connector behaves exactly as it did before this field existed."
       }
     ]
   },
@@ -155,7 +166,73 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "Users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Path": {
+                  "type": "string"
+                },
+                "UserName": {
+                  "type": "string"
+                },
+                "UserId": {
+                  "type": "string"
+                },
+                "Arn": {
+                  "type": "string"
+                },
+                "CreateDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                "PasswordLastUsed": {
+                  "type": "string",
+                  "description": "ISO 8601; absent when the user never signed in"
+                },
+                "PermissionsBoundary": {
+                  "type": "object",
+                  "properties": {
+                    "PermissionsBoundaryType": {
+                      "type": "string"
+                    },
+                    "PermissionsBoundaryArn": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "Tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "Key": {
+                        "type": "string"
+                      },
+                      "Value": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              "description": "IAM user as returned by AWS (datetime fields ISO 8601 strings)"
+            },
+            "description": "the users found (every user when User Names is empty)"
+          },
+          "NotFound": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "names from User Names that matched no user"
+          }
+        }
+      }
     },
     {
       "operation": "get_user",
@@ -212,7 +289,171 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "User": {
+            "type": "object",
+            "properties": {
+              "Path": {
+                "type": "string"
+              },
+              "UserName": {
+                "type": "string"
+              },
+              "UserId": {
+                "type": "string"
+              },
+              "Arn": {
+                "type": "string"
+              },
+              "CreateDate": {
+                "type": "string",
+                "description": "ISO 8601"
+              },
+              "PasswordLastUsed": {
+                "type": "string",
+                "description": "ISO 8601; absent when the user never signed in"
+              },
+              "PermissionsBoundary": {
+                "type": "object",
+                "properties": {
+                  "PermissionsBoundaryType": {
+                    "type": "string"
+                  },
+                  "PermissionsBoundaryArn": {
+                    "type": "string"
+                  }
+                }
+              },
+              "Tags": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "Key": {
+                      "type": "string"
+                    },
+                    "Value": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "IAM user as returned by AWS (datetime fields ISO 8601 strings)"
+          },
+          "ConsoleLoginEnabled": {
+            "type": "boolean",
+            "description": "true when the user has a login profile"
+          },
+          "LoginProfile": {
+            "type": "object",
+            "properties": {
+              "UserName": {
+                "type": "string"
+              },
+              "CreateDate": {
+                "type": "string",
+                "description": "ISO 8601"
+              },
+              "PasswordResetRequired": {
+                "type": "boolean"
+              }
+            },
+            "description": "console login profile; null when the user has none"
+          },
+          "AccessKeys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "UserName": {
+                  "type": "string"
+                },
+                "AccessKeyId": {
+                  "type": "string"
+                },
+                "Status": {
+                  "type": "string",
+                  "description": "Active or Inactive"
+                },
+                "CreateDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                }
+              },
+              "description": "access key metadata"
+            }
+          },
+          "MFADevices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "UserName": {
+                  "type": "string"
+                },
+                "SerialNumber": {
+                  "type": "string"
+                },
+                "EnableDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                }
+              },
+              "description": "MFA device"
+            }
+          },
+          "AttachedPolicies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "PolicyName": {
+                  "type": "string"
+                },
+                "PolicyArn": {
+                  "type": "string"
+                }
+              },
+              "description": "policy attached to the entity"
+            }
+          },
+          "InlinePolicyNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "Groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Path": {
+                  "type": "string"
+                },
+                "GroupName": {
+                  "type": "string"
+                },
+                "GroupId": {
+                  "type": "string"
+                },
+                "Arn": {
+                  "type": "string"
+                },
+                "CreateDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                }
+              },
+              "description": "IAM group as returned by AWS"
+            },
+            "description": "groups the user belongs to"
+          }
+        }
+      }
     },
     {
       "operation": "delete_user",
@@ -280,7 +521,29 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "what was deleted, including the force cleanup steps"
+          },
+          "UserName": {
+            "type": "string"
+          },
+          "CleanupSteps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "what force cleaned up first (empty without force)"
+          }
+        }
+      }
     },
     {
       "operation": "disable_console_login",
@@ -337,7 +600,26 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "whether the login profile was deleted or was already absent"
+          },
+          "UserName": {
+            "type": "string"
+          },
+          "Changed": {
+            "type": "boolean",
+            "description": "false when the user had no console login"
+          }
+        }
+      }
     },
     {
       "operation": "enable_console_login",
@@ -415,7 +697,25 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "password set or console login enabled"
+          },
+          "UserName": {
+            "type": "string"
+          },
+          "PasswordResetRequired": {
+            "type": "boolean"
+          }
+        }
+      }
     },
     {
       "operation": "list_access_keys",
@@ -472,7 +772,52 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "UserName": {
+            "type": "string"
+          },
+          "AccessKeys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "UserName": {
+                  "type": "string"
+                },
+                "AccessKeyId": {
+                  "type": "string"
+                },
+                "Status": {
+                  "type": "string",
+                  "description": "Active or Inactive"
+                },
+                "CreateDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                "LastUsed": {
+                  "type": "object",
+                  "properties": {
+                    "LastUsedDate": {
+                      "type": "string",
+                      "description": "ISO 8601"
+                    },
+                    "ServiceName": {
+                      "type": "string"
+                    },
+                    "Region": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "when the key was last used (empty fields for a never-used key)"
+                }
+              }
+            }
+          }
+        }
+      }
     },
     {
       "operation": "inactive_access_key",
@@ -539,7 +884,29 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "the key was set to Inactive"
+          },
+          "UserName": {
+            "type": "string"
+          },
+          "AccessKeyId": {
+            "type": "string"
+          },
+          "Status": {
+            "type": "string",
+            "description": "Inactive"
+          }
+        }
+      }
     },
     {
       "operation": "activate_access_key",
@@ -606,7 +973,29 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "the key was set to Active"
+          },
+          "UserName": {
+            "type": "string"
+          },
+          "AccessKeyId": {
+            "type": "string"
+          },
+          "Status": {
+            "type": "string",
+            "description": "Active"
+          }
+        }
+      }
     },
     {
       "operation": "delete_access_key",
@@ -673,7 +1062,25 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "the key was deleted"
+          },
+          "UserName": {
+            "type": "string"
+          },
+          "AccessKeyId": {
+            "type": "string"
+          }
+        }
+      }
     },
     {
       "operation": "create_access_key",
@@ -730,7 +1137,35 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "AccessKey": {
+            "type": "object",
+            "properties": {
+              "UserName": {
+                "type": "string"
+              },
+              "AccessKeyId": {
+                "type": "string"
+              },
+              "Status": {
+                "type": "string",
+                "description": "Active"
+              },
+              "SecretAccessKey": {
+                "type": "string",
+                "description": "the secret access key; AWS returns it only this once"
+              },
+              "CreateDate": {
+                "type": "string",
+                "description": "ISO 8601"
+              }
+            }
+          }
+        },
+        "description": "AWS's create_access_key response (the secret is shown only once; store it immediately)"
+      }
     },
     {
       "operation": "list_mfa_devices",
@@ -787,7 +1222,37 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "UserName": {
+            "type": "string"
+          },
+          "MFAEnabled": {
+            "type": "boolean",
+            "description": "true when the user has at least one MFA device"
+          },
+          "MFADevices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "UserName": {
+                  "type": "string"
+                },
+                "SerialNumber": {
+                  "type": "string"
+                },
+                "EnableDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                }
+              },
+              "description": "MFA device"
+            }
+          }
+        }
+      }
     },
     {
       "operation": "deactivate_mfa_device",
@@ -854,7 +1319,29 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "how many devices were deactivated"
+          },
+          "UserName": {
+            "type": "string"
+          },
+          "DeactivatedDevices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "serial numbers deactivated"
+          }
+        }
+      }
     },
     {
       "operation": "list_roles",
@@ -931,7 +1418,90 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "Roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Path": {
+                  "type": "string"
+                },
+                "RoleName": {
+                  "type": "string"
+                },
+                "RoleId": {
+                  "type": "string"
+                },
+                "Arn": {
+                  "type": "string"
+                },
+                "CreateDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                "AssumeRolePolicyDocument": {
+                  "type": "object",
+                  "description": "the role trust policy, parsed from the AWS JSON document"
+                },
+                "Description": {
+                  "type": "string"
+                },
+                "MaxSessionDuration": {
+                  "type": "integer"
+                },
+                "PermissionsBoundary": {
+                  "type": "object",
+                  "properties": {
+                    "PermissionsBoundaryType": {
+                      "type": "string"
+                    },
+                    "PermissionsBoundaryArn": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "Tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "Key": {
+                        "type": "string"
+                      },
+                      "Value": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "RoleLastUsed": {
+                  "type": "object",
+                  "properties": {
+                    "LastUsedDate": {
+                      "type": "string"
+                    },
+                    "Region": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "description": "IAM role as returned by AWS"
+            },
+            "description": "the roles found (every role when Role Names is empty)"
+          },
+          "NotFound": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "names from Role Names that matched no role"
+          }
+        }
+      }
     },
     {
       "operation": "get_role",
@@ -988,7 +1558,195 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "Role": {
+            "type": "object",
+            "properties": {
+              "Path": {
+                "type": "string"
+              },
+              "RoleName": {
+                "type": "string"
+              },
+              "RoleId": {
+                "type": "string"
+              },
+              "Arn": {
+                "type": "string"
+              },
+              "CreateDate": {
+                "type": "string",
+                "description": "ISO 8601"
+              },
+              "AssumeRolePolicyDocument": {
+                "type": "object",
+                "description": "the role trust policy, parsed from the AWS JSON document"
+              },
+              "Description": {
+                "type": "string"
+              },
+              "MaxSessionDuration": {
+                "type": "integer"
+              },
+              "PermissionsBoundary": {
+                "type": "object",
+                "properties": {
+                  "PermissionsBoundaryType": {
+                    "type": "string"
+                  },
+                  "PermissionsBoundaryArn": {
+                    "type": "string"
+                  }
+                }
+              },
+              "Tags": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "Key": {
+                      "type": "string"
+                    },
+                    "Value": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "RoleLastUsed": {
+                "type": "object",
+                "properties": {
+                  "LastUsedDate": {
+                    "type": "string"
+                  },
+                  "Region": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "description": "IAM role as returned by AWS"
+          },
+          "AttachedPolicies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "PolicyName": {
+                  "type": "string"
+                },
+                "PolicyArn": {
+                  "type": "string"
+                }
+              },
+              "description": "policy attached to the entity"
+            }
+          },
+          "InlinePolicyNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "InstanceProfiles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Path": {
+                  "type": "string"
+                },
+                "InstanceProfileName": {
+                  "type": "string"
+                },
+                "InstanceProfileId": {
+                  "type": "string"
+                },
+                "Arn": {
+                  "type": "string"
+                },
+                "CreateDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                "Roles": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "Path": {
+                        "type": "string"
+                      },
+                      "RoleName": {
+                        "type": "string"
+                      },
+                      "RoleId": {
+                        "type": "string"
+                      },
+                      "Arn": {
+                        "type": "string"
+                      },
+                      "CreateDate": {
+                        "type": "string",
+                        "description": "ISO 8601"
+                      },
+                      "AssumeRolePolicyDocument": {
+                        "type": "string",
+                        "description": "trust policy JSON document"
+                      },
+                      "Description": {
+                        "type": "string"
+                      },
+                      "MaxSessionDuration": {
+                        "type": "integer"
+                      },
+                      "PermissionsBoundary": {
+                        "type": "object",
+                        "properties": {
+                          "PermissionsBoundaryType": {
+                            "type": "string"
+                          },
+                          "PermissionsBoundaryArn": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "Tags": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "Key": {
+                              "type": "string"
+                            },
+                            "Value": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "RoleLastUsed": {
+                        "type": "object",
+                        "properties": {
+                          "LastUsedDate": {
+                            "type": "string"
+                          },
+                          "Region": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "description": "IAM role as returned by AWS"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     },
     {
       "operation": "delete_role",
@@ -1056,7 +1814,28 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "what was deleted, including the force cleanup steps"
+          },
+          "RoleName": {
+            "type": "string"
+          },
+          "CleanupSteps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
     },
     {
       "operation": "list_groups",
@@ -1123,7 +1902,36 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "Groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Path": {
+                  "type": "string"
+                },
+                "GroupName": {
+                  "type": "string"
+                },
+                "GroupId": {
+                  "type": "string"
+                },
+                "Arn": {
+                  "type": "string"
+                },
+                "CreateDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                }
+              },
+              "description": "IAM group as returned by AWS"
+            }
+          }
+        }
+      }
     },
     {
       "operation": "get_group",
@@ -1180,7 +1988,109 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "Group": {
+            "type": "object",
+            "properties": {
+              "Path": {
+                "type": "string"
+              },
+              "GroupName": {
+                "type": "string"
+              },
+              "GroupId": {
+                "type": "string"
+              },
+              "Arn": {
+                "type": "string"
+              },
+              "CreateDate": {
+                "type": "string",
+                "description": "ISO 8601"
+              }
+            },
+            "description": "IAM group as returned by AWS"
+          },
+          "Users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Path": {
+                  "type": "string"
+                },
+                "UserName": {
+                  "type": "string"
+                },
+                "UserId": {
+                  "type": "string"
+                },
+                "Arn": {
+                  "type": "string"
+                },
+                "CreateDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                "PasswordLastUsed": {
+                  "type": "string",
+                  "description": "ISO 8601; absent when the user never signed in"
+                },
+                "PermissionsBoundary": {
+                  "type": "object",
+                  "properties": {
+                    "PermissionsBoundaryType": {
+                      "type": "string"
+                    },
+                    "PermissionsBoundaryArn": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "Tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "Key": {
+                        "type": "string"
+                      },
+                      "Value": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              "description": "IAM user as returned by AWS (datetime fields ISO 8601 strings)"
+            },
+            "description": "the group members"
+          },
+          "AttachedPolicies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "PolicyName": {
+                  "type": "string"
+                },
+                "PolicyArn": {
+                  "type": "string"
+                }
+              },
+              "description": "policy attached to the entity"
+            }
+          },
+          "InlinePolicyNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
     },
     {
       "operation": "list_groups_for_user",
@@ -1237,7 +2147,39 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "UserName": {
+            "type": "string"
+          },
+          "Groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Path": {
+                  "type": "string"
+                },
+                "GroupName": {
+                  "type": "string"
+                },
+                "GroupId": {
+                  "type": "string"
+                },
+                "Arn": {
+                  "type": "string"
+                },
+                "CreateDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                }
+              },
+              "description": "IAM group as returned by AWS"
+            }
+          }
+        }
+      }
     },
     {
       "operation": "add_user_to_group",
@@ -1304,7 +2246,25 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "the user was added to the group"
+          },
+          "UserName": {
+            "type": "string"
+          },
+          "GroupName": {
+            "type": "string"
+          }
+        }
+      }
     },
     {
       "operation": "remove_user_from_group",
@@ -1371,7 +2331,25 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "the user was removed from the group"
+          },
+          "UserName": {
+            "type": "string"
+          },
+          "GroupName": {
+            "type": "string"
+          }
+        }
+      }
     },
     {
       "operation": "attach_policy",
@@ -1454,7 +2432,33 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "how many policies were attached"
+          },
+          "EntityType": {
+            "type": "string",
+            "description": "User, Role or Group"
+          },
+          "EntityName": {
+            "type": "string"
+          },
+          "PolicyArns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "the ARNs that were attached"
+          }
+        }
+      }
     },
     {
       "operation": "detach_policy",
@@ -1537,7 +2541,32 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "how many policies were detached"
+          },
+          "EntityType": {
+            "type": "string",
+            "description": "User, Role or Group"
+          },
+          "EntityName": {
+            "type": "string"
+          },
+          "PolicyArns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
     },
     {
       "operation": "list_attached_policies",
@@ -1610,7 +2639,39 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "EntityType": {
+            "type": "string",
+            "description": "User, Role or Group"
+          },
+          "EntityName": {
+            "type": "string"
+          },
+          "AttachedPolicies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "PolicyName": {
+                  "type": "string"
+                },
+                "PolicyArn": {
+                  "type": "string"
+                }
+              },
+              "description": "policy attached to the entity"
+            }
+          },
+          "InlinePolicyNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
     },
     {
       "operation": "attach_deny_all_policy",
@@ -1693,7 +2754,30 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "the deny-all policy was attached"
+          },
+          "EntityType": {
+            "type": "string",
+            "description": "User, Role or Group"
+          },
+          "EntityName": {
+            "type": "string"
+          },
+          "PolicyArn": {
+            "type": "string",
+            "description": "the deny-all policy ARN that was attached"
+          }
+        }
+      }
     },
     {
       "operation": "set_permissions_boundary",
@@ -1775,7 +2859,29 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "the permissions boundary was set"
+          },
+          "EntityType": {
+            "type": "string",
+            "description": "User or Role"
+          },
+          "EntityName": {
+            "type": "string"
+          },
+          "PolicyArn": {
+            "type": "string"
+          }
+        }
+      }
     },
     {
       "operation": "remove_permissions_boundary",
@@ -1847,7 +2953,26 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "the permissions boundary was removed"
+          },
+          "EntityType": {
+            "type": "string",
+            "description": "User or Role"
+          },
+          "EntityName": {
+            "type": "string"
+          }
+        }
+      }
     },
     {
       "operation": "get_credential_report",
@@ -1926,7 +3051,27 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "GeneratedTime": {
+            "type": "string",
+            "description": "ISO 8601; when the report was generated"
+          },
+          "Count": {
+            "type": "integer",
+            "description": "number of rows returned"
+          },
+          "Users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {},
+              "description": "credential report rows; the columns are the report CSV headers (user, arn, create_date, password_enabled, password_last_used, mfa_active, access_key_1_active, access_key_1_last_used_date, ...) as string values"
+            }
+          }
+        }
+      }
     },
     {
       "operation": "isolate_user",
@@ -1993,7 +3138,51 @@
         }
       ],
       "enabled": true,
-      "output_schema": {}
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "UserName": {
+            "type": "string"
+          },
+          "Steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "step": {
+                  "type": "string",
+                  "description": "which containment step ran"
+                },
+                "policy_arn": {
+                  "type": "string",
+                  "description": "attached policy ARN (attach step only)"
+                },
+                "access_key_id": {
+                  "type": "string",
+                  "description": "deactivated key (access key step only)"
+                },
+                "changed": {
+                  "type": "boolean",
+                  "description": "whether a console login existed (console login step only)"
+                },
+                "status": {
+                  "type": "string",
+                  "description": "Success"
+                }
+              }
+            },
+            "description": "the containment steps in the order they ran"
+          },
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
     }
-  ]
+  ],
+  "help_online": "https://docs.aws.amazon.com/IAM/latest/APIReference/welcome.html"
 }

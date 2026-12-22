@@ -1,0 +1,29 @@
+{
+  "name": "check_health sts get_caller_identity",
+  "request": {
+    "method": "POST",
+    "urlPath": "/",
+    "bodyPatterns": [
+      {
+        "contains": "Action=GetCallerIdentity"
+      }
+    ]
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "text/xml"
+    },
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<GetCallerIdentityResponse xmlns=\"https://sts.amazonaws.com/doc/2011-06-15/\"><GetCallerIdentityResult><UserId>AIDAEXAMPLE1234ABCD</UserId><Account>123456789012</Account><Arn>arn:aws:iam::123456789012:user/mock-healthcheck</Arn></GetCallerIdentityResult><ResponseMetadata><RequestId>00000000-0000-4000-8000-000000000000</RequestId></ResponseMetadata></GetCallerIdentityResponse>"
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "_common",
+      "case": "ok-normal",
+      "kind": "success",
+      "provenance": "derived",
+      "auth": true,
+      "note": "STS GetCallerIdentity for the health check; the connector points STS at the same override URL."
+    }
+  }
+}

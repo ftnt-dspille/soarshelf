@@ -59,6 +59,13 @@ def _to_list(value):
     return [str(v).strip() for v in value if str(v).strip()]
 
 
+def _endpoint_url(config):
+    """API endpoint override for mocks and proxies (the API Base URL (override) config
+    field). Empty or missing - the normal case - means the vendor's own endpoints:
+    boto3 then builds exactly the same client as before this field existed."""
+    return (config.get('api_base_url') or '').strip() or None
+
+
 def _get_temp_credentials(config):
     try:
         role = config.get('aws_iam_role')
@@ -79,12 +86,12 @@ def _get_temp_credentials(config):
         raise ConnectorError(err)
 
 
-def _assume_a_role(data, params, region):
+def _assume_a_role(data, params, region, endpoint_url=None):
     try:
         sts = boto3.client('sts', region_name=region,
                            aws_access_key_id=data.get('AccessKeyId'),
                            aws_secret_access_key=data.get('SecretAccessKey'),
-                           aws_session_token=data.get('Token'))
+                           aws_session_token=data.get('Token'), endpoint_url=endpoint_url)
         resp = sts.assume_role(RoleArn=params.get('role_arn'), RoleSessionName=params.get('session_name'))
         cred = resp['Credentials']
         return boto3.session.Session(region_name=region,
@@ -104,19 +111,19 @@ def _get_session(config, params):
         if not assume_role:
             raise ConnectorError('Please Assume a Role to execute actions')
         data = _get_temp_credentials(config)
-        return _assume_a_role(data, params, region)
+        return _assume_a_role(data, params, region, _endpoint_url(config))
     key_id = config.get('aws_access_key')
     key_secret = config.get('aws_secret_access_key')
     if assume_role:
         data = {'AccessKeyId': key_id, 'SecretAccessKey': key_secret, 'Token': None}
-        return _assume_a_role(data, params, region)
+        return _assume_a_role(data, params, region, _endpoint_url(config))
     return boto3.session.Session(region_name=region, aws_access_key_id=key_id,
                                  aws_secret_access_key=key_secret)
 
 
 def _get_iam_client(config, params):
     try:
-        return _get_session(config, params).client('iam')
+        return _get_session(config, params).client('iam', endpoint_url=_endpoint_url(config))
     except Exception as err:
         logger.exception(err)
         raise ConnectorError(err)

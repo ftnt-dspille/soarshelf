@@ -10,7 +10,7 @@ import time
 import boto3
 from botocore.exceptions import ClientError
 from connectors.core.connector import get_logger, ConnectorError
-from .utils import _get_partition, _get_region, _get_iam_client, _get_temp_credentials, _jsonable, _to_list
+from .utils import _get_partition, _get_region, _get_iam_client, _get_temp_credentials, _endpoint_url, _jsonable, _to_list
 
 logger = get_logger('aws-iam')
 
@@ -448,7 +448,8 @@ def check_health(config):
             raise ConnectorError('Invalid Role. Please verify the role is associated to your instance.')
         client = boto3.client('sts', region_name=_get_region(config),
                               aws_access_key_id=config.get('aws_access_key'),
-                              aws_secret_access_key=config.get('aws_secret_access_key'))
+                              aws_secret_access_key=config.get('aws_secret_access_key'),
+                              endpoint_url=_endpoint_url(config))
         client.get_caller_identity()
         return True
     except Exception as err:
