@@ -56,3 +56,23 @@ changelog:
   notes: "Prose corrected: Device lookup and sync now ends in Sync Requested against the lab's enrolled
     Windows client, so that branch is live-tested. The companion connector item (2.1.5) lists the
     destructive-operations campaign. The playbooks themselves are unchanged."
+tested:
+- platform: '8.0.1'
+  version: 1.0.1
+  result: ran
+  playbooks:
+  - Intune - Inventory check
+  - Intune - Device lookup and sync
+  - Harden endpoint on incident
+  - Block IP on endpoint firewall
+  notes: >-
+    All four playbooks ran on a FortiSOAR box against a Microsoft 365 test tenant with one enrolled Windows device.
+    Inventory check took the devices-present route. Device lookup and sync took Sync Requested for the enrolled device
+    (the sync call was accepted with HTTP 204) and Device Not Found for an id Intune does not know (the lookup call
+    answered 404 and the playbook continued to its not-found route, so that run is listed as finished with error).
+    Harden endpoint on incident added the device to a SOC Scratch group and took Policy Clean, and took Device Not Found
+    for an unknown device name. Block IP on endpoint firewall created a SOC Scratch policy, assigned it to a SOC Scratch
+    group and took Rule Assigned. Branches proven: devices present, Sync Requested, Device Not Found (both playbooks),
+    Policy Clean, Rule Assigned. Branches not proven: no devices enrolled, Policy Reported Problem (needs a device with a
+    non-succeeded policy state), and enforcement of the block rule on the device (the status report showed no rows, which
+    does not show delivery). The objects the runs created were removed afterwards.

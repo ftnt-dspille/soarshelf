@@ -34,3 +34,9 @@ tested:
   version: 1.0.0
   result: imported
   sha256: 31b090c495b52eda06473d75caf37d0810439222fa9814df188a76d763327c64
+  notes: >-
+    Not run live. The orchestrator's first step calls the legacy Microsoft Graph connector (get_all_security_alerts),
+    which is not installed on the lab box, and the per-alert worker only receives its alert from the orchestrator, so
+    it cannot be started alone through the API. The connectors it calls for the audit history (Management Activity),
+    the inbox rules (Graph Mail) and the directory lookups (Active Directory) are installed with working configurations
+    on the lab box. Branches proven: none. Branches not proven: all of them.

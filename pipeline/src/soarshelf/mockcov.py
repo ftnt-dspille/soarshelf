@@ -61,6 +61,84 @@ def report(pack: Path, ops: list[str]) -> dict:
     return {"operations": res, "gaps": gaps}
 
 
+def pwsh_cases(pack: Path):
+    """Cases of a PowerShell connector's recorded cmdlet runs: ``pwsh/cases/<operation>--<case>.json`` (a stand-in
+    ``pwsh`` replays them; there is no HTTP to stub). Each file names its operation, case and provenance; a case
+    whose name starts with ``err`` or whose recorded exit code is not 0 is an error case, and it is always the
+    operation's own error (no sign-in step stands in front of it)."""
+    for f in sorted((pack / "pwsh" / "cases").glob("*.json")):
+        try:
+            doc = json.loads(f.read_text(encoding="utf-8"))
+        except (ValueError, OSError):
+            continue
+        if not isinstance(doc, dict) or not doc.get("operation") or not doc.get("case"):
+            continue
+        resp = doc.get("response") if isinstance(doc.get("response"), dict) else {}
+        is_err = str(doc["case"]).startswith("err") or resp.get("exit_code", 0) not in (0, None)
+        yield dict(operation=doc["operation"], case=doc["case"], kind="error" if is_err else "success",
+                   provenance=doc.get("provenance") or "synthetic")
+
+
+def pwsh_report(pack: Path, ops: list[str]) -> dict:
+    """The same shape as ``report`` for a pack made of recorded pwsh cases."""
+    res = {op: {"success": False, "error_classes": [], "cases": {}} for op in ops}
+    for m in pwsh_cases(pack):
+        o = res.get(m["operation"])
+        if o is None:
+            continue
+        o["cases"][m["case"]] = {"kind": m["kind"], "provenance": m["provenance"]}
+        if m["kind"] == "success":
+            o["success"] = True
+        elif m["case"] not in o["error_classes"]:
+            o["error_classes"].append(m["case"])
+    gaps = []
+    for op, o in res.items():
+        if not o["success"]:
+            gaps.append(f"{op}: no success mock")
+        if not o["error_classes"]:
+            gaps.append(f"{op}: no error-class mock")
+        provs = {c["provenance"] for c in o["cases"].values()}
+        if provs and "recorded" not in provs:
+            gaps.append(f"{op}: only derived mocks")
+    return {"operations": res, "gaps": gaps}
+
+
+def merge_reports(reports: list[dict], ops: list[str]) -> dict:
+    """One report from several (a pack's stubs and recorded pwsh cases): cases are unioned per operation."""
+    res = {op: {"success": False, "error_classes": [], "cases": {}} for op in ops}
+    for rep in reports:
+        for op, o in (rep.get("operations") or {}).items():
+            r = res.get(op)
+            if r is None:
+                continue
+            r["success"] = r["success"] or bool(o.get("success"))
+            for name in o.get("error_classes") or []:
+                if name not in r["error_classes"]:
+                    r["error_classes"].append(name)
+            for name, c in (o.get("cases") or {}).items():
+                prev = r["cases"].get(name)
+                if prev is None or c.get("provenance") == "recorded":
+                    r["cases"][name] = c
+    gaps = []
+    for op, o in res.items():
+        if not o["success"]:
+            gaps.append(f"{op}: no success mock")
+        if not o["error_classes"]:
+            gaps.append(f"{op}: no error-class mock")
+        provs = {c["provenance"] for c in o["cases"].values()}
+        if provs and "recorded" not in provs:
+            gaps.append(f"{op}: only derived mocks")
+    return {"operations": res, "gaps": gaps}
+
+
+def pwsh_op_errors(pack: Path) -> dict[str, set[str]]:
+    out: dict[str, set[str]] = {}
+    for m in pwsh_cases(pack):
+        if m["kind"] == "error":
+            out.setdefault(m["operation"], set()).add(m["case"])
+    return out
+
+
 def op_level_errors(pack: Path) -> dict[str, set[str]]:
     """operation -> error cases in which the operation's own call (a step that carries the
     credentials, ``auth`` true) answers 4xx/5xx, not only the sign-in."""

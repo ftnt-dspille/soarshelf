@@ -100,3 +100,5 @@ re-pull, an in-place read-state update (restored afterwards) and the mapping pre
 - `make ingestion INSTANCE=<alias> LIVE_ENV=<envrun file>`: live checks C1 to C4 of the ingestion collection (see above).
 - `make purge-partial INSTANCE=<alias> LIVE_ENV=<envrun file>`: the purge partial close-out, which deletes one probe
   copy while the purge waits at its approval gate. The harness cannot express that step.
+
+The exact permission each operation needs, with the requests it makes: [docs/permissions.md](docs/permissions.md).

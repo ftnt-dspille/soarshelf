@@ -623,6 +623,30 @@
         "client_secret": "$env:M365_BOT_CLIENT_SECRET"
       },
       "note": "App registration without any application role: the API answers 403 and names the roles it needs"
+    },
+    {
+      "operation": "add_alert_comment",
+      "case": "ok-normal",
+      "kind": "success",
+      "variant": "normal",
+      "params": {
+        "alertID": "$env:MP_ALERT_ID",
+        "comment": "mockpack recording"
+      },
+      "writes": true,
+      "throwaway_ids": [
+        "$env:MP_ALERT_ID"
+      ],
+      "note": "Adds a comment to a lab alert; comments cannot be removed through the API."
+    },
+    {
+      "operation": "get_security_alerts",
+      "case": "ok-filter-resolved",
+      "kind": "success",
+      "variant": "normal",
+      "params": {
+        "filter": "status eq 'resolved'"
+      }
     }
   ],
   "connector_config": {

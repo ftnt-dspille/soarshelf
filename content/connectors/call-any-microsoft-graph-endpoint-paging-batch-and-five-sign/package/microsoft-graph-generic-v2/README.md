@@ -124,3 +124,5 @@ caches.
   `playbooks/playbooks.yaml`, deploys the collection, and runs every operation and branch in `live.yaml`.
   Writes `docs/live-record.json`. Add `LIVE_ENV=<envrun file>` to load credentials through `envrun`, and
   `PYFSR="-e /path/to/pyfsr"` for a local pyfsr build with the live harness; the box alias is the pyfsr registry name.
+
+The exact permission each operation needs, with the requests it makes: [docs/permissions.md](docs/permissions.md).

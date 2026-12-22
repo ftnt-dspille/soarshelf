@@ -648,7 +648,7 @@ playbooks:
     next: record_case_file
   - type: update_record
     name: Record Case File
-    when: '{{ vars.incident_id | default('''', true) | length > 0 }}'
+    when: '{{ (vars.incident_id | default('''', true)) | string | length > 0 }}'
     operation: Append
     module: incidents
     record: /api/3/incidents/{{ vars.incident_id }}

@@ -87,3 +87,32 @@ def test_mockcov_fallback_matches_the_report_shape(tmp_path):
     assert rep["operations"]["get_a"]["success"] is True
     assert rep["operations"]["get_a"]["cases"]["ok-normal"]["provenance"] == "derived"
     assert "get_a: only derived mocks" in rep["gaps"] and "get_b: no success mock" in rep["gaps"]
+
+
+def test_pwsh_cases_are_graded_like_a_pack(tmp_path):
+    """A PowerShell connector keeps recorded cmdlet runs under tests/mockpack/pwsh/cases; they count per operation."""
+    import json
+    from soarshelf.mockcov import pwsh_op_errors, pwsh_report
+    cases = tmp_path / "pwsh" / "cases"
+    cases.mkdir(parents=True)
+
+    def put(op, case, prov, exit_code):
+        (cases / f"{op}--{case}.json").write_text(json.dumps(
+            {"operation": op, "case": case, "provenance": prov, "response": {"exit_code": exit_code}}))
+    put("get_mailbox", "ok-list", "recorded", 0)
+    put("get_mailbox", "err-not-found", "recorded", 1)
+    put("block_sender", "ok-normal", "derived", 0)
+    rep = pwsh_report(tmp_path, ["get_mailbox", "block_sender", "get_connectors"])
+    assert rep["operations"]["get_mailbox"]["success"] and rep["operations"]["get_mailbox"]["error_classes"] == ["err-not-found"]
+    assert "block_sender: no error-class mock" in rep["gaps"] and "block_sender: only derived mocks" in rep["gaps"]
+    assert "get_connectors: no success mock" in rep["gaps"]
+    assert pwsh_op_errors(tmp_path) == {"get_mailbox": {"err-not-found"}}
+
+
+def test_merge_reports_unions_cases_per_operation():
+    from soarshelf.mockcov import merge_reports
+    a = {"operations": {"op": {"success": True, "error_classes": [], "cases": {"ok": {"kind": "success", "provenance": "derived"}}}}}
+    b = {"operations": {"op": {"success": False, "error_classes": ["err-x"], "cases": {"err-x": {"kind": "error", "provenance": "recorded"}}}}}
+    m = merge_reports([a, b], ["op", "other"])
+    assert m["operations"]["op"]["success"] and m["operations"]["op"]["error_classes"] == ["err-x"]
+    assert "other: no success mock" in m["gaps"] and not any(g.startswith("op:") and "no" in g for g in m["gaps"])

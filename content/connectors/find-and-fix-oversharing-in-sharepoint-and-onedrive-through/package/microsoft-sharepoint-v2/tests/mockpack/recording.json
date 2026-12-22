@@ -1745,6 +1745,91 @@
         "endpoint": "/sites",
         "query_params": "{\"$filter\":\"notAProperty eq 1\"}"
       }
+    },
+    {
+      "operation": "list_site_libraries",
+      "case": "err-404",
+      "kind": "error",
+      "variant": "404",
+      "params": {
+        "site_url": "$env:SP_MISSING_SITE_URL"
+      },
+      "note": "A site collection that does not exist.",
+      "writes": false
+    },
+    {
+      "operation": "search_files",
+      "case": "err-400",
+      "kind": "error",
+      "variant": "400",
+      "params": {
+        "drive_id": "$env:SP_MISSING_DRIVE",
+        "query": "mockpack",
+        "limit": 5
+      },
+      "note": "A drive id Graph cannot parse.",
+      "writes": false
+    },
+    {
+      "operation": "audit_sharing",
+      "case": "err-400",
+      "kind": "error",
+      "variant": "400",
+      "params": {
+        "drive_id": "$env:SP_MISSING_DRIVE"
+      },
+      "note": "A drive id Graph cannot parse.",
+      "writes": false
+    },
+    {
+      "operation": "health_check",
+      "case": "err-403-no-permission",
+      "kind": "error",
+      "variant": "403",
+      "config": {
+        "client_id": "$env:RH_CLIENT_ID",
+        "client_secret": "$env:RH_CLIENT_SECRET"
+      },
+      "params": {},
+      "note": "A second app registration without this permission: the API refuses it."
+    },
+    {
+      "operation": "revoke_permission",
+      "case": "err-404-bad-input",
+      "kind": "error",
+      "variant": "404",
+      "params": {
+        "drive_id": "$env:SP_DRIVE",
+        "file_path": "mockpack-nosuch/none.txt",
+        "permission_id": "nosuch"
+      },
+      "note": "A file that does not exist.",
+      "writes": true,
+      "throwaway_ids": [
+        "$env:SP_DRIVE"
+      ]
+    },
+    {
+      "operation": "get_site_governance",
+      "case": "ok-check",
+      "kind": "success",
+      "variant": "normal",
+      "params": {
+        "group_id": "$env:EN_GROUP_ID",
+        "naming_prefix": "p"
+      }
+    },
+    {
+      "operation": "audit_sharing",
+      "case": "ok-playbook",
+      "kind": "success",
+      "variant": "normal",
+      "params": {
+        "site_url": "$env:M365_SHAREPOINT_SITE_URL",
+        "folder_path": "",
+        "recursive": true,
+        "max_items": 200
+      }
     }
   ]
 }

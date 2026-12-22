@@ -277,3 +277,5 @@ dist / caches.
    with folder listings after a purge, not with search counts.
 
 If the framework pin in `requirements-dev.txt` cannot be fetched from git (the pinned `fsrpb` line failed in our check), install the other requirements, then the framework package from a local checkout: `uv pip install --python .venv/bin/python <framework-checkout>/packaging/fsr_playbooks`.
+
+The exact permission each operation needs, with the requests it makes: [docs/permissions.md](docs/permissions.md).

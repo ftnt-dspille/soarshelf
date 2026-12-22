@@ -3,8 +3,9 @@
 
 Runs the connector's real operations against a live tenant through the real `pwsh`, wraps
 subprocess.run inside runner.py to keep what each call sent and got back, sanitizes it with the
-mockpack sanitizer and writes one JSON fixture per case into cases/. Read-only: write operations
-are never called, and the one write-shaped probe uses -WhatIf.
+mockpack sanitizer and writes one JSON fixture per case into cases/. Read-only by default: write operations are never called, and the one write-shaped probe uses -WhatIf.
+With EXO_WRITES=1 it records the write operations instead, each against a throwaway object it creates first
+and removes after (needs the Exchange Administrator role on the app).
 
 Environment (never printed, never written to a fixture):
   EXO_APP_ID, EXO_ORGANIZATION       the Entra app (client) id and the tenant primary domain
@@ -83,6 +84,51 @@ def first_body_line(body):
     return ''
 
 
+THROWAWAY = 'mockpack-throwaway'
+
+
+def run_setup(ops, cfg, command):
+    """Arrange or clean up lab state through the connector's own free-form command, outside the recorded tape."""
+    try:
+        ops.supported_operations['execute_powershell_command'](cfg, {'powerShellCommand': command})
+    except Exception as exc:
+        print('setup/teardown note:', command[:60], '->', str(exc)[:120])
+
+
+def write_plan(good, main_box, second_box):
+    """The write operations, each against a throwaway object created first. (plan, setups, teardown)."""
+    T = THROWAWAY
+    group, rule, inbox = f'{T}-group', f'{T}-rule', f'{T}-inbox'
+    blocked = f'{T}@example.com'
+    plan = [
+        ('add_mailbox_permission', 'ok-normal', good, {'identity': main_box, 'trustee': second_box, 'permission': 'FullAccess'}),
+        ('remove_mailbox_permission', 'ok-normal', good, {'identity': main_box, 'trustee': second_box, 'permission': 'FullAccess'}),
+        ('clear_mailbox_forwarding', 'ok-normal', good, {'identity': main_box}),
+        ('disable_inbox_rule', 'ok-normal', good, {'identity': main_box, 'rule': inbox}),
+        ('remove_inbox_rule', 'ok-normal', good, {'identity': main_box, 'rule': inbox}),
+        ('set_transport_rule_state', 'ok-normal', good, {'rule': rule, 'enabled': True}),
+        ('add_distribution_group_member', 'ok-normal', good, {'group': group, 'member': second_box}),
+        ('remove_distribution_group_member', 'ok-normal', good, {'group': group, 'member': second_box}),
+        ('set_litigation_hold', 'ok-normal', good, {'identity': second_box, 'enabled': True, 'duration_days': 30}),
+        ('block_sender', 'ok-normal', good, {'sender': blocked, 'expiration_days': 1}),
+        ('unblock_sender', 'ok-normal', good, {'sender': blocked}),
+    ]
+    setups = {
+        'add_mailbox_permission--ok-normal': [f"New-DistributionGroup -Name '{group}' -Type Distribution | Out-Null",
+                                              f"New-TransportRule -Name '{rule}' -Enabled $false -SubjectContainsWords 'mockpack-throwaway' -SetSCL -1 | Out-Null",
+                                              f"New-InboxRule -Mailbox '{main_box}' -Name '{inbox}' -SubjectContainsWords 'mockpack-throwaway' -MarkAsRead $true | Out-Null"],
+        'add_distribution_group_member--ok-normal': [f"New-DistributionGroup -Name '{group}' -Type Distribution -ErrorAction SilentlyContinue | Out-Null"],
+        'clear_mailbox_forwarding--ok-normal': [f"Set-Mailbox -Identity '{main_box}' -ForwardingSmtpAddress '{blocked}' -DeliverToMailboxAndForward $true"],
+    }
+    teardown = [f"Remove-DistributionGroup -Identity '{group}' -BypassSecurityGroupManagerCheck -Confirm:$false",
+                f"Remove-TransportRule -Identity '{rule}' -Confirm:$false",
+                f"Remove-InboxRule -Mailbox '{main_box}' -Identity '{inbox}' -Confirm:$false",
+                f"Set-Mailbox -Identity '{main_box}' -ForwardingSmtpAddress $null -DeliverToMailboxAndForward $false",
+                f"Set-Mailbox -Identity '{second_box}' -LitigationHoldEnabled $false",
+                f"Remove-TenantAllowBlockListItems -ListType Sender -Entries '{blocked}' -ErrorAction SilentlyContinue"]
+    return plan, setups, teardown
+
+
 def main():
     ops, runner = load_package()
     tape = Tape(runner)
@@ -128,11 +174,16 @@ def main():
         ('get_accepted_domains', 'err-bad-app-id', dict(good, appID=str(uuid.uuid4())), {}),
         ('get_accepted_domains', 'err-bad-organization', dict(good, organization='no-such-tenant-for-fixtures.onmicrosoft.com'), {}),
     ]
+    setups, teardown = {}, []
+    if os.environ.get('EXO_WRITES') == '1':
+        plan, setups, teardown = write_plan(good, main_box, second_box)
     only = set(sys.argv[1:])
     CASES.mkdir(exist_ok=True)
     for op, case, cfg, params in plan:
         if only and f'{op}--{case}' not in only:
             continue
+        for line in setups.get(f'{op}--{case}', ()):
+            run_setup(ops, good, line)
         tape.calls.clear()
         try:
             if op == 'health_check':
@@ -168,6 +219,8 @@ def main():
             raise SystemExit('a recording-environment value survived in %s %s: not written' % (op, case))
         (CASES / f'{op}--{case}.json').write_text(text + '\n')
         print('recorded', op, case, 'exit', call['exit_code'], 'stdout bytes', len(call['stdout'] or ''))
+    for line in teardown:
+        run_setup(ops, good, line)
 
 
 if __name__ == '__main__':
