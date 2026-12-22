@@ -1,6 +1,6 @@
 """Every operation runs against the connector's own mockpack pack.
 
-The ok-normal case of each of the 28 operations replays through the connector code
+The ok-normal case of each of the 29 operations replays through the connector code
 (real boto3, real XML parsing, the pack's stubs served locally) and the result is
 validated against the typed model in ``typed/aws_iam.py`` - so a stub, a model and the
 code that connects them cannot drift apart silently. Error-class cases prove the
@@ -74,6 +74,17 @@ def test_disable_console_login_when_already_disabled(package, case_server):
     result = _run(package, _config_for(server), 'disable_console_login', {'user_name': 'alice'})
     assert result['Changed'] is False
     assert result['status'] == 'Success'
+
+
+def test_delete_user_force_walks_the_cleanup_chain(package, case_server):
+    server = case_server('ok-force', 'delete_user')
+    result = _run(package, _config_for(server), 'delete_user', {'user_name': 'alice', 'force': True})
+    assert result['status'] == 'Success'
+    assert len(result['CleanupSteps']) >= 5
+    # every AWS call the force cleanup makes was answered by the pack, in order
+    actions = [b.split('Action=', 1)[1].split('&', 1)[0] for b in server.requests]
+    assert actions[0] == 'DeleteLoginProfile' and actions[-1] == 'DeleteUser'
+    assert len(actions) == 18
 
 
 def test_list_users_reports_unknown_names(package, case_server):

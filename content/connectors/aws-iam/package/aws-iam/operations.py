@@ -6,11 +6,12 @@
 
 import csv
 import io
+import json
 import time
 import boto3
 from botocore.exceptions import ClientError
 from connectors.core.connector import get_logger, ConnectorError
-from .utils import _get_partition, _get_region, _get_iam_client, _get_temp_credentials, _endpoint_url, _jsonable, _to_list
+from .utils import _get_partition, _get_region, _get_iam_client, _get_session, _get_temp_credentials, _endpoint_url, _jsonable, _to_list
 
 logger = get_logger('aws-iam')
 
@@ -457,6 +458,48 @@ def check_health(config):
         raise ConnectorError(err)
 
 
+def _get_cloudtrail_client(config, params):
+    """CloudTrail client for get_events; the same credentials and API Base URL (override)."""
+    try:
+        return _get_session(config, params).client('cloudtrail', endpoint_url=_endpoint_url(config))
+    except Exception as err:
+        logger.exception(err)
+        raise ConnectorError(err)
+
+
+def get_events(config, params):
+    """Recent IAM-related management events from AWS CloudTrail (LookupEvents).
+
+    Optionally narrowed to one principal with User Name (a ResourceName lookup attribute).
+    Each event's CloudTrailEvent JSON document is parsed into an object."""
+    client = _get_cloudtrail_client(config, params)
+    limit = params.get('max_results')
+    try:
+        limit = min(max(int(limit), 1), 50) if limit not in (None, '') else 50
+    except (TypeError, ValueError):
+        raise ConnectorError('Parameter [Max Results] must be an integer between 1 and 50')
+    kwargs = {'MaxResults': limit}
+    name = params.get('user_name')
+    if name:
+        kwargs['LookupAttributes'] = [{'AttributeKey': 'ResourceName', 'AttributeValue': str(name).strip()}]
+    events = []
+    token = None
+    while True:
+        page = client.lookup_events(**kwargs, **({'NextToken': token} if token else {}))
+        events.extend(page.get('Events', []))
+        token = page.get('NextToken')
+        if not token or len(events) >= 200:
+            break
+    for event in events:
+        detail = event.get('CloudTrailEvent')
+        if isinstance(detail, str):
+            try:
+                event['CloudTrailEvent'] = json.loads(detail)
+            except ValueError:
+                pass
+    return _jsonable({'Events': events, 'Count': len(events)})
+
+
 aws_iam_operations = {
     'list_users': list_users,
     'get_user': get_user,
@@ -486,4 +529,5 @@ aws_iam_operations = {
     'remove_permissions_boundary': remove_permissions_boundary,
     'get_credential_report': get_credential_report,
     'isolate_user': isolate_user,
+    'get_events': get_events,
 }

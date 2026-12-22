@@ -99,10 +99,15 @@ class PackServer:
                     self.end_headers()
                     return
                 resp = stub['response']
-                payload = resp.get('body', '').encode()
+                if 'jsonBody' in resp:
+                    payload = json.dumps(resp['jsonBody']).encode()
+                    ctype = (resp.get('headers') or {}).get('Content-Type', 'application/json')
+                else:
+                    payload = resp.get('body', '').encode()
+                    ctype = (resp.get('headers') or {}).get('Content-Type')
                 self.send_response(resp.get('status', 200))
-                for k, v in (resp.get('headers') or {}).items():
-                    self.send_header(k, v)
+                if ctype:
+                    self.send_header('Content-Type', ctype)
                 self.send_header('Content-Length', str(len(payload)))
                 self.end_headers()
                 self.wfile.write(payload)
@@ -223,6 +228,7 @@ OK_PARAMS = {
     'remove_permissions_boundary': {'entity_type': 'User', 'entity_name': 'alice'},
     'get_credential_report': {},
     'isolate_user': {'user_name': 'alice'},
+    'get_events': {},
 }
 
 # error-class cases: (case, what the error message must contain)
@@ -255,4 +261,5 @@ ERROR_CASES = {
     'remove_permissions_boundary': [('err-noentity', 'cannot be found')],
     'get_credential_report': [('err-accessdenied', 'AccessDenied')],
     'isolate_user': [('err-noentity', 'cannot be found')],
+    'get_events': [('err-accessdenied', 'AccessDenied')],
 }

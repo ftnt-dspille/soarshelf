@@ -306,6 +306,30 @@ class GetCredentialReportResult(_WireModel):
     Users: list[CredentialReportRow]
 
 
+class CloudTrailResource(_WireModel):
+    ResourceType: str | None = None
+    ResourceName: str | None = None
+
+
+class CloudTrailEvent(_WireModel):
+    """One CloudTrail management event (LookupEvents). ``CloudTrailEvent`` is the
+    connector-parsed full event record."""
+    EventId: str | None = None
+    EventName: str
+    ReadOnly: str | None = None
+    AccessKeyId: str | None = None
+    EventTime: str | None = None
+    EventSource: str | None = None
+    Username: str | None = None
+    Resources: list[CloudTrailResource] | None = None
+    CloudTrailEvent: dict[str, Any] | None = None
+
+
+class GetEventsResult(_WireModel):
+    Events: list[CloudTrailEvent]
+    Count: int
+
+
 class IsolateUserStep(_WireModel):
     step: str
     status: str
@@ -354,6 +378,7 @@ OPERATION_MODELS: dict[str, Any] = {
     "remove_permissions_boundary": RemovePermissionsBoundaryResult,
     "get_credential_report": GetCredentialReportResult,
     "isolate_user": IsolateUserResult,
+    "get_events": GetEventsResult,
 }
 
 __all__ = [
@@ -372,5 +397,6 @@ __all__ = [
     "AttachDenyAllPolicyResult", "SetPermissionsBoundaryResult",
     "RemovePermissionsBoundaryResult", "CredentialReportRow",
     "GetCredentialReportResult", "IsolateUserStep", "IsolateUserResult",
+    "CloudTrailResource", "CloudTrailEvent", "GetEventsResult",
     "OPERATION_MODELS",
 ]
