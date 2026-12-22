@@ -2,7 +2,7 @@
   import Sun from '@lucide/svelte/icons/sun';
   import Moon from '@lucide/svelte/icons/moon';
   import Check from '@lucide/svelte/icons/check';
-  import { theme, type Palette, type Theme } from '#lib/theme.svelte';
+  import { theme, DARK_STYLES, type Palette, type Theme } from '#lib/theme.svelte';
 
   // Swatches show each palette's own colours, whatever palette is active.
   const PALETTES: { id: Palette; label: string; note: string; swatch: [string, string, string] }[] = [
@@ -39,7 +39,7 @@
     {#if theme.current === 'dark'}<Moon size={17} />{:else}<Sun size={17} />{/if}
   </button>
   {#if open}
-    <div class="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-line bg-surface p-3 shadow-pop">
+    <div class="absolute right-0 z-50 mt-2 max-h-[80vh] w-72 overflow-y-auto rounded-xl border border-line bg-surface p-3 shadow-pop">
       <p class="px-1 text-xs font-semibold uppercase tracking-wider text-faint" id="theme-palette">Palette</p>
       <div class="mt-2 space-y-1" role="radiogroup" aria-labelledby="theme-palette">
         {#each PALETTES as p (p.id)}
@@ -72,6 +72,26 @@
             class="flex items-center justify-center gap-1.5 rounded-md py-1.5 text-sm transition {theme.current === m.id ? 'bg-surface font-medium text-fg shadow-card' : 'text-muted hover:text-fg'}"
           >
             {#if m.id === 'dark'}<Moon size={14} aria-hidden="true" />{:else}<Sun size={14} aria-hidden="true" />{/if}{m.label}
+          </button>
+        {/each}
+      </div>
+      <p class="mt-3 px-1 text-xs font-semibold uppercase tracking-wider text-faint" id="theme-dark">Dark style</p>
+      <div class="mt-2 grid grid-cols-2 gap-1" role="radiogroup" aria-labelledby="theme-dark">
+        {#each DARK_STYLES as s (s.id)}
+          <button
+            type="button"
+            role="radio"
+            aria-checked={theme.current === 'dark' && theme.darkStyle === s.id}
+            onclick={() => theme.setDarkStyle(s.id)}
+            title={s.note}
+            data-testid="dark-style-{s.id}"
+            class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left transition hover:bg-surface-2 {theme.current === 'dark' && theme.darkStyle === s.id ? 'bg-surface-2' : ''}"
+          >
+            <span class="flex shrink-0 overflow-hidden rounded border border-line" aria-hidden="true">
+              {#each s.swatch as c, i (i)}<span class="h-5 w-2.5" style="background: {c}"></span>{/each}
+            </span>
+            <span class="min-w-0 flex-1 truncate text-sm">{s.label}</span>
+            {#if theme.current === 'dark' && theme.darkStyle === s.id}<Check size={13} class="shrink-0 text-accent-text" aria-hidden="true" />{/if}
           </button>
         {/each}
       </div>
