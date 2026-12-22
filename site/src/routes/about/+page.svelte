@@ -21,7 +21,7 @@
   <h2>Who owns the content</h2>
   <p>
     Each item belongs to the contributor who submitted it and is shared under the MIT license. Contributors confirm they wrote the content and
-    have the right to share it. Official vendor content is not accepted: the pipeline rejects exports that match published solution packs.
+    have the right to share it. The pipeline blocks copied official content and sends mixed solution packs with a minority of matching playbooks for review.
   </p>
 
   <h2>Use at your own risk</h2>

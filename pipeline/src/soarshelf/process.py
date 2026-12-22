@@ -22,7 +22,7 @@ from typing import Any
 from pyfsr.exports import Export, ExportError
 from pyfsr.exports import Severity as PackSeverity
 
-from . import config, deps as deps_mod, graph, inside, maintainers, policy, setup_guide
+from . import config, deps as deps_mod, graph, inside, maintainers, packs as packs_mod, policy, setup_guide
 from .checks import brand, secrets, structure
 from .hubindex import HubIndex
 from .intake import Upload, load_json, read_upload
@@ -40,6 +40,7 @@ class Processed:
     reasons: list[str]
     files: dict[str, bytes] | None = None     # package source to commit (connector/widget .tgz)
     assets: dict[str, bytes] | None = None    # extra files next to the download (screenshots)
+    review_files: dict[str, bytes] | None = None  # widget bundle source, committed beside the archive
 
     @property
     def checks(self) -> list[CheckResult]:
@@ -280,6 +281,8 @@ def _pack(up: Upload, hub: HubIndex, registry: dict[str, Any] | None = None,
             with Export.open(tmp.name) as exp:
                 for f in exp.problems():
                     sev = Severity.BLOCK if f.severity is PackSeverity.ERROR else Severity.INFO
+                    if f.code == "installer.mode_missing" and "widget " in f.message.lower():
+                        sev = Severity.WARN
                     results.append(CheckResult(f"pack.{f.code}", sev, f.message, "", f.path))
         except ExportError as exc:
             results.append(CheckResult("pack.format", Severity.BLOCK, "Not a valid solution pack", str(exc)))
@@ -294,6 +297,8 @@ def _pack(up: Upload, hub: HubIndex, registry: dict[str, Any] | None = None,
             continue
         rel = name[len(root):]
         doc = load_json(members[name], rel)
+        if up.configuration_export and rel == "info.json" and isinstance(doc, dict):
+            doc = {k: v for k, v in doc.items() if k not in ("date", "exported_from", "exported_by")}
         if rel.startswith("playbooks/") and isinstance(doc, dict) and doc.get("@type") == "Workflow":
             coll_name = rel.split("/")[1]
             clean, _ = sanitize_workflow(doc, pack_report)
@@ -333,6 +338,84 @@ def _pack(up: Upload, hub: HubIndex, registry: dict[str, Any] | None = None,
             zi.external_attr = 0o644 << 16
             zf.writestr(zi, data, zipfile.ZIP_DEFLATED)
     return list(collections.values()), uuids, results, buf.getvalue(), None
+
+
+def _widget_bundle(up: Upload, hub: HubIndex) -> tuple[list[CheckResult], bytes, dict[str, bytes]]:
+    """Clean a widget-only configuration export and expose all installer source for review."""
+    from . import package, packs
+    from .intake import _package_upload
+
+    members = up.members or {}
+    info_path = next(m for m in members if posixpath.basename(m) == "info.json" and m.count("/") <= 1)
+    root = info_path[:-len("info.json")]
+    data_path = root + "widgets/data.json"
+    def reject(title: str, detail: str = "") -> None:
+        raise RejectedUpload(CheckResult("bundle.format", Severity.BLOCK, title, detail))
+
+    if data_path not in members:
+        reject("Widget bundle has no widgets/data.json")
+    entries = load_json(members[data_path], "widgets/data.json")
+    if not isinstance(entries, list) or not 1 <= len(entries) <= 20:
+        reject("Widget bundle must list between 1 and 20 widgets")
+    declared = up.data["contents"]["widgets"]
+    if not all(isinstance(e, dict) and isinstance(e.get("apiName"), str) for e in declared):
+        reject("Widget bundle contents are malformed")
+    declared_names = [e["apiName"] for e in declared]
+    if len(set(declared_names)) != len(declared_names):
+        reject("Widget bundle lists a widget more than once")
+    results = [CheckResult("provenance.widget-bundle", Severity.WARN, "Widget bundle requires review",
+                           "A maintainer reviews the source of every included widget.")]
+    review: dict[str, bytes] = {}
+    clean: dict[str, bytes] = {}
+    clean_entries: list[dict[str, str]] = []
+    names: list[str] = []
+    paths: set[str] = set()
+    total = 0
+    for entry in entries:
+        if not isinstance(entry, dict):
+            reject("Widget bundle entry is malformed")
+        name, ver, path = (str(entry.get(k) or "") for k in ("name", "version", "installer_path"))
+        if not all(_SAFE_PART.fullmatch(v) and ".." not in v for v in (name, ver, path)) or not path.endswith(".tgz"):
+            reject("Widget bundle has an invalid installer name")
+        if entry.get("install_mode") != "tgz" or name in names or path in paths:
+            reject("Widget bundle has a duplicate or unsupported installer")
+        source = root + "widgets/" + path
+        if source not in members or len(members[source]) > config.MAX_PACKAGE_BYTES:
+            reject("Widget bundle installer is missing or too large", path)
+        widget_up = _package_upload(path, package.clean_images(package.read_tgz(members[source])))
+        if widget_up.kind != "widget" or widget_up.data.get("name") != name or str(widget_up.data.get("version") or "") != ver:
+            reject("Widget installer does not match its bundle manifest", path)
+        widget_files = widget_up.members or {}
+        total += sum(len(raw) for raw in widget_files.values())
+        if total > config.MAX_ZIP_UNCOMPRESSED:
+            reject("Widget bundle expands beyond the size limit")
+        widget_results, _, widget = _widget(widget_up, hub)
+        results += widget_results + _package_checks(widget_up)
+        title = widget["title"] or name
+        names.append(name)
+        paths.add(path)
+        clean["extras/widgets/" + path] = package.build_tgz(widget_files)
+        for filename, raw in widget_files.items():
+            review[f"{name}/{filename}"] = raw
+        clean_entries.append({"name": name, "version": ver, "title": title,
+                              "install_mode": "tgz", "installer_path": path})
+    if set(names) != set(declared_names):
+        reject("Widget bundle contents do not match its installers")
+    unexpected = {p for p in members if p.startswith(root + "widgets/")} - {data_path} - {
+        root + "widgets/" + p for p in paths}
+    if set(up.data["contents"]) == {"widgets"}:
+        unexpected |= set(members) - {info_path, data_path} - {root + "widgets/" + p for p in paths}
+    if unexpected:
+        reject("Widget bundle contains unsupported files", ", ".join(sorted(unexpected)[:5]))
+    minimum = str(up.data.get("fsrMinCompatibility") or "")
+    if minimum and not re.fullmatch(r"\d+(?:\.\d+){0,3}", minimum):
+        reject("Widget bundle has an invalid compatibility version")
+    info: dict[str, Any] = {"contents": {"widgets": [{"apiName": e["name"], "name": e["title"]} for e in clean_entries]}}
+    if minimum:
+        info["fsrMinCompatibility"] = minimum
+    clean["extras/info.json"] = json.dumps(info, indent=2, ensure_ascii=False).encode() + b"\n"
+    clean["extras/widgets/data.json"] = json.dumps(clean_entries, indent=2, ensure_ascii=False).encode() + b"\n"
+    return results, packs.write_members(clean), review
 
 
 def _enhanced(up: Upload, hub: HubIndex, meta: dict[str, Any],
@@ -534,7 +617,16 @@ def _widget(up: Upload, hub: HubIndex) -> tuple[list[CheckResult], bytes, dict[s
     """Widgets run in the platform's UI with the viewer's session, so like
     connectors only the manifest is listed; the code stays in its repository."""
     m = up.data
-    results = secrets.scan(m, "info.json") + brand.content(m)
+    # Publisher attribution alone is not a copyright notice. Review it rather
+    # than rejecting a contributor's own widget solely for naming its publisher.
+    attribution = dict(m)
+    if isinstance(attribution.get("metadata"), dict):
+        attribution["metadata"] = {k: v for k, v in attribution["metadata"].items() if k != "publisher"}
+    results = secrets.scan(m, "info.json") + brand.content(attribution)
+    publisher = (m.get("metadata") or {}).get("publisher", "") if isinstance(m.get("metadata"), dict) else ""
+    if brand._NOTICE.search(str(publisher)):
+        results.append(CheckResult("provenance.publisher", Severity.WARN, "Vendor publisher attribution",
+                                   "A maintainer must check the attribution and right to share this widget."))
     name = str(m.get("name") or "")
     if name in hub.widgets:
         results.append(CheckResult("widget.on-hub", Severity.WARN,
@@ -651,12 +743,42 @@ def process(meta: dict[str, Any], payload: Path, trust: str, hub: HubIndex,
     connector_ops: list[dict[str, Any]] = []
     widget: dict[str, Any] | None = None
     enhanced: dict[str, Any] | None = None
+    review_files: dict[str, bytes] | None = None
 
     if kind == "playbook":
         collections, uuids, res, body, macros = _playbook(up)
     elif kind == "solution-pack":
-        declared = [c for c in (meta.get("connectors") or []) if isinstance(c, str)]
-        collections, uuids, res, body, macros = _pack(up, hub, registry, declared, bool(meta.get("bundles")))
+        if up.widget_bundle:
+            try:
+                res, body, review_files = _widget_bundle(up, hub)
+                other_contents = {k: v for k, v in up.data["contents"].items() if k != "widgets"}
+                if other_contents:
+                    members = up.members or {}
+                    info_path = next(m for m in members if posixpath.basename(m) == "info.json" and m.count("/") <= 1)
+                    root = info_path[:-len("info.json")]
+                    other = {name: raw for name, raw in members.items() if not name.startswith(root + "widgets/")}
+                    other_info = {**up.data, "contents": other_contents}
+                    other[info_path] = json.dumps(other_info).encode()
+                    other_up = Upload("solution-pack", up.filename, packs_mod.write_members(other), data=other_info,
+                                      members=other, configuration_export=True)
+                    declared = [c for c in (meta.get("connectors") or []) if isinstance(c, str)]
+                    collections, uuids, other_res, other_body, macros = _pack(other_up, hub, registry, declared)
+                    res += other_res
+                    widgets = packs_mod.read_members(body)
+                    other_clean = packs_mod.read_members(other_body)
+                    info = json.loads(other_clean[info_path])
+                    info["contents"]["widgets"] = json.loads(widgets["extras/info.json"])["contents"]["widgets"]
+                    combined = {"extras/" + name[len(root):]: raw for name, raw in other_clean.items()}
+                    combined["extras/info.json"] = json.dumps(info, indent=2, ensure_ascii=False).encode() + b"\n"
+                    combined.update({name: raw for name, raw in widgets.items() if name != "extras/info.json"})
+                    body = packs_mod.write_members(combined)
+            except RejectedUpload as exc:
+                results.append(exc.result)
+                return Processed({"_results": results, "checks": [r.to_dict() for r in results], "type": kind},
+                                 None, None, "reject", [exc.result.title])
+        else:
+            declared = [c for c in (meta.get("connectors") or []) if isinstance(c, str)]
+            collections, uuids, res, body, macros = _pack(up, hub, registry, declared, bool(meta.get("bundles")))
     elif kind == "connector":
         res, body, connector_ops, enhanced = _connector(up, hub, meta)
         if packaged:
@@ -687,8 +809,9 @@ def process(meta: dict[str, Any], payload: Path, trust: str, hub: HubIndex,
         forks, fork_res = brand.official_forks(meta)
         packs, pack_res = deps_mod.declared_packs(meta, hub)
         results += fork_res + pack_res
-        results += structure.run(collections)
-        results += brand.provenance(collections, uuids, hub, forks)
+        if collections or not up.configuration_export:
+            results += structure.run(collections)
+        results += brand.provenance(collections, uuids, hub, forks, mixed_pack_review=kind == "solution-pack")
         known = {pb_id for pb_id in uuids}
         deps = deps_mod.collect(collections, known, registry, deps_mod.covered_playbooks(packs, hub))
         rows = deps_mod.connector_rows(deps, hub)
@@ -751,7 +874,7 @@ def process(meta: dict[str, Any], payload: Path, trust: str, hub: HubIndex,
         # Enhanced forks of Content Hub connectors: the hub original's facts and
         # the machine-measured delta (None for everything else).
         "enhanced": enhanced,
-        "hasCode": bool(code),
+        "hasCode": bool(code) or up.widget_bundle,
         "author": {"github": meta.get("author", ""), "trust": trust},
         "version": str(meta.get("version") or (up.data.get("version") if kind != "playbook" else "") or "1.0.0"),
         "minVersion": meta.get("min_version") or (up.data.get("fsrMinCompatibility") if kind == "solution-pack" else None),
@@ -762,7 +885,8 @@ def process(meta: dict[str, Any], payload: Path, trust: str, hub: HubIndex,
         "lastChange": _last_change(meta),
         "tests": (tests := _tests(meta, str(meta.get("version") or "1.0.0"), sha := hashlib.sha256(body).hexdigest())),
         "tested": _tested(tests),
-        "setup": setup_guide.steps(kind, rows, pack_rows, deps, macros, playbooks, bool(code), meta, packaged),
+        "setup": setup_guide.steps(kind, rows, pack_rows, deps, macros, playbooks, bool(code), meta, packaged,
+                                   widget_bundle=up.widget_bundle, configuration_export=up.configuration_export),
         "dependencies": {
             "connectors": rows,
             "solutionPacks": pack_rows,
@@ -774,7 +898,8 @@ def process(meta: dict[str, Any], payload: Path, trust: str, hub: HubIndex,
         "widget": widget,
         "checks": [r.to_dict() for r in sorted(results, key=_order)],
         "collections": graph.collections_graph(collections),
-        "inside": inside.summarize(up.members or {}) if kind == "solution-pack" else None,
+        "inside": inside.summarize(packs_mod.read_members(body))
+        if kind == "solution-pack" else None,
         "download": {"path": f"/downloads/{slug}/{filename}", "filename": filename,
                      "sha256": hashlib.sha256(body).hexdigest(), "bytes": len(body)} if hosted else None,
         "icon": f"/downloads/{slug}/{icon_file}" if icon_file else None,
@@ -782,12 +907,16 @@ def process(meta: dict[str, Any], payload: Path, trust: str, hub: HubIndex,
         "_results": results,
         "_collections": collections,
         "_name": str(up.data.get("name") or "") if kind in CODE_KINDS else "",
+        "_widget_bundle": up.widget_bundle,
+        "_bundle_names": sorted(e.get("apiName", "") for e in up.data.get("contents", {}).get("widgets", []))
+        if up.widget_bundle else [],
     }
-    decision, reasons = policy.decide(results, trust=trust, kind=kind, has_code=bool(code))
+    decision, reasons = policy.decide(results, trust=trust, kind=kind, has_code=bool(code) or up.widget_bundle)
     # A manifest-only listing still returns its trimmed info.json (what gets committed),
     # but detail["download"] is None, so the build does not offer it as a download.
     return Processed(detail, body, filename, decision, reasons,
-                     files=dict(up.members or {}) if packaged else None, assets=assets or None)
+                     files=dict(up.members or {}) if packaged else None, assets=assets or None,
+                     review_files=review_files)
 
 
 def _changelog(raw: Any) -> list[dict[str, str]]:

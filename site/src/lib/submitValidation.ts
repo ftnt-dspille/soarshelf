@@ -36,7 +36,7 @@ export function fileError(file: File | null): string | null {
   if (name.endsWith('.tgz') || name.endsWith('.tar.gz')) {
     return file.size > LIMITS.packageBytes ? 'Connectors and widgets can be up to 10 MB.' : null;
   }
-  return 'Upload a playbook export (.json), a connector or widget (.tgz), or a solution pack (.zip).';
+  return 'Upload a playbook export (.json), a connector or widget (.tgz), or a solution pack or configuration export (.zip).';
 }
 
 export function validateDraft(d: SubmitDraft, file: File | null): FieldErrors {

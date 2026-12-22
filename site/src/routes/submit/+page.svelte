@@ -255,7 +255,7 @@
 <div class="mx-auto max-w-6xl px-4 pt-12 pb-8 sm:px-6">
   <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Share your work</h1>
   <p class="mt-2 max-w-2xl text-muted">
-    Drop a playbook export, a connector or widget .tgz, or a solution pack. We fill in the details from the file; pick a use case and submit.
+    Drop a playbook export, a connector or widget .tgz, or a solution pack or configuration export zip. We fill in the details from the file; pick a use case and submit.
   </p>
 </div>
 
@@ -305,7 +305,7 @@
           type="file"
           accept=".json,.zip,.tgz,.gz,application/json,application/zip,application/gzip"
           class="peer sr-only"
-          aria-label="Choose a playbook export, a connector or widget package, or a solution pack"
+          aria-label="Choose a playbook export, connector or widget package, solution pack, or configuration export"
           aria-describedby="file-hint {shown.file ? 'e-file' : ''}"
           onchange={(e) => pickFile((e.currentTarget as HTMLInputElement).files?.[0])}
         />
@@ -337,7 +337,7 @@
           {:else}
             <CloudUpload size={28} class="text-faint" aria-hidden="true" />
             <span class="text-sm font-medium">Drop your file here, or <span class="text-accent-text">browse</span></span>
-            <span id="file-hint" class="text-xs text-faint">Playbook export .json (up to 2 MB), connector or widget .tgz (up to 10 MB), or solution pack .zip (up to 20 MB)</span>
+            <span id="file-hint" class="text-xs text-faint">Playbook export .json (up to 2 MB), connector or widget .tgz (up to 10 MB), or solution pack or configuration export .zip (up to 20 MB)</span>
           {/if}
         </label>
         {@render fieldError('file')}

@@ -29,6 +29,8 @@ class Upload:
     package_top: str | None = None   # connector/widget package: its one top folder
     dropped: list[str] | None = None  # package: build leftovers left out
     reformatted: list[str] | None = None  # package: development-form details put into published form
+    widget_bundle: bool = False       # widget-only Import Wizard configuration export
+    configuration_export: bool = False
 
 
 def _reject(id_: str, title: str, detail: str = "") -> RejectedUpload:
@@ -73,6 +75,15 @@ def _safe_members(raw: bytes) -> dict[str, bytes]:
         raise _reject("zip", "File is not a readable zip archive", str(exc)) from exc
 
     infos = [i for i in zf.infolist() if not i.is_dir()]
+    # Some pack-building tools zip a sibling directory and prefix every member
+    # with ../. Accept only one uniform prefix with one ordinary root directory;
+    # all resulting paths still pass the usual safety checks below.
+    names = [i.filename for i in infos]
+    roots = {n[3:].split('/')[0] for n in names if n.startswith('../')}
+    strip_parent = bool(names) and len(roots) == 1 and all(n.startswith('../') for n in names)
+    if strip_parent:
+        root = next(iter(roots))
+        strip_parent = bool(root and root not in ('.', '..') and f'../{root}/info.json' in names)
     if len(infos) > config.MAX_ZIP_ENTRIES:
         raise _reject("zip-entries", f"Archive has {len(infos)} files (limit {config.MAX_ZIP_ENTRIES})")
     total = sum(i.file_size for i in infos)
@@ -82,8 +93,10 @@ def _safe_members(raw: bytes) -> dict[str, bytes]:
 
     out: dict[str, bytes] = {}
     for i in infos:
-        name = i.filename
+        name = i.filename[3:] if strip_parent else i.filename
         norm = posixpath.normpath(name)
+        if strip_parent and not norm.startswith(root + "/"):
+            raise _reject("zip-path", "Archive member escapes its pack root", name)
         if any(c < " " or c == "\x7f" for c in name):
             raise _reject("zip-path", "Archive contains a file name with control characters", repr(name))
         if name.startswith(("/", "\\")) or norm.startswith("..") or ":" in name.split("/")[0] or "\\" in name:
@@ -98,6 +111,8 @@ def _safe_members(raw: bytes) -> dict[str, bytes]:
         data = zf.read(i)                       # CRC is verified here
         if len(data) != i.file_size:
             raise _reject("zip-size", "Archive member size does not match its header", name)
+        if norm in out:
+            raise _reject("zip-path", "Archive contains duplicate paths", norm)
         out[norm] = data
     return out
 
@@ -165,14 +180,22 @@ def read_upload(path: Path) -> Upload:
             raise _reject("size", "Solution pack is too large",
                           f"{len(raw)} bytes, limit {config.MAX_PACK_BYTES}")
         members = _safe_members(raw)
+        # Downstream validation must see exactly the normalized, safety-checked paths.
+        from .packs import write_members
+        raw = write_members(members)
         roots = [m for m in members if posixpath.basename(m) == "info.json" and m.count("/") <= 1]
         if len(roots) != 1:
             raise _reject("pack-root", "Archive is not a solution pack export",
                           "Expected exactly one info.json at the archive root.")
         info = load_json(members[roots[0]], "info.json")
         if not (isinstance(info, dict) and info.get("name") and info.get("version")):
+            contents = info.get("contents") if isinstance(info, dict) else None
+            if isinstance(contents, dict) and contents:
+                widget_only = isinstance(contents.get("widgets"), list) and bool(contents["widgets"])
+                return Upload("solution-pack", path.name, raw, data=info, members=members,
+                              widget_bundle=widget_only, configuration_export=True)
             raise _reject("pack-identity", "Archive is a configuration export, not a solution pack",
-                          "Configuration exports can carry environment data; export it as a solution pack instead.")
+                          "Only widget-only configuration exports are accepted; export other content as a solution pack.")
         return Upload("solution-pack", path.name, raw, data=info, members=members)
 
     raise _reject("type", f"File type {suffix or '(none)'} is not accepted",

@@ -42,6 +42,8 @@ def decide(results: list[CheckResult], *, trust: str, kind: str, has_code: bool)
     if trust == "new":
         reasons.append("First submissions from new contributors are reviewed")
     warns = [r for r in results if r.severity is Severity.WARN]
+    if trust == "new":
+        reasons += [r.title for r in warns if r.id.startswith("provenance.")]
     if trust == "contributor" and warns:
         reasons += [r.title for r in warns]
     if trust == "trusted":

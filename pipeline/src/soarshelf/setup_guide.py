@@ -12,7 +12,16 @@ def _step(kind: str, title: str, detail: str = "") -> dict[str, str]:
 
 def steps(kind: str, connectors: list[dict[str, Any]], packs: list[dict[str, Any]], deps: Any,
           macros: Any, playbooks: list[Any], has_code: bool, meta: dict[str, Any],
-          packaged: bool = False) -> list[dict[str, str]]:
+          packaged: bool = False, *, widget_bundle: bool = False, configuration_export: bool = False) -> list[dict[str, str]]:
+    if widget_bundle and not playbooks:
+        return [
+            _step("note", "Review what you're installing",
+                  "This bundle contains community widgets that run in the platform UI."),
+            _step("import", "Import the widgets",
+                  "Open **Settings › Import Wizard**, upload the downloaded zip and review the import summary."),
+            _step("place-widget", "Add widgets to a page",
+                  "Edit a dashboard, report or record view and add the widgets from the widget list."),
+        ]
     if kind in ("widget", "connector") and packaged:
         what = "widget" if kind == "widget" else "connector"
         runs = ("Widgets run in the platform's UI with the viewer's session." if kind == "widget"
@@ -102,7 +111,11 @@ def steps(kind: str, connectors: list[dict[str, Any]], packs: list[dict[str, Any
         out.append(_step("note", "Set global variables",
                          "Values were cleared from the download. Set: " + ", ".join(f"`{n}`" for n in names)))
 
-    if kind == "solution-pack":
+    if kind == "solution-pack" and configuration_export:
+        out.append(_step("import", "Import the configuration export",
+                         "Open **Settings › Import Wizard**, upload the zip and review the import summary."))
+        out += configure
+    elif kind == "solution-pack":
         with_it = (" Installing it also installs these connectors from the Content Hub: "
                    + ", ".join(f"**{c['label']}**" for c in bundled) + ".") if bundled else ""
         out.append(_step("import", "Upload the solution pack",
@@ -124,6 +137,10 @@ def steps(kind: str, connectors: list[dict[str, Any]], packs: list[dict[str, Any
     if has_code:
         out.append(_step("note", "Read the code steps",
                          "This item contains steps that run code on your platform. Read them before activating."))
+
+    if widget_bundle:
+        out.append(_step("place-widget", "Add widgets to a page",
+                         "Edit a dashboard, report or record view and add the widgets from the widget list."))
 
     triggered = sorted({p.name for p in playbooks if getattr(p, "trigger_step", None)})
     out.append(_step("activate", "Review and activate",

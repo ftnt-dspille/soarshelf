@@ -153,7 +153,7 @@ export function checkFile(name: string, bytes: ArrayBuffer): Result<FileKind> {
   }
   return {
     ok: false,
-    error: 'Upload a playbook export (.json), a connector or widget (.tgz), or a solution pack (.zip)'
+    error: 'Upload a playbook export (.json), a connector or widget (.tgz), or a solution pack or configuration export (.zip)'
   };
 }
 
