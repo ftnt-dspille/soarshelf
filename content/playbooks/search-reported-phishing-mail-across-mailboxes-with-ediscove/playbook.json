@@ -1115,7 +1115,7 @@
               "name": "Record Case File",
               "description": null,
               "arguments": {
-                "when": "{{ vars.incident_id | default('', true) | length > 0 }}",
+                "when": "{{ (vars.incident_id | default('', true)) | string | length > 0 }}",
                 "operation": "Append",
                 "resource": {
                   "description": "eDiscovery triage complete: case \"{{ vars.case_name }}\" ({{ vars.case_id }}), search \"{{ vars.search_display_name }}\" ({{ vars.search_id }}) matched {{ vars.indexed_items }} indexed item(s) across {{ vars.mailbox_count }} mailbox(es), with {{ vars.unindexed_items }} unindexed item(s) not evaluated. Response: {{ vars.action }}."
