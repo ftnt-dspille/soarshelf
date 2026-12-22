@@ -1,0 +1,3293 @@
+{
+  "name": "aws-iam",
+  "label": "AWS IAM",
+  "description": "AWS Identity and Access Management (IAM) lets you manage access to AWS services and resources securely. This connector manages IAM users, access keys, roles, groups and policies, and provides containment actions such as deny-all attachment and user isolation.",
+  "publisher": "Fortinet-Taiwan",
+  "cs_approved": false,
+  "cs_compatible": true,
+  "version": "1.0.0",
+  "category": "AWS Service",
+  "icon_small_name": "AWS-IAM_small.png",
+  "icon_large_name": "AWS-IAM_large.png",
+  "configuration": {
+    "fields": [
+      {
+        "title": "Configuration Type",
+        "required": true,
+        "editable": true,
+        "visible": true,
+        "type": "select",
+        "name": "config_type",
+        "tooltip": "AWS configuration type",
+        "description": "AWS configuration type that determines the authentication mechanism that you will use to provide credentials and access AWS. You can choose either IAM Role or Access Credentials to connect to AWS. AWS Identity and Access Management (IAM) role is an IAM entity that defines a set of permissions for making AWS service requests. IAM roles are not associated with a specific user or group. Instead, trusted entities assume roles, such as IAM users, applications, or AWS services, such as EC2.",
+        "options": [
+          "IAM Role",
+          "Access Credentials"
+        ],
+        "onchange": {
+          "IAM Role": [
+            {
+              "title": "AWS Instance IAM Role",
+              "required": true,
+              "editable": true,
+              "visible": true,
+              "type": "text",
+              "name": "aws_iam_role",
+              "tooltip": " IAM Role of your AWS instance to access AWS services.",
+              "description": "IAM Role of your AWS instance to access AWS services."
+            }
+          ],
+          "Access Credentials": [
+            {
+              "title": "AWS Access Key ID",
+              "required": true,
+              "editable": true,
+              "visible": true,
+              "type": "text",
+              "name": "aws_access_key",
+              "tooltip": "ID of the AWS Access Key to access AWS services.",
+              "description": "ID of the AWS Access Key to access AWS services."
+            },
+            {
+              "title": "AWS Secret Access Key",
+              "required": true,
+              "editable": true,
+              "visible": true,
+              "type": "password",
+              "name": "aws_secret_access_key",
+              "tooltip": "Key of the AWS Secret Access to access AWS services.",
+              "description": "Key of the AWS Secret Access to access AWS services."
+            }
+          ]
+        }
+      },
+      {
+        "title": "AWS Region",
+        "required": true,
+        "editable": true,
+        "visible": true,
+        "type": "select",
+        "name": "aws_region",
+        "tooltip": "Region of the AWS partition that your account belongs to.",
+        "description": "IAM is a global service, so only the region of your AWS partition is needed: us-east-1 for AWS commercial accounts, us-gov-west-1 for AWS GovCloud (US) and cn-north-1 for AWS China.",
+        "options": [
+          "us-east-1",
+          "us-gov-west-1",
+          "cn-north-1"
+        ],
+        "value": "us-east-1"
+      },
+      {
+        "title": "API Base URL (override)",
+        "required": false,
+        "editable": true,
+        "visible": true,
+        "type": "text",
+        "name": "api_base_url",
+        "value": "",
+        "tooltip": "Leave empty to use the AWS endpoints. Set to a mock or proxy URL for testing.",
+        "description": "Leave empty to use the AWS endpoints (https://iam.amazonaws.com and the matching STS endpoint). Set to a mock or proxy URL, for example a mockpack pack URL, to point the IAM and STS calls at another host. With the field empty the connector behaves exactly as it did before this field existed."
+      }
+    ]
+  },
+  "operations": [
+    {
+      "operation": "list_users",
+      "title": "List Users",
+      "category": "investigation",
+      "annotation": "list_users",
+      "description": "Lists IAM users. Specify User Names to query only those users, otherwise all users are returned.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "User Names",
+          "type": "text",
+          "name": "user_names",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma separated list of user names",
+          "description": "Comma separated list of user names. Leave empty to list all users."
+        },
+        {
+          "title": "Path Prefix",
+          "type": "text",
+          "name": "path_prefix",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Path prefix used to filter the results, for example /division_abc/",
+          "description": "Path prefix used to filter the results, for example /division_abc/."
+        },
+        {
+          "title": "Max Items",
+          "type": "integer",
+          "name": "max_items",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Maximum number of items to return",
+          "description": "Maximum number of items to return. Leave empty to return all."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "Users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Path": {
+                  "type": "string"
+                },
+                "UserName": {
+                  "type": "string"
+                },
+                "UserId": {
+                  "type": "string"
+                },
+                "Arn": {
+                  "type": "string"
+                },
+                "CreateDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                "PasswordLastUsed": {
+                  "type": "string",
+                  "description": "ISO 8601; absent when the user never signed in"
+                },
+                "PermissionsBoundary": {
+                  "type": "object",
+                  "properties": {
+                    "PermissionsBoundaryType": {
+                      "type": "string"
+                    },
+                    "PermissionsBoundaryArn": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "Tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "Key": {
+                        "type": "string"
+                      },
+                      "Value": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              "description": "IAM user as returned by AWS (datetime fields ISO 8601 strings)"
+            },
+            "description": "the users found (every user when User Names is empty)"
+          },
+          "NotFound": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "names from User Names that matched no user"
+          }
+        }
+      }
+    },
+    {
+      "operation": "get_user",
+      "title": "Get User",
+      "category": "investigation",
+      "annotation": "get_user",
+      "description": "Retrieves detailed information of an IAM user: console login status, access keys, MFA devices, policies and groups.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "User Name",
+          "type": "text",
+          "name": "user_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM user",
+          "description": "Name of the IAM user."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "User": {
+            "type": "object",
+            "properties": {
+              "Path": {
+                "type": "string"
+              },
+              "UserName": {
+                "type": "string"
+              },
+              "UserId": {
+                "type": "string"
+              },
+              "Arn": {
+                "type": "string"
+              },
+              "CreateDate": {
+                "type": "string",
+                "description": "ISO 8601"
+              },
+              "PasswordLastUsed": {
+                "type": "string",
+                "description": "ISO 8601; absent when the user never signed in"
+              },
+              "PermissionsBoundary": {
+                "type": "object",
+                "properties": {
+                  "PermissionsBoundaryType": {
+                    "type": "string"
+                  },
+                  "PermissionsBoundaryArn": {
+                    "type": "string"
+                  }
+                }
+              },
+              "Tags": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "Key": {
+                      "type": "string"
+                    },
+                    "Value": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            },
+            "description": "IAM user as returned by AWS (datetime fields ISO 8601 strings)"
+          },
+          "ConsoleLoginEnabled": {
+            "type": "boolean",
+            "description": "true when the user has a login profile"
+          },
+          "LoginProfile": {
+            "type": "object",
+            "properties": {
+              "UserName": {
+                "type": "string"
+              },
+              "CreateDate": {
+                "type": "string",
+                "description": "ISO 8601"
+              },
+              "PasswordResetRequired": {
+                "type": "boolean"
+              }
+            },
+            "description": "console login profile; null when the user has none"
+          },
+          "AccessKeys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "UserName": {
+                  "type": "string"
+                },
+                "AccessKeyId": {
+                  "type": "string"
+                },
+                "Status": {
+                  "type": "string",
+                  "description": "Active or Inactive"
+                },
+                "CreateDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                }
+              },
+              "description": "access key metadata"
+            }
+          },
+          "MFADevices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "UserName": {
+                  "type": "string"
+                },
+                "SerialNumber": {
+                  "type": "string"
+                },
+                "EnableDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                }
+              },
+              "description": "MFA device"
+            }
+          },
+          "AttachedPolicies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "PolicyName": {
+                  "type": "string"
+                },
+                "PolicyArn": {
+                  "type": "string"
+                }
+              },
+              "description": "policy attached to the entity"
+            }
+          },
+          "InlinePolicyNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "Groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Path": {
+                  "type": "string"
+                },
+                "GroupName": {
+                  "type": "string"
+                },
+                "GroupId": {
+                  "type": "string"
+                },
+                "Arn": {
+                  "type": "string"
+                },
+                "CreateDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                }
+              },
+              "description": "IAM group as returned by AWS"
+            },
+            "description": "groups the user belongs to"
+          }
+        }
+      }
+    },
+    {
+      "operation": "delete_user",
+      "title": "Delete User",
+      "category": "remediation",
+      "annotation": "delete_user",
+      "description": "Deletes an IAM user. AWS requires all dependent resources to be removed first; enable Force to clean them up automatically.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "User Name",
+          "type": "text",
+          "name": "user_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM user",
+          "description": "Name of the IAM user."
+        },
+        {
+          "title": "Force",
+          "type": "checkbox",
+          "name": "force",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Remove login profile, access keys, signing certificates, MFA devices, SSH keys, service specific credentials, inline and attached policies and group memberships before deleting",
+          "description": "Remove login profile, access keys, signing certificates, MFA devices, SSH keys, service specific credentials, inline and attached policies and group memberships before deleting.",
+          "value": false
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "what was deleted, including the force cleanup steps"
+          },
+          "UserName": {
+            "type": "string"
+          },
+          "CleanupSteps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "what force cleaned up first (empty without force)"
+          }
+        }
+      }
+    },
+    {
+      "operation": "disable_console_login",
+      "title": "Disable Console Login",
+      "category": "containment",
+      "annotation": "disable_console_login",
+      "description": "Disables AWS console login of an IAM user by deleting its login profile. Access keys are not affected.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "User Name",
+          "type": "text",
+          "name": "user_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM user",
+          "description": "Name of the IAM user."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "whether the login profile was deleted or was already absent"
+          },
+          "UserName": {
+            "type": "string"
+          },
+          "Changed": {
+            "type": "boolean",
+            "description": "false when the user had no console login"
+          }
+        }
+      }
+    },
+    {
+      "operation": "enable_console_login",
+      "title": "Enable Console Login / Reset Password",
+      "category": "remediation",
+      "annotation": "enable_console_login",
+      "description": "Enables console login for an IAM user, or resets the password if a login profile already exists.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "User Name",
+          "type": "text",
+          "name": "user_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM user",
+          "description": "Name of the IAM user."
+        },
+        {
+          "title": "Password",
+          "type": "password",
+          "name": "password",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "New console password",
+          "description": "New console password. It must satisfy the account password policy."
+        },
+        {
+          "title": "Password Reset Required",
+          "type": "checkbox",
+          "name": "password_reset_required",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Require the user to change the password at next sign-in",
+          "description": "Require the user to change the password at next sign-in.",
+          "value": true
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "password set or console login enabled"
+          },
+          "UserName": {
+            "type": "string"
+          },
+          "PasswordResetRequired": {
+            "type": "boolean"
+          }
+        }
+      }
+    },
+    {
+      "operation": "list_access_keys",
+      "title": "List Access Keys",
+      "category": "investigation",
+      "annotation": "list_access_keys",
+      "description": "Lists access keys of an IAM user, including status, creation date and last used information.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "User Name",
+          "type": "text",
+          "name": "user_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM user",
+          "description": "Name of the IAM user."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "UserName": {
+            "type": "string"
+          },
+          "AccessKeys": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "UserName": {
+                  "type": "string"
+                },
+                "AccessKeyId": {
+                  "type": "string"
+                },
+                "Status": {
+                  "type": "string",
+                  "description": "Active or Inactive"
+                },
+                "CreateDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                "LastUsed": {
+                  "type": "object",
+                  "properties": {
+                    "LastUsedDate": {
+                      "type": "string",
+                      "description": "ISO 8601"
+                    },
+                    "ServiceName": {
+                      "type": "string"
+                    },
+                    "Region": {
+                      "type": "string"
+                    }
+                  },
+                  "description": "when the key was last used (empty fields for a never-used key)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "operation": "inactive_access_key",
+      "title": "Inactive Access Key",
+      "category": "containment",
+      "annotation": "inactive_access_key",
+      "description": "Sets an access key of an IAM user to Inactive.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "User Name",
+          "type": "text",
+          "name": "user_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM user",
+          "description": "Name of the IAM user."
+        },
+        {
+          "title": "Access Key ID",
+          "type": "text",
+          "name": "access_key_id",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ID of the access key",
+          "description": "ID of the access key."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "the key was set to Inactive"
+          },
+          "UserName": {
+            "type": "string"
+          },
+          "AccessKeyId": {
+            "type": "string"
+          },
+          "Status": {
+            "type": "string",
+            "description": "Inactive"
+          }
+        }
+      }
+    },
+    {
+      "operation": "activate_access_key",
+      "title": "Activate Access Key",
+      "category": "remediation",
+      "annotation": "activate_access_key",
+      "description": "Sets an access key of an IAM user to Active.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "User Name",
+          "type": "text",
+          "name": "user_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM user",
+          "description": "Name of the IAM user."
+        },
+        {
+          "title": "Access Key ID",
+          "type": "text",
+          "name": "access_key_id",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ID of the access key",
+          "description": "ID of the access key."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "the key was set to Active"
+          },
+          "UserName": {
+            "type": "string"
+          },
+          "AccessKeyId": {
+            "type": "string"
+          },
+          "Status": {
+            "type": "string",
+            "description": "Active"
+          }
+        }
+      }
+    },
+    {
+      "operation": "delete_access_key",
+      "title": "Delete Access Key",
+      "category": "remediation",
+      "annotation": "delete_access_key",
+      "description": "Permanently deletes an access key of an IAM user.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "User Name",
+          "type": "text",
+          "name": "user_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM user",
+          "description": "Name of the IAM user."
+        },
+        {
+          "title": "Access Key ID",
+          "type": "text",
+          "name": "access_key_id",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ID of the access key",
+          "description": "ID of the access key."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "the key was deleted"
+          },
+          "UserName": {
+            "type": "string"
+          },
+          "AccessKeyId": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "operation": "create_access_key",
+      "title": "Create Access Key",
+      "category": "remediation",
+      "annotation": "create_access_key",
+      "description": "Creates a new access key for an IAM user. WARNING: the secret access key is returned only once and is kept in the playbook execution log; handle the output carefully.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "User Name",
+          "type": "text",
+          "name": "user_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM user",
+          "description": "Name of the IAM user."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "AccessKey": {
+            "type": "object",
+            "properties": {
+              "UserName": {
+                "type": "string"
+              },
+              "AccessKeyId": {
+                "type": "string"
+              },
+              "Status": {
+                "type": "string",
+                "description": "Active"
+              },
+              "SecretAccessKey": {
+                "type": "string",
+                "description": "the secret access key; AWS returns it only this once"
+              },
+              "CreateDate": {
+                "type": "string",
+                "description": "ISO 8601"
+              }
+            }
+          }
+        },
+        "description": "AWS's create_access_key response (the secret is shown only once; store it immediately)"
+      }
+    },
+    {
+      "operation": "list_mfa_devices",
+      "title": "List MFA Devices",
+      "category": "investigation",
+      "annotation": "list_mfa_devices",
+      "description": "Lists MFA devices of an IAM user and tells whether MFA is enabled.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "User Name",
+          "type": "text",
+          "name": "user_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM user",
+          "description": "Name of the IAM user."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "UserName": {
+            "type": "string"
+          },
+          "MFAEnabled": {
+            "type": "boolean",
+            "description": "true when the user has at least one MFA device"
+          },
+          "MFADevices": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "UserName": {
+                  "type": "string"
+                },
+                "SerialNumber": {
+                  "type": "string"
+                },
+                "EnableDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                }
+              },
+              "description": "MFA device"
+            }
+          }
+        }
+      }
+    },
+    {
+      "operation": "deactivate_mfa_device",
+      "title": "Deactivate MFA Device",
+      "category": "remediation",
+      "annotation": "deactivate_mfa_device",
+      "description": "Deactivates an MFA device of an IAM user. If Serial Number is empty, all MFA devices of the user are deactivated.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "User Name",
+          "type": "text",
+          "name": "user_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM user",
+          "description": "Name of the IAM user."
+        },
+        {
+          "title": "Serial Number",
+          "type": "text",
+          "name": "serial_number",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Serial number (or ARN) of the MFA device",
+          "description": "Serial number (or ARN) of the MFA device. Leave empty for all devices."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "how many devices were deactivated"
+          },
+          "UserName": {
+            "type": "string"
+          },
+          "DeactivatedDevices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "serial numbers deactivated"
+          }
+        }
+      }
+    },
+    {
+      "operation": "list_roles",
+      "title": "List Roles",
+      "category": "investigation",
+      "annotation": "list_roles",
+      "description": "Lists IAM roles. Specify Role Names to query only those roles, otherwise all roles are returned.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Role Names",
+          "type": "text",
+          "name": "role_names",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma separated list of role names",
+          "description": "Comma separated list of role names. Leave empty to list all roles."
+        },
+        {
+          "title": "Path Prefix",
+          "type": "text",
+          "name": "path_prefix",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Path prefix used to filter the results, for example /division_abc/",
+          "description": "Path prefix used to filter the results, for example /division_abc/."
+        },
+        {
+          "title": "Max Items",
+          "type": "integer",
+          "name": "max_items",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Maximum number of items to return",
+          "description": "Maximum number of items to return. Leave empty to return all."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "Roles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Path": {
+                  "type": "string"
+                },
+                "RoleName": {
+                  "type": "string"
+                },
+                "RoleId": {
+                  "type": "string"
+                },
+                "Arn": {
+                  "type": "string"
+                },
+                "CreateDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                "AssumeRolePolicyDocument": {
+                  "type": "object",
+                  "description": "the role trust policy, parsed from the AWS JSON document"
+                },
+                "Description": {
+                  "type": "string"
+                },
+                "MaxSessionDuration": {
+                  "type": "integer"
+                },
+                "PermissionsBoundary": {
+                  "type": "object",
+                  "properties": {
+                    "PermissionsBoundaryType": {
+                      "type": "string"
+                    },
+                    "PermissionsBoundaryArn": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "Tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "Key": {
+                        "type": "string"
+                      },
+                      "Value": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "RoleLastUsed": {
+                  "type": "object",
+                  "properties": {
+                    "LastUsedDate": {
+                      "type": "string"
+                    },
+                    "Region": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "description": "IAM role as returned by AWS"
+            },
+            "description": "the roles found (every role when Role Names is empty)"
+          },
+          "NotFound": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "names from Role Names that matched no role"
+          }
+        }
+      }
+    },
+    {
+      "operation": "get_role",
+      "title": "Get Role",
+      "category": "investigation",
+      "annotation": "get_role",
+      "description": "Retrieves detailed information of an IAM role: trust policy, last used, policies and instance profiles.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Role Name",
+          "type": "text",
+          "name": "role_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM role",
+          "description": "Name of the IAM role."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "Role": {
+            "type": "object",
+            "properties": {
+              "Path": {
+                "type": "string"
+              },
+              "RoleName": {
+                "type": "string"
+              },
+              "RoleId": {
+                "type": "string"
+              },
+              "Arn": {
+                "type": "string"
+              },
+              "CreateDate": {
+                "type": "string",
+                "description": "ISO 8601"
+              },
+              "AssumeRolePolicyDocument": {
+                "type": "object",
+                "description": "the role trust policy, parsed from the AWS JSON document"
+              },
+              "Description": {
+                "type": "string"
+              },
+              "MaxSessionDuration": {
+                "type": "integer"
+              },
+              "PermissionsBoundary": {
+                "type": "object",
+                "properties": {
+                  "PermissionsBoundaryType": {
+                    "type": "string"
+                  },
+                  "PermissionsBoundaryArn": {
+                    "type": "string"
+                  }
+                }
+              },
+              "Tags": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "Key": {
+                      "type": "string"
+                    },
+                    "Value": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "RoleLastUsed": {
+                "type": "object",
+                "properties": {
+                  "LastUsedDate": {
+                    "type": "string"
+                  },
+                  "Region": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "description": "IAM role as returned by AWS"
+          },
+          "AttachedPolicies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "PolicyName": {
+                  "type": "string"
+                },
+                "PolicyArn": {
+                  "type": "string"
+                }
+              },
+              "description": "policy attached to the entity"
+            }
+          },
+          "InlinePolicyNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "InstanceProfiles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Path": {
+                  "type": "string"
+                },
+                "InstanceProfileName": {
+                  "type": "string"
+                },
+                "InstanceProfileId": {
+                  "type": "string"
+                },
+                "Arn": {
+                  "type": "string"
+                },
+                "CreateDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                "Roles": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "Path": {
+                        "type": "string"
+                      },
+                      "RoleName": {
+                        "type": "string"
+                      },
+                      "RoleId": {
+                        "type": "string"
+                      },
+                      "Arn": {
+                        "type": "string"
+                      },
+                      "CreateDate": {
+                        "type": "string",
+                        "description": "ISO 8601"
+                      },
+                      "AssumeRolePolicyDocument": {
+                        "type": "string",
+                        "description": "trust policy JSON document"
+                      },
+                      "Description": {
+                        "type": "string"
+                      },
+                      "MaxSessionDuration": {
+                        "type": "integer"
+                      },
+                      "PermissionsBoundary": {
+                        "type": "object",
+                        "properties": {
+                          "PermissionsBoundaryType": {
+                            "type": "string"
+                          },
+                          "PermissionsBoundaryArn": {
+                            "type": "string"
+                          }
+                        }
+                      },
+                      "Tags": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "Key": {
+                              "type": "string"
+                            },
+                            "Value": {
+                              "type": "string"
+                            }
+                          }
+                        }
+                      },
+                      "RoleLastUsed": {
+                        "type": "object",
+                        "properties": {
+                          "LastUsedDate": {
+                            "type": "string"
+                          },
+                          "Region": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "description": "IAM role as returned by AWS"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "operation": "delete_role",
+      "title": "Delete Role",
+      "category": "remediation",
+      "annotation": "delete_role",
+      "description": "Deletes an IAM role. Enable Force to detach managed policies, delete inline policies and remove the role from instance profiles first.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Role Name",
+          "type": "text",
+          "name": "role_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM role",
+          "description": "Name of the IAM role."
+        },
+        {
+          "title": "Force",
+          "type": "checkbox",
+          "name": "force",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Clean up policies and instance profile associations before deleting",
+          "description": "Clean up policies and instance profile associations before deleting.",
+          "value": false
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "what was deleted, including the force cleanup steps"
+          },
+          "RoleName": {
+            "type": "string"
+          },
+          "CleanupSteps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "operation": "list_groups",
+      "title": "List Groups",
+      "category": "investigation",
+      "annotation": "list_groups",
+      "description": "Lists IAM groups.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Path Prefix",
+          "type": "text",
+          "name": "path_prefix",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Path prefix used to filter the results, for example /division_abc/",
+          "description": "Path prefix used to filter the results, for example /division_abc/."
+        },
+        {
+          "title": "Max Items",
+          "type": "integer",
+          "name": "max_items",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Maximum number of items to return",
+          "description": "Maximum number of items to return. Leave empty to return all."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "Groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Path": {
+                  "type": "string"
+                },
+                "GroupName": {
+                  "type": "string"
+                },
+                "GroupId": {
+                  "type": "string"
+                },
+                "Arn": {
+                  "type": "string"
+                },
+                "CreateDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                }
+              },
+              "description": "IAM group as returned by AWS"
+            }
+          }
+        }
+      }
+    },
+    {
+      "operation": "get_group",
+      "title": "Get Group",
+      "category": "investigation",
+      "annotation": "get_group",
+      "description": "Retrieves an IAM group with its member users and policies.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Group Name",
+          "type": "text",
+          "name": "group_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM group",
+          "description": "Name of the IAM group."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "Group": {
+            "type": "object",
+            "properties": {
+              "Path": {
+                "type": "string"
+              },
+              "GroupName": {
+                "type": "string"
+              },
+              "GroupId": {
+                "type": "string"
+              },
+              "Arn": {
+                "type": "string"
+              },
+              "CreateDate": {
+                "type": "string",
+                "description": "ISO 8601"
+              }
+            },
+            "description": "IAM group as returned by AWS"
+          },
+          "Users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Path": {
+                  "type": "string"
+                },
+                "UserName": {
+                  "type": "string"
+                },
+                "UserId": {
+                  "type": "string"
+                },
+                "Arn": {
+                  "type": "string"
+                },
+                "CreateDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                },
+                "PasswordLastUsed": {
+                  "type": "string",
+                  "description": "ISO 8601; absent when the user never signed in"
+                },
+                "PermissionsBoundary": {
+                  "type": "object",
+                  "properties": {
+                    "PermissionsBoundaryType": {
+                      "type": "string"
+                    },
+                    "PermissionsBoundaryArn": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "Tags": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "Key": {
+                        "type": "string"
+                      },
+                      "Value": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              },
+              "description": "IAM user as returned by AWS (datetime fields ISO 8601 strings)"
+            },
+            "description": "the group members"
+          },
+          "AttachedPolicies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "PolicyName": {
+                  "type": "string"
+                },
+                "PolicyArn": {
+                  "type": "string"
+                }
+              },
+              "description": "policy attached to the entity"
+            }
+          },
+          "InlinePolicyNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "operation": "list_groups_for_user",
+      "title": "List Groups For User",
+      "category": "investigation",
+      "annotation": "list_groups_for_user",
+      "description": "Lists the IAM groups that an IAM user belongs to.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "User Name",
+          "type": "text",
+          "name": "user_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM user",
+          "description": "Name of the IAM user."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "UserName": {
+            "type": "string"
+          },
+          "Groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "Path": {
+                  "type": "string"
+                },
+                "GroupName": {
+                  "type": "string"
+                },
+                "GroupId": {
+                  "type": "string"
+                },
+                "Arn": {
+                  "type": "string"
+                },
+                "CreateDate": {
+                  "type": "string",
+                  "description": "ISO 8601"
+                }
+              },
+              "description": "IAM group as returned by AWS"
+            }
+          }
+        }
+      }
+    },
+    {
+      "operation": "add_user_to_group",
+      "title": "Add User to Group",
+      "category": "remediation",
+      "annotation": "add_user_to_group",
+      "description": "Adds an IAM user to an IAM group.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "User Name",
+          "type": "text",
+          "name": "user_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM user",
+          "description": "Name of the IAM user."
+        },
+        {
+          "title": "Group Name",
+          "type": "text",
+          "name": "group_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM group",
+          "description": "Name of the IAM group."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "the user was added to the group"
+          },
+          "UserName": {
+            "type": "string"
+          },
+          "GroupName": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "operation": "remove_user_from_group",
+      "title": "Remove User from Group",
+      "category": "remediation",
+      "annotation": "remove_user_from_group",
+      "description": "Removes an IAM user from an IAM group.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "User Name",
+          "type": "text",
+          "name": "user_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM user",
+          "description": "Name of the IAM user."
+        },
+        {
+          "title": "Group Name",
+          "type": "text",
+          "name": "group_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM group",
+          "description": "Name of the IAM group."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "the user was removed from the group"
+          },
+          "UserName": {
+            "type": "string"
+          },
+          "GroupName": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "operation": "attach_policy",
+      "title": "Attach Policy",
+      "category": "remediation",
+      "annotation": "attach_policy",
+      "description": "Attaches one or more managed policies to an IAM user, role or group.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Entity Type",
+          "type": "select",
+          "name": "entity_type",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Type of IAM entity to operate on",
+          "description": "Type of IAM entity to operate on.",
+          "options": [
+            "User",
+            "Role",
+            "Group"
+          ],
+          "value": "User"
+        },
+        {
+          "title": "Entity Name",
+          "type": "text",
+          "name": "entity_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the user, role or group",
+          "description": "Name of the user, role or group."
+        },
+        {
+          "title": "Policy ARNs",
+          "type": "text",
+          "name": "policy_arns",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma separated list of managed policy ARNs, for example arn:aws:iam::aws:policy/ReadOnlyAccess",
+          "description": "Comma separated list of managed policy ARNs, for example arn:aws:iam::aws:policy/ReadOnlyAccess."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "how many policies were attached"
+          },
+          "EntityType": {
+            "type": "string",
+            "description": "User, Role or Group"
+          },
+          "EntityName": {
+            "type": "string"
+          },
+          "PolicyArns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "the ARNs that were attached"
+          }
+        }
+      }
+    },
+    {
+      "operation": "detach_policy",
+      "title": "Detach Policy",
+      "category": "remediation",
+      "annotation": "detach_policy",
+      "description": "Detaches one or more managed policies from an IAM user, role or group.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Entity Type",
+          "type": "select",
+          "name": "entity_type",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Type of IAM entity to operate on",
+          "description": "Type of IAM entity to operate on.",
+          "options": [
+            "User",
+            "Role",
+            "Group"
+          ],
+          "value": "User"
+        },
+        {
+          "title": "Entity Name",
+          "type": "text",
+          "name": "entity_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the user, role or group",
+          "description": "Name of the user, role or group."
+        },
+        {
+          "title": "Policy ARNs",
+          "type": "text",
+          "name": "policy_arns",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma separated list of managed policy ARNs, for example arn:aws:iam::aws:policy/ReadOnlyAccess",
+          "description": "Comma separated list of managed policy ARNs, for example arn:aws:iam::aws:policy/ReadOnlyAccess."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "how many policies were detached"
+          },
+          "EntityType": {
+            "type": "string",
+            "description": "User, Role or Group"
+          },
+          "EntityName": {
+            "type": "string"
+          },
+          "PolicyArns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "operation": "list_attached_policies",
+      "title": "List Attached Policies",
+      "category": "investigation",
+      "annotation": "list_attached_policies",
+      "description": "Lists managed policies and inline policy names of an IAM user, role or group.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Entity Type",
+          "type": "select",
+          "name": "entity_type",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Type of IAM entity to operate on",
+          "description": "Type of IAM entity to operate on.",
+          "options": [
+            "User",
+            "Role",
+            "Group"
+          ],
+          "value": "User"
+        },
+        {
+          "title": "Entity Name",
+          "type": "text",
+          "name": "entity_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the user, role or group",
+          "description": "Name of the user, role or group."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "EntityType": {
+            "type": "string",
+            "description": "User, Role or Group"
+          },
+          "EntityName": {
+            "type": "string"
+          },
+          "AttachedPolicies": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "PolicyName": {
+                  "type": "string"
+                },
+                "PolicyArn": {
+                  "type": "string"
+                }
+              },
+              "description": "policy attached to the entity"
+            }
+          },
+          "InlinePolicyNames": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "operation": "attach_deny_all_policy",
+      "title": "Attach Deny-All Policy",
+      "category": "containment",
+      "annotation": "attach_deny_all_policy",
+      "description": "Attaches a deny-all policy (default AWS managed AWSDenyAll, partition follows the configured AWS Region) to an IAM user, role or group. The explicit deny overrides every allow and also applies to existing sessions. Use Detach Policy to revert.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Entity Type",
+          "type": "select",
+          "name": "entity_type",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Type of IAM entity to operate on",
+          "description": "Type of IAM entity to operate on.",
+          "options": [
+            "User",
+            "Role",
+            "Group"
+          ],
+          "value": "User"
+        },
+        {
+          "title": "Entity Name",
+          "type": "text",
+          "name": "entity_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the user, role or group",
+          "description": "Name of the user, role or group."
+        },
+        {
+          "title": "Policy ARN",
+          "type": "text",
+          "name": "policy_arn",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ARN of the deny-all policy",
+          "description": "ARN of the deny-all policy. Default: arn:aws:iam::aws:policy/AWSDenyAll (the partition prefix follows the configured AWS Region)."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "the deny-all policy was attached"
+          },
+          "EntityType": {
+            "type": "string",
+            "description": "User, Role or Group"
+          },
+          "EntityName": {
+            "type": "string"
+          },
+          "PolicyArn": {
+            "type": "string",
+            "description": "the deny-all policy ARN that was attached"
+          }
+        }
+      }
+    },
+    {
+      "operation": "set_permissions_boundary",
+      "title": "Set Permissions Boundary",
+      "category": "containment",
+      "annotation": "set_permissions_boundary",
+      "description": "Sets the permissions boundary of an IAM user or role.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Entity Type",
+          "type": "select",
+          "name": "entity_type",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Type of IAM entity to operate on",
+          "description": "Type of IAM entity to operate on.",
+          "options": [
+            "User",
+            "Role"
+          ],
+          "value": "User"
+        },
+        {
+          "title": "Entity Name",
+          "type": "text",
+          "name": "entity_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the user, role or group",
+          "description": "Name of the user, role or group."
+        },
+        {
+          "title": "Policy ARN",
+          "type": "text",
+          "name": "policy_arn",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ARN of the managed policy used as permissions boundary",
+          "description": "ARN of the managed policy used as permissions boundary."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "the permissions boundary was set"
+          },
+          "EntityType": {
+            "type": "string",
+            "description": "User or Role"
+          },
+          "EntityName": {
+            "type": "string"
+          },
+          "PolicyArn": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "operation": "remove_permissions_boundary",
+      "title": "Remove Permissions Boundary",
+      "category": "remediation",
+      "annotation": "remove_permissions_boundary",
+      "description": "Removes the permissions boundary of an IAM user or role.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "Entity Type",
+          "type": "select",
+          "name": "entity_type",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Type of IAM entity to operate on",
+          "description": "Type of IAM entity to operate on.",
+          "options": [
+            "User",
+            "Role"
+          ],
+          "value": "User"
+        },
+        {
+          "title": "Entity Name",
+          "type": "text",
+          "name": "entity_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the user, role or group",
+          "description": "Name of the user, role or group."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string",
+            "description": "the permissions boundary was removed"
+          },
+          "EntityType": {
+            "type": "string",
+            "description": "User or Role"
+          },
+          "EntityName": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "operation": "get_credential_report",
+      "title": "Get Credential Report",
+      "category": "investigation",
+      "annotation": "get_credential_report",
+      "description": "Generates (if needed) and retrieves the account credential report with password, access key and MFA status of all IAM users.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "User Names",
+          "type": "text",
+          "name": "user_names",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Comma separated list of user names to keep in the output",
+          "description": "Comma separated list of user names to keep in the output. Leave empty for all."
+        },
+        {
+          "title": "Sleep Seconds",
+          "type": "integer",
+          "name": "sleep_seconds",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Seconds to wait between retries while the report is being generated",
+          "description": "Seconds to wait between retries while the report is being generated.",
+          "value": 3
+        },
+        {
+          "title": "Max Retries",
+          "type": "integer",
+          "name": "max_retries",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Maximum number of retries while waiting for the report",
+          "description": "Maximum number of retries while waiting for the report. An error is raised if the report is still not ready.",
+          "value": 10
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "GeneratedTime": {
+            "type": "string",
+            "description": "ISO 8601; when the report was generated"
+          },
+          "Count": {
+            "type": "integer",
+            "description": "number of rows returned"
+          },
+          "Users": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {},
+              "description": "credential report rows; the columns are the report CSV headers (user, arn, create_date, password_enabled, password_last_used, mfa_active, access_key_1_active, access_key_1_last_used_date, ...) as string values"
+            }
+          }
+        }
+      }
+    },
+    {
+      "operation": "isolate_user",
+      "title": "Isolate User",
+      "category": "containment",
+      "annotation": "isolate_user",
+      "description": "One-step containment of an IAM user: attaches a deny-all policy, disables console login and sets all access keys to Inactive.",
+      "parameters": [
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false,
+          "onchange": {
+            "true": [
+              {
+                "title": "Role ARN",
+                "type": "text",
+                "name": "role_arn",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "placeholder": "arn:aws:iam::{{account_id}}:role/{{role_name}}",
+                "tooltip": "ARN of the role that you want assume to execute this action on AWS.",
+                "description": "ARN of the role that you want assume to execute this action on AWS."
+              },
+              {
+                "title": "Session Name",
+                "type": "text",
+                "name": "session_name",
+                "required": true,
+                "editable": true,
+                "visible": true,
+                "tooltip": "Name of the session that will be created to execute this action on AWS.",
+                "description": "Name of the session that will be created to execute this action on AWS."
+              }
+            ]
+          }
+        },
+        {
+          "title": "User Name",
+          "type": "text",
+          "name": "user_name",
+          "required": true,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Name of the IAM user",
+          "description": "Name of the IAM user."
+        },
+        {
+          "title": "Policy ARN",
+          "type": "text",
+          "name": "policy_arn",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "ARN of the deny-all policy",
+          "description": "ARN of the deny-all policy. Default: arn:aws:iam::aws:policy/AWSDenyAll (the partition prefix follows the configured AWS Region)."
+        }
+      ],
+      "enabled": true,
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "UserName": {
+            "type": "string"
+          },
+          "Steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "step": {
+                  "type": "string",
+                  "description": "which containment step ran"
+                },
+                "policy_arn": {
+                  "type": "string",
+                  "description": "attached policy ARN (attach step only)"
+                },
+                "access_key_id": {
+                  "type": "string",
+                  "description": "deactivated key (access key step only)"
+                },
+                "changed": {
+                  "type": "boolean",
+                  "description": "whether a console login existed (console login step only)"
+                },
+                "status": {
+                  "type": "string",
+                  "description": "Success"
+                }
+              }
+            },
+            "description": "the containment steps in the order they ran"
+          },
+          "status": {
+            "type": "string",
+            "description": "Success"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "operation": "get_events",
+      "title": "Get Events",
+      "category": "investigation",
+      "annotation": "get_events",
+      "description": "Fetches recent IAM-related management events from AWS CloudTrail (LookupEvents), newest first - who created, changed or deleted users, roles, keys, policies and groups. Optionally narrowed to one principal with User Name. Use this operation in a scheduled playbook to keep an eye on IAM changes.",
+      "parameters": [
+        {
+          "title": "User Name",
+          "type": "text",
+          "name": "user_name",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Only events that reference this principal (a ResourceName lookup attribute)",
+          "description": "Only events that reference this principal (a ResourceName lookup attribute). Leave empty to fetch the account's most recent IAM-related management events.",
+          "value": ""
+        },
+        {
+          "title": "Max Results",
+          "type": "number",
+          "name": "max_results",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "How many events to fetch per page (1-50, default 50; up to 200 events in total)",
+          "description": "How many events to fetch per page (1-50, default 50; up to 200 events in total).",
+          "value": 50
+        },
+        {
+          "title": "Assume a Role",
+          "type": "checkbox",
+          "name": "assume_role",
+          "required": false,
+          "editable": true,
+          "visible": true,
+          "tooltip": "Enable to assume a role",
+          "description": "Select this option to assume a role.Note: You must enable this option, i.e., this parameter is required, if you have specified IAM Role as the Configuration Type. If you have specified Access Credentials as the Configuration Type, then this parameter is optional.If you select this option, then you must specify the following parameters: Role ARN: ARN of the role that you want to assume to execute this action on AWS. Session Name: Name of the session that will be created to execute this action on AWS.",
+          "value": false
+        }
+      ],
+      "output_schema": {
+        "type": "object",
+        "description": "Recent IAM-related management events, newest first",
+        "properties": {
+          "Events": {
+            "type": "array",
+            "description": "the events found (CloudTrailEvent is parsed into an object)",
+            "items": {
+              "type": "object",
+              "properties": {
+                "EventId": {
+                  "type": "string"
+                },
+                "EventName": {
+                  "type": "string",
+                  "description": "the API call that was made"
+                },
+                "ReadOnly": {
+                  "type": "string"
+                },
+                "AccessKeyId": {
+                  "type": "string",
+                  "description": "the key that signed the request"
+                },
+                "EventTime": {
+                  "type": "string",
+                  "description": "ISO 8601; when the call was made"
+                },
+                "EventSource": {
+                  "type": "string",
+                  "description": "the service, for example iam.amazonaws.com"
+                },
+                "Username": {
+                  "type": "string",
+                  "description": "the principal that made the call"
+                },
+                "Resources": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "ResourceType": {
+                        "type": "string"
+                      },
+                      "ResourceName": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "CloudTrailEvent": {
+                  "type": "object",
+                  "description": "the full event record, parsed from the AWS JSON document"
+                }
+              }
+            }
+          },
+          "Count": {
+            "type": "integer",
+            "description": "number of events returned"
+          }
+        }
+      }
+    }
+  ],
+  "help_online": "https://docs.aws.amazon.com/IAM/latest/APIReference/welcome.html"
+}
