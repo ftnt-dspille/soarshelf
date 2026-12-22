@@ -22,6 +22,7 @@ in-process until shortly before expiry.
 |---|---|
 | ARM endpoint URL | `https://management.azure.com` (default) |
 | Authority host | `https://login.microsoftonline.com` (default) |
+| ARM endpoint URL, Authority host | leave the defaults for the real service; set to a mock server URL for demos and tests |
 | Tenant ID | `<tenant-id>` |
 | Client ID | `<client-id>` |
 | Client Secret | the app's secret value |

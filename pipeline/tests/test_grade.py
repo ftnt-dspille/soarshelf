@@ -168,7 +168,7 @@ def test_grade_connector_with_zero_operations(tmp_path):
     assert g is not None and g.n_ops == 0
     assert g.quality_grade == "F" and g.use_case == 0 and g.use_case_grade == "F"
     assert g.signals["gaps"] == ["no playbooks", "output schemas missing", "stub health check",
-                                 "not live-verified", "no offline tests"]
+                                 "not live-verified", "no offline tests", "no use-case playbook run live"]
 
 
 def test_needs_use_case_note_matches_the_three_playbook_gaps():
@@ -198,8 +198,9 @@ def test_quality_for_item_shapes_the_report_gaps_for_the_site(tmp_path):
         {"data": [{"workflows": [{"name": "Get Device"} for _ in range(8)]}]}))
     q = quality_for_item(conn)
     assert q is not None
-    assert q["gaps"] == ["no use-case playbooks (wrappers/ingestion only)", "stub health check",
-                         "not live-verified", "no offline tests"]
+    assert q["gaps"][:4] == ["no use-case playbooks (wrappers/ingestion only)", "stub health check",
+                             "not live-verified", "no offline tests"]
+    assert "no response mocks: tests/mockpack/ holds no pack" in q["gaps"]
     assert q["playbooks"] == {"useCase": 0, "wrappers": 8, "ingestion": 0}
     assert q["needsUseCasePlaybooks"] is True
 
@@ -225,3 +226,4 @@ def test_quality_for_item_without_a_packaged_manifest(tmp_path):
     (tmp_path / "empty").mkdir()
     assert quality_for_item(tmp_path / "empty") is None
     assert quality_for_item(tmp_path) is None
+

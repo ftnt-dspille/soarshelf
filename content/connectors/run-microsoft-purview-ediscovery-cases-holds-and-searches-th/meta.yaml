@@ -50,8 +50,35 @@ tests:
 min_version: null
 license: MIT
 published: '2026-11-28'
+source: https://github.com/ftnt-dspille/microsoft-purview-ediscovery
 author_id: 99558074
 tested:
+- platform: '8.0.1'
+  version: 2.0.2
+  result: ran
+  playbooks:
+  - 'Case: Open with Custodians and Hold'
+  - 'Search: Estimate and Stage to Review Set'
+  - 'Export: Approved Search Export'
+  - 'Release: Remove Hold, Release Custodian, Close Case'
+  - 'Case: Reopen, Reactivate and Tidy Search'
+  - 'Case: Delete Closed Case'
+  - 'Sources: Attach Mailbox, OneDrive, Site and Non-Custodial Sources'
+  - 'Inventory: Case Health and Status'
+  notes: >-
+    Eight of the nine sample playbooks ran on a FortiSOAR box against a Microsoft 365 test tenant, as one lifecycle
+    on a scratch case: open with custodian and hold, add sources, estimate and stage a search, export (analyst gate
+    approved), close (gate approved), reopen, delete case (gate approved), plus the read-only inventory. The case was
+    deleted at the end and read back as gone. Branches proven: input refusals (missing case name and email), case not
+    found (delete and search), already-attached sources skipped, estimate with hits, export success with files,
+    close, reopen, delete case, the health and raw-read pass. Branches not proven: the permanent purge job (it deletes
+    mailbox items; not run), every Decline or Keep gate answer, search name already taken, estimate with zero hits,
+    unhealthy connector, non-custodial site source, OneDrive source, other-custodian input. The run found five
+    playbook faults, fixed in this version of the playbooks: the wait-step result was read at the wrong depth (add to
+    review set and export summaries said "not confirmed" after a succeeded operation), a site source already attached
+    failed the job with a 409, the search delete was never offered unless a new name was given, a delete refused by
+    Purview (a search committed to a review set or export cannot be deleted) failed the job, and the summaries claimed
+    work for steps that had not run. Add to review set and export confirmations now read the operation status.
 - platform: '8.0.1'
   version: 2.0.1
   result: imported
