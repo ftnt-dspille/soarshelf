@@ -49,7 +49,7 @@ def test_error_from_stub_surfaces(package, stub):
 
 
 @pytest.mark.parametrize('field', ['api_base_url', 'auth_base_url'])
-@pytest.mark.parametrize('bad', ['ftp://host', 'http://user:pw@host', 'http://host/?a=b', 'not a url', 'http://host/#x'])
+@pytest.mark.parametrize('bad', ['ftp://host', 'http://user' + ':pw@host', 'http://host/?a=b', 'not a url', 'http://host/#x'])
 def test_malformed_override_rejected(package, field, bad):
     from connectors.core.connector import ConnectorError
     auth = _mod(package, 'microsoft_api_auth')

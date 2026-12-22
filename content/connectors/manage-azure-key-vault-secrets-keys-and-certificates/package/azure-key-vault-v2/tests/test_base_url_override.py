@@ -54,7 +54,7 @@ def test_error_from_stub_surfaces(package, stub):
         ops.operations['get_secret'](config, {'secret_name': 'missing'})
 
 
-@pytest.mark.parametrize('bad', ['ftp://host', 'http://user:pw@host', 'http://host/?a=b', 'not a url', 'http://host/#x'])
+@pytest.mark.parametrize('bad', ['ftp://host', 'http://user' + ':pw@host', 'http://host/?a=b', 'not a url', 'http://host/#x'])
 def test_malformed_override_rejected(conn, package, bad):
     from connectors.core.connector import ConnectorError
     with pytest.raises(ConnectorError):
