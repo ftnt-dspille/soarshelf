@@ -133,6 +133,19 @@ def to_meta(form: dict[str, Any], author: str) -> dict[str, Any]:
     forks = _official_forks(form.get("officialFork"))
     if forks:
         meta["official_fork"] = forks
+    requirements = form.get("requirements")
+    if isinstance(requirements, list):
+        clean = []
+        for e in requirements[:10]:
+            if not isinstance(e, dict):
+                continue
+            kind, name, source, url = (str(e.get(k) or "").strip() for k in ("kind", "name", "source", "url"))
+            if (kind in ("widget", "connector", "solution-pack", "other") and name and len(name) <= 80
+                    and source in ("content-hub", "soarshelf", "external") and len(url) <= 300
+                    and (not url or re.fullmatch(r"https://[^\s]+", url)) and (source == "content-hub" or url)):
+                clean.append({"kind": kind, "name": name, "source": source, "url": url})
+        if clean:
+            meta["requirements"] = clean
     # 'enhances' declares the upload as a fork of a Content Hub connector:
     # the listing links the hub original and renders the operation-level diff.
     enh = form.get("enhances")
@@ -163,7 +176,7 @@ def form_from_meta(meta: dict[str, Any]) -> dict[str, Any]:
         "tags": list(meta.get("tags") or []),
         "rightsConfirmed": True,
     }
-    for src, dst in (("source", "source"), ("solution_packs", "solutionPacks"),
+    for src, dst in (("source", "source"), ("requirements", "requirements"), ("solution_packs", "solutionPacks"),
                      ("official_fork", "officialFork"), ("enhances", "enhances")):
         if meta.get(src):
             form[dst] = meta[src]

@@ -25,6 +25,7 @@ export interface SubmissionMeta {
   solutionPacks: { name: string; minVersion?: string }[];
   /** Playbooks that are deliberate copies of an official one, and why; soarshelf decides what they excuse. */
   officialFork: { playbook: string; of: string; reason: string }[];
+  requirements: { kind: string; name: string; source: string; url: string }[];
   rightsConfirmed: true;
 }
 
@@ -83,12 +84,26 @@ export function validateMeta(raw: unknown): Result<SubmissionMeta> {
   if (!packs.ok) return packs;
   const forks = parseOfficialFork(m.officialFork);
   if (!forks.ok) return forks;
+  const requirements: SubmissionMeta['requirements'] = [];
+  if (m.requirements != null) {
+    if (!Array.isArray(m.requirements) || m.requirements.length > 10) return { ok: false, error: 'List up to 10 requirements' };
+    for (const entry of m.requirements) {
+      if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return { ok: false, error: 'Invalid requirement' };
+      const e = entry as Record<string, unknown>;
+      const kind = str(e.kind), name = str(e.name), source = str(e.source), url = str(e.url);
+      if (!['widget', 'connector', 'solution-pack', 'other'].includes(kind) || !name || name.length > 80 ||
+          !['content-hub', 'soarshelf', 'external'].includes(source) ||
+          (url && (!/^https:\/\/[^\s]+$/.test(url) || url.length > 300)) || (source !== 'content-hub' && !url))
+        return { ok: false, error: 'Each requirement needs a type, name, source, and an HTTPS link for soarshelf or external items' };
+      requirements.push({ kind, name, source, url });
+    }
+  }
 
   return {
     ok: true,
     value: {
       title, summary, description, useCases, tags, version, changes, minVersion, source, enhances,
-      solutionPacks: packs.value, officialFork: forks.value, rightsConfirmed: true
+      solutionPacks: packs.value, officialFork: forks.value, requirements, rightsConfirmed: true
     }
   };
 }

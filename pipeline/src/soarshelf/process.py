@@ -912,6 +912,21 @@ def process(meta: dict[str, Any], payload: Path, trust: str, hub: HubIndex,
         if up.widget_bundle else [],
     }
     decision, reasons = policy.decide(results, trust=trust, kind=kind, has_code=bool(code) or up.widget_bundle)
+    declared_requirements = meta.get("requirements") or []
+    if isinstance(declared_requirements, list):
+        steps = []
+        for req in declared_requirements:
+            if not isinstance(req, dict):
+                continue
+            name, source, url = (str(req.get(k) or "") for k in ("name", "source", "url"))
+            if not name or source not in ("content-hub", "soarshelf", "external"):
+                continue
+            place = {"content-hub": "Content Hub", "soarshelf": "soarshelf", "external": "the linked source"}[source]
+            detail_text = f"Install this requirement from {place} before importing."
+            if url.startswith("https://") and not any(c.isspace() for c in url):
+                detail_text += f" {url}"
+            steps.append({"kind": "requirement", "title": f"Install {name}", "detail": detail_text})
+        detail["setup"] = steps + detail["setup"]
     # A manifest-only listing still returns its trimmed info.json (what gets committed),
     # but detail["download"] is None, so the build does not offer it as a download.
     return Processed(detail, body, filename, decision, reasons,
