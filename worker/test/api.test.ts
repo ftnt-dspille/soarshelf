@@ -201,6 +201,8 @@ describe('reports', () => {
 describe('pure helpers', () => {
   it('validates listing details', () => {
     expect(validateMeta(META).ok).toBe(true);
+    expect(validateMeta({ ...META, requirements: [{ kind: 'widget', name: 'Example', source: 'soarshelf', url: 'https://soarshelf.pages.dev/items/example' }] }).ok).toBe(true);
+    expect(validateMeta({ ...META, requirements: [{ kind: 'connector', name: 'Example', source: 'external', url: '' }] }).ok).toBe(false);
     expect(validateMeta({ ...META, tags: ['Has Space'] }).ok).toBe(false);
     expect(validateMeta({ ...META, source: 'http://insecure.example' }).ok).toBe(false);
     expect(validateMeta({ ...META, useCases: [] }).ok).toBe(false);

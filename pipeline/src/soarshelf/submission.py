@@ -133,6 +133,19 @@ def to_meta(form: dict[str, Any], author: str) -> dict[str, Any]:
     forks = _official_forks(form.get("officialFork"))
     if forks:
         meta["official_fork"] = forks
+    requirements = form.get("requirements")
+    if isinstance(requirements, list):
+        clean = []
+        for e in requirements[:10]:
+            if not isinstance(e, dict):
+                continue
+            kind, name, source, url = (str(e.get(k) or "").strip() for k in ("kind", "name", "source", "url"))
+            if (kind in ("widget", "connector", "solution-pack", "other") and name and len(name) <= 80
+                    and source in ("content-hub", "soarshelf", "external") and len(url) <= 300
+                    and (not url or re.fullmatch(r"https://[^\s]+", url)) and (source == "content-hub" or url)):
+                clean.append({"kind": kind, "name": name, "source": source, "url": url})
+        if clean:
+            meta["requirements"] = clean
     # 'enhances' declares the upload as a fork of a Content Hub connector:
     # the listing links the hub original and renders the operation-level diff.
     enh = form.get("enhances")
@@ -163,7 +176,7 @@ def form_from_meta(meta: dict[str, Any]) -> dict[str, Any]:
         "tags": list(meta.get("tags") or []),
         "rightsConfirmed": True,
     }
-    for src, dst in (("source", "source"), ("solution_packs", "solutionPacks"),
+    for src, dst in (("source", "source"), ("requirements", "requirements"), ("solution_packs", "solutionPacks"),
                      ("official_fork", "officialFork"), ("enhances", "enhances")):
         if meta.get(src):
             form[dst] = meta[src]
@@ -267,6 +280,10 @@ def intake(file: Path, form: dict[str, Any], author: str, content: Path,
                 dest.write_bytes(raw)
         else:
             (written / PAYLOAD_NAMES[kind]).write_bytes(res.download)
+        for rel, raw in sorted((res.review_files or {}).items()):
+            dest = written / "bundle-source" / rel
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(raw)
 
     return IntakeResult(res.decision, res.reasons, res.detail["checks"], slug if written else None,
                         kind, strike, written, update=bool(update and written),
@@ -352,6 +369,25 @@ def _existing(detail: dict[str, Any], kind: str | None, content: Path, author: s
         name = detail.get("_name") or ""
         if name:
             hits = {item: k for k, item in items if k == kind and _manifest_name(item) == name}
+    elif detail.get("_widget_bundle"):
+        from .intake import read_upload
+        wanted = set(detail.get("_bundle_names") or [])
+        for k, item in items:
+            if k != "solution-pack":
+                continue
+            try:
+                from .build import payload_of
+                old = read_upload(payload_of(item))
+                old_names = {e.get("apiName") for e in old.data.get("contents", {}).get("widgets", [])
+                             if isinstance(e, dict)} if old.widget_bundle else set()
+            except Exception:
+                continue
+            if wanted & old_names:
+                hits[item] = k
+        keys = fingerprints(detail.get("_collections") or [])
+        known = published_playbooks(content) if keys else {}
+        slugs = {known[k][0] for k in keys if k in known}
+        hits.update({item: k for k, item in items if item.name in slugs})
     else:
         keys = fingerprints(detail.get("_collections") or [])
         known = published_playbooks(content) if keys else {}

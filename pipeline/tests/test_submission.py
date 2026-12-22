@@ -34,6 +34,19 @@ def test_slugify():
     assert slugify("!!!") == "item"
 
 
+def test_declared_requirements_round_trip_and_appear_in_setup(doc, meta, write_json, hub):
+    from soarshelf.process import process
+    from soarshelf.submission import form_from_meta
+    req = [{"kind": "widget", "name": "Example widget", "source": "soarshelf",
+            "url": "https://soarshelf.pages.dev/items/example"},
+           {"kind": "connector", "name": "Example connector", "source": "content-hub", "url": ""}]
+    converted = to_meta({**FORM, "requirements": req}, "alice")
+    assert converted["requirements"] == req
+    assert form_from_meta(converted)["requirements"] == req
+    result = process({**meta, "requirements": req}, write_json(doc), "new", hub)
+    assert [step["title"] for step in result.detail["setup"][:2]] == ["Install Example widget", "Install Example connector"]
+
+
 def test_to_meta_uses_authenticated_author_and_cleans_tags():
     m = to_meta(FORM, "alice")
     assert m["author"] == "alice" and m["tags"] == ["ip", "virustotal"] and m["license"] == "MIT"

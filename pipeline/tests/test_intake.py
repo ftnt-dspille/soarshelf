@@ -70,6 +70,19 @@ def test_zip_path_traversal(tmp_path):
     assert _rejected(p) == "intake.zip-path"
 
 
+def test_single_parent_pack_root_is_normalized(tmp_path):
+    p = _zip(tmp_path, {"../pack/info.json": PACK_INFO, "../pack/data.json": b"{}"})
+    up = read_upload(p)
+    assert set(up.members) == {"pack/info.json", "pack/data.json"}
+    with zipfile.ZipFile(io.BytesIO(up.raw)) as z:
+        assert set(z.namelist()) == set(up.members)
+
+
+def test_parent_pack_root_cannot_hide_a_traversal(tmp_path):
+    p = _zip(tmp_path, {"../pack/info.json": PACK_INFO, "../pack/../../escape.json": b"{}"})
+    assert _rejected(p) == "intake.zip-path"
+
+
 def test_zip_control_characters_in_name(tmp_path):
     p = _zip(tmp_path, {"info.json": PACK_INFO, "a\nb.json": b"{}"})
     assert _rejected(p) == "intake.zip-path"

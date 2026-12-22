@@ -26,6 +26,7 @@ export interface SubmissionMeta {
   changes: string;
   /** Enhanced fork of a Content Hub connector: { connector: machine name, version?: fork point, changes?: what changed } */
   enhances: { connector: string; version?: string; changes?: string } | null;
+  requirements?: { kind: string; name: string; source: string; url: string }[];
   rightsConfirmed: true;
 }
 
