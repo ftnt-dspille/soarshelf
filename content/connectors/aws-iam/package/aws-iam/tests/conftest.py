@@ -157,8 +157,8 @@ class PackServer:
 CONFIG = {
     'config_type': 'Access Credentials',
     'aws_region': 'us-east-1',
-    'aws_access_key': 'AKIAIOSFODNN7EXAMPLE',
-    'aws_secret_access_key': 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
+    'aws_access_key': 'AKIAMOCKKEYEXAMPLE01',
+    'aws_secret_access_key': 'MOCKMOCKMOCKMOCKMOCKMOCKMOCKMOCKMOCKMOCK',
 }
 
 
@@ -203,9 +203,9 @@ OK_PARAMS = {
     'disable_console_login': {'user_name': 'alice'},
     'enable_console_login': {'user_name': 'alice', 'password': 'REDACTED'},
     'list_access_keys': {'user_name': 'alice'},
-    'inactive_access_key': {'user_name': 'alice', 'access_key_id': 'AKIAIOSFODNN7EXAMPLE'},
-    'activate_access_key': {'user_name': 'alice', 'access_key_id': 'AKIAIOSFODNN7EXAMPLE'},
-    'delete_access_key': {'user_name': 'alice', 'access_key_id': 'AKIAIOSFODNN7EXAMPLE'},
+    'inactive_access_key': {'user_name': 'alice', 'access_key_id': 'AKIAMOCKKEYEXAMPLE01'},
+    'activate_access_key': {'user_name': 'alice', 'access_key_id': 'AKIAMOCKKEYEXAMPLE01'},
+    'delete_access_key': {'user_name': 'alice', 'access_key_id': 'AKIAMOCKKEYEXAMPLE01'},
     'create_access_key': {'user_name': 'alice'},
     'list_mfa_devices': {'user_name': 'alice'},
     'deactivate_mfa_device': {'user_name': 'alice', 'serial_number': 'arn:aws:iam::123456789012:mfa/alice'},
