@@ -37,7 +37,7 @@ Per day unless noted. "Worst case" is what the guards allow, not what we expect.
   lowercasing) pauses submissions, the CLI sign-in start, lookup, approve, deny and token
   poll. The refusal is a 503 and happens before any D1 or R2 write. Token revocation,
   whoami and logout still work.
-- `DAILY_SUBMISSION_CAP` (default 40, per UTC day, all accounts; set to 10 in `wrangler.toml` until the switch to storage, because until then each upload is also a Pages build): once spent, a submission
+- `DAILY_SUBMISSION_CAP` (default 40, per UTC day, all accounts): once spent, a submission
   gets 503 `Uploads are paused` before the body is read and before any R2 write. The
   reservation is an atomic conditional upsert, so parallel uploads cannot overshoot.
 - `QUARANTINE_MAX_BYTES` (default 1 GiB): table `quarantine` records each object's bytes;

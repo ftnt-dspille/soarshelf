@@ -43,15 +43,15 @@ soarshelf submit <file> --meta meta.json
 
 ## What happens next
 
-The site checks the item (no credentials, no lab addresses, no copies of official content) and opens a
-pull request for it. A maintainer reviews it, and it goes live once approved. You can follow the
-pull request on GitHub. To update your item later, submit the new version the same way.
+The site checks the item (no credentials, no lab addresses, no copies of official content). It goes live by
+itself, or a maintainer looks at it first; your submissions page shows which, and why. To update your item later, submit the new version the same way.
 
 ---
 
-# Advanced: add an item by pull request
+# Reference: what an item is made of
 
-Use this only if you want to edit the repository yourself.
+Items are not added to this repository. They are published through the site and kept in storage
+([docs/storage.md](docs/storage.md)). This part explains the files behind an item and how to check one yourself.
 
 ## A1. Export
 
@@ -73,14 +73,13 @@ pip install ./pipeline
 soarshelf check export.json --meta meta.yaml --clean-out playbook.json
 ```
 
-Fix anything marked `✗`. Commit the file written by `--clean-out`, **never the
-raw export**. This repository is public, and a raw export can contain
-environment details.
+Fix anything marked `✗`. Share the file written by `--clean-out`, **never the
+raw export**: it can contain environment details.
 
-## A3. Add the item
+## A3. The item folder
 
 ```
-content/playbooks/<slug>/
+<slug>/
   meta.yaml
   playbook.json         # the cleaned file
 ```

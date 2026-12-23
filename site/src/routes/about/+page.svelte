@@ -39,7 +39,7 @@
 
   <h2>Source</h2>
   <p>
-    The site, the checking pipeline and all published content live in <a href={SITE.repo} rel="noopener noreferrer">one public repository</a>, so every
-    change is reviewable.
+    The site and the checking pipeline live in <a href={SITE.repo} rel="noopener noreferrer">a public repository</a>. Every published version of every
+    item is kept, and a copy is saved there each night an item changed.
   </p>
 </article>

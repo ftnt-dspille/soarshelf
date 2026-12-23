@@ -306,7 +306,7 @@
         <a href={loginUrl(page.url.pathname)} data-sveltekit-reload class="inline-flex items-center gap-2 rounded-lg bg-fg px-4 py-2.5 text-sm font-medium text-bg transition hover:opacity-85">
           <LogIn size={16} aria-hidden="true" />Sign in with GitHub
         </a>
-        <p class="text-sm text-muted">Prefer git? <a href="/guide#contributing" class="font-medium text-accent-text hover:underline">Open a pull request instead</a>.</p>
+        <p class="text-sm text-muted">Prefer a terminal? <a href="/guide#contributing" class="font-medium text-accent-text hover:underline">Use the command line instead</a>.</p>
       </div>
     </div>
   </div>
