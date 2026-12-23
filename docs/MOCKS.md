@@ -59,6 +59,10 @@ mocks.
 3. Hand-write a stub only for an outcome the vendor cannot produce on demand, and mark it `derived` with a note.
 4. `mockpack check`, then `soarshelf grade`.
 
+A pack that is generated rather than recorded keeps its generator next to the pack, and the package's tests prove the
+committed stubs and the generator have not drifted (see aws-iam's `tests/mockpack/generate.py`, which renders every
+stub from botocore's service models, and the `test_pack_matches_generator` test that re-runs it).
+
 ## Not in this repository
 
 - The server (`mockpack serve`), the state engine, the auth profiles and the web view live in the mockpack repo.
