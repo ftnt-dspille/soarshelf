@@ -321,6 +321,7 @@ def build(content: Path, out: Path) -> int:
         if d.exists():
             shutil.rmtree(d)
     (data_dir / "items").mkdir(parents=True)
+    (data_dir / "meta").mkdir()
     icon_dir.mkdir()
 
     summaries: list[dict[str, Any]] = []
@@ -358,6 +359,8 @@ def build(content: Path, out: Path) -> int:
             shutil.copyfile(item / "icon.svg", icon_dir / f"widget-{item.name}.svg")
             detail["icon"] = f"/icons/widget-{item.name}.svg"
         (data_dir / "items" / f"{item.name}.json").write_text(json.dumps(detail, indent=1, ensure_ascii=False))
+        # The listing as its owner wrote it: release workflows and `soarshelf submit --item` start an update from it.
+        (data_dir / "meta" / f"{item.name}.yaml").write_bytes((item / "meta.yaml").read_bytes())
         (dl_dir / item.name).mkdir(parents=True)
         base = (dl_dir / item.name).resolve()
 

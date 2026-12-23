@@ -341,6 +341,12 @@ def _drift(args: argparse.Namespace) -> int:
     return 1 if any(r["state"] == "behind" for r in rows) else 0
 
 
+def _review_changes(a: argparse.Namespace) -> int:
+    from .review import changes
+    a.out.write_text(json.dumps(changes(a.old, a.new), ensure_ascii=False), encoding="utf-8")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="soarshelf", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -510,6 +516,16 @@ def main(argv: list[str] | None = None) -> int:
     sb.add_argument("--meta", type=Path, help="a new item's listing: the meta.yaml you use with `check --meta`, or the upload form as a JSON object")
     sb.add_argument("--site", help="site URL (default: $SOARSHELF_SITE or the public site)")
     sb.set_defaults(fn=_submit)
+
+    from . import catalog, publish
+    catalog.add_parser(sub)
+    publish.add_parser(sub)
+
+    rv = sub.add_parser("review-changes", help="what an upload changes, as JSON for the review page")
+    rv.add_argument("--old", type=Path, help="the published item folder, when there is one")
+    rv.add_argument("--new", type=Path, required=True)
+    rv.add_argument("--out", type=Path, required=True)
+    rv.set_defaults(fn=_review_changes)
 
     args = p.parse_args(argv)
     return args.fn(args)

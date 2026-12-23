@@ -163,6 +163,25 @@ keyring when the optional `keyring` package is installed, or a `0600` file under
 `POST /api/reports` `{ slug, reason }` (signed in). One report per user per
 item. Three distinct reports flag the item for a maintainer (GitHub issue).
 
+## Reviews (maintainers, browser session only)
+
+An upload that needs a person's look is stored and waits. Other accounts get `404` on all of these.
+
+| Route | |
+|---|---|
+| `GET /api/reviews` | Uploads waiting, oldest first: who, title, reasons, check report. |
+| `GET /api/reviews/:id/changes` | `{files: [{path, status, added, removed, diff, note}]}` against the published version. |
+| `POST /api/reviews/:id` `{action: "approve" \| "reject", note}` | Approve starts the publish. Reject needs a note, which the uploader sees. `409` when it was already decided. |
+
+## Catalogue (public, read only)
+
+| Route | |
+|---|---|
+| `GET /api/catalog` | The live state: every item with its version and archive SHA-256, and who published last. |
+| `GET /api/catalog/versions/:folder/:slug` | Every published version of one item, newest first. |
+| `GET /api/catalog/sources` | Every version of every item (for the backup). |
+| `GET /api/catalog/sources/:sha` | One item's folder as a `.tar.gz`. Held uploads are not served. |
+
 ## Internal (Action → Worker)
 
 Authenticated with `Authorization: Bearer $INTERNAL_TOKEN`. Not callable

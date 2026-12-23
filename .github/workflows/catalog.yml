@@ -1,0 +1,67 @@
+name: catalog
+
+# A maintainer's change to a published item, without a commit: switch back to an earlier version, take an item
+# off the shelf, or publish an edited copy of its folder. Start it with the commands in docs/storage.md
+# (`soarshelf catalog restore|remove|edit`). Starting a workflow needs write access to this repository.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [restore, remove, edit]
+        required: true
+      item:
+        description: "<folder>/<slug>, for example connectors/aws-extended"
+        required: true
+      version:
+        description: "restore: the version to switch back to"
+        default: ""
+      edit:
+        description: "edit: name of the uploaded copy (filled in by the command)"
+        default: ""
+      note:
+        description: Why, for the history
+        default: ""
+
+permissions:
+  contents: write # delete the uploaded copy of an edit
+  issues: write
+
+jobs:
+  change:
+    if: vars.CATALOG_SOURCE == 'storage'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SOARSHELF_SITE: ${{ vars.SITE_ORIGIN }}
+      PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      ACTION: ${{ inputs.action }}
+      ITEM: ${{ inputs.item }}
+      VERSION: ${{ inputs.version }}
+      EDIT: ${{ inputs.edit }}
+      NOTE: ${{ inputs.note }}
+      BY: ${{ github.actor }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/site-tools
+      - name: Fetch the edited copy
+        if: inputs.action == 'edit'
+        run: |
+          [[ "$EDIT" =~ ^[0-9a-f]{64}$ ]] || { echo "invalid edit name"; exit 1; }
+          gh release download catalog-edits --pattern "$EDIT.tar.gz" --dir /tmp/edit
+          echo "$EDIT  /tmp/edit/$EDIT.tar.gz" | sha256sum -c -
+          /tmp/p/bin/soarshelf catalog unpack "/tmp/edit/$EDIT.tar.gz" --out /tmp/edit/item
+      - name: Publish
+        env:
+          INTERNAL_TOKEN: ${{ secrets.INTERNAL_TOKEN }}
+        run: |
+          args=("$ACTION" "$ITEM")
+          case "$ACTION" in restore) args+=("$VERSION") ;; edit) args+=(/tmp/edit/item) ;; esac
+          /tmp/p/bin/soarshelf publish --by "$BY" --note "$NOTE" --report /tmp/result.json "${args[@]}"
+          .github/scripts/pack-issue.sh /tmp/result.json
+      - name: Delete the uploaded copy
+        if: always() && inputs.action == 'edit'
+        run: gh release delete-asset catalog-edits "$EDIT.tar.gz" --yes || true

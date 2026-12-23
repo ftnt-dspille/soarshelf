@@ -9,8 +9,8 @@ describe('download counting guard', () => {
   });
 
   it('is on by default and off only for the literal kill switch value', () => {
-    expect(countingOn({ ASSETS: { fetch: async () => new Response() } })).toBe(true);
-    expect(countingOn({ ASSETS: { fetch: async () => new Response() }, COUNT_DOWNLOADS: 'true' })).toBe(true);
-    expect(countingOn({ ASSETS: { fetch: async () => new Response() }, COUNT_DOWNLOADS: ' False ' })).toBe(false);
+    expect(countingOn({})).toBe(true);
+    expect(countingOn({ COUNT_DOWNLOADS: 'true' })).toBe(true);
+    expect(countingOn({ COUNT_DOWNLOADS: ' False ' })).toBe(false);
   });
 });

@@ -2,11 +2,13 @@
 // exactly as before and, for the package itself, bumps a per-item per-day
 // counter in D1. No IP, user agent or cookie is stored. Icons and screenshots
 // are fetched on every page view, so they are passed through uncounted.
-interface Env {
-  ASSETS: { fetch(request: Request): Promise<Response> };
-  DB?: { prepare(sql: string): { bind(...v: unknown[]): { run(): Promise<unknown> } } };
+export interface CountEnv {
+  DB?: { prepare(sql: string): any };
   /** Kill switch (docs/cost.md): "false" stops the D1 write per download. Files are still served. */
   COUNT_DOWNLOADS?: string;
+}
+interface Env extends CountEnv {
+  ASSETS: { fetch(request: Request): Promise<Response> };
 }
 
 const PACKAGE_FILE = /\.(json|zip|tgz|tar\.gz)$/i;
@@ -21,27 +23,31 @@ export function countedSlug(pathname: string): string | null {
 }
 
 /** Counting is on unless COUNT_DOWNLOADS is "false" (set in the Pages project's variables). */
-export const countingOn = (env: Env): boolean => env.COUNT_DOWNLOADS?.trim().toLowerCase() !== 'false';
+export const countingOn = (env: CountEnv): boolean => env.COUNT_DOWNLOADS?.trim().toLowerCase() !== 'false';
+
+/** Count this answer when it is a package download. Also used when the site is served from storage. */
+export function count(request: Request, res: Response, env: CountEnv, waitUntil: (p: Promise<unknown>) => void): void {
+  const slug = request.method === 'GET' && res.status === 200 && env.DB && countingOn(env) ? countedSlug(new URL(request.url).pathname) : null;
+  if (!slug || !env.DB) return;
+  const day = new Date().toISOString().slice(0, 10);
+  waitUntil(
+    env.DB.prepare('INSERT INTO download_counts (slug, day, n) VALUES (?1, ?2, 1) ON CONFLICT (slug, day) DO UPDATE SET n = n + 1')
+      .bind(slug, day)
+      .run()
+      .catch(() => undefined) // a counting failure never breaks a download
+  );
+}
 
 export const onRequest = async ({
   request,
   env,
-  waitUntil,
+  waitUntil
 }: {
   request: Request;
   env: Env;
   waitUntil: (p: Promise<unknown>) => void;
 }): Promise<Response> => {
   const res = await env.ASSETS.fetch(request);
-  const slug = request.method === 'GET' && res.status === 200 && env.DB && countingOn(env) ? countedSlug(new URL(request.url).pathname) : null;
-  if (slug && env.DB) {
-    const day = new Date().toISOString().slice(0, 10);
-    waitUntil(
-      env.DB.prepare('INSERT INTO download_counts (slug, day, n) VALUES (?1, ?2, 1) ON CONFLICT (slug, day) DO UPDATE SET n = n + 1')
-        .bind(slug, day)
-        .run()
-        .catch(() => undefined), // a counting failure never breaks a download
-    );
-  }
+  count(request, res, env, waitUntil);
   return res;
 };

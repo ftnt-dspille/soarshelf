@@ -1,6 +1,8 @@
 export interface Env {
   DB: D1Database;
   QUARANTINE: R2Bucket;
+  /** Published files, by SHA-256 (docs/storage.md). */
+  CATALOG: R2Bucket;
 
   SITE_ORIGIN: string; // e.g. https://soarshelf.example (no trailing slash)
   REPO: string; // owner/name of the content repository
@@ -20,6 +22,8 @@ export interface Env {
   DAILY_SUBMISSION_CAP?: string; // global submissions per UTC day
   QUARANTINE_MAX_BYTES?: string; // total bytes held in R2 quarantine at once
   QUARANTINE_STALE_HOURS?: string; // the cron deletes quarantine objects older than this
+
+  CATALOG_MAX_BYTES?: string; // hard cap on everything the catalogue bucket holds
 
   /** "1" only in local .dev.vars: sign in as a fixed user without GitHub, on localhost only. */
   DEV_LOGIN?: string;

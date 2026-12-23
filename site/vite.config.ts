@@ -34,6 +34,9 @@ const sveltekit_config: KitConfig = {
       'form-action': ['self']
     }
   },
+  // The commit, not the build time: a publish rebuilds the pages against the code that is deployed, and its
+  // code files must come out the same (docs/storage.md).
+  ...(process.env.SITE_COMMIT ? { version: { name: process.env.SITE_COMMIT } } : {}),
   prerender: {
     // Item-page tabs are client-side #hash routes (e.g. #playbooks/0:1), not element ids.
     handleMissingId: ({ id, message }: { id: string; message: string }) => {

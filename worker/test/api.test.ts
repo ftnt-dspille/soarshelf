@@ -18,7 +18,7 @@ describe('auth', () => {
   it('reports trust and upload eligibility', async () => {
     const boss = await user('boss', 400, 1);
     const me = await (await api('/api/me', { cookie: boss.cookie })).json<Record<string, unknown>>();
-    expect(me).toMatchObject({ login: 'boss', trust: 'maintainer', canUpload: true, dailyLimit: 20 });
+    expect(me).toMatchObject({ login: 'boss', trust: 'maintainer', canUpload: true, dailyLimit: 40 });
 
     const fresh = await user('fresh-account', 5);
     const m2 = await (await api('/api/me', { cookie: fresh.cookie })).json<Record<string, unknown>>();

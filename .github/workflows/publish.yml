@@ -1,0 +1,309 @@
+name: publish
+
+# Publishes an upload to the catalogue in storage (docs/storage.md): no commit, no pull request.
+#
+# The upload Worker starts it with only a submission id; everything else comes from the Worker's internal API,
+# so no user-controlled text is ever interpolated here.
+#
+#   check    reads the untrusted upload. No secrets beyond fetching it, none while the checks run.
+#   load     imports the uploaded connector's code. No secrets at all; decides only pass or fail.
+#   hold     stores an upload that needs a person's look, for the site's /review page.
+#   publish  never runs anything from the upload. It re-validates what `check` produced.
+#
+# Needs: vars.SITE_ORIGIN, vars.TURNSTILE_SITE_KEY, secrets.INTERNAL_TOKEN (shared with the Worker).
+on:
+  repository_dispatch:
+    types: [submission, submission-approved, submission-rejected]
+
+permissions:
+  contents: read
+
+env:
+  API: ${{ vars.SITE_ORIGIN }}/api/internal/submissions
+  SOARSHELF_SITE: ${{ vars.SITE_ORIGIN }}
+
+jobs:
+  check:
+    if: vars.CATALOG_SOURCE == 'storage' && github.event.action == 'submission'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      decision: ${{ steps.intake.outputs.decision }}
+      type: ${{ steps.intake.outputs.type }}
+    env:
+      ID: ${{ github.event.client_payload.id }}
+    steps:
+      - name: Validate submission id
+        run: '[[ "$ID" =~ ^[0-9a-f]{32}$ ]] || { echo "invalid id"; exit 1; }'
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          python-version: "3.14"
+      - name: Install pipeline and fetch the published items
+        run: |
+          uv venv /tmp/p
+          uv pip install --python /tmp/p/bin/python -e pipeline
+          echo "BASE=$(/tmp/p/bin/soarshelf workspace /tmp/w | tail -1)" >> "$GITHUB_ENV"
+
+      - name: Fetch the quarantined upload
+        env:
+          INTERNAL_TOKEN: ${{ secrets.INTERNAL_TOKEN }}
+        run: |
+          mkdir -p /tmp/sub
+          curl -fsS -H "Authorization: Bearer $INTERNAL_TOKEN" "$API/$ID" -o /tmp/sub/info.json
+          login=$(jq -r .login /tmp/sub/info.json)
+          [[ "$login" =~ ^[A-Za-z0-9-]{1,39}$ ]] || { echo "invalid login"; exit 1; }
+          uid=$(jq -r .githubId /tmp/sub/info.json)
+          [[ "$uid" =~ ^[0-9]{1,12}$ ]] || { echo "invalid github id"; exit 1; }
+          case "$(jq -r .filename /tmp/sub/info.json)" in
+            *.json|*.JSON) ext=json ;;
+            *.zip|*.ZIP)   ext=zip ;;
+            *.tgz|*.TGZ|*.tar.gz|*.TAR.GZ) ext=tgz ;;
+            *) echo "unexpected file type"; exit 1 ;;
+          esac
+          jq .meta /tmp/sub/info.json > /tmp/sub/meta.json
+          curl -fsS -H "Authorization: Bearer $INTERNAL_TOKEN" "$API/$ID/file" -o "/tmp/sub/upload.$ext"
+          { echo "LOGIN=$login"; echo "GITHUB_UID=$uid"; echo "UPLOAD=/tmp/sub/upload.$ext"; } >> "$GITHUB_ENV"
+
+      # The widget devkit's AngularJS linter, pinned. It only reads the widget's files;
+      # its findings are notes for the reviewer, never a rejection.
+      - name: Fetch the widget linter
+        run: |
+          curl -fsSL -o /tmp/lint-angular.js \
+            "https://raw.githubusercontent.com/ftnt-dspille/fsr-widget-devkit/32db0b705f3dd7be3d210a2c9f12dbd6303f06a4/fortisoar-widget-harness/scripts/lint-angular.js"
+          echo "SOARSHELF_WIDGET_LINT=/tmp/lint-angular.js" >> "$GITHUB_ENV"
+
+      - name: Run the checks
+        id: intake
+        env:
+          # Check against the live public Content Hub; the committed snapshot is only the offline fallback.
+          SOARSHELF_HUB_LIVE: "1"
+        run: |
+          mkdir -p /tmp/out/content /tmp/old
+          /tmp/p/bin/soarshelf intake-submission --file "$UPLOAD" --meta /tmp/sub/meta.json \
+            --author "$LOGIN" --author-id "$GITHUB_UID" --content /tmp/w/content --report /tmp/out/report.json
+          decision=$(jq -r .decision /tmp/out/report.json)
+          if [ "$decision" != reject ]; then
+            # Hand on only the new or updated item folder. NUL-separated: a file name can't split a path.
+            git -C /tmp/w add -Af content
+            item=$(git -C /tmp/w diff --cached --name-only --no-renames -z "$BASE" | tr '\0' '\n' | cut -d/ -f1-3 | sort -u)
+            [ -n "$item" ] && [ "$(echo "$item" | wc -l)" -eq 1 ] || { echo "expected one item: $item"; exit 1; }
+            mkdir -p "/tmp/out/$(dirname "$item")"
+            cp -R "/tmp/w/$item" "/tmp/out/$item"
+            git -C /tmp/w archive "$BASE" -- "$item" 2>/dev/null | tar -x -C /tmp/old 2>/dev/null || true
+            /tmp/p/bin/soarshelf review-changes --old "/tmp/old/$item" --new "/tmp/out/$item" --out /tmp/out/review.json
+          fi
+          { echo "decision=$decision"; echo "type=$(jq -r .type /tmp/out/report.json)"; } >> "$GITHUB_OUTPUT"
+
+      - name: Report a rejection
+        if: steps.intake.outputs.decision == 'reject'
+        env:
+          INTERNAL_TOKEN: ${{ secrets.INTERNAL_TOKEN }}
+        run: |
+          jq '{status: "rejected", decision, reasons, checks, strike}' /tmp/out/report.json \
+            | curl -fsS -X POST -H "Authorization: Bearer $INTERNAL_TOKEN" -H "content-type: application/json" \
+                --data-binary @- "$API/$ID/result"
+
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        if: steps.intake.outputs.decision != 'reject'
+        with:
+          name: item
+          path: /tmp/out
+          include-hidden-files: true
+          retention-days: 1
+
+  # A connector must meet the quality bar (docs/RUBRIC.md) and import in a FortiSOAR-like environment.
+  load:
+    needs: check
+    if: needs.check.outputs.decision == 'publish' || needs.check.outputs.decision == 'review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      failed: ${{ steps.gate.outputs.failed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: needs.check.outputs.type == 'connector'
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        if: needs.check.outputs.type == 'connector'
+        with:
+          python-version: "3.14"
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: needs.check.outputs.type == 'connector'
+        with:
+          name: item
+          path: /tmp/out
+      - name: Quality bar and load check
+        id: gate
+        if: needs.check.outputs.type == 'connector'
+        run: |
+          uv venv /tmp/p
+          uv pip install --python /tmp/p/bin/python -e pipeline
+          base=$(/tmp/p/bin/soarshelf workspace /tmp/w | tail -1)
+          slug=$(jq -r .slug /tmp/out/report.json)
+          [[ "$slug" =~ ^[a-z0-9][a-z0-9-]{0,80}$ ]] || { echo "invalid slug"; exit 1; }
+          rm -rf "/tmp/w/content/connectors/$slug"
+          cp -R "/tmp/out/content/connectors/$slug" "/tmp/w/content/connectors/$slug"
+          git -C /tmp/w add -Af content
+          failed=
+          /tmp/p/bin/soarshelf grade --content /tmp/w/content --gate --min-quality 70 --min-use-case 70 --base "$base" || failed=quality
+          /tmp/p/bin/soarshelf loadcheck --content /tmp/w/content --base "$base" || failed="${failed:+$failed-and-}load"
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+
+  hold:
+    needs: [check, load]
+    if: needs.load.result == 'success' && (needs.check.outputs.decision == 'review' || needs.load.outputs.failed != '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      ID: ${{ github.event.client_payload.id }}
+      INTERNAL_TOKEN: ${{ secrets.INTERNAL_TOKEN }}
+      FAILED: ${{ needs.load.outputs.failed }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Validate submission id
+        run: '[[ "$ID" =~ ^[0-9a-f]{32}$ ]] || { echo "invalid id"; exit 1; }'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          python-version: "3.14"
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: item
+          path: /tmp/out
+      - name: Store it for the review page
+        run: |
+          uv venv /tmp/p
+          uv pip install --python /tmp/p/bin/python -e pipeline
+          case "$FAILED" in
+            "") why= ;;
+            quality) why="The connector is below the quality bar. Details: $RUN" ;;
+            load) why="The connector did not load in a FortiSOAR-like environment. Details: $RUN" ;;
+            quality-and-load) why="The connector is below the quality bar and did not load. Details: $RUN" ;;
+            *) echo "unexpected gate result"; exit 1 ;;
+          esac
+          mv /tmp/out/review.json /tmp/review.json
+          /tmp/p/bin/soarshelf catalog hold --item /tmp/out --review /tmp/review.json > /tmp/held.json
+          jq --slurpfile h /tmp/held.json --arg why "$why" \
+              '{status: "in-review", decision: "review", reasons: ((if $why == "" then [] else [$why] end) + .reasons), checks, slug,
+                held: $h[0].held, review: $h[0].review}' /tmp/out/report.json \
+            | curl -fsS -X POST -H "Authorization: Bearer $INTERNAL_TOKEN" -H "content-type: application/json" \
+                --data-binary @- "$API/$ID/result"
+      # So a waiting upload reaches the maintainer's GitHub notifications.
+      - name: Tell the maintainer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          slug=$(jq -r .slug /tmp/out/report.json)
+          [[ "$slug" =~ ^[a-z0-9][a-z0-9-]{0,80}$ ]] || { echo "invalid slug"; exit 1; }
+          gh issue create -R "$GITHUB_REPOSITORY" --title "Upload waits for review: $slug" --label needs-review \
+            --assignee "$GITHUB_REPOSITORY_OWNER" --body "$SOARSHELF_SITE/review shows what it changes, with Approve and Reject.
+
+          Upload $ID. This issue closes by itself after the decision."
+
+  publish:
+    needs: [check, load]
+    # Straight through when the checks say so, or when a maintainer approved it on the review page.
+    if: >-
+      !cancelled() && vars.CATALOG_SOURCE == 'storage' &&
+      (github.event.action == 'submission-approved' ||
+       (needs.check.outputs.decision == 'publish' && needs.load.result == 'success' && needs.load.outputs.failed == ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+    env:
+      ID: ${{ github.event.client_payload.id }}
+      INTERNAL_TOKEN: ${{ secrets.INTERNAL_TOKEN }}
+      APPROVED: ${{ github.event.action == 'submission-approved' }}
+      PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+    steps:
+      - name: Validate submission id
+        run: '[[ "$ID" =~ ^[0-9a-f]{32}$ ]] || { echo "invalid id"; exit 1; }'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: ./.github/actions/site-tools
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        if: env.APPROVED != 'true'
+        with:
+          name: item
+          path: /tmp/out
+
+      - name: Publish
+        run: |
+          # Who uploaded it comes from the Worker, not from the check job, which handled the upload.
+          curl -fsS -H "Authorization: Bearer $INTERNAL_TOKEN" "$API/$ID" -o /tmp/sub.json
+          login=$(jq -r .login /tmp/sub.json)
+          [[ "$login" =~ ^[A-Za-z0-9-]{1,39}$ ]] || { echo "invalid login"; exit 1; }
+          uid=$(jq -r .githubId /tmp/sub.json)
+          [[ "$uid" =~ ^[0-9]{1,12}$ ]] || { echo "invalid github id"; exit 1; }
+          if [ "$APPROVED" = true ]; then
+            [ "$(jq -r .status /tmp/sub.json)" = publishing ] || { echo "not approved"; exit 1; }
+            /tmp/p/bin/soarshelf catalog fetch "$(jq -r .held /tmp/sub.json)" --out /tmp/out
+          fi
+          /tmp/p/bin/soarshelf publish --by "$login" --report /tmp/result.json upload --staged /tmp/out --uid "$uid"
+          jq --slurpfile r /tmp/result.json '{status: "published", decision, reasons, checks, slug: $r[0].slug}' /tmp/out/report.json \
+            | curl -fsS -X POST -H "Authorization: Bearer $INTERNAL_TOKEN" -H "content-type: application/json" \
+                --data-binary @- "$API/$ID/result"
+
+      - name: Packs that wait for their maintainer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/scripts/pack-issue.sh /tmp/result.json
+
+      - name: Say why it was refused
+        if: failure()
+        run: |
+          # A refusal is the uploader's to fix and says why. Anything else is ours.
+          if [ "$(jq -r '.refused // false' /tmp/result.json 2>/dev/null)" = true ]; then
+            jq '{status: "rejected", reasons: [.error]}' /tmp/result.json
+          else echo '{"status":"error"}'; fi \
+            | curl -fsS -X POST -H "Authorization: Bearer $INTERNAL_TOKEN" -H "content-type: application/json" \
+                --data-binary @- "$API/$ID/result" || true
+
+  decided:
+    if: github.event.action == 'submission-approved' || github.event.action == 'submission-rejected'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      issues: write
+    steps:
+      - name: Close the upload's issue
+        env:
+          ID: ${{ github.event.client_payload.id }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          [[ "$ID" =~ ^[0-9a-f]{32}$ ]] || { echo "invalid id"; exit 1; }
+          gh issue list --label needs-review --state open --limit 200 --json number,body \
+            --jq ".[] | select(.body | contains(\"$ID\")) | .number" | xargs -r -n1 gh issue close
+
+  broken:
+    needs: [check, load, hold]
+    if: always() && (needs.check.result == 'failure' || needs.load.result == 'failure' || needs.hold.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Report a pipeline failure
+        env:
+          ID: ${{ github.event.client_payload.id }}
+          INTERNAL_TOKEN: ${{ secrets.INTERNAL_TOKEN }}
+        run: |
+          [[ "$ID" =~ ^[0-9a-f]{32}$ ]] || exit 0
+          curl -fsS -X POST -H "Authorization: Bearer $INTERNAL_TOKEN" -H "content-type: application/json" \
+            --data '{"status":"error"}' "$API/$ID/result"

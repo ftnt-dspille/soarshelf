@@ -14,3 +14,31 @@ service = "soarshelf-api"
 binding = "DB"
 database_name = "soarshelf"
 database_id = "1f6d197e-4116-4589-8970-bc0244b9f051"
+
+# The published site in storage (functions/_lib/storage.ts, docs/storage.md). Read only here; the Worker writes it.
+# CATALOG_SOURCE picks what visitors get: "repo" = the files of this deployment, "storage" = the published site.
+[[r2_buckets]]
+binding = "CATALOG"
+bucket_name = "soarshelf-catalog"
+
+[vars]
+CATALOG_SOURCE = "repo"
+
+# Preview deployments (`wrangler pages deploy --branch storage`) show the storage side for comparison.
+# Named environments inherit nothing, so every binding is repeated.
+[env.preview.vars]
+CATALOG_SOURCE = "storage"
+COUNT_DOWNLOADS = "false"
+
+[[env.preview.services]]
+binding = "API"
+service = "soarshelf-api"
+
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "soarshelf"
+database_id = "1f6d197e-4116-4589-8970-bc0244b9f051"
+
+[[env.preview.r2_buckets]]
+binding = "CATALOG"
+bucket_name = "soarshelf-catalog"

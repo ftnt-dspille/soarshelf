@@ -479,19 +479,32 @@ def _bump(v: str) -> str:
 
 
 def _kept_on_update(item: Path, new_files: dict[str, bytes] | None) -> dict[str, bytes]:
-    """What an update must carry over from the item folder it replaces: the item's icon, and its pictures
-    (package images/) when the new package brings none. Without this an update that uploads only code wipes
+    """What an update must carry over from the item folder it replaces: the item's icon, its
+    evidence, docs and tests folders, and its pictures (package images/) when the new package brings none. Without this an update that uploads only code wipes
     the screenshots and the icon. Paths are relative to the item folder."""
     kept: dict[str, bytes] = {}
     icon = item / "icon.svg"
     if icon.is_file():
         kept["icon.svg"] = icon.read_bytes()
+    # Kept beside the package and never part of an upload: proof pictures, notes, recorded cases.
+    for d in ("evidence", "docs", "tests"):
+        for p in sorted((item / d).rglob("*")):
+            if p.is_file() and not p.is_symlink():
+                kept[p.relative_to(item).as_posix()] = p.read_bytes()
     if new_files is not None and not any("/images/" in f"/{rel}" for rel in new_files):
         old_pics = [p for p in (item / "package").rglob("*") if p.is_file() and p.parent.name == "images"]
         tops = sorted({rel.split("/", 1)[0] for rel in new_files if "/" in rel})
         top = tops[0] if len(tops) == 1 else ""
         for p in old_pics:
             kept[str(Path("package") / top / "images" / p.name)] = p.read_bytes()
+    # Recorded vendor answers inside the package: release packages leave tests out, and the grade reads these.
+    if new_files is not None and not any("/tests/mockpack/" in f"/{rel}" for rel in new_files):
+        tops = sorted({rel.split("/", 1)[0] for rel in new_files if "/" in rel})
+        if len(tops) == 1:
+            for pack in (item / "package").glob("*/tests/mockpack"):
+                for p in sorted(pack.rglob("*")):
+                    if p.is_file() and not p.is_symlink():
+                        kept[(Path("package") / tops[0] / "tests" / "mockpack" / p.relative_to(pack)).as_posix()] = p.read_bytes()
     return kept
 
 def _updated_meta(old: dict[str, Any], new: dict[str, Any], upload_version: str, form: dict[str, Any],

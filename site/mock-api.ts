@@ -26,6 +26,13 @@ const AVATAR =
 const CHECK_DELAY_MS = 8000;
 const submissions: Stored[] = [];
 const reports = new Set<string>();
+const decided = new Set<string>();
+const REVIEW_FILES = [
+  { path: 'package/demo/operations.py', status: 'changed', size: 4210, added: 3, removed: 1, note: null,
+    diff: '@@ -10,3 +10,5 @@ def lookup(config, params):\n     client = Client(config)\n-    return client.get(params["ip"])\n+    if params.get("host"):\n+        return client.get_host(params["host"])\n+    return client.get(params["ip"])' },
+  { path: 'meta.yaml', status: 'changed', size: 640, added: 1, removed: 1, note: null, diff: '@@ -3 +3 @@\n-version: 1.0.0\n+version: 1.1.0' },
+  { path: 'package/demo/images/logo.png', status: 'added', size: 9120, added: 0, removed: 0, note: 'Not a text file.', diff: null }
+];
 
 const CHECKS = [
   { id: 'structure.code', severity: 'warn', title: 'Runs code on the platform', detail: 'Code steps are always reviewed by a maintainer: Normalize Records › Python function' },
@@ -145,6 +152,22 @@ export function mockApi(): Plugin {
         if (m && req.method === 'GET') {
           const s = submissions.find((x) => x.id === m[1]);
           return s ? json(res, 200, detail(s)) : json(res, 404, { error: 'Not found' });
+        }
+
+        // The review page: the uploads above that have been checked.
+        const waiting = submissions.filter((x) => status(x) === 'in-review' && !decided.has(x.id));
+        if (p === '/api/reviews') {
+          return json(res, 200, waiting.map((x) => ({
+            ...summary(x), login: 'dev-user', size: 20480, summary: String((x.meta as { summary?: string }).summary ?? ''),
+            version: '1.1.0', changes: 'Adds a lookup by host name.', reasons: detail(x).reasons, checks: CHECKS
+          })));
+        }
+        const r = p.match(/^\/api\/reviews\/([a-z0-9]+)(\/changes)?$/);
+        if (r) {
+          if (!waiting.some((x) => x.id === r[1])) return json(res, 409, { error: 'This upload is no longer waiting for a review' });
+          if (r[2]) return json(res, 200, { files: REVIEW_FILES });
+          decided.add(r[1]);
+          return json(res, 200, { status: 'publishing' });
         }
 
         if (p === '/api/reports' && req.method === 'POST') {
