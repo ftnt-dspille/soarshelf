@@ -56,7 +56,9 @@ def api_request(method, endpoint, connector_info, config, params=None, data=None
     headers = dict(headers or {})
     try:
         if is_bot_api:
-            endpoint = config.get("app_service_url") + endpoint
+            # Normalize the join so app_service_url works with or without a trailing slash.
+            base = (config.get("app_service_url") or "").rstrip("/")
+            endpoint = base + "/" + endpoint if base else endpoint
             token = get_botframework_token(config, connector_info, config.get('config_id'))
             headers['Authorization'] = token
             headers['Content-Type'] = 'application/json'
@@ -749,8 +751,12 @@ def send_message_or_approval_form_to_bot(config, params, connector_info):
             'app_pass': config.get('app_pass'),
             'service_url': service_url
         }
-        endpoint = BOT_HOST + BOT_SEND_MESSAGE_API
-        return make_rest_call(endpoint, method='POST', params=params, data=json.dumps(payload))
+        # The listener host and its shared secret are configurable so a mock (or a relocated listener)
+        # can stand in for the hardcoded https://localhost default.
+        endpoint = (config.get('bot_listener_url') or BOT_HOST) + BOT_SEND_MESSAGE_API
+        secret = config.get('bot_listener_secret')
+        headers = {'Content-Type': 'application/json', 'Authorization': 'Bearer {0}'.format(secret)} if secret else None
+        return make_rest_call(endpoint, method='POST', params=params, data=json.dumps(payload), headers=headers)
     except Exception as err:
         raise ConnectorError(str(err))
 

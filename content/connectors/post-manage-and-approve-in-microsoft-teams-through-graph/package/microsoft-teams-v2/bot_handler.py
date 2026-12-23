@@ -30,7 +30,10 @@ def generate_botframework_token(config, connector_info, config_id):
     # pseudo-tenant (AADSTS700016): use the config's own tenant instead.
         # The fallback keeps multi-tenant bots on the shipped behavior.
         tenant = config.get('tenant_id') or 'botframework.com'
-        token_url = '{}/{}/oauth2/v2.0/token'.format(TOKEN_SERVICE_URL, tenant)
+        # A configurable token host lets a mock/appliance endpoint stand in for login.microsoftonline.com
+        # (the shipped default keeps the constant).
+        token_base = config.get('bot_token_url') or TOKEN_SERVICE_URL
+        token_url = '{}/{}/oauth2/v2.0/token'.format(token_base, tenant)
         headers = {'Content-Type': 'application/x-www-form-urlencoded'}
         app_id = config.get('app_id')
         app_client_secret = config.get('app_pass')
