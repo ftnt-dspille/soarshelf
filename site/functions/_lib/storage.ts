@@ -46,6 +46,7 @@ const TYPES: Record<string, string> = {
   ico: 'image/x-icon',
   xml: 'application/xml',
   txt: 'text/plain; charset=utf-8',
+  yaml: 'text/yaml; charset=utf-8',
   woff: 'font/woff',
   woff2: 'font/woff2',
   zip: 'application/zip'
