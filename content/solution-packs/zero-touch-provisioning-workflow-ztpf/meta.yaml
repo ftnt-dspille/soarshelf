@@ -1,0 +1,90 @@
+title: Zero-Touch Provisioning workFlow (ZTPF)
+summary: 'Automates FortiManager zero-touch provisioning: register devices, render and queue config steps,
+  push and validate them, and report each run.'
+description: 'ZTP Flow 2 turns a FortiManager into a zero-touch provisioning engine for FortiSOAR. Devices
+  discovered on a FortiManager are registered as records, profiles of automation steps are applied to
+  them, and the framework renders, queues, runs and validates every step through playbook-driven workflows
+  - delivering configuration through FortiManager or directly to devices, and reporting each run group
+  step by step on its dashboard.
+
+
+  ## What you get
+
+
+  - 12 custom modules - managers, devices, templates, metadata sources, automation actions, profiles and
+  steps, run groups, system settings - with layouts and views.
+
+  - 5 playbook collections: Triggers (the device/run-group state machine), Functions (rendering, queueing,
+  FortiManager proxy API calls, record utilities), FMG Microservices (config push through FMG or direct
+  to devices, firmware, policy packages), Buttons (record actions), and Custom.
+
+  - Two dashboards: ZTPF Dashboard - Automation Run Group Reporting, and ZTPF Dashboard - Template Map.
+
+  - The ztpfAdmin and ztpfPlaybookAppliance roles, and a ztpfSystemSettings record set with default settings.
+
+
+  ## Install notes
+
+
+  1. Import the pack with the Import Wizard (`import_config.import_file()`). Requires FortiSOAR 7.2.0
+  or newer.
+
+  2. The `fortinet-fortimanager-json-rpc` connector is declared in the pack and installs from the Content
+  Hub with it. Configure one connection per FortiManager before use.
+
+  3. Four ZTPF widgets power the dashboards - ZTP Automation Step Graph, ZTP Group Timer, ZTP Run Report
+  and ZTPF Template Map. They are not part of this pack: install them from their own shelf items (`ztpf-automation-graph`,
+  `ztpf-group-timer`, `ztpf-run-report`, `ztpf-template-map`). C3 Charts, Playbook Buttons and Playbook
+  Execution Wizard install from the Content Hub.
+
+  4. Give your operators the ztpfAdmin role, and the account that runs playbook steps the ztpfPlaybookAppliance
+  role.
+
+
+  ## Getting started
+
+
+  Add a Manager record for your FortiManager and let the framework discover its devices. Review the devices,
+  apply an automation profile, and run the group - the dashboard reports each run step by step. Full documentation
+  lives in the pack''s GitHub repository.'
+use_cases:
+- utility
+tags:
+- fortimanager
+- zero-touch
+- provisioning
+- fortinet
+- automation
+- network-security
+author: fortijames
+version: 2.0.66
+min_version: 7.2.0
+license: MIT
+published: '2026-12-23'
+source: https://github.com/fortijames/solution-pack-fortimanager-ztp-framework
+official_fork:
+- playbook: Randomly Create Model Devices - by Manager Record
+  of: Randomly Create Model Devices - by Manager Record
+  reason: Inherited unchanged from the FortiManager ZTP Flow pack (same author); re-listed for the 2.x
+    pack.
+- playbook: '> get fmg supported firmware'
+  of: '> get fmg supported firmware'
+  reason: Inherited unchanged from the FortiManager ZTP Flow pack (same author); re-listed for the 2.x
+    pack.
+- playbook: '> get fmg supported platforms'
+  of: '> get fmg supported platforms'
+  reason: Inherited unchanged from the FortiManager ZTP Flow pack (same author); re-listed for the 2.x
+    pack.
+- playbook: '> exec task and return standard output of results'
+  of: '> fmg exec task - return standard output of results'
+  reason: Renamed successor of the FortiManager ZTP Flow playbook '> fmg exec task - return standard output
+    of results' (same author).
+- playbook: '> install config on devices'
+  of: '> fmg install config - on devices'
+  reason: Renamed successor of the FortiManager ZTP Flow playbook '> fmg install config - on devices'
+    (same author).
+- playbook: '> reinstall policy package on devices'
+  of: '> fmg reinstall policy package - on devices'
+  reason: Renamed successor of the FortiManager ZTP Flow playbook '> fmg reinstall policy package - on
+    devices' (same author).
+author_id: 18267818
