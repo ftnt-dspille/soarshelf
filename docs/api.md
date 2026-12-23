@@ -12,7 +12,7 @@ browser ──POST /api/submissions──► Worker ──► R2 quarantine (pri
                                      └─ repository_dispatch {id} ──► GitHub Action
                                                                      │ GET  /api/internal/submissions/:id/file
                                                                      │ soarshelf intake-submission
-                                                                     │ open PR (auto-merge if policy allows)
+                                                                     │ publish, or hold for /review
                                                                      └ POST /api/internal/submissions/:id/result
 browser ──GET /api/submissions/:id──► status + check report
 ```
@@ -84,8 +84,8 @@ submitted), `413`, `429 { error }` (daily limit).
 type SubmissionStatus =
   | 'checking'      // queued / Action running
   | 'rejected'      // blocking findings; nothing was published
-  | 'in-review'     // PR open, waiting for a maintainer
-  | 'publishing'    // PR set to auto-merge
+  | 'in-review'     // held, waiting for a maintainer on /review
+  | 'publishing'    // the site is being updated
   | 'published'     // merged
   | 'error';        // pipeline failure; maintainers notified
 

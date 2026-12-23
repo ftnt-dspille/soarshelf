@@ -110,18 +110,8 @@
         <li>The checks run within about a minute and you see the full report on your <a href="/me">submissions page</a>. Your file sits in a private quarantine until then; nothing is public before it passes.</li>
         <li>Clean submissions from established contributors publish automatically. Everything else gets a quick review by a maintainer.</li>
       </ol>
-      <h3>Prefer git?</h3>
-      <p>You can also open a pull request. Fork <a href={SITE.repo}>the repository</a>, add a folder <code>content/&lt;type&gt;s/&lt;slug&gt;/</code> (for example <code>content/playbooks/ip-enrichment/</code>) with a <code>meta.yaml</code> and the <em>cleaned</em> export from <code>soarshelf check --clean-out</code> (see <a href="#self-check">below</a>), then open the pull request. The <code>author</code> must be your GitHub handle and <code>author_id</code> your numeric GitHub id (<code>gh api users/&lt;handle&gt; --jq .id</code>); CI checks both.</p>
-      <pre><code>title: Enrich source IPs with threat intel
-summary: Scores alerts by source IP reputation and skips private addresses.
-use_cases: [triage, enrichment]
-tags: [enrichment, ip]
-author: your-github-handle
-author_id: 12345678
-version: 1.0.0
-min_version: 7.4.0
-description: |
-  Longer markdown description shown on the item page.</code></pre>
+      <h3>Prefer a terminal?</h3>
+      <p>Sign in once with <code>soarshelf login</code>, then update an item you published with <code>soarshelf submit &lt;file&gt; --item &lt;slug&gt;</code>. It goes through the same checks. <a href="{SITE.repo}/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a> has the details, and how to publish from your own repository with a version tag.</p>
       <p>
         Uploading an <strong>enhanced fork of a Content Hub connector</strong> instead of a from-scratch one? Declare the original, either in the
         upload form's <em>Fork of a Content Hub connector</em> fields or with an <code>enhances:</code> block in meta.yaml:
