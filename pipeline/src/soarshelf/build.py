@@ -105,6 +105,12 @@ def process_item(item: Path, trust_map: dict[str, tuple[str, int | None]], hub: 
     uid = meta.get("author_id")
     trust = tier_for(trust_map, str(meta.get("author", "")), uid if isinstance(uid, int) else None)
     res = process(meta, payload_of(item), trust, hub, registry)
+    if res.review_files is not None:
+        source = item / "bundle-source"
+        actual = {p.relative_to(source).as_posix(): p.read_bytes() for p in source.rglob("*")
+                  if p.is_file() and not p.is_symlink()} if source.is_dir() else {}
+        if actual != res.review_files or any(p.is_symlink() for p in source.rglob("*")):
+            raise SystemExit(f"{item}: widget bundle source does not match its installers")
     # Who else may update this item, with their own tier: shown on the item page.
     res.detail["maintainers"] = [{"github": login, "trust": tier_for(trust_map, login, mid)}
                                  for login, mid in maintainers.pairs(meta)]

@@ -12,6 +12,7 @@
   import { normaliseTag, validateDraft, type FieldErrors, type SubmitDraft } from '#lib/submitValidation';
   import Markdown from '#lib/components/Markdown.svelte';
   import { readListing, type Prefill } from '#lib/prefill';
+  import { zipEntries } from '#lib/archive';
   import { preflight, type PreflightResult } from '#lib/preflight';
   import PreflightPanel from '#lib/components/PreflightPanel.svelte';
   import { TYPE_LABEL } from '#lib/format';
@@ -51,6 +52,7 @@
   let file = $state<File | null>(null);
   let submitted = $state(false); // show errors only after the first attempt
   let tagInput = $state('');
+  let requirements = $state<{ kind: string; name: string; source: string; url: string }[]>([]);
   let descTab = $state<'write' | 'preview'>('write');
   let dragging = $state(false);
 
@@ -139,6 +141,24 @@
     });
     const p = await readListing(f);
     if (file !== f) return; // another file was picked meanwhile
+    if (f.name.toLowerCase().endsWith('.zip')) {
+      try {
+        const entries = await zipEntries(new Uint8Array(await f.arrayBuffer()));
+        if (file !== f) return;
+        const found: { kind: string; name: string; source: string; url: string }[] = [];
+        for (const entry of entries) {
+          const match = entry.path.match(/(?:^|\/)(widgets|connectors)\/data\.json$/);
+          if (!match) continue;
+          const rows = JSON.parse(new TextDecoder().decode(entry.data));
+          if (!Array.isArray(rows)) continue;
+          for (const row of rows) {
+            if (row && typeof row.name === 'string' && !row.install_mode && !found.some((r) => r.name === row.name))
+              found.push({ kind: match[1] === 'widgets' ? 'widget' : 'connector', name: row.name.slice(0, 80), source: '', url: '' });
+          }
+        }
+        requirements = found.slice(0, 10);
+      } catch { /* Server checks the archive even if browser prefill cannot read it. */ }
+    } else requirements = [];
     detected = p;
     for (const k of ['title', 'summary', 'version'] as const) {
       const v = p?.[k];
@@ -190,6 +210,11 @@
       serverError = new ApiError(400, 'Your file contains credentials. Remove them (see the list under the file) and drop it again.');
       return;
     }
+    if (requirements.some((r) => !r.name.trim() || !r.source || (r.source !== 'content-hub' && !r.url.trim()) ||
+        (r.url.trim() && !/^https:\/\/[^\s]+$/.test(r.url.trim())))) {
+      serverError = new ApiError(400, 'Choose a source and name for each requirement, and provide an HTTPS link for soarshelf or external items.');
+      return;
+    }
     if (!token) {
       serverError = new ApiError(400, turnstileFailed ? 'The bot check couldn’t load. Disable content blockers for this page and reload.' : 'Please complete the bot check below.');
       return;
@@ -207,6 +232,7 @@
           tags: draft.tags,
           version: draft.version.trim(),
           changes: draft.changes.trim(),
+          requirements: requirements.map((r) => ({ ...r, name: r.name.trim(), url: r.url.trim() })),
           minVersion: draft.minVersion.trim() || null,
           source: draft.source.trim() || null,
           enhances: draft.enhancesConnector.trim()
@@ -255,7 +281,7 @@
 <div class="mx-auto max-w-6xl px-4 pt-12 pb-8 sm:px-6">
   <h1 class="text-3xl font-semibold tracking-tight sm:text-4xl">Share your work</h1>
   <p class="mt-2 max-w-2xl text-muted">
-    Drop a playbook export, a connector or widget .tgz, or a solution pack. We fill in the details from the file; pick a use case and submit.
+    Drop a playbook export, a connector or widget .tgz, or a solution pack or configuration export zip. We fill in the details from the file; pick a use case and submit.
   </p>
 </div>
 
@@ -305,7 +331,7 @@
           type="file"
           accept=".json,.zip,.tgz,.gz,application/json,application/zip,application/gzip"
           class="peer sr-only"
-          aria-label="Choose a playbook export, a connector or widget package, or a solution pack"
+          aria-label="Choose a playbook export, connector or widget package, solution pack, or configuration export"
           aria-describedby="file-hint {shown.file ? 'e-file' : ''}"
           onchange={(e) => pickFile((e.currentTarget as HTMLInputElement).files?.[0])}
         />
@@ -337,7 +363,7 @@
           {:else}
             <CloudUpload size={28} class="text-faint" aria-hidden="true" />
             <span class="text-sm font-medium">Drop your file here, or <span class="text-accent-text">browse</span></span>
-            <span id="file-hint" class="text-xs text-faint">Playbook export .json (up to 2 MB), connector or widget .tgz (up to 10 MB), or solution pack .zip (up to 20 MB)</span>
+            <span id="file-hint" class="text-xs text-faint">Playbook export .json (up to 2 MB), connector or widget .tgz (up to 10 MB), or solution pack or configuration export .zip (up to 20 MB)</span>
           {/if}
         </label>
         {@render fieldError('file')}
@@ -437,6 +463,22 @@
           <p id="h-tags" class="mt-1 text-xs text-faint">Lowercase letters, numbers and hyphens.</p>
           {@render fieldError('tags')}
         </div>
+      </section>
+
+      <!-- Details -->
+      <section>
+        <h2 class="text-sm font-semibold">Requirements <span class="font-normal text-faint">(optional)</span></h2>
+        <p class="mt-1 text-xs text-faint">Add widgets, connectors or other items people must install first. Choose where to get each one. Link its soarshelf listing, or select External and provide a source link. The checklist will show these requirements; installation is not automatic.</p>
+        {#each requirements as requirement, i}
+          <div class="mt-3 grid gap-2 rounded-xl border border-line p-3 sm:grid-cols-2">
+            <label class="text-sm">Type <select bind:value={requirement.kind} class={inputCls}><option value="widget">Widget</option><option value="connector">Connector</option><option value="solution-pack">Solution pack</option><option value="other">Other</option></select></label>
+            <label class="text-sm">Name <input bind:value={requirement.name} maxlength="80" class={inputCls} placeholder="Name of the required item" /></label>
+            <label class="text-sm">Where to get it <select bind:value={requirement.source} class={inputCls}><option value="">Choose a source</option><option value="content-hub">Content Hub</option><option value="soarshelf">soarshelf</option><option value="external">External link</option></select></label>
+            <label class="text-sm">HTTPS link {requirement.source && requirement.source !== 'content-hub' ? '(required)' : '(optional)'} <input type="url" bind:value={requirement.url} maxlength="300" class={inputCls} placeholder="https://…" /></label>
+            <button type="button" class="text-left text-sm text-faint" onclick={() => (requirements = requirements.filter((_, n) => n !== i))}>Remove requirement</button>
+          </div>
+        {/each}
+        {#if requirements.length < 10}<button type="button" class="mt-3 text-sm font-medium text-accent" onclick={() => requirements.push({ kind: 'widget', name: '', source: '', url: '' })}>+ Add requirement</button>{/if}
       </section>
 
       <!-- Details -->

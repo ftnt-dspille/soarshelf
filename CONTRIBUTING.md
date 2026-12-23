@@ -7,7 +7,7 @@ All three run the same checks, and a maintainer reviews every item before it goe
 
 1. Export the item from FortiSOAR:
    - a playbook collection: export it as JSON;
-   - a solution pack: export it as a zip;
+   - a solution pack or configuration export: export it as a zip;
    - a connector or widget: the `.tgz` file you install.
 2. Go to https://soarshelf.pages.dev/submit and sign in with GitHub.
 3. Drop the file in, give it a title, a one-line summary and a use case, and click **Submit**.
@@ -56,9 +56,9 @@ Use this only if you want to edit the repository yourself.
 ## A1. Export
 
 - **Playbooks:** export the collection from the platform as JSON.
-- **Solution packs:** export as a solution pack zip. Configuration exports are
-  not accepted: they can carry environment data. Packs must not bundle
-  connector or widget installers; list those separately. Content Hub
+- **Solution packs and configuration exports:** export as a zip. A configuration
+  export can contain widget installers; each widget is checked and its source is
+  included in the review. Connector installers must be listed separately. Content Hub
   connectors your playbooks use are declared in the pack for you, so
   installing it installs them.
 - **Connectors and widgets:** upload the `.tgz` you install on your platform.
@@ -118,7 +118,11 @@ Hub does not list, or a minimum newer than the hub has, is a warning.
 use it when a playbook copies an official one on purpose and changes it (a fixed
 typo, a safer lookup). Only the named playbooks are excused, each becomes an INFO that
 shows its reason on the item's Checks tab, and an entry without a reason is rejected.
-Official uuid copies are still blocked.
+
+Solution packs with official playbook matches in less than half of their playbooks
+are sent for review. Reviewers must check the matches and the contributor's rights
+to share them. Packs where at least half match, and copied official collection
+identities, remain blocked.
 
 Or let `soarshelf add` do steps 2 and 3. It runs the same checks as the
 upload page and writes the folder, crediting your `gh` login:

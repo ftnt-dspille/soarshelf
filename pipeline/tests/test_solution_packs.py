@@ -161,6 +161,18 @@ def test_named_fork_is_an_info_and_others_stay_a_block():
     assert "fixes the oid typo" in info.detail and info.location == "c › forked one"
 
 
+def test_mixed_pack_official_matches_are_reviewed_but_mostly_copied_pack_is_blocked():
+    hub = _official_hub(OFFICIAL_STEPS)
+    official = _structure_playbook("copy", "11111111-1111-4111-8111-111111111111")
+    own = [_structure_playbook(f"own {i}", f"22222222-2222-4222-8222-{i:012d}") for i in range(2)]
+    for pb in own:
+        pb.steps[1].name = f"Custom step {pb.name}"
+    mixed = brand.provenance([ParsedCollection("c", "", [official, *own])], {}, hub, mixed_pack_review=True)
+    assert any(r.id == "provenance.official-structure" and r.severity is Severity.WARN for r in mixed)
+    copied = brand.provenance([ParsedCollection("c", "", [official, own[0]])], {}, hub, mixed_pack_review=True)
+    assert any(r.id == "provenance.official-structure" and r.severity is Severity.BLOCK for r in copied)
+
+
 def test_fork_naming_nothing_or_no_copy_is_a_warning():
     hub = _official_hub(OFFICIAL_STEPS)
     own = ParsedPlaybook(name="own work", description="", trigger_step=None, routes=[],

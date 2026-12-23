@@ -87,7 +87,7 @@ def official_forks(meta: dict[str, Any]) -> tuple[dict[str, dict[str, str]], lis
 
 
 def provenance(collections: list[ParsedCollection], uuids: dict[str, str], hub: HubIndex,
-               forks: dict[str, dict[str, str]] | None = None) -> list[CheckResult]:
+               forks: dict[str, dict[str, str]] | None = None, *, mixed_pack_review: bool = False) -> list[CheckResult]:
     """``uuids`` maps playbook/collection uuid -> display path.
 
     One finding per check, naming the first few playbooks, so a copied pack
@@ -98,12 +98,31 @@ def provenance(collections: list[ParsedCollection], uuids: dict[str, str], hub: 
     """
     forks = forks or {}
     out: list[CheckResult] = []
+    playbooks = [(f"{c.name} › {pb.name}", pb) for c in collections for pb in c.playbooks]
+    def is_match(where: str, pb: Any) -> bool:
+        return (where in uuids.values() and any(value == where and hub.is_official_uuid(key)
+                                                 for key, value in uuids.items())) or (
+            len(pb.steps) >= 3 and structure_key([(s.name, s.type_uuid) for s in pb.steps]) in hub.official_structures)
+
+    # A single unrelated workflow must not turn a mostly copied pack into an automatic pass.
+    matches = sum(is_match(where, pb) for where, pb in playbooks)
+    mixed = mixed_pack_review and matches > 0 and matches * 2 < len(playbooks)
     copied = [where for uuid, where in uuids.items() if hub.is_official_uuid(uuid)]
     if copied:
-        out.append(CheckResult("provenance.official-uuid", Severity.BLOCK,
+        workflow_paths = {where for where, _ in playbooks}
+        copied_workflows = [where for where in copied if where in workflow_paths]
+        copied_other = [where for where in copied if where not in workflow_paths]
+        if mixed and copied_workflows:
+            out.append(CheckResult("provenance.official-uuid", Severity.WARN,
+                                   "Contains official playbooks",
+                                   "A maintainer must review these matches and the right to share them.",
+                                   _listing(copied_workflows)))
+        blocked = copied_other if mixed else copied
+        if blocked:
+            out.append(CheckResult("provenance.official-uuid", Severity.BLOCK,
                                "Official Content Hub content",
-                               f"{len(copied)} item(s) are copies of published vendor content. Link to it on "
-                               "the Content Hub instead of re-uploading it.", _listing(copied)))
+                               f"{len(blocked)} item(s) are copies of published vendor content. Link to it on "
+                               "the Content Hub instead of re-uploading it.", _listing(blocked)))
     # Playbooks already caught by uuid aren't reported again by structure.
     seen = set(copied)
     matched: list[str] = []
@@ -124,9 +143,10 @@ def provenance(collections: list[ParsedCollection], uuids: dict[str, str], hub: 
                 packs[pack] = None
     if matched:
         names = ", ".join(f"'{p}'" for p in packs)
-        out.append(CheckResult("provenance.official-structure", Severity.BLOCK,
+        out.append(CheckResult("provenance.official-structure", Severity.WARN if mixed else Severity.BLOCK,
                                "Matches an official playbook",
-                               f"{len(matched)} playbook(s) have the same steps as playbooks in {names}.",
+                               f"{len(matched)} playbook(s) have the same steps as playbooks in {names}."
+                               + (" A maintainer must review these matches and the right to share them." if mixed else ""),
                                _listing(matched)))
     if excused:
         out.append(CheckResult("provenance.official-fork", Severity.INFO,

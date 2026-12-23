@@ -17,12 +17,12 @@
   ];
 
   const checks = [
-    ['Format', 'The file must be a playbook collection export, a connector or widget .tgz, or a solution pack zip. Anything else is rejected.', 'Block'],
-    ['Size', `Playbook JSON up to ${formatBytes(LIMITS.playbookBytes)}, solution pack zip up to ${formatBytes(LIMITS.packBytes)}. Zips are checked for path traversal, symlinks, nested archives and decompression bombs.`, 'Block'],
+    ['Format', 'Upload a playbook collection export, connector or widget .tgz, solution pack zip, or configuration export zip.', 'Block'],
+    ['Size', `Playbook JSON up to ${formatBytes(LIMITS.playbookBytes)}, zip exports up to ${formatBytes(LIMITS.packBytes)}. Archives and included widget installers are checked for unsafe paths, links and decompression bombs.`, 'Block'],
     ['Secrets', 'API keys, tokens, passwords, private keys, JWTs and credentials in URLs.', 'Block'],
     ['Private network details', 'RFC 1918 and other internal IP addresses, internal hostnames, and real email addresses. Documentation ranges and example.com are fine.', 'Review'],
     ['Ownership references', 'Users, teams, owners and connector configuration IDs are stripped automatically. You don’t need to clean them yourself.', 'Auto-fixed'],
-    ['Official content', 'Exports that match published solution pack content are rejected: only share what you wrote.', 'Block'],
+    ['Official content', 'Copied official content is blocked. A solution pack with a minority of matching playbooks is reviewed; share only content you have the rights to distribute.', 'Block or review'],
     ['Forked connectors', 'An enhanced copy of a Content Hub connector is welcome when it\u2019s declared: the listing then links the hub original and shows the operation-level difference, so people can tell at a glance whether the original is enough for them.', 'Info'],
     ['Trademarks', 'Titles and descriptions can name products to describe compatibility, but can’t claim to be official or endorsed.', 'Review'],
     ['Code', 'Code-snippet steps, connectors and widgets are always reviewed by a person. Connector and widget packages are unpacked so every file is read, and the download is rebuilt from that reviewed source.', 'Review'],
