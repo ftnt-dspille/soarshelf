@@ -223,8 +223,9 @@ def push(client: Client, content: Path, site: Path, *, state: dict[str, Any] | N
         items[item] = {"sha": sha, "version": _version(folder)}
         changed.append(item)
     gone = sorted(set(old) - set(items))
-    # Only a removal may drop an item, and only the one it names. Anything else is a bug upstream.
-    if gone and not (action == "remove" and [g.split("/")[1] for g in gone] == [slug]):
+    # Only a removal may drop an item, and only the one it names (an import mirrors a folder as it is).
+    # Anything else is a bug upstream.
+    if gone and action != "import" and not (action == "remove" and [g.split("/")[1] for g in gone] == [slug]):
         raise CatalogError(f"refusing to publish: {len(gone)} item(s) would disappear ({', '.join(gone[:5])})")
     if action == "code" and changed:
         raise CatalogError(f"refusing to publish: a code change altered items ({', '.join(changed[:5])})")

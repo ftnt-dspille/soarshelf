@@ -517,8 +517,9 @@ def main(argv: list[str] | None = None) -> int:
     sb.add_argument("--site", help="site URL (default: $SOARSHELF_SITE or the public site)")
     sb.set_defaults(fn=_submit)
 
-    from . import catalog
+    from . import catalog, publish
     catalog.add_parser(sub)
+    publish.add_parser(sub)
 
     rv = sub.add_parser("review-changes", help="what an upload changes, as JSON for the review page")
     rv.add_argument("--old", type=Path, help="the published item folder, when there is one")

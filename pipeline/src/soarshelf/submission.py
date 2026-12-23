@@ -497,6 +497,14 @@ def _kept_on_update(item: Path, new_files: dict[str, bytes] | None) -> dict[str,
         top = tops[0] if len(tops) == 1 else ""
         for p in old_pics:
             kept[str(Path("package") / top / "images" / p.name)] = p.read_bytes()
+    # Recorded vendor answers inside the package: release packages leave tests out, and the grade reads these.
+    if new_files is not None and not any("/tests/mockpack/" in f"/{rel}" for rel in new_files):
+        tops = sorted({rel.split("/", 1)[0] for rel in new_files if "/" in rel})
+        if len(tops) == 1:
+            for pack in (item / "package").glob("*/tests/mockpack"):
+                for p in sorted(pack.rglob("*")):
+                    if p.is_file() and not p.is_symlink():
+                        kept[(Path("package") / tops[0] / "tests" / "mockpack" / p.relative_to(pack)).as_posix()] = p.read_bytes()
     return kept
 
 def _updated_meta(old: dict[str, Any], new: dict[str, Any], upload_version: str, form: dict[str, Any],
