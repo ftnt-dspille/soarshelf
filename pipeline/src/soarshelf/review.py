@@ -28,9 +28,20 @@ def _text(data: bytes | None) -> list[str] | None:
         return None
 
 
+def _same_package_folder(old: dict[str, bytes], new: dict[str, bytes]) -> dict[str, bytes]:
+    """``old`` with its package folder named as in ``new``: a widget's folder carries the version (name-1.0.2), and
+    without this every file would show as removed and added."""
+    tops = [{p.split("/")[1] for p in files if p.startswith("package/") and p.count("/") > 1} for files in (old, new)]
+    if len(tops[0]) != 1 or len(tops[1]) != 1 or tops[0] == tops[1]:
+        return old
+    was, now = f"package/{tops[0].pop()}/", f"package/{tops[1].pop()}/"
+    return {now + p.removeprefix(was) if p.startswith(was) else p: data for p, data in old.items()}
+
+
 def changes(old: Path | None, new: Path) -> dict[str, Any]:
     """{"files": [{path, status, size, added, removed, diff, note}]}: changed files only, code first."""
-    a, b = _files(old), _files(new)
+    b = _files(new)
+    a = _same_package_folder(_files(old), b)
     out: list[dict[str, Any]] = []
     budget = MAX_TOTAL_CHARS
     for path in sorted(set(a) | set(b), key=lambda p: (not p.endswith((".py", ".js", ".html", ".yaml", ".yml")), p)):

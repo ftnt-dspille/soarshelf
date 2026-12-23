@@ -166,3 +166,13 @@ def test_review_lists_changed_files_with_diffs(tmp_path):
     assert set(rows) == {"x.py", "p.png", "playbook.json"}
     assert (rows["x.py"]["added"], rows["x.py"]["removed"]) == (1, 1) and "+c" in rows["x.py"]["diff"]
     assert rows["p.png"]["diff"] is None and rows["playbook.json"]["diff"] is None
+
+
+def test_review_compares_a_versioned_package_folder_with_its_predecessor(tmp_path):
+    for root, version in (("a", "1.0.2"), ("b", "1.0.3")):
+        d = tmp_path / root / "package" / f"w-{version}"
+        d.mkdir(parents=True)
+        (d / "same.js").write_text("same")
+        (d / "info.json").write_text(version)
+    rows = review.changes(tmp_path / "a", tmp_path / "b")["files"]
+    assert [(r["path"], r["status"]) for r in rows] == [("package/w-1.0.3/info.json", "changed")]
