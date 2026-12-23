@@ -117,7 +117,7 @@
                   <p class="mt-2 text-sm whitespace-pre-line text-muted">{r.changes}</p>
                 {/if}
 
-                <h2 class="mt-6 text-sm font-semibold">Files{#if files[r.id]} ({files[r.id].length}){/if}</h2>
+                <h2 class="mt-6 text-sm font-semibold">{files[r.id] ? `Files (${files[r.id].length})` : 'Files'}</h2>
                 {#if files[r.id]}
                   <ul class="mt-2 divide-y divide-line overflow-hidden rounded-xl border border-line">
                     {#each files[r.id] as f (f.path)}
