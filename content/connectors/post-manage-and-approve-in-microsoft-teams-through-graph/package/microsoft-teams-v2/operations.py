@@ -757,7 +757,8 @@ def send_message_or_approval_form_to_bot(config, params, connector_info):
         endpoint = (config.get('bot_listener_url') or BOT_HOST) + BOT_SEND_MESSAGE_API
         secret = config.get('bot_listener_secret')
         headers = {'Content-Type': 'application/json', 'Authorization': 'Bearer {0}'.format(secret)} if secret else None
-        return make_rest_call(endpoint, method='POST', params=params, data=json.dumps(payload), headers=headers)
+        return make_rest_call(endpoint, method='POST', params=params, data=json.dumps(payload), headers=headers,
+                              secret_override=secret)
     except Exception as err:
         raise ConnectorError(str(err))
 
