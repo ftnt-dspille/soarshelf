@@ -4,7 +4,7 @@ import { requireSession } from './session';
 import { trustOf } from './trust';
 import { ID } from './submissions';
 import { blobKey } from './catalog';
-import { dispatchApproved } from './github';
+import { dispatchDecision } from './github';
 
 /** The review page's API: uploads that wait for a maintainer. Browser sessions only, never a CLI token. */
 async function requireMaintainer(req: Request, env: Env): Promise<Session> {
@@ -18,20 +18,27 @@ async function requireMaintainer(req: Request, env: Env): Promise<Session> {
 export async function list(req: Request, env: Env): Promise<Response> {
   await requireMaintainer(req, env);
   const { results } = await env.DB.prepare(
-    `SELECT id, login, filename, size, meta_json, reasons_json, slug, created_at FROM submissions
+    `SELECT id, login, filename, size, meta_json, reasons_json, checks_json, slug, created_at FROM submissions
      WHERE status = 'in-review' AND held_sha IS NOT NULL ORDER BY created_at LIMIT 100`
-  ).all<{ id: string; login: string; filename: string; size: number; meta_json: string; reasons_json: string; slug: string | null; created_at: string }>();
+  ).all<{ id: string; login: string; filename: string; size: number; meta_json: string; reasons_json: string; checks_json: string; slug: string | null; created_at: string }>();
   return json(
-    results.map((r) => ({
+    results.map((r) => {
+      const meta = JSON.parse(r.meta_json) as { title: string; summary?: string; version?: string; changes?: string };
+      return {
       id: r.id,
       login: r.login,
       filename: r.filename,
       size: r.size,
-      title: (JSON.parse(r.meta_json) as { title: string }).title,
+      title: meta.title,
+      summary: meta.summary ?? '',
+      version: meta.version ?? '',
+      changes: meta.changes ?? '',
       reasons: JSON.parse(r.reasons_json) as string[],
+      checks: JSON.parse(r.checks_json) as unknown[],
       slug: r.slug,
       createdAt: r.created_at
-    }))
+      };
+    })
   );
 }
 
@@ -69,13 +76,15 @@ export async function decide(req: Request, env: Env, id: string): Promise<Respon
   if (!done.meta.changes) throw new HttpError(409, 'This upload is no longer waiting for a review');
   if (b.action === 'approve') {
     try {
-      if (env.GITHUB_APP_ID) await dispatchApproved(env, id);
+      if (env.GITHUB_APP_ID) await dispatchDecision(env, id, 'approved');
       else if (env.DEV_LOGIN !== '1') throw new Error('GitHub App is not configured');
     } catch (e) {
       console.error('approve dispatch failed', id, e);
       await env.DB.prepare(`UPDATE submissions SET status = 'in-review', updated_at = ?1 WHERE id = ?2`).bind(nowIso(), id).run();
       throw new HttpError(502, 'Could not start publishing. Try again.');
     }
+  } else if (env.GITHUB_APP_ID) {
+    await dispatchDecision(env, id, 'rejected').catch((e) => console.error('reject dispatch failed', id, e));
   }
   return json({ status });
 }

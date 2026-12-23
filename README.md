@@ -20,7 +20,7 @@ Live at **https://soarshelf.pages.dev**.
 
 | Path | What |
 |---|---|
-| `content/` | Published items: `<type>/<slug>/meta.yaml` + one cleaned payload. `contributors.yaml` sets trust tiers. |
+| `content/` | Collections, and `contributors.yaml`, which sets trust tiers. Published items are in storage once `CATALOG_SOURCE=storage` ([docs/storage.md](docs/storage.md)); before that they are here: `<type>/<slug>/meta.yaml` + one cleaned payload. |
 | `pipeline/` | Python: checks, sanitizer, dependency analysis, site data build. |
 | `site/` | SvelteKit static site. Reads only what the pipeline writes to `site/static/data` and `site/static/downloads`. |
 | `docs/` | `plan.md` (roadmap, architecture, costs), `data-contract.md` (pipeline → site JSON). |

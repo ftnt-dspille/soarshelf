@@ -57,9 +57,9 @@ export async function dispatchSubmission(env: Env, id: string): Promise<void> {
   if (res.status !== 204) throw new Error(`repository_dispatch: ${res.status}`);
 }
 
-/** Publish an upload a maintainer approved. Only the id is sent. */
-export async function dispatchApproved(env: Env, id: string): Promise<void> {
-  const res = await gh(env, '/dispatches', { event_type: 'submission-approved', client_payload: { id } });
+/** A maintainer decided on a held upload: publish it, or just close its GitHub issue. Only the id is sent. */
+export async function dispatchDecision(env: Env, id: string, decision: 'approved' | 'rejected'): Promise<void> {
+  const res = await gh(env, '/dispatches', { event_type: `submission-${decision}`, client_payload: { id } });
   if (res.status !== 204) throw new Error(`repository_dispatch: ${res.status}`);
 }
 

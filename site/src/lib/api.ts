@@ -73,7 +73,7 @@ export function friendlyError(status: number, body: unknown): ApiError {
     case 403:
       return new ApiError(status, server ?? 'Your account can’t upload right now.');
     case 409:
-      return new ApiError(status, 'This exact file has already been submitted.', typeof b.id === 'string' ? b.id : null);
+      return typeof b.id === 'string' ? new ApiError(status, 'This exact file has already been submitted.', b.id) : new ApiError(status, server ?? 'Someone changed this meanwhile. Reload the page.');
     case 413:
       return new ApiError(status, 'The file is too large. Playbooks can be up to 2 MB, solution packs up to 20 MB.');
     case 429:
@@ -153,6 +153,43 @@ export function createSubmission(
     xhr.send(form);
   });
 }
+
+// --- Review page (maintainers) -------------------------------------------------
+
+export interface Review {
+  id: string;
+  login: string;
+  filename: string;
+  size: number;
+  title: string;
+  summary: string;
+  version: string;
+  changes: string;
+  reasons: string[];
+  checks: CheckResult[];
+  slug: string | null;
+  createdAt: string;
+}
+
+export interface FileChange {
+  path: string;
+  status: 'added' | 'changed' | 'removed';
+  size: number;
+  added: number;
+  removed: number;
+  /** Unified diff, or null when there is nothing readable to show (then `note` says why). */
+  diff: string | null;
+  note: string | null;
+}
+
+export const listReviews = () => call<Review[]>('/api/reviews');
+export const getReviewChanges = (id: string) => call<{ files: FileChange[] }>(`/api/reviews/${encodeURIComponent(id)}/changes`);
+export const decideReview = (id: string, action: 'approve' | 'reject', note: string) =>
+  call<{ status: SubmissionStatus }>(`/api/reviews/${encodeURIComponent(id)}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ action, note })
+  });
 
 export const STATUS_LABEL: Record<SubmissionStatus, string> = {
   checking: 'Checking',

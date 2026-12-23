@@ -19,6 +19,8 @@
   let { data } = $props();
 
   const POLL_MS = 4000;
+  // States that move on by themselves.
+  const MOVING = new Set(['checking', 'publishing']);
   const POLL_FOR_MS = 5 * 60 * 1000;
 
   let sub = $state<Submission | null>(null);
@@ -42,7 +44,7 @@
     const onVis = () => {
       hidden = document.hidden;
       // Catch up straight away when the tab comes back, rather than after a full interval.
-      if (!hidden && sub?.status === 'checking') load();
+      if (!hidden && sub && MOVING.has(sub.status)) load();
     };
     hidden = document.hidden;
     document.addEventListener('visibilitychange', onVis);
@@ -53,9 +55,9 @@
     return () => document.removeEventListener('visibilitychange', onVis);
   });
 
-  // Poll while the checks are running; pause in background tabs, stop after 5 minutes.
+  // Poll while it is being checked or published; pause in background tabs, stop after 5 minutes.
   $effect(() => {
-    if (!sub || sub.status !== 'checking' || hidden || gaveUp) return;
+    if (!sub || !MOVING.has(sub.status) || hidden || gaveUp) return;
     if (Date.now() - started > POLL_FOR_MS) {
       gaveUp = true;
       return;
@@ -83,7 +85,7 @@
     steps.push({
       label: s === 'publishing' ? 'Publishing' : 'In review',
       state: s === 'in-review' || s === 'publishing' ? 'current' : s === 'published' ? 'done' : 'todo',
-      note: s === 'in-review' ? 'Waiting for a maintainer' : s === 'publishing' ? 'Merging automatically' : undefined
+      note: s === 'in-review' ? 'Waiting for a maintainer' : s === 'publishing' ? 'Updating the site' : undefined
     });
     steps.push({ label: 'Published', state: s === 'published' ? 'done' : 'todo' });
     return steps;

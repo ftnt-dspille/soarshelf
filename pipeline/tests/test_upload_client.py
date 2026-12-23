@@ -324,3 +324,18 @@ def test_token_never_appears_in_output_on_failure(site, tmp_path, capsys):
     assert main(["whoami", "--site", site.base]) == 1
     out, err = capsys.readouterr()
     assert TOKEN not in out + err and "database down" in err
+
+
+def test_an_update_starts_from_the_listing_on_the_site(monkeypatch, tmp_path):
+    import io
+
+    seen = []
+
+    def fake(url, timeout=0):
+        seen.append(url)
+        return io.BytesIO(b"title: Demo\nsummary: S\nversion: 1.2.3\nuse_cases: [a, b, c, d]\n")
+
+    monkeypatch.setattr("urllib.request.urlopen", fake)
+    form = upload_client.meta_from_item("demo", tmp_path / "x.json", None, None, "https://shelf.example.com")
+    assert seen == ["https://shelf.example.com/data/meta/demo.yaml"]
+    assert (form["title"], form["version"], form["useCases"]) == ("Demo", "1.2.4", ["a", "b", "c"])

@@ -35,7 +35,7 @@ export async function trustOf(env: Env, s: Pick<Session, 'id' | 'login'>): Promi
 
 export const MIN_ACCOUNT_AGE_DAYS = 30;
 export const MAX_STRIKES = 2;
-export const dailyLimit = (t: Trust) => (t === 'new' ? 3 : 20);
+export const dailyLimit = (t: Trust) => (t === 'new' ? 3 : t === 'maintainer' ? 40 : 20);
 
 export interface Gate {
   trust: Trust;

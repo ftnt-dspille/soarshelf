@@ -6,7 +6,7 @@ import { HttpError } from './http';
  * a ceiling here, and each ceiling is checked before the write it protects.
  */
 
-export const DEFAULT_DAILY_SUBMISSION_CAP = 10;
+export const DEFAULT_DAILY_SUBMISSION_CAP = 40;
 export const DEFAULT_QUARANTINE_MAX_BYTES = 1024 * 1024 * 1024; // 1 GiB
 export const DEFAULT_QUARANTINE_STALE_HOURS = 24;
 

@@ -15,17 +15,20 @@ Per day unless noted. "Worst case" is what the guards allow, not what we expect.
 | Resource | Free limit | Our worst case with current limits | Guard |
 |---|---|---|---|
 | Workers requests (Worker and Pages Functions share one quota) | 100k/day, then hard-fail (Error 1027); no bill | Per-address limits alone allow about 172k/day from one address (poll 120/min). Refused requests still count. | Per-address D1 limits (device start 10/h, lookup 30/min, poll 120/min, report 20/h), the global sign-in cap (200/day), and the kill switch. **Not sufficient alone**: see "Owner settings" for a WAF rate-limit rule. |
-| Pages Functions (`/api/*` proxy, `/downloads/*` counter) | Counted in the Workers quota above | Every `/downloads/*` request that is not a static asset invokes the function, including icons and screenshots. | `COUNT_DOWNLOADS=false` stops the D1 write; a `_routes.json` exclude for image paths would stop the invocations (not done, see below). |
-| D1 rows written | 100k/day, then hard-fail; no bill | Submissions: about 6 writes each, 10/day = about 60. Sign-in starts: 200/day = about 1,000. Polls: one write per pending device per minute, plus one rate-limit write per allowed poll (up to 120/min per address). Downloads: one write per counted package download, unlimited. | Submission cap; global sign-in cap; read-first rate limiter (refused requests write nothing); poll writes throttled to once a minute; `COUNT_DOWNLOADS=false`. Residual: a single address at the poll limit can spend about 170k writes/day, and downloads are uncapped. |
+| Pages Functions (`/api/*` proxy, downloads, pages served from storage) | Counted in the Workers quota above | Every request except the site's own code files (`/_app/*`, excluded in `static/_routes.json`). | `COUNT_DOWNLOADS=false` stops the D1 write per download. Past the daily quota Cloudflare can serve the last deployment's files instead (Pages project > Settings > Functions > Fail open). |
+| D1 rows written | 100k/day, then hard-fail; no bill | Submissions: about 6 writes each, 40/day = about 240. Sign-in starts: 200/day = about 1,000. Polls: one write per pending device per minute, plus one rate-limit write per allowed poll (up to 120/min per address). Downloads: one write per counted package download, unlimited. | Submission cap; global sign-in cap; read-first rate limiter (refused requests write nothing); poll writes throttled to once a minute; `COUNT_DOWNLOADS=false`. Residual: a single address at the poll limit can spend about 170k writes/day, and downloads are uncapped. |
+| D1 rows written by publishing | Same 100k/day | About 1,200 per publish (new files, plus marking the files the new site uses). At 40 publishes a day that is 48k. | Daily submission cap (40). |
 | D1 rows read | 5M/day | Hundreds of thousands at most under abuse (reads are cheap per request). | Same limits as above. |
 | D1 storage | 5 GB | Under 10 MB: quarantine ledger is bounded by the byte cap, rate-limit rows are pruned per key, the rest grows with real content only. | Byte cap; daily sweep. |
-| R2 Class A ops (PUT, copy, list) | 1M/month, then billed when a card is on file | Quarantine PUT only after the reservation: at most 10/day, about 300/month. | Daily submission cap; reservation before the write. |
-| R2 Class B ops (GET, HEAD) | 10M/month, then billed | Internal file reads: at most 10/day, about 300/month. DELETE is free. | Daily submission cap. |
+| R2 Class A ops (PUT, copy, list) | 1M/month, then billed when a card is on file | Quarantine PUT only after the reservation: at most 40/day, about 1,200/month. | Daily submission cap; reservation before the write. |
+| R2 Class B ops (GET, HEAD) | 10M/month, then billed | Internal file reads: at most 40/day, about 1,200/month. DELETE is free. | Daily submission cap. |
 | R2 storage | 10 GB-month, then billed | Quarantine holds at most 1 GiB at once (ledger-enforced), and objects are deleted at intake or by the daily sweep, so at most about 1 GB-month per day of stale data. | `QUARANTINE_MAX_BYTES` (1 GiB); `QUARANTINE_STALE_HOURS` (24); 30-day lifecycle rule as backstop. |
-| Pages builds (one per push to `main`) | 500/month; Direct Upload may or may not count (unverified, see below) | Current: 82 pushes to `main` in the last 30 days. Worst from submissions: 10/day = 300/month, plus owner, hub-refresh and pack-follow merges. | Daily submission cap bounds the submission share to 300/month. Note: `ci.yml` deploys every push to `main` (no path filter). |
+| R2 catalogue storage | Same 10 GB-month | At most 8 GiB, plus 1 GiB of quarantine. Now about 0.1 GB. | `CATALOG_MAX_BYTES`, reserved in D1 before each write. |
+| R2 catalogue operations | Same 1M writes and 10M reads a month | About 150 writes per publish: 40 a day is 180k a month. One read per page or file view, so at most the 100k/day request quota: 3M a month. | Daily submission cap; the Workers request quota. |
+| Pages builds (one per push to `main`) | 500/month; Direct Upload may or may not count (unverified, see below) | Current: 82 pushes to `main` in the last 30 days. Submissions make none after the switch to storage. | `ci.yml` deploys every push to `main` (no path filter). |
 | Cron triggers | 5 per account | 1 (daily sweep). | n/a |
 | Turnstile | No charge on the free plan (verify on the dashboard) | One siteverify per browser upload or CLI approval; bounded by the submission cap and per-address limits. | Kill switch and caps are checked before the Turnstile call on uploads. |
-| GitHub Actions | Free for public repositories | One `submission` run per accepted or rejected intake, at most 10/day. CI runs per PR and per push. | Daily submission cap. |
+| GitHub Actions | Free for public repositories | One `submission` run per accepted or rejected intake, at most 40/day. CI runs per PR and per push. | Daily submission cap. |
 | GitHub API (App token, dispatch, issues) | 5,000 requests/hour per installation | At most a few per submission, plus one issue per reported item at 3 reports. | Daily submission cap; report limit per address. |
 
 ## What each guard does
@@ -34,7 +37,7 @@ Per day unless noted. "Worst case" is what the guards allow, not what we expect.
   lowercasing) pauses submissions, the CLI sign-in start, lookup, approve, deny and token
   poll. The refusal is a 503 and happens before any D1 or R2 write. Token revocation,
   whoami and logout still work.
-- `DAILY_SUBMISSION_CAP` (default 10, per UTC day, all accounts): once spent, a submission
+- `DAILY_SUBMISSION_CAP` (default 40, per UTC day, all accounts): once spent, a submission
   gets 503 `Uploads are paused` before the body is read and before any R2 write. The
   reservation is an atomic conditional upsert, so parallel uploads cannot overshoot.
 - `QUARANTINE_MAX_BYTES` (default 1 GiB): table `quarantine` records each object's bytes;
@@ -55,6 +58,9 @@ Per day unless noted. "Worst case" is what the guards allow, not what we expect.
 
 ## Pages builds: content-only merges
 
+After the switch to storage (`docs/storage.md`) publishing an item makes no Pages deployment; only site code does.
+Before it:
+
 `ci.yml` deploys on every push to `main`. A content-only merge needs a deploy (the site is
 built from `content/`), so it is not waste. Docs-only and `.github`-only merges also deploy,
 which is wasted but harmless. We did not add a path filter for the deploy step: with
@@ -65,8 +71,6 @@ merges into at most one running and one queued deploy.
 
 ## Not done (and why)
 
-- `_routes.json` excluding image paths from Functions: it would cut Functions invocations
-  but needs a deploy to verify. Recommended once the site is live.
 - Per-address poll limit on Cloudflare's rate-limiting binding (no D1 writes): not verified
   on the free plan.
 - Pages build quota for Direct Upload: Cloudflare's limits page lists 500 builds a month

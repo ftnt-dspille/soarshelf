@@ -6,6 +6,7 @@
   import Search from '@lucide/svelte/icons/search';
   import LogIn from '@lucide/svelte/icons/log-in';
   import Inbox from '@lucide/svelte/icons/inbox';
+  import ClipboardCheck from '@lucide/svelte/icons/clipboard-check';
   import LogOut from '@lucide/svelte/icons/log-out';
   import { goto } from '$app/navigation';
   import { loginUrl } from '#lib/api';
@@ -45,7 +46,7 @@
   async function signOut() {
     menuOpen = false;
     await session.signOut();
-    if (page.url.pathname.startsWith('/me')) goto('/');
+    if (page.url.pathname.startsWith('/me') || page.url.pathname === '/review') goto('/');
   }
 </script>
 
@@ -99,6 +100,7 @@
                 <p class="text-xs text-faint">Signed in with GitHub</p>
               </div>
               <a role="menuitem" href="/me" class="flex items-center gap-2.5 px-3.5 py-2.5 text-sm hover:bg-surface-2"><Inbox size={15} class="text-faint" aria-hidden="true" />My submissions</a>
+              {#if session.me.trust === 'maintainer'}<a role="menuitem" href="/review" class="flex items-center gap-2.5 px-3.5 py-2.5 text-sm hover:bg-surface-2"><ClipboardCheck size={15} class="text-faint" aria-hidden="true" />Review uploads</a>{/if}
               <button role="menuitem" type="button" onclick={signOut} class="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm hover:bg-surface-2"><LogOut size={15} class="text-faint" aria-hidden="true" />Sign out</button>
             </div>
           {/if}
@@ -132,6 +134,7 @@
       <div class="mt-2 border-t border-line pt-2">
         {#if session.me}
           <a href="/me" class="block rounded-md px-3 py-2.5 text-[15px] text-fg hover:bg-surface-2">My submissions</a>
+          {#if session.me.trust === 'maintainer'}<a href="/review" class="block rounded-md px-3 py-2.5 text-[15px] text-fg hover:bg-surface-2">Review uploads</a>{/if}
           <button type="button" onclick={signOut} class="block w-full rounded-md px-3 py-2.5 text-left text-[15px] text-fg hover:bg-surface-2">Sign out ({session.me.login})</button>
         {:else}
           <a href={loginUrl(page.url.pathname)} data-sveltekit-reload class="block rounded-md px-3 py-2.5 text-[15px] text-fg hover:bg-surface-2">Sign in with GitHub</a>
