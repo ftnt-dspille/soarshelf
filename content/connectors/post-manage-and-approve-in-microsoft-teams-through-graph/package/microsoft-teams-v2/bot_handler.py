@@ -39,7 +39,9 @@ def generate_botframework_token(config, connector_info, config_id):
         app_client_secret = config.get('app_pass')
         payload = {'grant_type': 'client_credentials','client_id': app_id,'client_secret': app_client_secret, 'scope': BOT_DEFAULT_SCOPE}
         ts_now = time.time() - 30
-        resp = requests.request("POST", token_url, headers=headers, data=payload)
+        # Honor the connector's SSL toggle like the Graph path does (the shipped default stays verification on).
+        resp = requests.request("POST", token_url, headers=headers, data=payload,
+                                verify=config.get("verify_ssl", True))
         json_resp = resp.json()
         if resp.ok:
             config['botframeworkAccessToken'] = json_resp.get('access_token')
