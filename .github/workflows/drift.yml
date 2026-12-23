@@ -32,11 +32,20 @@ jobs:
           uv venv
           uv pip install -e .
 
+      # Published items: in storage after the switch (docs/storage.md), in content/ before it.
+      - name: Fetch the published items
+        if: vars.CATALOG_SOURCE == 'storage'
+        env:
+          SOARSHELF_SITE: ${{ vars.SITE_ORIGIN }}
+        run: |
+          pipeline/.venv/bin/soarshelf workspace /tmp/w
+          echo "CONTENT=/tmp/w/content" >> "$GITHUB_ENV"
+
       - name: Check
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          pipeline/.venv/bin/soarshelf drift --content content > /tmp/drift.txt || true
+          pipeline/.venv/bin/soarshelf drift --content "${CONTENT:-content}" > /tmp/drift.txt || true
           cat /tmp/drift.txt
           { echo '```'; cat /tmp/drift.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 

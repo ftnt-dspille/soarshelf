@@ -1,0 +1,56 @@
+name: catalog-backup
+
+# Every version of every item ever published, copied out of Cloudflare each night into this repository's
+# `catalog-backup` release (docs/storage.md says how to restore from it). Skipped when nothing was published.
+on:
+  schedule:
+    - cron: "41 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalog-backup
+
+jobs:
+  backup:
+    if: vars.CATALOG_SOURCE == 'storage' || vars.CATALOG_MIRROR == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SOARSHELF_SITE: ${{ vars.SITE_ORIGIN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+        with:
+          python-version: "3.14"
+      - run: |
+          id=$(curl -fsS "$SOARSHELF_SITE/api/catalog" | jq -r .id)
+          [[ "$id" =~ ^[0-9]+$ ]] || { echo "no published state"; exit 1; }
+          gh release view catalog-backup >/dev/null 2>&1 || gh release create catalog-backup --prerelease --latest=false \
+            --title "Catalogue backup" --notes "Nightly copy of every published item version. See docs/storage.md."
+          have=$(gh release view catalog-backup --json assets --jq '.assets | sort_by(.createdAt) | .[].name')
+          if grep -q "^catalog-$id\." <<<"$have"; then echo "snapshot $id is already backed up"; exit 0; fi
+          uv venv /tmp/p
+          uv pip install --python /tmp/p/bin/python -e pipeline
+          # Start from the last backup: only versions published since are downloaded.
+          mkdir -p /tmp/b/backup /tmp/last
+          last=$(tail -1 <<<"$have" | sed 's/\.part.*//')
+          if [ -n "$last" ]; then
+            gh release download catalog-backup --pattern "$last.part*" --dir /tmp/last
+            cat /tmp/last/* | tar -x -C /tmp/b
+          fi
+          /tmp/p/bin/soarshelf catalog backup --out /tmp/b/backup
+          # A release file may be 2 GB at most.
+          cd /tmp && tar -c -C /tmp/b backup | split -b 1900M - "catalog-$id.tar.part"
+          gh release upload catalog-backup catalog-"$id".tar.part* --clobber
+          # Keep the newest three.
+          gh release view catalog-backup --json assets --jq '.assets | sort_by(.createdAt) | reverse | .[].name' \
+            | sed 's/\.part.*//' | awk '!s[$0]++' | tail -n +4 | while read -r old; do
+                gh release view catalog-backup --json assets --jq '.assets[].name' | grep "^$old\.part" \
+                  | xargs -r -n1 gh release delete-asset catalog-backup --yes
+              done

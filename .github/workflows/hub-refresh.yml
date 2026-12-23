@@ -23,10 +23,20 @@ jobs:
         run: |
           uv venv
           uv pip install -e .
+      # Published items: in storage after the switch (docs/storage.md), in content/ before it.
+      - name: Fetch the published items
+        if: vars.CATALOG_SOURCE == 'storage'
+        env:
+          SOARSHELF_SITE: ${{ vars.SITE_ORIGIN }}
+        run: |
+          pipeline/.venv/bin/soarshelf workspace /tmp/w
+          echo "CONTENT=/tmp/w/content" >> "$GITHUB_ENV"
+      - working-directory: pipeline
+        run: |
           .venv/bin/soarshelf hub-index
           # The names the icons are needed for come from a build of the current content:
           # only what the site references is fetched and committed.
-          .venv/bin/soarshelf build --content ../content --out /tmp/site-static
+          .venv/bin/soarshelf build --content "${CONTENT:-../content}" --out /tmp/site-static
           .venv/bin/soarshelf hub-icons --no-prune --index /tmp/site-static/data/index.json
           # Icons for items we removed are deleted with that content change (CI checks it), not here.
       - name: Open PR if changed

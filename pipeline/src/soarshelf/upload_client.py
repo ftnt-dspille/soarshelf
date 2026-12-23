@@ -348,8 +348,6 @@ def run_logout(site_arg: str | None) -> int:
     return 0
 
 
-ITEM_DIRS = ("connectors", "widgets", "playbooks", "solution-packs")
-RAW_CONTENT = "https://raw.githubusercontent.com/ftnt-dspille/soarshelf/main/content"
 
 
 def _bump(v: str) -> str:
@@ -377,7 +375,7 @@ def _package_version(file: Path) -> str | None:
     return None
 
 
-def meta_from_item(item: str, file: Path, version: str | None, changes: str | None) -> dict:
+def meta_from_item(item: str, file: Path, version: str | None, changes: str | None, site: str) -> dict:
     """The submission form for an update of an item already on the site: its listing text as it stands,
     a new version and a changelog line."""
     import urllib.error
@@ -385,18 +383,15 @@ def meta_from_item(item: str, file: Path, version: str | None, changes: str | No
 
     import yaml
 
-    current = None
-    for d in ITEM_DIRS:
-        try:
-            with urllib.request.urlopen(f"{RAW_CONTENT}/{d}/{item}/meta.yaml", timeout=20) as r:
-                current = yaml.safe_load(r.read().decode()) or {}
-                break
-        except urllib.error.HTTPError:
-            continue
-        except OSError as exc:
-            raise UploadError(f"cannot read item {item}: {exc}") from None
-    if current is None:
-        raise UploadError(f"no item '{item}' on soarshelf (looked in {', '.join(ITEM_DIRS)})")
+    try:
+        with urllib.request.urlopen(f"{site}/data/meta/{item}.yaml", timeout=20) as r:
+            current = yaml.safe_load(r.read().decode()) or {}
+    except urllib.error.HTTPError as exc:
+        if exc.code == 404:
+            raise UploadError(f"no item '{item}' on {site}") from None
+        raise UploadError(f"cannot read item {item}: {exc}") from None
+    except OSError as exc:
+        raise UploadError(f"cannot read item {item}: {exc}") from None
     new_version = version or _package_version(file) or _bump(str(current.get("version") or "1.0.0"))
     e = current.get("enhances") or None
     return {
@@ -425,7 +420,7 @@ def run_submit(file: Path, meta: Path | None, site_arg: str | None, *, item: str
         if meta is not None:
             form = _read_meta(meta)
         elif item:
-            form = meta_from_item(item, file, version, changes)
+            form = meta_from_item(item, file, version, changes, base)
         else:
             raise UploadError("give --item <slug> (update an item) or --meta <form.json> (a new item)")
         try:

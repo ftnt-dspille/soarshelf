@@ -14,6 +14,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# vars.CATALOG_SOURCE = storage: published items live in storage, not in content/ (docs/storage.md). A push to main
+# then only ships site code. Anything else: content/ is what gets published, as before.
+env:
+  SOARSHELF_SITE: ${{ vars.SITE_ORIGIN }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -33,8 +38,26 @@ jobs:
           # Drop this ignore as soon as a fixed pillow lands.
           .venv/bin/pip-audit --skip-editable --ignore-vuln CVE-2026-137940
 
+      - name: Items are not published from this repository any more
+        if: vars.CATALOG_SOURCE == 'storage' && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          touched=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --paginate --jq '.[] | select(.status != "removed") | .filename' \
+            | grep -E '^content/(playbooks|solution-packs|connectors|widgets)/' || true)
+          [ -z "$touched" ] || { echo "::error::Upload items on $SOARSHELF_SITE/submit instead; files under content/ are not published."; exit 1; }
+
+      # Build with what is published, so a code change is checked against the real catalogue.
+      - name: Fetch the published items
+        if: vars.CATALOG_SOURCE == 'storage'
+        run: |
+          pipeline/.venv/bin/soarshelf workspace /tmp/w
+          echo "CONTENT=/tmp/w/content" >> "$GITHUB_ENV"
+
       # The readable YAML views next to each playbook must match the JSON they came from.
       - name: Playbook YAML views are current
+        if: vars.CATALOG_SOURCE != 'storage'
         run: pipeline/.venv/bin/soarshelf yaml --check
 
       # Fails the build if any item in content/ has a blocking finding.
@@ -43,12 +66,13 @@ jobs:
           # Check against the live public catalog; the committed snapshot is
           # only the offline fallback.
           SOARSHELF_HUB_LIVE: "1"
-        run: pipeline/.venv/bin/soarshelf build --content content --out site/static
+        run: pipeline/.venv/bin/soarshelf build --content "${CONTENT:-content}" --out site/static
 
       # A new or changed connector must meet the quality bar (docs/RUBRIC.md).
       # Scoped to connectors touched in this change, so the existing catalog's
       # lower-graded connectors never block an unrelated PR.
       - name: Connector grade gate
+        if: vars.CATALOG_SOURCE != 'storage'
         env:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
@@ -64,6 +88,7 @@ jobs:
       # in a FortiSOAR-like environment (its Python, its shipped libraries, then the
       # connector's requirements.txt). Same diff scope as the grade gate.
       - name: Connector static load check
+        if: vars.CATALOG_SOURCE != 'storage'
         env:
           BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
         run: |
@@ -75,6 +100,7 @@ jobs:
 
       # An item removal must remove the hub icons only it used, in the same change.
       - name: No leftover hub icons
+        if: vars.CATALOG_SOURCE != 'storage'
         run: pipeline/.venv/bin/soarshelf hub-icons --check --index site/static/data/index.json
 
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -89,6 +115,7 @@ jobs:
         working-directory: site
         env:
           PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+          SITE_COMMIT: ${{ github.sha }}
         run: |
           pnpm install --frozen-lockfile
           pnpm audit --prod --audit-level high
@@ -99,12 +126,32 @@ jobs:
       # Deploys exactly what was just checked and built. Skipped until the
       # Cloudflare account is configured (docs/deploy.md).
       - name: Deploy to Cloudflare Pages
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_ACCOUNT_ID != ''
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_ACCOUNT_ID != '' && vars.CATALOG_SOURCE != 'storage'
         working-directory: site
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: pnpm dlx wrangler@4.147.0 pages deploy build --project-name soarshelf --branch main
+
+      # Before the switch to storage: keep storage equal to what this push published, so both can be compared.
+      - name: Mirror to storage
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CATALOG_MIRROR == 'true' && vars.CATALOG_SOURCE != 'storage'
+        env:
+          INTERNAL_TOKEN: ${{ secrets.INTERNAL_TOKEN }}
+        run: pipeline/.venv/bin/soarshelf catalog mirror --by "$GITHUB_ACTOR" --code "$GITHUB_SHA"
+
+      # Site code only: deploy it, then make the pages it builds from the published items live.
+      - name: Deploy the site code
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.CLOUDFLARE_ACCOUNT_ID != '' && vars.CATALOG_SOURCE == 'storage'
+        env:
+          INTERNAL_TOKEN: ${{ secrets.INTERNAL_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+        run: |
+          sed -i '0,/^CATALOG_SOURCE = "repo"/s//CATALOG_SOURCE = "storage"/' site/wrangler.toml
+          pipeline/.venv/bin/soarshelf publish --by "$GITHUB_ACTOR" code \
+            --deploy "pnpm dlx wrangler@4.147.0 pages deploy --project-name soarshelf --branch main"
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:

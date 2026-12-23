@@ -13,7 +13,9 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import tarfile
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -24,6 +26,7 @@ from typing import Any
 import yaml
 
 DEFAULT_SITE = "https://soarshelf.pages.dev"
+REPO = "ftnt-dspille/soarshelf"
 ITEM_DIRS = ("playbooks", "solution-packs", "connectors", "widgets")
 _ITEM = re.compile(r"^(?:%s)/[a-z0-9][a-z0-9-]{0,80}$" % "|".join(ITEM_DIRS))
 _SHA = re.compile(r"^[0-9a-f]{64}$")
@@ -244,6 +247,13 @@ def push(client: Client, content: Path, site: Path, *, state: dict[str, Any] | N
             "files": len(files)}
 
 
+def mirror(client: Client, content: Path, site: Path, *, by: str, code: str) -> dict[str, Any]:
+    """Make storage equal to ``content`` and the site built from it, whatever was there before."""
+    with tempfile.TemporaryDirectory() as tmp:
+        state = pull(client, Path(tmp) / "content") if client.live() else None
+    return push(client, content, site, state=state, action="import", by=by, code=code)
+
+
 def app_files(client: Client, site_sha: str) -> dict[str, list[Any]]:
     """The live site's own code files (/_app/immutable/...)."""
     files = json.loads(client.blob(site_sha))["files"]
@@ -321,10 +331,44 @@ def backup(client: Client, out: Path) -> int:
     (out / "sources").mkdir(parents=True, exist_ok=True)
     shas = sorted({r["sha"] for r in rows})
     for sha in shas:
-        (out / "sources" / f"{sha}.tar.gz").write_bytes(_source(client, sha))
+        dest = out / "sources" / f"{sha}.tar.gz"
+        if not dest.is_file() or sha256(dest.read_bytes()) != sha:       # kept from the previous backup
+            dest.write_bytes(_source(client, sha))
     (out / "versions.json").write_text(json.dumps(rows, indent=1))
     (out / "live.json").write_text(json.dumps(live, indent=1))
     return len(shas)
+
+
+def start_change(client: Client, a: Any) -> None:
+    """Start the catalog workflow for a maintainer's change. It runs with GitHub's own permission check."""
+    if not _ITEM.match(a.item):
+        raise CatalogError(f"{a.item}: expected <folder>/<slug>, for example connectors/aws-extended")
+    rows = client.get_json(f"/api/catalog/versions/{a.item}")
+    if not rows:
+        raise CatalogError(f"{a.item} was never published")
+    fields = {"action": a.catalog_cmd, "item": a.item, "note": a.note}
+    if a.catalog_cmd == "restore":
+        fields["version"] = a.version
+    if a.catalog_cmd == "edit":
+        if not (a.folder / "meta.yaml").is_file():
+            raise CatalogError(f"{a.folder} has no meta.yaml")
+        archive = gzip.compress(tar_item(a.folder), 9, mtime=0)
+        fields["edit"] = sha256(archive)
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / f"{fields['edit']}.tar.gz"
+            f.write_bytes(archive)
+            if subprocess.run(["gh", "release", "view", "catalog-edits", "-R", REPO], capture_output=True).returncode:
+                _gh("release", "create", "catalog-edits", "-R", REPO, "--draft", "--title", "Edits in flight",
+                    "--notes", "Working storage of the catalog workflow. Leave it as a draft.")
+            _gh("release", "upload", "catalog-edits", str(f), "--clobber", "-R", REPO)
+    _gh("workflow", "run", "catalog.yml", "-R", REPO, *(x for k, v in fields.items() if v for x in ("-f", f"{k}={v}")))
+    print(f"started: https://github.com/{REPO}/actions/workflows/catalog.yml")
+
+
+def _gh(*args: str) -> None:
+    r = subprocess.run(["gh", *args], capture_output=True, text=True)
+    if r.returncode:
+        raise CatalogError(f"gh {args[0]} {args[1]}: {(r.stderr or r.stdout).strip()[:300]}")
 
 
 # --- command line ---------------------------------------------------------------------------------
@@ -347,13 +391,14 @@ def add_parser(sub: Any) -> None:
     x.add_argument("--code", required=True, help="the commit the site was built from")
     for f in ("--slug", "--version", "--note"):
         x.add_argument(f, default="")
+    x = s.add_parser("mirror", help="make storage equal to content/ and the built site (before the switch to storage)")
+    x.add_argument("--content", type=Path, default=content)
+    x.add_argument("--site", type=Path, default=build)
+    x.add_argument("--by", required=True)
+    x.add_argument("--code", required=True)
     x = s.add_parser("compare", help="list differences between storage and a content folder; exit 1 when there are any")
     x.add_argument("--content", type=Path, default=content)
     x.add_argument("--site", type=Path)
-    x = s.add_parser("restore", help="put an earlier version of one item back into content/")
-    x.add_argument("item")
-    x.add_argument("version")
-    x.add_argument("--content", type=Path, default=content)
     x = s.add_parser("check-app", help="fail when the build's code files are not the deployed ones")
     x.add_argument("--state", type=Path, required=True)
     x.add_argument("--site", type=Path, default=build)
@@ -366,6 +411,21 @@ def add_parser(sub: Any) -> None:
     x = s.add_parser("fetch", help="unpack a held upload")
     x.add_argument("sha")
     x.add_argument("--out", type=Path, required=True)
+    x = s.add_parser("unpack", help="unpack an item archive")
+    x.add_argument("archive", type=Path)
+    x.add_argument("--out", type=Path, required=True)
+    for name, text in (("restore", "switch a published item back to an earlier version"),
+                       ("remove", "take a published item off the shelf; its versions stay stored"),
+                       ("edit", "publish an edited copy of an item's folder")):
+        x = s.add_parser(name, help=f"{text} (starts the catalog workflow; needs `gh` and write access)")
+        x.add_argument("item", help="<folder>/<slug>, for example connectors/aws-extended")
+        if name == "restore":
+            x.add_argument("version")
+        if name == "edit":
+            x.add_argument("folder", type=Path)
+        x.add_argument("--note", default="", help="why, for the history")
+    x = s.add_parser("versions", help="every published version of an item, newest first")
+    x.add_argument("item")
     x = s.add_parser("backup", help="download every published version")
     x.add_argument("--out", type=Path, required=True)
     p.set_defaults(fn=main)
@@ -381,12 +441,22 @@ def main(a: Any) -> int:
             state = json.loads(a.state.read_text()) if a.state else None
             print(json.dumps(push(client, a.content, a.site, state=state, action=a.action, by=a.by, code=a.code,
                                   slug=a.slug, version=a.version, note=a.note)))
+        elif a.catalog_cmd == "mirror":
+            res = mirror(client, a.content, a.site, by=a.by, code=a.code)
+            print(f"snapshot {res['id']}: {len(res['changed'])} item(s) changed, {res['uploaded']} file(s) uploaded")
         elif a.catalog_cmd == "compare":
             diff = compare(client, a.content, a.site)
             print("\n".join(diff) if diff else "storage and the folder match")
             return 1 if diff else 0
-        elif a.catalog_cmd == "restore":
-            print(restore(client, a.content, a.item, a.version))
+        elif a.catalog_cmd in ("restore", "remove", "edit"):
+            start_change(client, a)
+        elif a.catalog_cmd == "versions":
+            if not _ITEM.match(a.item):
+                raise CatalogError(f"{a.item}: expected <folder>/<slug>")
+            for r in client.get_json(f"/api/catalog/versions/{a.item}"):
+                print(f"{r['version']:12} {r['publishedAt'][:16].replace('T', ' ')}  {r['sha'][:12]}")
+        elif a.catalog_cmd == "unpack":
+            untar_item(a.archive.read_bytes(), a.out)
         elif a.catalog_cmd == "check-app":
             check_app(client, json.loads(a.state.read_text()), a.site)
         elif a.catalog_cmd == "keep-app":

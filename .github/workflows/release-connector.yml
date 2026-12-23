@@ -28,7 +28,7 @@ on:
   workflow_call:
     inputs:
       item:
-        description: soarshelf item slug this connector updates (content/connectors/<slug>)
+        description: soarshelf item slug this connector updates
         required: true
         type: string
       site:
@@ -83,11 +83,12 @@ jobs:
 
       - name: Version is newer than soarshelf's
         env:
+          SITE: ${{ inputs.site }}
           ITEM: ${{ inputs.item }}
           V: ${{ steps.ver.outputs.version }}
         run: |
-          cur=$(curl -fsSL "https://raw.githubusercontent.com/ftnt-dspille/soarshelf/main/content/connectors/$ITEM/meta.yaml" | sed -n 's/^version: *//p' | tr -d "'\"")
-          [ -n "$cur" ] || { echo "::error::no soarshelf item '$ITEM' (content/connectors/$ITEM)"; exit 1; }
+          cur=$(curl -fsSL "$SITE/data/meta/$ITEM.yaml" | sed -n 's/^version: *//p' | tr -d "'\"")
+          [ -n "$cur" ] || { echo "::error::no soarshelf item '$ITEM'"; exit 1; }
           if [ "$(printf '%s\n%s\n' "$cur" "$V" | sort -V | tail -1)" != "$V" ] || [ "$cur" = "$V" ]; then
             echo "::error::soarshelf already has $ITEM $cur; tag a newer version (for example v$(echo "$cur" | awk -F. '{print $1"."$2"."$3+1}'))"
             exit 1
@@ -196,7 +197,7 @@ jobs:
           pip install -q "soarshelf @ git+https://github.com/ftnt-dspille/soarshelf.git#subdirectory=pipeline"
           # The listing text (and the enhanced-fork details) come from the item already on soarshelf;
           # only the version and changelog change.
-          curl -fsSL "https://raw.githubusercontent.com/ftnt-dspille/soarshelf/main/content/connectors/$ITEM/meta.yaml" -o current.yaml
+          curl -fsSL "$SOARSHELF_SITE/data/meta/$ITEM.yaml" -o current.yaml
           python3 - <<'EOF'
           import json, os, yaml
           m = yaml.safe_load(open("current.yaml")) or {}
