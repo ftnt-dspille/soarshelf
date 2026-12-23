@@ -4,7 +4,7 @@ import { ID, STATUSES } from './submissions';
 import { releaseQuarantine } from './guards';
 
 /** Action → Worker. Bearer INTERNAL_TOKEN; never reachable with a browser session. */
-function requireInternal(req: Request, env: Env): void {
+export function requireInternal(req: Request, env: Env): void {
   const auth = req.headers.get('authorization') ?? '';
   if (!env.INTERNAL_TOKEN || env.INTERNAL_TOKEN.length < 32 || !safeEqual(auth, `Bearer ${env.INTERNAL_TOKEN}`))
     throw new HttpError(401, 'Unauthorized');
@@ -12,9 +12,9 @@ function requireInternal(req: Request, env: Env): void {
 
 async function row(env: Env, id: string) {
   if (!ID.test(id)) throw new HttpError(404, 'Not found');
-  const r = await env.DB.prepare('SELECT id, github_id, login, filename, meta_json, status FROM submissions WHERE id = ?')
+  const r = await env.DB.prepare('SELECT id, github_id, login, filename, meta_json, status, slug, held_sha FROM submissions WHERE id = ?')
     .bind(id)
-    .first<{ id: string; github_id: number; login: string; filename: string; meta_json: string; status: string }>();
+    .first<{ id: string; github_id: number; login: string; filename: string; meta_json: string; status: string; slug: string | null; held_sha: string | null }>();
   if (!r) throw new HttpError(404, 'Not found');
   return r;
 }
@@ -22,7 +22,7 @@ async function row(env: Env, id: string) {
 export async function meta(req: Request, env: Env, id: string): Promise<Response> {
   requireInternal(req, env);
   const r = await row(env, id);
-  return json({ id: r.id, login: r.login, githubId: r.github_id, filename: r.filename, meta: JSON.parse(r.meta_json) });
+  return json({ id: r.id, login: r.login, githubId: r.github_id, filename: r.filename, meta: JSON.parse(r.meta_json), status: r.status, slug: r.slug, held: r.held_sha });
 }
 
 export async function file(req: Request, env: Env, id: string): Promise<Response> {
@@ -65,6 +65,7 @@ export async function result(req: Request, env: Env, id: string): Promise<Respon
   const prUrl = typeof b.prUrl === 'string' && b.prUrl.startsWith(`https://github.com/${env.REPO}/pull/`) ? b.prUrl : null;
   const slug = typeof b.slug === 'string' && SLUG.test(b.slug) ? b.slug : null;
   const decision = ['publish', 'review', 'reject'].includes(b.decision as string) ? (b.decision as string) : null;
+  const sha = (v: unknown) => (typeof v === 'string' && /^[0-9a-f]{64}$/.test(v) ? v : null);
   const reasons = Array.isArray(b.reasons) ? b.reasons.filter((x) => typeof x === 'string').slice(0, 50).map((x) => (x as string).slice(0, 300)) : [];
 
   // A follow-up event (PR merged/closed) only sends status: keep earlier details.
@@ -72,10 +73,11 @@ export async function result(req: Request, env: Env, id: string): Promise<Respon
     `UPDATE submissions SET status = ?1,
        decision = COALESCE(?2, decision), reasons_json = CASE WHEN ?3 = '[]' THEN reasons_json ELSE ?3 END,
        checks_json = CASE WHEN ?4 = '[]' THEN checks_json ELSE ?4 END,
-       pr_url = COALESCE(?5, pr_url), slug = COALESCE(?6, slug), updated_at = ?7
+       pr_url = COALESCE(?5, pr_url), slug = COALESCE(?6, slug), updated_at = ?7,
+       held_sha = COALESCE(?9, held_sha), review_sha = COALESCE(?10, review_sha)
      WHERE id = ?8`
   )
-    .bind(b.status, decision, JSON.stringify(reasons), JSON.stringify(cleanChecks(b.checks)), prUrl, slug, nowIso(), id)
+    .bind(b.status, decision, JSON.stringify(reasons), JSON.stringify(cleanChecks(b.checks)), prUrl, slug, nowIso(), id, sha(b.held), sha(b.review))
     .run();
 
   if (b.strike === true && r.status === 'checking') {

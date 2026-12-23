@@ -479,13 +479,18 @@ def _bump(v: str) -> str:
 
 
 def _kept_on_update(item: Path, new_files: dict[str, bytes] | None) -> dict[str, bytes]:
-    """What an update must carry over from the item folder it replaces: the item's icon, and its pictures
-    (package images/) when the new package brings none. Without this an update that uploads only code wipes
+    """What an update must carry over from the item folder it replaces: the item's icon, its
+    evidence, docs and tests folders, and its pictures (package images/) when the new package brings none. Without this an update that uploads only code wipes
     the screenshots and the icon. Paths are relative to the item folder."""
     kept: dict[str, bytes] = {}
     icon = item / "icon.svg"
     if icon.is_file():
         kept["icon.svg"] = icon.read_bytes()
+    # Kept beside the package and never part of an upload: proof pictures, notes, recorded cases.
+    for d in ("evidence", "docs", "tests"):
+        for p in sorted((item / d).rglob("*")):
+            if p.is_file() and not p.is_symlink():
+                kept[p.relative_to(item).as_posix()] = p.read_bytes()
     if new_files is not None and not any("/images/" in f"/{rel}" for rel in new_files):
         old_pics = [p for p in (item / "package").rglob("*") if p.is_file() and p.parent.name == "images"]
         tops = sorted({rel.split("/", 1)[0] for rel in new_files if "/" in rel})

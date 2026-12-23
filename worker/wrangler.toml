@@ -23,6 +23,9 @@ QUARANTINE_MAX_BYTES = "1073741824"
 # The daily sweep deletes quarantine objects older than this.
 QUARANTINE_STALE_HOURS = "24"
 
+# Everything the published catalogue may hold in R2 (8 GiB). R2 bills past 10 GB, so this is a hard stop.
+CATALOG_MAX_BYTES = "8589934592"
+
 # Secrets (wrangler secret put ..., or .dev.vars locally):
 #   GITHUB_CLIENT_SECRET     OAuth app secret (sign-in)
 #   GITHUB_APP_PRIVATE_KEY   GitHub App key, PKCS#8 PEM (dispatch + issues)
@@ -45,3 +48,6 @@ crons = ["17 4 * * *"]
 binding = "QUARANTINE"
 bucket_name = "soarshelf-quarantine"
 
+[[r2_buckets]]
+binding = "CATALOG"
+bucket_name = "soarshelf-catalog"
