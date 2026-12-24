@@ -10,6 +10,7 @@
   import LogOut from '@lucide/svelte/icons/log-out';
   import { goto } from '$app/navigation';
   import { loginUrl } from '#lib/api';
+  import { searchBox } from '#lib/searchBox.svelte';
   import { session } from '#lib/session.svelte';
   import Logo from './Logo.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
@@ -35,6 +36,12 @@
     session.load();
   });
 
+  function openSearch(e: MouseEvent) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; // a new tab still gets the browse page
+    e.preventDefault();
+    searchBox.show();
+  }
+
   let menuOpen = $state(false);
   let menuEl = $state<HTMLElement>();
   function onDocClick(e: MouseEvent) {
@@ -56,7 +63,7 @@
   <div class="mx-auto flex h-14 max-w-7xl items-center gap-6 px-4 sm:px-6">
     <a href="/" class="flex rounded-lg" aria-label="Home"><Logo /></a>
 
-    <nav class="hidden items-center gap-1 md:flex" aria-label="Main">
+    <nav class="hidden items-center gap-1 lg:flex" aria-label="Main">
       {#each links as l (l.href)}
         <a
           href={l.href}
@@ -67,18 +74,21 @@
     </nav>
 
     <div class="ml-auto flex items-center gap-1.5">
+      <!-- A link without JavaScript, the search dialog with it. -->
       <a
         href="/browse"
-        class="hidden h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm text-faint shadow-card transition hover:border-line-strong hover:text-muted sm:flex"
+        onclick={openSearch}
+        aria-label="Search"
+        class="flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm text-muted transition hover:text-fg sm:border sm:border-line sm:bg-surface sm:px-3 sm:text-faint sm:shadow-card sm:hover:border-line-strong sm:hover:text-muted"
       >
-        <Search size={15} />
-        <span class="pr-6">Search</span>
-        <kbd class="rounded border border-line bg-surface-2 px-1.5 font-mono text-[11px] text-muted">/</kbd>
+        <Search size={17} aria-hidden="true" />
+        <span class="hidden pr-6 sm:inline">Search</span>
+        <kbd class="hidden rounded border border-line bg-surface-2 px-1.5 font-mono text-[11px] text-muted sm:inline">/</kbd>
       </a>
       <ThemeToggle />
       <a
         href="/submit"
-        class="hidden h-9 items-center rounded-lg bg-fg px-3.5 text-sm font-medium text-bg transition hover:opacity-85 md:flex"
+        class="hidden h-9 items-center rounded-lg bg-fg px-3.5 text-sm font-medium text-bg transition hover:opacity-85 lg:flex"
         >Contribute</a
       >
       {#if session.me}
@@ -109,13 +119,13 @@
         <a
           href={loginUrl(page.url.pathname)}
           data-sveltekit-reload
-          class="hidden h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted transition hover:bg-surface-2 hover:text-fg md:flex"
+          class="hidden h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted transition hover:bg-surface-2 hover:text-fg lg:flex"
           ><LogIn size={15} aria-hidden="true" />Sign in</a
         >
       {/if}
       <button
         type="button"
-        class="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg md:hidden"
+        class="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg lg:hidden"
         aria-label={open ? 'Close menu' : 'Open menu'}
         aria-expanded={open}
         aria-controls="mobile-nav"
@@ -127,7 +137,7 @@
   </div>
 
   {#if open}
-    <nav id="mobile-nav" class="border-t border-line bg-bg px-4 py-3 md:hidden" aria-label="Mobile">
+    <nav id="mobile-nav" class="border-t border-line bg-bg px-4 py-3 lg:hidden" aria-label="Mobile">
       {#each [...links, { href: '/submit', label: 'Contribute' }] as l (l.href)}
         <a href={l.href} class="block rounded-md px-3 py-2.5 text-[15px] text-fg hover:bg-surface-2">{l.label}</a>
       {/each}

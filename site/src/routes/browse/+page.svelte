@@ -17,6 +17,7 @@
     type FacetKey,
     type FilterState
   } from '#lib/filter';
+  import { searchBox } from '#lib/searchBox.svelte';
   import type { HubStatus, ItemType } from '#lib/types';
   import ItemCard from '#lib/components/ItemCard.svelte';
   import FacetGroup from '#lib/components/FacetGroup.svelte';
@@ -65,6 +66,20 @@
   const results = $derived(applyFilters(index.items, f, search));
   const counts = $derived(facetCounts(index.items, f, search));
   const active = $derived(activeFilterCount(f));
+
+  // The list is of items; what a connector can do is in the site search, so say when it has something.
+  let actions = $state(0);
+  $effect(() => {
+    const q = f.q.trim();
+    actions = 0;
+    if (!q) return;
+    let stale = false;
+    searchBox.index().then(
+      (find) => { if (!stale) actions = find(q).find((g) => g.id === 'actions')?.hits.length ?? 0; },
+      () => {} // the list works without it
+    );
+    return () => { stale = true; };
+  });
 
   const opts = (key: FacetKey, values: { value: string; label: string }[]) =>
     values.map((v) => ({ ...v, count: counts[key].get(v.value) ?? 0 }));
@@ -192,6 +207,9 @@
           <span class="font-semibold text-fg tabular-nums">{results.length}</span>
           {results.length === 1 ? 'result' : 'results'}{#if f.q.trim()}{` for “${f.q.trim()}”`}{/if}
         </p>
+        {#if actions}
+          <button type="button" onclick={() => searchBox.show(f.q.trim())} class="text-sm font-medium text-accent-text hover:underline">{actions} matching {actions === 1 ? 'action' : 'actions'}</button>
+        {/if}
         <label class="ml-auto flex items-center gap-2 text-sm text-muted">
           Sort
           <select bind:value={f.sort} class="h-9 rounded-lg border border-line bg-surface px-2.5 text-sm text-fg">
@@ -236,7 +254,7 @@
       {/if}
 
       {#if results.length}
-        <div class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {#each results as item (item.slug)}
             <ItemCard {item} {labels} {icons} matched={matchedPlaybook(item, f.q)} showGaps={f.needsWork} />
           {/each}

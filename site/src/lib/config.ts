@@ -1,6 +1,8 @@
 // The one place the site's name and links live. Rename the project here.
 export const SITE = {
   name: 'soarshelf',
+  /** The address people use; shared-link previews need it in full. */
+  url: 'https://soarshelf.pages.dev',
   tagline: 'Community playbooks, solution packs and connectors for your SOAR platform.',
   description:
     'Browse, inspect and download community-built SOAR playbooks, solution packs and connectors. Every upload is scanned, sanitized and checked against the Content Hub.',

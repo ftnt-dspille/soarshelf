@@ -36,6 +36,7 @@
 
 <a
   href="/items/{item.slug}{matched ? `#playbooks/${matched.key}` : ''}"
+  data-card={item.slug}
   class="group flex h-full flex-col rounded-xl border border-line bg-surface p-5 shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-pop"
 >
   <!-- One line: type on the left, status as icons on the right (labels on hover and for screen readers). -->
@@ -72,15 +73,15 @@
     <!-- Connectors and widgets are looked for by name, so the name leads. -->
     <div class="mt-3.5 flex min-w-0 items-center gap-2.5">
       {#if ownIcon}
-        <img src={ownIcon} alt="" width="32" height="32" loading="lazy" class="size-8 shrink-0 rounded-[7px] object-contain" />
+        <img data-glide="logo" src={ownIcon} alt="" width="32" height="32" loading="lazy" class="size-8 shrink-0 rounded-[7px] object-contain" />
       {/if}
-      <h3 class="truncate text-base font-semibold tracking-tight text-fg group-hover:text-accent-text">
+      <h3 data-glide="title" class="truncate text-base font-semibold tracking-tight text-fg group-hover:text-accent-text">
         {item.displayName}
       </h3>
     </div>
     {#if item.title !== item.displayName}<p class="mt-0.5 text-sm leading-snug text-fg">{item.title}</p>{/if}
   {:else}
-    <h3 class="mt-3.5 text-[15px] font-semibold leading-snug tracking-tight text-fg group-hover:text-accent-text">
+    <h3 data-glide="title" class="mt-3.5 text-[15px] font-semibold leading-snug tracking-tight text-fg group-hover:text-accent-text">
       {item.title}
     </h3>
   {/if}
@@ -111,13 +112,13 @@
     <span class="flex min-w-0 items-center gap-2">
       {#if item.enhanced}
         <span
-          class="inline-flex shrink-0 items-center gap-1 font-medium text-muted"
+          class="inline-flex min-w-0 items-center gap-1 font-medium text-muted"
           title="Enhanced fork of the Content Hub connector {item.enhanced.label} v{item.enhanced.hubVersion}: adds {item.enhanced.addedCount} {item.enhanced.addedCount === 1 ? 'operation' : 'operations'} over the original"
         >
-          <GitFork size={12} class="text-accent-text" aria-hidden="true" />Fork of {item.enhanced.label}
+          <GitFork size={12} class="shrink-0 text-accent-text" aria-hidden="true" /><span class="truncate">Fork of {item.enhanced.label}</span>
         </span>
       {/if}
-      {#if item.type === 'connector' || item.type === 'widget'}v{item.version}{:else}{plural(item.playbookCount, 'playbook')} · {plural(item.stepCount, 'step')}{/if}
+      {#if item.type === 'connector' || item.type === 'widget'}<span class="shrink-0">v{item.version}</span>{:else}{plural(item.playbookCount, 'playbook')} · {plural(item.stepCount, 'step')}{/if}
     </span>
     <span title={change.kind === 'updated' ? `v${change.version}${change.notes ? `: ${change.notes}` : ''}` : undefined}>@{item.author.github} · {change.kind === 'updated' ? 'updated ' : ''}{formatDate(change.date)}</span>
   </div>

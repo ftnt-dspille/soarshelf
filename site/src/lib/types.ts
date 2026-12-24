@@ -5,6 +5,8 @@ export type HubStatus = 'complete' | 'needs-custom' | 'version-mismatch' | 'none
 export type Trust = 'new' | 'contributor' | 'trusted' | 'maintainer';
 
 export interface SiteIndex {
+  /** Connector actions the search can find. */
+  actions: number;
   generated: string;
   hubSnapshot: string;
   counts: Record<ItemType, number>;
@@ -116,6 +118,13 @@ export interface ActivityEvent extends LastChange {
   title: string;
 }
 
+/** data/search.json. Rows name their item by its position in `items`. */
+export interface SearchData {
+  items: [slug: string, type: ItemType, name: string, summary: string, icon: string | null][];
+  actions: [item: number, operation: string, title: string, description: string][];
+  playbooks: [item: number, key: string, name: string][];
+}
+
 export interface Activity {
   generated: string;
   events: ActivityEvent[];
@@ -127,6 +136,8 @@ export interface ItemDetail extends ItemSummary {
     connectors: ConnectorRef[];
     useCases: Pick<UseCase, 'id' | 'label'>[];
     inCollections: Pick<CuratedCollection, 'slug' | 'title'>[];
+    /** Connectors the Content Hub lacks that are published here: machine name -> item. */
+    onShelf: Record<string, { slug: string; title: string }>;
   };
   description: string;
   /** Other GitHub accounts that may update this item (meta.yaml maintainers), with their trust tier. */

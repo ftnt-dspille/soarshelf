@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { browser } from '$app/env';
+  import { afterNavigate } from '$app/navigation';
   import { SITE } from '#lib/config';
   import { connectorIcons, connectorLabels } from '#lib/data';
   import { CODE_TYPES, TYPE_LABEL, formatBytes, formatDate, lastChange, plural, testedHint } from '#lib/format';
@@ -125,20 +127,28 @@
   let done = $state<Record<number, boolean>>({});
 
   // Tab ↔ #hash so a tab can be linked directly.
+  function fromHash() {
+    const [h, key, step] = location.hash.slice(1).split('/') as [Tab | 'action', string | undefined, string | undefined];
+    if (tabs.some((t) => t.id === h)) tab = h as Tab;
+    // #action/<operation>: one operation of a connector, opened in its list (the site search links here).
+    openOp = (h === 'action' && item.operations?.find((o) => encodeURIComponent(o.operation) === key)?.operation) || null;
+    if (openOp) {
+      tab = 'overview';
+      opFilter = '';
+      const id = `action-${openOp}`;
+      void tick().then(() => document.getElementById(id)?.scrollIntoView({ block: 'center' }));
+    }
+    if (h === 'playbooks' && key && /^\d+:\d+$/.test(key)) {
+      pbKey = key;
+      const id = step ? decodeURIComponent(step) : '';
+      stepId = /^[\w-]{1,80}$/.test(id) ? id : null;
+      // A link to one step should land on the graph, not the page header.
+      if (stepId) requestAnimationFrame(() => document.getElementById('panel')?.scrollIntoView({ block: 'start' }));
+    }
+  }
+  // The search moves here without a hashchange event; a hash typed by hand comes without a navigation.
+  afterNavigate(fromHash);
   $effect(() => {
-    if (!browser) return;
-    const fromHash = () => {
-      const [h, key, step] = location.hash.slice(1).split('/') as [Tab, string | undefined, string | undefined];
-      if (tabs.some((t) => t.id === h)) tab = h;
-      if (h === 'playbooks' && key && /^\d+:\d+$/.test(key)) {
-        pbKey = key;
-        const id = step ? decodeURIComponent(step) : '';
-        stepId = /^[\w-]{1,80}$/.test(id) ? id : null;
-        // A link to one step should land on the graph, not the page header.
-        if (stepId) requestAnimationFrame(() => document.getElementById('panel')?.scrollIntoView({ block: 'start' }));
-      }
-    };
-    fromHash();
     addEventListener('hashchange', fromHash);
     return () => removeEventListener('hashchange', fromHash);
   });
@@ -165,6 +175,11 @@
   }
 
   const missing = $derived(item.dependencies.connectors.filter((c) => c.hub === 'missing'));
+  /** The widget that installs items from this site. */
+  const UPDATER = 'soarshelf-updater';
+  // Of those, the ones published here (the page links to them) and the ones a visitor has to find elsewhere.
+  const onShelf = $derived(missing.flatMap((c) => item.page.onShelf[c.name] ?? []));
+  const elsewhere = $derived(missing.filter((c) => !item.page.onShelf[c.name]));
   const ext = $derived(item.download?.filename.split('.').pop()?.toUpperCase() ?? '');
   // Connectors and widgets: the site lists their manifest; the code lives at the source.
   const isCode = $derived(CODE_TYPES.has(item.type));
@@ -193,6 +208,7 @@
   };
 
   let opFilter = $state('');
+  let openOp = $state<string | null>(null);
   // An enhanced fork can add dozens of operations: show a handful as chips, the rest on request.
   const FORK_CHIPS = 10;
   let showAllAdded = $state(false);
@@ -208,7 +224,7 @@
   const shownOps = $derived.by(() => {
     const q = opFilter.trim().toLowerCase();
     const ops = item.operations ?? [];
-    if (!q) return showAllOps ? ops : ops.slice(0, OPS_COLLAPSED);
+    if (!q) return showAllOps || openOp ? ops : ops.slice(0, OPS_COLLAPSED);
     return ops.filter((o) =>
       [o.title, o.operation, o.description, ...(o.parameters ?? []).map((p) => p.title)].some((s) => s?.toLowerCase().includes(q))
     );
@@ -222,6 +238,12 @@
   <meta name="description" content={item.summary} />
   <meta property="og:title" content={item.title} />
   <meta property="og:description" content={item.summary} />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="{SITE.url}/items/{item.slug}" />
+  <meta property="og:image" content="{SITE.url}/preview/{item.slug}.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
 
@@ -245,10 +267,10 @@
           {/if}
         </div>
         {#if item.displayName && item.displayName !== item.title}
-          <p class="mt-4 flex items-center gap-2.5 text-lg font-semibold tracking-tight text-accent-text">{#if item.type === 'widget' && item.icon}<img src={item.icon} alt="" width="32" height="32" class="size-8 shrink-0 rounded-[7px]" />{/if}{item.displayName}</p>
-          <h1 class="mt-1 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{item.title}</h1>
+          <p class="mt-4 flex items-center gap-2.5 text-lg font-semibold tracking-tight text-accent-text">{#if (item.type === 'widget' || item.type === 'connector') && item.icon}<img style:view-transition-name="item-logo" src={item.icon} alt="" width="32" height="32" class="size-8 shrink-0 rounded-[7px] object-contain" />{/if}{item.displayName}</p>
+          <h1 style:view-transition-name="item-title" class="mt-1 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{item.title}</h1>
         {:else}
-          <h1 class="mt-4 flex items-center gap-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{#if item.type === 'widget' && item.icon}<img src={item.icon} alt="" width="40" height="40" class="size-10 shrink-0 rounded-[9px]" />{/if}{item.title}</h1>
+          <h1 style:view-transition-name="item-title" class="mt-4 flex items-center gap-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{#if (item.type === 'widget' || item.type === 'connector') && item.icon}<img style:view-transition-name="item-logo" src={item.icon} alt="" width="40" height="40" class="size-10 shrink-0 rounded-[9px] object-contain" />{/if}{item.title}</h1>
         {/if}
         <p class="mt-3 max-w-2xl text-base text-muted sm:text-lg">{item.summary}</p>
         <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
@@ -381,13 +403,25 @@
   {#if tab === 'overview'}
     <div class="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div class="min-w-0 space-y-6">
-        {#if missing.length}
+        {#if onShelf.length}
+          <div class="flex gap-3 rounded-xl border border-info/30 bg-info-soft p-4">
+            <Plug size={18} class="mt-0.5 shrink-0 text-info" aria-hidden="true" />
+            <div class="text-sm">
+              <p class="font-semibold text-info">Needs {onShelf.length === 1 ? 'a connector' : `${onShelf.length} connectors`} from {SITE.name}</p>
+              <p class="mt-1 text-muted">
+                Not on the Content Hub, but published here. Install first:
+                {#each onShelf as s, i (s.slug)}<a href="/items/{s.slug}" class="font-medium text-accent-text hover:underline">{s.title}</a>{i < onShelf.length - 1 ? ', ' : '.'}{/each}
+              </p>
+            </div>
+          </div>
+        {/if}
+        {#if elsewhere.length}
           <div class="flex gap-3 rounded-xl border border-warn/30 bg-warn-soft p-4">
             <TriangleAlert size={18} class="mt-0.5 shrink-0 text-warn" aria-hidden="true" />
             <div class="text-sm">
               <p class="font-semibold text-warn">Needs a connector that isn't on the Content Hub</p>
               <p class="mt-1 text-muted">
-                {#each missing as m, i (m.name)}<code class="font-mono text-fg">{m.name}</code>{i < missing.length - 1 ? ', ' : ''}{/each}
+                {#each elsewhere as m, i (m.name)}<code class="font-mono text-fg">{m.name}</code>{i < elsewhere.length - 1 ? ', ' : ''}{/each}
                 - you'll need to obtain this custom connector (or build an equivalent) before it will run.
               </p>
             </div>
@@ -453,7 +487,7 @@
           <div class="rounded-xl border border-line p-5">
             <h2 class="text-sm font-semibold">{item.widget.title}</h2>
             {#if item.widget.subTitle}<p class="mt-1 text-sm text-muted">{item.widget.subTitle}</p>{/if}
-            <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+            <dl class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
               {#if item.widget.pages.length}
                 <div>
                   <dt class="text-xs text-faint">Works on</dt>
@@ -497,8 +531,8 @@
             </div>
             <ul class="divide-y divide-line">
               {#each shownOps as op (op.operation)}
-                <li>
-                  <details class="group">
+                <li id="action-{op.operation}">
+                  <details class="group" open={openOp === op.operation}>
                     <summary class="flex cursor-pointer list-none items-baseline gap-3 px-5 py-2.5 text-sm hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
                       <ChevronRight size={14} class="shrink-0 translate-y-0.5 text-faint transition group-open:rotate-90" aria-hidden="true" />
                       <span class="min-w-0 flex-1 truncate">{op.title ?? op.operation}</span>
@@ -531,10 +565,13 @@
               <button
                 type="button"
                 class="w-full border-t border-line px-5 py-2.5 text-sm font-medium text-accent-text hover:bg-surface-2"
-                aria-expanded={showAllOps}
-                onclick={() => (showAllOps = !showAllOps)}
+                aria-expanded={showAllOps || !!openOp}
+                onclick={() => {
+                  showAllOps = !(showAllOps || openOp);
+                  openOp = null;
+                }}
               >
-                {showAllOps ? 'Show fewer operations' : `Show all ${item.operations.length} operations`}
+                {showAllOps || openOp ? 'Show fewer operations' : `Show all ${item.operations.length} operations`}
               </button>
             {/if}
           </div>
@@ -685,6 +722,12 @@
     {/if}
   {:else if tab === 'setup'}
     <div class="max-w-3xl">
+      {#if item.download && item.slug !== UPDATER}
+        <p class="mb-5 flex gap-2.5 rounded-xl border border-info/30 bg-info-soft p-4 text-sm text-muted">
+          <LayoutDashboard size={17} class="mt-0.5 shrink-0 text-info" aria-hidden="true" />
+          <span>Skip the upload: the <a href="/items/{UPDATER}" class="font-medium text-accent-text hover:underline">Soarshelf Updates</a> widget installs and updates {SITE.name} items from inside FortiSOAR.</span>
+        </p>
+      {/if}
       <p class="text-muted">
         Work through these in order. New to importing? The <a href="/guide" class="font-medium text-accent-text hover:underline">setup guide</a> walks through each screen.
       </p>
@@ -731,7 +774,7 @@
                     <td class="px-4 py-3"><div class="flex flex-wrap gap-1">{#each c.operations as op (op)}<code class="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-xs">{op}</code>{/each}</div></td>
                     <td class="px-4 py-3">
                       <span class="inline-flex rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap {HUB_DEP[c.hub].tone}">{HUB_DEP[c.hub].label}</span>
-                      {#if c.hub === 'missing'}<p class="mt-1.5 max-w-[16rem] text-xs text-warn">Not on the Content Hub - you'll need to obtain this custom connector.</p>{/if}
+                      {#if item.page.onShelf[c.name]}<p class="mt-1.5 max-w-[16rem] text-xs text-muted">Published here: <a href="/items/{item.page.onShelf[c.name].slug}" class="font-medium text-accent-text hover:underline">{item.page.onShelf[c.name].title}</a></p>{:else if c.hub === 'missing'}<p class="mt-1.5 max-w-[16rem] text-xs text-warn">Not on the Content Hub - you'll need to obtain this custom connector.</p>{/if}
                     </td>
                   </tr>
                 {/each}
@@ -743,7 +786,7 @@
         {/if}
       </section>
 
-      <div class="grid gap-10 md:grid-cols-2">
+      <div class="grid grid-cols-1 gap-10 md:grid-cols-2">
         <section>
           <h2 class="font-semibold">Solution packs</h2>
           {#if item.dependencies.solutionPacks.length}

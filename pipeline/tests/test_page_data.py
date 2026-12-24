@@ -54,5 +54,62 @@ def test_a_change_to_one_item_leaves_other_pages_alone(tmp_path):
     meta.write_text(yaml.safe_dump(raw))
     assert build(content, tmp_path / "b") == 0
     a, b = _data(tmp_path / "a"), _data(tmp_path / "b")
-    changed = {k for k in a if a[k] != b[k]} - {"activity.json", "index.json"}   # both name the build time
+    changed = {k for k in a if a[k] != b[k]} - {"activity.json", "index.json", "search.json"}   # the whole catalogue; no item page embeds them
     assert changed == {f"items/{WIDGETS[1]}.json", "collections/two.json"}
+
+
+def test_the_search_data_lists_what_connectors_do(tmp_path):
+    connector = "manage-microsoft-sentinel-incidents-and-watchlists"
+    content = _content(tmp_path)
+    shutil.copytree(REPO / "content" / "connectors" / connector, content / "connectors" / connector)
+    out = tmp_path / "out"
+    assert build(content, out) == 0
+    data = {k: json.loads(v) for k, v in _data(out).items()}
+    search = data["search.json"]
+    slugs = [i[0] for i in search["items"]]
+    assert set(slugs) == {PLAYBOOK, connector, *WIDGETS}
+    listed = {op for n, op, _, _ in search["actions"] if slugs[n] == connector}
+    assert "get_incident" in listed
+    assert listed == {o["operation"] for o in data[f"items/{connector}.json"]["operations"] if not o["operation"].endswith("_options")}
+    assert all(len(text) <= 140 for *_, text in search["actions"])
+    names = [pb["name"] for c in data[f"items/{PLAYBOOK}.json"]["collections"] for pb in c["playbooks"]]
+    assert [name for n, _, name in search["playbooks"] if slugs[n] == PLAYBOOK] == names
+
+
+def test_a_custom_connector_published_here_is_linked(tmp_path):
+    playbook, connector = "sentinel-incident-triage-microsoft-sentinel-v2", "manage-microsoft-sentinel-incidents-and-watchlists"
+    for with_it in (True, False):
+        content = tmp_path / str(with_it) / "content"
+        shutil.copytree(REPO / "content" / "playbooks" / playbook, content / "playbooks" / playbook)
+        if with_it:
+            shutil.copytree(REPO / "content" / "connectors" / connector, content / "connectors" / connector)
+        out = tmp_path / str(with_it) / "out"
+        assert build(content, out) == 0
+        item = json.loads((out / "data" / "items" / f"{playbook}.json").read_text())
+        step = next(s for s in item["setup"] if s["title"].startswith("Get the "))
+        check = next(c for c in item["checks"] if c["id"] == "deps.custom-connector")
+        assert "connector" not in step
+        if with_it:
+            assert item["page"]["onShelf"]["microsoft-sentinel-v2"]["slug"] == connector
+            assert f"](/items/{connector})" in step["detail"]
+            assert "elsewhere" not in check["detail"]
+        else:
+            assert item["page"]["onShelf"] == {}
+            assert "You'll need this custom connector" in step["detail"]
+            assert "elsewhere" in check["detail"]
+
+
+def test_preview_pictures_and_sitemap(tmp_path):
+    from PIL import Image
+    content = _content(tmp_path)
+    assert build(content, tmp_path / "a") == 0
+    assert build(content, tmp_path / "b") == 0
+    for slug in (PLAYBOOK, *WIDGETS):
+        card = tmp_path / "a" / "preview" / f"{slug}.png"
+        with Image.open(card) as im:
+            assert im.size == (1200, 630)
+        assert card.read_bytes() == (tmp_path / "b" / "preview" / f"{slug}.png").read_bytes()   # or every publish stores it again
+        assert card.stat().st_size < 80_000
+    text = (tmp_path / "a" / "sitemap.xml").read_text()
+    assert f"<loc>https://soarshelf.pages.dev/items/{PLAYBOOK}</loc><lastmod>" in text
+    assert "<loc>https://soarshelf.pages.dev/collections/one</loc>" in text

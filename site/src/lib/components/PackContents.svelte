@@ -54,7 +54,7 @@
     <section aria-labelledby="c-playbooks">
       <h2 id="c-playbooks" class="flex items-center gap-2 text-base font-semibold"><Workflow size={16} class="text-accent-text" aria-hidden="true" />Playbook collections</h2>
       <p class="mt-1 text-sm text-muted">Everything arrives inactive. The <a href="#playbooks" class="font-medium text-accent-text hover:underline">Playbooks tab</a> shows each one step by step.</p>
-      <ul class="mt-4 grid gap-3 md:grid-cols-2">
+      <ul class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
         {#each collections as c, ci (ci)}
           <li class="rounded-xl border border-line bg-surface p-4">
             <p class="flex items-baseline justify-between gap-3">
@@ -111,7 +111,7 @@
   {#if inside?.roles.length}
     <section aria-labelledby="c-roles">
       <h2 id="c-roles" class="flex items-center gap-2 text-base font-semibold"><ShieldCheck size={16} class="text-accent-text" aria-hidden="true" />Roles</h2>
-      <div class="mt-4 grid gap-3 md:grid-cols-2">
+      <div class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
         {#each inside.roles as r (r.name)}
           <div class="rounded-xl border border-line bg-surface p-4">
             <p class="font-medium">{r.name}</p>
@@ -160,7 +160,7 @@
   {#if inside?.others.length}
     <section aria-labelledby="c-other">
       <h2 id="c-other" class="flex items-center gap-2 text-base font-semibold"><Boxes size={16} class="text-accent-text" aria-hidden="true" />Also installed</h2>
-      <ul class="mt-4 grid gap-3 md:grid-cols-2">
+      <ul class="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
         {#each inside.others as o (o.kind)}
           <li class="rounded-xl border border-line bg-surface p-4"><p class="font-medium">{o.kind} <span class="text-xs font-normal text-faint">{o.count}</span></p>{#if o.names.length}<p class="mt-1 text-sm text-muted">{preview(o.names, 8)}</p>{/if}</li>
         {/each}

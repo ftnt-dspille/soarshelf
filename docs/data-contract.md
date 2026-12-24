@@ -14,6 +14,7 @@ interface SiteIndex {
   generated: string;               // ISO timestamp
   hubSnapshot: string;             // ISO date of the Content Hub index used
   counts: { playbook: number; 'solution-pack': number; connector: number; widget: number };
+  actions: number;                 // connector actions the search can find (search.json)
   useCases: UseCase[];             // fixed taxonomy, in display order
   connectors: ConnectorFacet[];    // every connector referenced by any item
   items: ItemSummary[];
@@ -106,6 +107,7 @@ interface ItemDetail extends ItemSummary {
     connectors: { name: string; label: string; icon: string | null }[];  // the ones it uses
     useCases: { id: string; label: string }[];
     inCollections: { slug: string; title: string }[];
+    onShelf: Record<string, { slug: string; title: string }>;  // connectors the Content Hub lacks that are published here, by machine name
   };
   maintainers: { github: string; trust: Trust }[];   // meta.yaml maintainers, with their tiers
   description: string;             // markdown, rendered with DOMPurify
@@ -291,6 +293,24 @@ One collection with what its page shows: the entry above plus `members: ItemSumm
 ## `data/use-cases.json`
 
 The `useCases` list of the index, for the upload page.
+
+## `data/search.json`
+
+What the search on every page looks through. The browser downloads it the first time someone searches; no page embeds it.
+Rows are arrays that name their item by its position in `items`. Operations that only fill a dropdown (`*_options`) are left out.
+
+```ts
+interface SearchData {
+  items: [slug, type, name, summary, icon | null][];
+  actions: [item, operation, title, description][];   // opens /items/<slug>#action/<operation>
+  playbooks: [item, key, name][];                     // opens /items/<slug>#playbooks/<key>
+}
+```
+
+## `preview/<slug>.png` and `sitemap.xml`
+
+The picture shown when an item's link is shared (`og:image`, 1200 x 630, drawn by `preview_card.py`; the same card always
+gives the same bytes), and every public page for search engines, on the address people use (`PAGES_URL`).
 
 ## What a page loads
 

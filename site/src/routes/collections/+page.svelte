@@ -17,7 +17,7 @@
   </p>
 
   {#if data.collections.length}
-    <div class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {#each data.collections as c (c.slug)}<CollectionCard collection={c} {items} />{/each}
     </div>
   {:else}
