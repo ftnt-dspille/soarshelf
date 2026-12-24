@@ -48,7 +48,7 @@
   {@const w = Math.max(pic.width, 260)}
   {@const h = Math.max(pic.height, 60)}
   <svg viewBox="{(pic.width - w) / 2} {(pic.height - h) / 2} {w} {h}" class="h-full w-full" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-    {#each pic.edges as e, i (i)}<path d={e.d} fill="none" stroke="var(--border-strong)" stroke-width="1.8" />{/each}
+    {#each pic.edges as e, i (i)}<path d={e.d} fill="none" stroke="var(--faint)" stroke-opacity="0.65" stroke-width="1.8" />{/each}
     {#each pic.nodes as n (n.id)}<circle cx={n.x} cy={n.y} r="9" fill={colour(n)} />{/each}
   </svg>
 {:else}
@@ -60,7 +60,7 @@
   </div>
   <div class="overflow-x-auto px-2 py-3">
     <svg viewBox="0 0 {pic.width} {pic.height}" class="mx-auto block" style="width: 100%; min-width: {Math.round(pic.width * 0.8)}px; max-width: {pic.width}px" role="group" aria-label="Playbook flow with {shown.nodes.length} steps">
-      {#each pic.edges as e, i (i)}<path d={e.d} fill="none" stroke="var(--border-strong)" stroke-width="1.5" />{/each}
+      {#each pic.edges as e, i (i)}<path d={e.d} fill="none" stroke="var(--faint)" stroke-opacity="0.65" stroke-width="1.5" />{/each}
       {#each pic.nodes as n (n.id)}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
         <g

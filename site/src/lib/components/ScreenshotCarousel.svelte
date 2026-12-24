@@ -112,7 +112,7 @@
         {#each shots as shot, i (shot.path)}
           <button
             type="button"
-            class="h-2 w-2 rounded-full transition-colors {i === index ? 'bg-accent' : 'bg-line hover:bg-muted'}"
+            class="h-2 w-2 rounded-full transition-colors {i === index ? 'bg-accent' : 'bg-faint/50 hover:bg-muted'}"
             aria-label="Show {caption(shot.name)}"
             aria-current={i === index}
             onclick={() => go(i)}
