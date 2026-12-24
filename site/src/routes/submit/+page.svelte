@@ -292,7 +292,7 @@
 {:else if !session.me}
   <div class="mx-auto max-w-6xl px-4 sm:px-6">
     <div class="rounded-2xl border border-line bg-surface p-6 sm:p-10">
-      <ol class="grid gap-6 md:grid-cols-3">
+      <ol class="grid grid-cols-1 gap-6 md:grid-cols-3">
         {#each steps as s, i (s.title)}
           <li>
             <span class="font-mono text-xs text-faint">0{i + 1}</span>
@@ -484,7 +484,7 @@
       <!-- Details -->
       <section>
         <h2 class="text-sm font-semibold">Details</h2>
-        <div class="mt-3 grid gap-5 sm:grid-cols-2">
+        <div class="mt-3 grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div>
             <label for="f-version" class="text-sm font-medium">Version <span class="font-normal text-faint">(optional)</span></label>
             <input id="f-version" bind:value={draft.version} class="{inputCls} {border('version')} font-mono" placeholder="1.0.0" aria-describedby="h-version {shown.version ? 'e-version' : ''}" />
@@ -516,7 +516,7 @@
                 original and shows exactly which operations you added or removed, so people can tell whether the original
                 is enough for them. Leave blank for a connector you wrote from scratch.
               </p>
-              <div class="mt-4 grid gap-4 sm:grid-cols-2">
+              <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
                   <label for="f-enhancesConnector" class="text-sm font-medium">Original's machine name <span class="font-normal text-faint">(required to declare a fork)</span></label>
                   <input id="f-enhancesConnector" type="text" bind:value={draft.enhancesConnector} class="{inputCls} {border('enhancesConnector')}" placeholder="aws" aria-describedby="h-fork {shown.enhancesConnector ? 'e-enhancesConnector' : ''}" />

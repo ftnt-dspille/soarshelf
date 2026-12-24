@@ -56,3 +56,26 @@ def test_a_change_to_one_item_leaves_other_pages_alone(tmp_path):
     a, b = _data(tmp_path / "a"), _data(tmp_path / "b")
     changed = {k for k in a if a[k] != b[k]} - {"activity.json", "index.json"}   # both name the build time
     assert changed == {f"items/{WIDGETS[1]}.json", "collections/two.json"}
+
+
+def test_a_custom_connector_published_here_is_linked(tmp_path):
+    playbook, connector = "sentinel-incident-triage-microsoft-sentinel-v2", "manage-microsoft-sentinel-incidents-and-watchlists"
+    for with_it in (True, False):
+        content = tmp_path / str(with_it) / "content"
+        shutil.copytree(REPO / "content" / "playbooks" / playbook, content / "playbooks" / playbook)
+        if with_it:
+            shutil.copytree(REPO / "content" / "connectors" / connector, content / "connectors" / connector)
+        out = tmp_path / str(with_it) / "out"
+        assert build(content, out) == 0
+        item = json.loads((out / "data" / "items" / f"{playbook}.json").read_text())
+        step = next(s for s in item["setup"] if s["title"].startswith("Get the "))
+        check = next(c for c in item["checks"] if c["id"] == "deps.custom-connector")
+        assert "connector" not in step
+        if with_it:
+            assert item["page"]["onShelf"]["microsoft-sentinel-v2"]["slug"] == connector
+            assert f"](/items/{connector})" in step["detail"]
+            assert "elsewhere" not in check["detail"]
+        else:
+            assert item["page"]["onShelf"] == {}
+            assert "You'll need this custom connector" in step["detail"]
+            assert "elsewhere" in check["detail"]

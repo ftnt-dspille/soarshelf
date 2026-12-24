@@ -222,8 +222,36 @@ def _dump(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False))
 
 
+def shelf_connectors(details: list[dict[str, Any]]) -> dict[str, dict[str, str]]:
+    """Connector machine name -> the published item that provides it. A connector item lists its own name first."""
+    return {d["connectors"][0]: {"slug": d["slug"], "title": d.get("displayName") or d["title"]}
+            for d in details if d["type"] == "connector" and d["connectors"]}
+
+
+def link_shelf(detail: dict[str, Any], shelf: dict[str, dict[str, str]]) -> dict[str, Any]:
+    """The item with its setup steps and check pointing at the custom connectors that are published here.
+
+    An item is processed alone, so its steps can only say "not on the Content Hub"; the whole catalogue is known here."""
+    setup = []
+    for step in detail["setup"]:
+        step = dict(step)
+        hit = shelf.get(step.pop("connector", ""))
+        if hit:
+            step["detail"] = step["detail"].replace(
+                "**Not on the Content Hub.** You'll need this custom connector",
+                f"Download [{hit['title']}](/items/{hit['slug']}) from this site and install it. "
+                "It isn't on the Content Hub")
+        setup.append(step)
+    missing = [c["name"] for c in detail["dependencies"]["connectors"] if c["hub"] == "missing"]
+    checks = detail["checks"]
+    if missing and all(n in shelf for n in missing):
+        checks = [{**c, "detail": ", ".join(missing) + ". Published on this site."}
+                  if c["id"] == "deps.custom-connector" else c for c in checks]
+    return {**detail, "setup": setup, "checks": checks}
+
+
 def item_page(detail: dict[str, Any], connectors: dict[str, dict[str, Any]],
-              collections: list[dict[str, Any]]) -> dict[str, Any]:
+              collections: list[dict[str, Any]], shelf: dict[str, dict[str, str]]) -> dict[str, Any]:
     """What an item's page shows from the rest of the catalogue, so it needn't load (and embed) the whole index.
 
     A page embeds every file it loads: with the index in it, a change to one item changed every page."""
@@ -235,6 +263,9 @@ def item_page(detail: dict[str, Any], connectors: dict[str, dict[str, Any]],
         "useCases": [{"id": i, "label": l} for i, l, _, _ in config.USE_CASES if i in detail["useCases"]],
         "inCollections": [{"slug": c["slug"], "title": c["title"]} for c in collections
                           if any(e["slug"] == detail["slug"] for e in c["items"])],
+        # Connectors the Content Hub lacks that this site has: name -> item.
+        "onShelf": {c["name"]: shelf[c["name"]] for c in detail["dependencies"]["connectors"]
+                    if c["hub"] == "missing" and c["name"] in shelf},
     }
 
 
@@ -482,8 +513,10 @@ def build(content: Path, out: Path) -> int:
         print(f"✗ {msg}")
     _dump(data_dir / "collections.json", {"collections": lists})
     facets = {c["name"]: c for c in index["connectors"]}
+    shelf = shelf_connectors([d for d, _ in published])
     for detail, _ in published:
-        _dump(data_dir / "items" / f"{detail['slug']}.json", {**detail, "page": item_page(detail, facets, lists)})
+        _dump(data_dir / "items" / f"{detail['slug']}.json",
+              {**link_shelf(detail, shelf), "page": item_page(detail, facets, lists, shelf)})
     (data_dir / "collections").mkdir()
     by_slug = {s["slug"]: s for s in summaries}
     for c in lists:

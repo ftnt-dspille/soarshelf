@@ -42,7 +42,7 @@
 
   <ol class="mt-10 space-y-8">
     {#each entries as e, i (e.slug)}
-      <li class="grid gap-3 sm:grid-cols-[2.5rem_1fr]">
+      <li class="grid grid-cols-1 gap-3 sm:grid-cols-[2.5rem_1fr]">
         <span class="hidden h-8 w-8 items-center justify-center rounded-full border border-line text-sm font-semibold tabular-nums text-muted sm:flex">{i + 1}</span>
         <div>
           {#if e.note}<p class="mb-2.5 text-sm text-muted"><span class="font-semibold text-fg sm:hidden">{i + 1}. </span>{e.note}</p>{/if}

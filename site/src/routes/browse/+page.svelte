@@ -236,7 +236,7 @@
       {/if}
 
       {#if results.length}
-        <div class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div class="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {#each results as item (item.slug)}
             <ItemCard {item} {labels} {icons} matched={matchedPlaybook(item, f.q)} showGaps={f.needsWork} />
           {/each}
