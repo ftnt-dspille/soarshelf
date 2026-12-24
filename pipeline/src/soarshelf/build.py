@@ -173,10 +173,34 @@ def featured(details: list[tuple[dict[str, Any], dict[str, Any]]], hub: HubIndex
     shots = [(bool(meta.get("featured")), detail["updated"], detail["slug"], detail["title"], s) for detail, meta in details
              if detail["type"] == "widget" for s in (detail.get("screenshots") or [])[:1] if 1.3 <= s["width"] / s["height"] <= 2.4]
     widget = max(shots, key=lambda s: s[:3], default=None)
-    return {"items": chosen,
+    return {"items": chosen, "showcase": showcase(details, widget and widget[2]),
             "widget": {"slug": widget[2], "title": widget[3], **{k: widget[4][k] for k in ("path", "width", "height")}} if widget else None,
             "connectorLabels": {c: (hub.connectors.get(c) or {}).get("label") or (labels or {}).get(c) or c for c in sorted(names)},
             "connectorIcons": {c: (icons or {})[c] for c in sorted(names) if c in (icons or {})}}
+
+
+def showcase(details: list[tuple[dict[str, Any], dict[str, Any]]], taken: str | None) -> list[dict[str, Any]]:
+    """Two widgets with their pictures and one connector with its actions, shown between the home page's graphs.
+    ``taken`` is the widget the page already shows on its tile."""
+    def card(d: dict[str, Any], **more: Any) -> dict[str, Any]:
+        return {"type": d["type"], "slug": d["slug"], "title": d.get("displayName") or d["title"], "summary": d["summary"], "icon": d.get("icon"), **more}
+
+    # Widgets of one product share the first word of their slug (ztpf-run-report, ztpf-template-map): show one of them.
+    seen, widgets = {(taken or "").split("-")[0]}, []
+    for d, meta in sorted(details, key=lambda p: (bool(p[1].get("featured")), p[0]["updated"], p[0]["slug"]), reverse=True):
+        shots = [{k: s[k] for k in ("path", "width", "height")} for s in d.get("screenshots") or [] if 1.3 <= s["width"] / s["height"] <= 2.4]
+        if d["type"] != "widget" or d["slug"].split("-")[0] in seen or len(shots) < 3 or shots[0]["path"] != d["screenshots"][0]["path"]:
+            continue
+        seen.add(d["slug"].split("-")[0])
+        widgets.append(card(d, shots=shots[:3]))
+
+    def worth(d: dict[str, Any]) -> tuple[int, str]:
+        ran = 20 if (d.get("tested") or {}).get("result") == "ran" else 0
+        return ran + min(len(searchable_actions(d)), 30) + 2 * min(d["playbookCount"], 15), d["slug"]
+    connectors = [d for d, _ in details if d["type"] == "connector" and d.get("icon") and 12 <= len(searchable_actions(d)) <= 60]
+    best = max(connectors, key=worth, default=None)
+    actions = [{"operation": o["operation"], "title": o.get("title")} for o in searchable_actions(best)] if best else []
+    return [*widgets[:2], *([card(best, actions=actions)] if best else [])]
 
 
 COLLECTION_ITEMS_MAX = 40

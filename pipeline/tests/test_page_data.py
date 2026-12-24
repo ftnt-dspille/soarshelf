@@ -5,7 +5,7 @@ from pathlib import Path
 
 import yaml
 
-from soarshelf.build import build
+from soarshelf.build import build, showcase
 
 REPO = Path(__file__).resolve().parents[2]
 PLAYBOOK = "abuseipdb-severity"
@@ -122,3 +122,18 @@ def test_the_home_page_gets_a_widget_picture(tmp_path):
     assert widget["slug"] in WIDGETS and widget["title"]
     assert 1.3 <= widget["width"] / widget["height"] <= 2.4
     assert (out / widget["path"].lstrip("/")).is_file()
+
+
+def test_the_showcase_mixes_widgets_and_a_connector():
+    def item(slug, kind, **more):
+        return {"slug": slug, "type": kind, "title": slug, "summary": "s", "icon": "/i.png", "updated": "2026-01-01", "playbookCount": 0, **more}, {}
+
+    wide = [{"path": f"/{n}.png", "width": 1600, "height": 1000} for n in range(4)]
+    ops = [{"operation": f"get_{n}", "title": f"Get {n}"} for n in range(12)] + [{"operation": "user_options", "title": "User"}]
+    cards = showcase([item("map", "widget", screenshots=wide), item("map-demo-data", "widget", screenshots=wide), item("on-tile", "widget", screenshots=wide),
+                      item("flat", "widget", screenshots=[{"path": "/f.png", "width": 1400, "height": 200}] * 3), item("chart", "widget", screenshots=wide),
+                      item("small", "connector", operations=ops[:3]), item("big", "connector", operations=ops)], "on-tile")
+    assert [c["type"] for c in cards] == ["widget", "widget", "connector"]
+    assert {c["slug"].removesuffix("-demo-data") for c in cards[:2]} == {"map", "chart"}
+    assert [len(c["shots"]) for c in cards[:2]] == [3, 3]
+    assert cards[2]["slug"] == "big" and len(cards[2]["actions"]) == 12
