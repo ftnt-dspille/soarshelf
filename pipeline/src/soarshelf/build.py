@@ -217,6 +217,39 @@ def curated(content: Path, published: dict[str, dict[str, Any]]) -> tuple[list[d
     return out, errors
 
 
+def _dump(path: Path, data: Any) -> None:
+    """Compact: the site embeds these files in its pages."""
+    path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False))
+
+
+def item_page(detail: dict[str, Any], connectors: dict[str, dict[str, Any]],
+              collections: list[dict[str, Any]]) -> dict[str, Any]:
+    """What an item's page shows from the rest of the catalogue, so it needn't load (and embed) the whole index.
+
+    A page embeds every file it loads: with the index in it, a change to one item changed every page."""
+    names = set(detail["connectors"]) | {
+        n["connector"] for c in detail.get("collections") or [] for pb in c["playbooks"] for n in pb["nodes"]
+        if n.get("connector")}
+    return {
+        "connectors": _facets(names, connectors),
+        "useCases": [{"id": i, "label": l} for i, l, _, _ in config.USE_CASES if i in detail["useCases"]],
+        "inCollections": [{"slug": c["slug"], "title": c["title"]} for c in collections
+                          if any(e["slug"] == detail["slug"] for e in c["items"])],
+    }
+
+
+def collection_page(c: dict[str, Any], summaries: dict[str, dict[str, Any]],
+                    connectors: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """One collection with the cards of its items (data/collections/<slug>.json)."""
+    # Cards show neither the playbook names (browse search) nor the gap count (browse's Needs-work filter).
+    members = [{k: v for k, v in summaries[e["slug"]].items() if k not in ("playbooks", "gapCount")} for e in c["items"]]
+    return {**c, "members": members, "connectors": _facets({n for m in members for n in m["connectors"]}, connectors)}
+
+
+def _facets(names: set[str], connectors: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    return [{k: connectors[n][k] for k in ("name", "label", "icon")} for n in sorted(names) if n in connectors]
+
+
 def activity(details: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Every addition and update across the catalog, newest first.
 
@@ -358,7 +391,6 @@ def build(content: Path, out: Path) -> int:
         if detail["type"] == "widget" and (item / "icon.svg").is_file():
             shutil.copyfile(item / "icon.svg", icon_dir / f"widget-{item.name}.svg")
             detail["icon"] = f"/icons/widget-{item.name}.svg"
-        (data_dir / "items" / f"{item.name}.json").write_text(json.dumps(detail, indent=1, ensure_ascii=False))
         # The listing as its owner wrote it: release workflows and `soarshelf submit --item` start an update from it.
         (data_dir / "meta" / f"{item.name}.yaml").write_bytes((item / "meta.yaml").read_bytes())
         (dl_dir / item.name).mkdir(parents=True)
@@ -432,7 +464,8 @@ def build(content: Path, out: Path) -> int:
             key=lambda f: (-f["count"], f["label"].lower())),
         "items": summaries,
     }
-    (data_dir / "index.json").write_text(json.dumps(index, indent=1, ensure_ascii=False))
+    _dump(data_dir / "index.json", index)
+    _dump(data_dir / "use-cases.json", index["useCases"])
     events = activity([d for d, _ in published])
     (data_dir / "activity.json").write_text(json.dumps(
         {"generated": index["generated"], "events": events}, indent=1, ensure_ascii=False))
@@ -447,6 +480,13 @@ def build(content: Path, out: Path) -> int:
     for msg in problems:
         failures += 1
         print(f"✗ {msg}")
-    (data_dir / "collections.json").write_text(json.dumps({"collections": lists}, indent=1, ensure_ascii=False))
+    _dump(data_dir / "collections.json", {"collections": lists})
+    facets = {c["name"]: c for c in index["connectors"]}
+    for detail, _ in published:
+        _dump(data_dir / "items" / f"{detail['slug']}.json", {**detail, "page": item_page(detail, facets, lists)})
+    (data_dir / "collections").mkdir()
+    by_slug = {s["slug"]: s for s in summaries}
+    for c in lists:
+        _dump(data_dir / "collections" / f"{c['slug']}.json", collection_page(c, by_slug, facets))
     print(f"\n{len(summaries)} published, {failures} failed → {out}")
     return 1 if failures else 0

@@ -1,0 +1,58 @@
+"""Each page's data file holds what that page shows, so one item's change stays in its own pages."""
+import json
+import shutil
+from pathlib import Path
+
+import yaml
+
+from soarshelf.build import build
+
+REPO = Path(__file__).resolve().parents[2]
+PLAYBOOK = "abuseipdb-severity"
+WIDGETS = ("multi-module-count", "soarshelf-updater")
+
+
+def _content(tmp_path):
+    content = tmp_path / "content"
+    shutil.copytree(REPO / "content" / "playbooks" / PLAYBOOK, content / "playbooks" / PLAYBOOK)
+    for w in WIDGETS:
+        shutil.copytree(REPO / "content" / "widgets" / w, content / "widgets" / w)
+    lists = content / "collections"
+    lists.mkdir()
+    (lists / "one.yaml").write_text(yaml.safe_dump({"title": "One", "summary": "s", "items": [PLAYBOOK, WIDGETS[0]]}))
+    (lists / "two.yaml").write_text(yaml.safe_dump({"title": "Two", "summary": "s", "items": [WIDGETS[1]]}))
+    return content
+
+
+def _data(out):
+    return {p.relative_to(out / "data").as_posix(): p.read_text() for p in (out / "data").rglob("*.json")}
+
+
+def test_pages_carry_what_they_show(tmp_path):
+    out = tmp_path / "out"
+    assert build(_content(tmp_path), out) == 0
+    data = {k: json.loads(v) for k, v in _data(out).items()}
+    index = data["index.json"]
+    facets = {c["name"]: {k: c[k] for k in ("name", "label", "icon")} for c in index["connectors"]}
+    item = data[f"items/{PLAYBOOK}.json"]
+    assert item["connectors"]
+    assert item["page"]["connectors"] == [facets[n] for n in sorted(item["connectors"])]
+    assert item["page"]["useCases"] == [{"id": u["id"], "label": u["label"]} for u in index["useCases"] if u["id"] in item["useCases"]]
+    assert item["page"]["inCollections"] == [{"slug": "one", "title": "One"}]
+    one = data["collections/one.json"]
+    assert [m["slug"] for m in one["members"]] == [PLAYBOOK, WIDGETS[0]]
+    assert {c["name"] for c in one["connectors"]} >= set(item["connectors"])
+    assert data["use-cases.json"] == index["useCases"]
+
+
+def test_a_change_to_one_item_leaves_other_pages_alone(tmp_path):
+    content = _content(tmp_path)
+    assert build(content, tmp_path / "a") == 0
+    meta = content / "widgets" / WIDGETS[1] / "meta.yaml"
+    raw = yaml.safe_load(meta.read_text())
+    raw["summary"] = "A different summary for this widget."
+    meta.write_text(yaml.safe_dump(raw))
+    assert build(content, tmp_path / "b") == 0
+    a, b = _data(tmp_path / "a"), _data(tmp_path / "b")
+    changed = {k for k in a if a[k] != b[k]} - {"activity.json", "index.json"}   # both name the build time
+    assert changed == {f"items/{WIDGETS[1]}.json", "collections/two.json"}
