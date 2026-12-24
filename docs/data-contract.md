@@ -14,6 +14,7 @@ interface SiteIndex {
   generated: string;               // ISO timestamp
   hubSnapshot: string;             // ISO date of the Content Hub index used
   counts: { playbook: number; 'solution-pack': number; connector: number; widget: number };
+  actions: number;                 // connector actions the search can find (search.json)
   useCases: UseCase[];             // fixed taxonomy, in display order
   connectors: ConnectorFacet[];    // every connector referenced by any item
   items: ItemSummary[];
@@ -305,6 +306,11 @@ interface SearchData {
   playbooks: [item, key, name][];                     // opens /items/<slug>#playbooks/<key>
 }
 ```
+
+## `preview/<slug>.png` and `sitemap.xml`
+
+The picture shown when an item's link is shared (`og:image`, 1200 x 630, drawn by `preview_card.py`; the same card always
+gives the same bytes), and every public page for search engines, on the address people use (`PAGES_URL`).
 
 ## What a page loads
 

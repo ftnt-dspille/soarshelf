@@ -23,7 +23,7 @@ from typing import Any
 
 import yaml
 
-from . import SITE_NAME, SITE_URL, config, maintainers, refs
+from . import PAGES_URL, SITE_NAME, SITE_URL, config, maintainers, refs
 from .grade import quality_for_item
 from .hubindex import ICON_DIR, LOCAL_ICON_DIR, HubIndex, hub_index
 from .process import Processed, process
@@ -227,6 +227,10 @@ _DROPDOWN_HELPER = re.compile(r"_options$")
 SEARCH_TEXT_MAX = 140
 
 
+def searchable_actions(detail: dict[str, Any]) -> list[dict[str, Any]]:
+    return [o for o in detail.get("operations") or [] if not _DROPDOWN_HELPER.search(o["operation"])]
+
+
 def search_data(details: list[dict[str, Any]], connectors: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """What the search on every page looks through: each connector's actions, the playbooks and the items.
 
@@ -240,7 +244,7 @@ def search_data(details: list[dict[str, Any]], connectors: dict[str, dict[str, A
         own = connectors.get(d["connectors"][0], {}).get("icon") if d["type"] == "connector" and d["connectors"] else d.get("icon")
         items.append([d["slug"], d["type"], d.get("displayName") or d["title"], short(d["summary"]), own])
         actions += [[n, o["operation"], o.get("title") or o["operation"], short(o.get("description"))]
-                    for o in d.get("operations") or [] if not _DROPDOWN_HELPER.search(o["operation"])]
+                    for o in searchable_actions(d)]
         playbooks += [[n, f"{ci}:{pi}", pb["name"]] for ci, c in enumerate(d.get("collections") or [])
                       for pi, pb in enumerate(c["playbooks"])]
     return {"items": items, "actions": actions, "playbooks": playbooks}
@@ -352,6 +356,16 @@ def atom_feed(events: list[dict[str, Any]], generated: str) -> str:
             f"  <link rel=\"self\" href=\"{escape(base)}/feed.xml\"/>\n"
             f"  <updated>{escape(generated)}</updated>\n"
             + "\n".join(entries) + "\n</feed>\n")
+
+
+def sitemap(details: list[dict[str, Any]], collections: list[dict[str, Any]]) -> str:
+    """Every public page, for search engines. An item's date is its last version's."""
+    rows = [(p, None) for p in ("", "browse", "collections", "changes", "guide", "about")]
+    rows += [(f"collections/{c['slug']}", None) for c in collections]
+    rows += [(f"items/{d['slug']}", d["updated"]) for d in sorted(details, key=lambda d: d["slug"])]
+    return ('<?xml version="1.0" encoding="utf-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + "".join(f"  <url><loc>{PAGES_URL}/{p}</loc>{f'<lastmod>{day}</lastmod>' if day else ''}</url>\n" for p, day in rows)
+            + "</urlset>\n")
 
 
 ALIAS_BEGIN = "# BEGIN item aliases (generated from meta.yaml aliases by soarshelf build)"
@@ -511,6 +525,7 @@ def build(content: Path, out: Path) -> int:
         "generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "hubSnapshot": hub.snapshot,
         "counts": {t: sum(1 for s in summaries if s["type"] == t) for t in TYPE_DIRS.values()},
+        "actions": sum(len(searchable_actions(d)) for d, _ in published),
         "useCases": [{"id": i, "label": l, "description": d, "icon": ic} for i, l, d, ic in config.USE_CASES],
         "connectors": sorted(
             ({"name": n, "label": (hub.connectors.get(n) or {}).get("label") or labels.get(n) or n,
@@ -529,7 +544,7 @@ def build(content: Path, out: Path) -> int:
     lists, problems = curated(content, {d["slug"]: d for d, _ in published})
     redirects, alias_problems = alias_rules(published)
     problems += alias_problems
-    from . import packs
+    from . import packs, preview_card
     problems += packs.unpublished(content, {d["slug"] for d, _ in published})
     write_redirects(out, redirects)
     for msg in problems:
@@ -537,8 +552,16 @@ def build(content: Path, out: Path) -> int:
         print(f"✗ {msg}")
     _dump(data_dir / "collections.json", {"collections": lists})
     facets = {c["name"]: c for c in index["connectors"]}
-    _dump(data_dir / "search.json", search_data([d for d, _ in published], facets))
-    shelf = shelf_connectors([d for d, _ in published])
+    details = [d for d, _ in published]
+    _dump(data_dir / "search.json", search_data(details, facets))
+    (out / "sitemap.xml").write_text(sitemap(details, lists))
+    shutil.rmtree(out / "preview", ignore_errors=True)
+    (out / "preview").mkdir()
+    for d in details:
+        own = facets.get(d["connectors"][0], {}).get("icon") if d["type"] == "connector" and d["connectors"] else d.get("icon")
+        logo = out / own.lstrip("/") if own else None
+        (out / "preview" / f"{d['slug']}.png").write_bytes(preview_card.draw(d, logo))
+    shelf = shelf_connectors(details)
     for detail, _ in published:
         _dump(data_dir / "items" / f"{detail['slug']}.json",
               {**link_shelf(detail, shelf), "page": item_page(detail, facets, lists, shelf)})

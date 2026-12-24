@@ -25,6 +25,11 @@ it('finds a connector by what it can do, best match first', () => {
   expect(actions.hits[0].href).toBe('/items/entra#action/revoke_user_sessions');
 });
 
+it('does not take a playbook title for a product name', () => {
+  expect(ids('revoke sessions')[0]).toBe('actions');
+  expect(ids('compromised user')[0]).not.toBe('actions');
+});
+
 it('puts the product first when its name is what was typed', () => {
   expect(ids('entra')[0]).toBe('items');
   expect(ids('gate')[0]).toBe('items');

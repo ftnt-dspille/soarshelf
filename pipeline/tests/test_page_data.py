@@ -97,3 +97,19 @@ def test_a_custom_connector_published_here_is_linked(tmp_path):
             assert item["page"]["onShelf"] == {}
             assert "You'll need this custom connector" in step["detail"]
             assert "elsewhere" in check["detail"]
+
+
+def test_preview_pictures_and_sitemap(tmp_path):
+    from PIL import Image
+    content = _content(tmp_path)
+    assert build(content, tmp_path / "a") == 0
+    assert build(content, tmp_path / "b") == 0
+    for slug in (PLAYBOOK, *WIDGETS):
+        card = tmp_path / "a" / "preview" / f"{slug}.png"
+        with Image.open(card) as im:
+            assert im.size == (1200, 630)
+        assert card.read_bytes() == (tmp_path / "b" / "preview" / f"{slug}.png").read_bytes()   # or every publish stores it again
+        assert card.stat().st_size < 80_000
+    text = (tmp_path / "a" / "sitemap.xml").read_text()
+    assert f"<loc>https://soarshelf.pages.dev/items/{PLAYBOOK}</loc><lastmod>" in text
+    assert "<loc>https://soarshelf.pages.dev/collections/one</loc>" in text

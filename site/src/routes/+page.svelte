@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { SITE } from '#lib/config';
   import { connectorIcons, connectorLabels } from '#lib/data';
-  import { byLastChange } from '#lib/format';
+  import { BUILTIN_CONNECTORS, byLastChange } from '#lib/format';
+  import type { ItemSummary } from '#lib/types';
   import { useCaseIcon } from '#lib/icons';
   import { searchBox } from '#lib/searchBox.svelte';
   import ItemCard from '#lib/components/ItemCard.svelte';
@@ -29,9 +31,20 @@
   );
   const bySlug = $derived(new Map(index.items.map((i) => [i.slug, i])));
   const featuredCollections = $derived(data.collections.filter((c) => c.featured).slice(0, 3));
-  const total = $derived(index.items.length);
-  const complete = $derived(index.items.filter((i) => i.hubStatus === 'complete').length);
-  const popular = $derived(index.connectors.slice(0, 6));
+  // Built-in connectors are in nearly every playbook; nobody comes looking for them.
+  const popular = $derived(index.connectors.filter((c) => !BUILTIN_CONNECTORS.has(c.name)).slice(0, 6));
+
+  // Which items people download, asked once a day per browser (functions/api/popular.ts). No answer, no section.
+  let often = $state<ItemSummary[]>([]);
+  onMount(async () => {
+    try {
+      const res = await fetch('/api/popular');
+      const { slugs } = (await res.json()) as { slugs: string[] };
+      if (res.ok) often = slugs.flatMap((s) => bySlug.get(s) ?? []).slice(0, 6);
+    } catch {
+      // The rest of the page doesn't need it.
+    }
+  });
 
   let q = $state('');
   function submit(e: SubmitEvent) {
@@ -101,7 +114,7 @@
 
   <div class="relative border-t border-line bg-surface/50">
     <dl class="mx-auto grid max-w-5xl grid-cols-2 divide-line px-4 sm:grid-cols-4 sm:divide-x sm:px-6">
-      {#each [{ k: 'Playbooks', v: index.counts.playbook }, { k: 'Solution packs', v: index.counts['solution-pack'] }, { k: 'Connectors & widgets', v: index.counts.connector + (index.counts.widget ?? 0) }, { k: 'Ready from Content Hub', v: total ? `${Math.round((complete / total) * 100)}%` : '-' }] as s (s.k)}
+      {#each [{ k: 'Playbooks', v: index.counts.playbook }, { k: 'Solution packs', v: index.counts['solution-pack'] }, { k: 'Connectors & widgets', v: index.counts.connector + (index.counts.widget ?? 0) }, { k: 'Connector actions', v: index.actions.toLocaleString('en-US') }] as s (s.k)}
         <div class="px-2 py-5 text-center">
           <dt class="text-xs text-faint">{s.k}</dt>
           <dd class="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{s.v}</dd>
@@ -168,6 +181,16 @@
     {/each}
   </div>
 </section>
+
+{#if often.length >= 3}
+  <section class="mx-auto max-w-7xl px-4 pt-20 sm:px-6">
+    <h2 class="text-2xl font-semibold tracking-tight">Downloaded often</h2>
+    <p class="mt-1 text-muted">What people come back for.</p>
+    <div class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {#each often as item (item.slug)}<ItemCard {item} {labels} {icons} />{/each}
+    </div>
+  </section>
+{/if}
 
 <section class="mx-auto max-w-7xl px-4 pt-20 sm:px-6">
   <h2 class="text-2xl font-semibold tracking-tight">How it works</h2>

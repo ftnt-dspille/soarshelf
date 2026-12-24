@@ -15,7 +15,15 @@
   ];
   let show = $state<Show>('all');
 
-  const events = $derived(data.activity.events.filter((e) => show === 'all' || e.kind === show));
+  // The newest changes first, whole days at a time: the full log is a very long page.
+  const STEP = 30;
+  let want = $state(STEP);
+  const matching = $derived(data.activity.events.filter((e) => show === 'all' || e.kind === show));
+  const events = $derived.by(() => {
+    const last = matching[want - 1]?.date;
+    return last ? matching.filter((e) => e.date >= last) : matching;
+  });
+  const older = $derived(matching.length - events.length);
   const counts = $derived({
     all: data.activity.events.length,
     added: data.activity.events.filter((e) => e.kind === 'added').length,
@@ -90,4 +98,9 @@
       </li>
     {/each}
   </ol>
+  {#if older}
+    <button type="button" onclick={() => (want = events.length + STEP)} class="mt-10 w-full rounded-lg border border-line bg-surface py-2.5 text-sm font-medium transition hover:bg-surface-2">
+      Show more <span class="font-normal text-faint">({older} older)</span>
+    </button>
+  {/if}
 </div>

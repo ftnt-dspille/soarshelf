@@ -5,6 +5,8 @@ export type HubStatus = 'complete' | 'needs-custom' | 'version-mismatch' | 'none
 export type Trust = 'new' | 'contributor' | 'trusted' | 'maintainer';
 
 export interface SiteIndex {
+  /** Connector actions the search can find. */
+  actions: number;
   generated: string;
   hubSnapshot: string;
   counts: Record<ItemType, number>;

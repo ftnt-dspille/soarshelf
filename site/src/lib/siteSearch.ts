@@ -58,7 +58,9 @@ export function createSiteSearch(data: SearchData): (q: string) => Group[] {
     if (!asked.length) return [];
     const found: Record<GroupId, Hit[]> = { actions: find.actions(q), items: find.items(q), playbooks: find.playbooks(q) };
     // Someone typing a product's name wants the product; anything else reads as something to do.
+    // Playbooks and packs are titled by what they do ("Create Jira tickets"), so they don't count as names.
     const named = found.items.some((h) => {
+      if (h.item.type !== 'connector' && h.item.type !== 'widget') return false;
       const name = words(h.title).flatMap(indexTerm);
       return asked.every((w) => name.some((n) => n.startsWith(w)));
     });

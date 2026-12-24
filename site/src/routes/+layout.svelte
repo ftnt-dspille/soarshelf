@@ -4,6 +4,7 @@
   import '@fontsource/jetbrains-mono/500.css';
   import '../app.css';
   import { onMount } from 'svelte';
+  import { onNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import { SITE } from '#lib/config';
   import { searchBox } from '#lib/searchBox.svelte';
@@ -29,6 +30,28 @@
     if (box) box.focus();
     else searchBox.show();
   }
+
+  // A card's logo and title glide to the item's page, and back. Browsers without view transitions just change page.
+  const named = (slug: string | undefined, on: boolean) => {
+    const card = slug && document.querySelector(`main a[data-card="${CSS.escape(slug)}"]`);
+    if (!card) return;
+    for (const el of card.querySelectorAll<HTMLElement>('[data-glide]')) el.style.viewTransitionName = on ? `item-${el.dataset.glide}` : '';
+  };
+  onNavigate((nav) => {
+    const from = nav.from?.params?.slug, to = nav.to?.params?.slug;
+    const item = (id: string | null | undefined) => id === '/items/[slug]';
+    const opens = item(nav.to?.route.id), closes = item(nav.from?.route.id);
+    if (opens === closes || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    return new Promise((resolve) => {
+      if (opens) named(to, true);
+      const move = document.startViewTransition(async () => {
+        resolve();
+        await nav.complete;
+        if (closes) named(from, true);
+      });
+      void move.finished.finally(() => named(opens ? to : from, false));
+    });
+  });
 
   // The dialog's code loads the first time it is opened.
   let used = $state(false);

@@ -175,6 +175,8 @@
   }
 
   const missing = $derived(item.dependencies.connectors.filter((c) => c.hub === 'missing'));
+  /** The widget that installs items from this site. */
+  const UPDATER = 'soarshelf-updater';
   // Of those, the ones published here (the page links to them) and the ones a visitor has to find elsewhere.
   const onShelf = $derived(missing.flatMap((c) => item.page.onShelf[c.name] ?? []));
   const elsewhere = $derived(missing.filter((c) => !item.page.onShelf[c.name]));
@@ -236,6 +238,12 @@
   <meta name="description" content={item.summary} />
   <meta property="og:title" content={item.title} />
   <meta property="og:description" content={item.summary} />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="{SITE.url}/items/{item.slug}" />
+  <meta property="og:image" content="{SITE.url}/preview/{item.slug}.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
 </svelte:head>
 
 
@@ -259,10 +267,10 @@
           {/if}
         </div>
         {#if item.displayName && item.displayName !== item.title}
-          <p class="mt-4 flex items-center gap-2.5 text-lg font-semibold tracking-tight text-accent-text">{#if item.type === 'widget' && item.icon}<img src={item.icon} alt="" width="32" height="32" class="size-8 shrink-0 rounded-[7px]" />{/if}{item.displayName}</p>
-          <h1 class="mt-1 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{item.title}</h1>
+          <p class="mt-4 flex items-center gap-2.5 text-lg font-semibold tracking-tight text-accent-text">{#if (item.type === 'widget' || item.type === 'connector') && item.icon}<img style:view-transition-name="item-logo" src={item.icon} alt="" width="32" height="32" class="size-8 shrink-0 rounded-[7px] object-contain" />{/if}{item.displayName}</p>
+          <h1 style:view-transition-name="item-title" class="mt-1 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{item.title}</h1>
         {:else}
-          <h1 class="mt-4 flex items-center gap-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{#if item.type === 'widget' && item.icon}<img src={item.icon} alt="" width="40" height="40" class="size-10 shrink-0 rounded-[9px]" />{/if}{item.title}</h1>
+          <h1 style:view-transition-name="item-title" class="mt-4 flex items-center gap-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{#if (item.type === 'widget' || item.type === 'connector') && item.icon}<img style:view-transition-name="item-logo" src={item.icon} alt="" width="40" height="40" class="size-10 shrink-0 rounded-[9px] object-contain" />{/if}{item.title}</h1>
         {/if}
         <p class="mt-3 max-w-2xl text-base text-muted sm:text-lg">{item.summary}</p>
         <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
@@ -714,6 +722,12 @@
     {/if}
   {:else if tab === 'setup'}
     <div class="max-w-3xl">
+      {#if item.download && item.slug !== UPDATER}
+        <p class="mb-5 flex gap-2.5 rounded-xl border border-info/30 bg-info-soft p-4 text-sm text-muted">
+          <LayoutDashboard size={17} class="mt-0.5 shrink-0 text-info" aria-hidden="true" />
+          <span>Skip the upload: the <a href="/items/{UPDATER}" class="font-medium text-accent-text hover:underline">Soarshelf Updates</a> widget installs and updates {SITE.name} items from inside FortiSOAR.</span>
+        </p>
+      {/if}
       <p class="text-muted">
         Work through these in order. New to importing? The <a href="/guide" class="font-medium text-accent-text hover:underline">setup guide</a> walks through each screen.
       </p>

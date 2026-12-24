@@ -36,6 +36,7 @@
 
 <a
   href="/items/{item.slug}{matched ? `#playbooks/${matched.key}` : ''}"
+  data-card={item.slug}
   class="group flex h-full flex-col rounded-xl border border-line bg-surface p-5 shadow-card transition duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-pop"
 >
   <!-- One line: type on the left, status as icons on the right (labels on hover and for screen readers). -->
@@ -72,15 +73,15 @@
     <!-- Connectors and widgets are looked for by name, so the name leads. -->
     <div class="mt-3.5 flex min-w-0 items-center gap-2.5">
       {#if ownIcon}
-        <img src={ownIcon} alt="" width="32" height="32" loading="lazy" class="size-8 shrink-0 rounded-[7px] object-contain" />
+        <img data-glide="logo" src={ownIcon} alt="" width="32" height="32" loading="lazy" class="size-8 shrink-0 rounded-[7px] object-contain" />
       {/if}
-      <h3 class="truncate text-base font-semibold tracking-tight text-fg group-hover:text-accent-text">
+      <h3 data-glide="title" class="truncate text-base font-semibold tracking-tight text-fg group-hover:text-accent-text">
         {item.displayName}
       </h3>
     </div>
     {#if item.title !== item.displayName}<p class="mt-0.5 text-sm leading-snug text-fg">{item.title}</p>{/if}
   {:else}
-    <h3 class="mt-3.5 text-[15px] font-semibold leading-snug tracking-tight text-fg group-hover:text-accent-text">
+    <h3 data-glide="title" class="mt-3.5 text-[15px] font-semibold leading-snug tracking-tight text-fg group-hover:text-accent-text">
       {item.title}
     </h3>
   {/if}
