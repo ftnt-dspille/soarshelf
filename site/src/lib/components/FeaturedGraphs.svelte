@@ -124,7 +124,7 @@
       {/if}
     </div>
 
-    <div class="mt-8 grid gap-4 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
+    <div class="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)]">
       <!-- Picker: one row per featured playbook, with a progress bar on the active one. -->
       <div class="order-2 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] lg:order-1 lg:flex-col lg:overflow-visible lg:pb-0" role="tablist" aria-label="Choose a playbook">
         {#each items as f, i (f.slug)}

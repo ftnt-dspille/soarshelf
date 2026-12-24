@@ -106,6 +106,7 @@ interface ItemDetail extends ItemSummary {
     connectors: { name: string; label: string; icon: string | null }[];  // the ones it uses
     useCases: { id: string; label: string }[];
     inCollections: { slug: string; title: string }[];
+    onShelf: Record<string, { slug: string; title: string }>;  // connectors the Content Hub lacks that are published here, by machine name
   };
   maintainers: { github: string; trust: Trust }[];   // meta.yaml maintainers, with their tiers
   description: string;             // markdown, rendered with DOMPurify

@@ -327,7 +327,7 @@ import MinimapNav from './MinimapNav.svelte';
   <div class="overflow-hidden rounded-xl border border-line bg-surface shadow-card">
     <div class="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
       {#if options.length > 1}
-        <label class="flex min-w-0 flex-1 items-center gap-2 text-sm sm:flex-none">
+        <label class="flex w-full min-w-0 items-center gap-2 text-sm sm:w-auto">
           <span class="sr-only">Playbook</span>
           <select
             bind:value={selectedKey}
@@ -411,7 +411,7 @@ import MinimapNav from './MinimapNav.svelte';
     <div class="flex flex-col lg:flex-row">
       <div
         bind:this={canvasEl}
-        class="playbook-canvas relative min-w-0 flex-1 {tall ? 'h-[560px] sm:h-[min(85vh,860px)]' : 'h-[460px] sm:h-[600px]'}"
+        class="playbook-canvas relative min-w-0 lg:flex-1 {tall ? 'h-[560px] sm:h-[min(85vh,860px)]' : 'h-[460px] sm:h-[600px]'}"
         bind:clientWidth={boxW}
         bind:clientHeight={boxH}
       >

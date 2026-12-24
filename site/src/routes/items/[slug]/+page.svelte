@@ -175,6 +175,9 @@
   }
 
   const missing = $derived(item.dependencies.connectors.filter((c) => c.hub === 'missing'));
+  // Of those, the ones published here (the page links to them) and the ones a visitor has to find elsewhere.
+  const onShelf = $derived(missing.flatMap((c) => item.page.onShelf[c.name] ?? []));
+  const elsewhere = $derived(missing.filter((c) => !item.page.onShelf[c.name]));
   const ext = $derived(item.download?.filename.split('.').pop()?.toUpperCase() ?? '');
   // Connectors and widgets: the site lists their manifest; the code lives at the source.
   const isCode = $derived(CODE_TYPES.has(item.type));
@@ -392,13 +395,25 @@
   {#if tab === 'overview'}
     <div class="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div class="min-w-0 space-y-6">
-        {#if missing.length}
+        {#if onShelf.length}
+          <div class="flex gap-3 rounded-xl border border-info/30 bg-info-soft p-4">
+            <Plug size={18} class="mt-0.5 shrink-0 text-info" aria-hidden="true" />
+            <div class="text-sm">
+              <p class="font-semibold text-info">Needs {onShelf.length === 1 ? 'a connector' : `${onShelf.length} connectors`} from {SITE.name}</p>
+              <p class="mt-1 text-muted">
+                Not on the Content Hub, but published here. Install first:
+                {#each onShelf as s, i (s.slug)}<a href="/items/{s.slug}" class="font-medium text-accent-text hover:underline">{s.title}</a>{i < onShelf.length - 1 ? ', ' : '.'}{/each}
+              </p>
+            </div>
+          </div>
+        {/if}
+        {#if elsewhere.length}
           <div class="flex gap-3 rounded-xl border border-warn/30 bg-warn-soft p-4">
             <TriangleAlert size={18} class="mt-0.5 shrink-0 text-warn" aria-hidden="true" />
             <div class="text-sm">
               <p class="font-semibold text-warn">Needs a connector that isn't on the Content Hub</p>
               <p class="mt-1 text-muted">
-                {#each missing as m, i (m.name)}<code class="font-mono text-fg">{m.name}</code>{i < missing.length - 1 ? ', ' : ''}{/each}
+                {#each elsewhere as m, i (m.name)}<code class="font-mono text-fg">{m.name}</code>{i < elsewhere.length - 1 ? ', ' : ''}{/each}
                 - you'll need to obtain this custom connector (or build an equivalent) before it will run.
               </p>
             </div>
@@ -464,7 +479,7 @@
           <div class="rounded-xl border border-line p-5">
             <h2 class="text-sm font-semibold">{item.widget.title}</h2>
             {#if item.widget.subTitle}<p class="mt-1 text-sm text-muted">{item.widget.subTitle}</p>{/if}
-            <dl class="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+            <dl class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
               {#if item.widget.pages.length}
                 <div>
                   <dt class="text-xs text-faint">Works on</dt>
@@ -745,7 +760,7 @@
                     <td class="px-4 py-3"><div class="flex flex-wrap gap-1">{#each c.operations as op (op)}<code class="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-xs">{op}</code>{/each}</div></td>
                     <td class="px-4 py-3">
                       <span class="inline-flex rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap {HUB_DEP[c.hub].tone}">{HUB_DEP[c.hub].label}</span>
-                      {#if c.hub === 'missing'}<p class="mt-1.5 max-w-[16rem] text-xs text-warn">Not on the Content Hub - you'll need to obtain this custom connector.</p>{/if}
+                      {#if item.page.onShelf[c.name]}<p class="mt-1.5 max-w-[16rem] text-xs text-muted">Published here: <a href="/items/{item.page.onShelf[c.name].slug}" class="font-medium text-accent-text hover:underline">{item.page.onShelf[c.name].title}</a></p>{:else if c.hub === 'missing'}<p class="mt-1.5 max-w-[16rem] text-xs text-warn">Not on the Content Hub - you'll need to obtain this custom connector.</p>{/if}
                     </td>
                   </tr>
                 {/each}
@@ -757,7 +772,7 @@
         {/if}
       </section>
 
-      <div class="grid gap-10 md:grid-cols-2">
+      <div class="grid grid-cols-1 gap-10 md:grid-cols-2">
         <section>
           <h2 class="font-semibold">Solution packs</h2>
           {#if item.dependencies.solutionPacks.length}

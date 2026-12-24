@@ -83,7 +83,8 @@ def steps(kind: str, connectors: list[dict[str, Any]], packs: list[dict[str, Any
         elif c["hub"] == "missing":
             out.append(_step("install-connector", f"Get the {c['label']} connector",
                              f"**Not on the Content Hub.** You'll need this custom connector "
-                             f"(built with {c['version'] or 'an unknown version'}).{ops_note}"))
+                             f"(built with {c['version'] or 'an unknown version'}).{ops_note}")
+                       | {"connector": c["name"]})   # build.py links it when the connector is published here
         else:
             note = ""
             if c["hub"] == "version-mismatch":

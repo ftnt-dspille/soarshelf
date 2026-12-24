@@ -134,6 +134,8 @@ export interface ItemDetail extends ItemSummary {
     connectors: ConnectorRef[];
     useCases: Pick<UseCase, 'id' | 'label'>[];
     inCollections: Pick<CuratedCollection, 'slug' | 'title'>[];
+    /** Connectors the Content Hub lacks that are published here: machine name -> item. */
+    onShelf: Record<string, { slug: string; title: string }>;
   };
   description: string;
   /** Other GitHub accounts that may update this item (meta.yaml maintainers), with their trust tier. */

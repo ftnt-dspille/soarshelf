@@ -63,7 +63,7 @@
   <div class="mx-auto flex h-14 max-w-7xl items-center gap-6 px-4 sm:px-6">
     <a href="/" class="flex rounded-lg" aria-label="Home"><Logo /></a>
 
-    <nav class="hidden items-center gap-1 md:flex" aria-label="Main">
+    <nav class="hidden items-center gap-1 lg:flex" aria-label="Main">
       {#each links as l (l.href)}
         <a
           href={l.href}
@@ -88,7 +88,7 @@
       <ThemeToggle />
       <a
         href="/submit"
-        class="hidden h-9 items-center rounded-lg bg-fg px-3.5 text-sm font-medium text-bg transition hover:opacity-85 md:flex"
+        class="hidden h-9 items-center rounded-lg bg-fg px-3.5 text-sm font-medium text-bg transition hover:opacity-85 lg:flex"
         >Contribute</a
       >
       {#if session.me}
@@ -119,13 +119,13 @@
         <a
           href={loginUrl(page.url.pathname)}
           data-sveltekit-reload
-          class="hidden h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted transition hover:bg-surface-2 hover:text-fg md:flex"
+          class="hidden h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted transition hover:bg-surface-2 hover:text-fg lg:flex"
           ><LogIn size={15} aria-hidden="true" />Sign in</a
         >
       {/if}
       <button
         type="button"
-        class="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg md:hidden"
+        class="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg lg:hidden"
         aria-label={open ? 'Close menu' : 'Open menu'}
         aria-expanded={open}
         aria-controls="mobile-nav"
@@ -137,7 +137,7 @@
   </div>
 
   {#if open}
-    <nav id="mobile-nav" class="border-t border-line bg-bg px-4 py-3 md:hidden" aria-label="Mobile">
+    <nav id="mobile-nav" class="border-t border-line bg-bg px-4 py-3 lg:hidden" aria-label="Mobile">
       {#each [...links, { href: '/submit', label: 'Contribute' }] as l (l.href)}
         <a href={l.href} class="block rounded-md px-3 py-2.5 text-[15px] text-fg hover:bg-surface-2">{l.label}</a>
       {/each}

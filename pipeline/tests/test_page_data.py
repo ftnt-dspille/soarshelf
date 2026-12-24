@@ -74,3 +74,26 @@ def test_the_search_data_lists_what_connectors_do(tmp_path):
     assert all(len(text) <= 140 for *_, text in search["actions"])
     names = [pb["name"] for c in data[f"items/{PLAYBOOK}.json"]["collections"] for pb in c["playbooks"]]
     assert [name for n, _, name in search["playbooks"] if slugs[n] == PLAYBOOK] == names
+
+
+def test_a_custom_connector_published_here_is_linked(tmp_path):
+    playbook, connector = "sentinel-incident-triage-microsoft-sentinel-v2", "manage-microsoft-sentinel-incidents-and-watchlists"
+    for with_it in (True, False):
+        content = tmp_path / str(with_it) / "content"
+        shutil.copytree(REPO / "content" / "playbooks" / playbook, content / "playbooks" / playbook)
+        if with_it:
+            shutil.copytree(REPO / "content" / "connectors" / connector, content / "connectors" / connector)
+        out = tmp_path / str(with_it) / "out"
+        assert build(content, out) == 0
+        item = json.loads((out / "data" / "items" / f"{playbook}.json").read_text())
+        step = next(s for s in item["setup"] if s["title"].startswith("Get the "))
+        check = next(c for c in item["checks"] if c["id"] == "deps.custom-connector")
+        assert "connector" not in step
+        if with_it:
+            assert item["page"]["onShelf"]["microsoft-sentinel-v2"]["slug"] == connector
+            assert f"](/items/{connector})" in step["detail"]
+            assert "elsewhere" not in check["detail"]
+        else:
+            assert item["page"]["onShelf"] == {}
+            assert "You'll need this custom connector" in step["detail"]
+            assert "elsewhere" in check["detail"]

@@ -121,7 +121,7 @@
     </div>
     <a href="/browse" class="hidden items-center gap-1 text-sm font-medium text-accent-text hover:underline sm:inline-flex">All items <ArrowRight size={14} /></a>
   </div>
-  <div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+  <div class="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
     {#each index.useCases as u (u.id)}
       {@const Icon = useCaseIcon(u.icon)}
       <a
@@ -148,7 +148,7 @@
       </div>
       <a href="/collections" class="hidden items-center gap-1 text-sm font-medium text-accent-text hover:underline sm:inline-flex">All collections <ArrowRight size={14} /></a>
     </div>
-    <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {#each featuredCollections as c (c.slug)}<CollectionCard collection={c} items={bySlug} />{/each}
     </div>
   </section>
@@ -162,7 +162,7 @@
     </div>
     <a href="/changes" class="hidden items-center gap-1 text-sm font-medium text-accent-text hover:underline sm:inline-flex">All changes <ArrowRight size={14} /></a>
   </div>
-  <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+  <div class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
     {#each recent as item (item.slug)}
       <ItemCard {item} {labels} {icons} />
     {/each}
@@ -171,7 +171,7 @@
 
 <section class="mx-auto max-w-7xl px-4 pt-20 sm:px-6">
   <h2 class="text-2xl font-semibold tracking-tight">How it works</h2>
-  <ol class="mt-8 grid gap-4 md:grid-cols-3">
+  <ol class="mt-8 grid grid-cols-1 gap-4 md:grid-cols-3">
     {#each steps as s, i (s.title)}
       <li class="relative rounded-xl border border-line bg-surface p-6">
         <span class="font-mono text-xs text-faint">0{i + 1}</span>

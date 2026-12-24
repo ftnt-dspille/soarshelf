@@ -111,13 +111,13 @@
     <span class="flex min-w-0 items-center gap-2">
       {#if item.enhanced}
         <span
-          class="inline-flex shrink-0 items-center gap-1 font-medium text-muted"
+          class="inline-flex min-w-0 items-center gap-1 font-medium text-muted"
           title="Enhanced fork of the Content Hub connector {item.enhanced.label} v{item.enhanced.hubVersion}: adds {item.enhanced.addedCount} {item.enhanced.addedCount === 1 ? 'operation' : 'operations'} over the original"
         >
-          <GitFork size={12} class="text-accent-text" aria-hidden="true" />Fork of {item.enhanced.label}
+          <GitFork size={12} class="shrink-0 text-accent-text" aria-hidden="true" /><span class="truncate">Fork of {item.enhanced.label}</span>
         </span>
       {/if}
-      {#if item.type === 'connector' || item.type === 'widget'}v{item.version}{:else}{plural(item.playbookCount, 'playbook')} · {plural(item.stepCount, 'step')}{/if}
+      {#if item.type === 'connector' || item.type === 'widget'}<span class="shrink-0">v{item.version}</span>{:else}{plural(item.playbookCount, 'playbook')} · {plural(item.stepCount, 'step')}{/if}
     </span>
     <span title={change.kind === 'updated' ? `v${change.version}${change.notes ? `: ${change.notes}` : ''}` : undefined}>@{item.author.github} · {change.kind === 'updated' ? 'updated ' : ''}{formatDate(change.date)}</span>
   </div>
