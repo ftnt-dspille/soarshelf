@@ -46,31 +46,29 @@ function stored(): Theme | null {
   return v === 'light' || v === 'dark' ? v : null;
 }
 
-function system(): Theme {
-  return typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-}
+/** What a visitor sees until they pick a mode (static/theme-init.js applies the same before first paint). */
+const DEFAULT: Theme = 'dark';
 
 class ThemeState {
-  current = $state<Theme>('light');
+  current = $state<Theme>(DEFAULT);
   palette = $state<Palette>('docs');
   darkStyle = $state<DarkStyle>('midnight');
 
   init() {
-    this.current = (document.documentElement.dataset.theme as Theme) || stored() || system();
+    this.current = (document.documentElement.dataset.theme as Theme) || stored() || DEFAULT;
     this.palette = document.documentElement.dataset.palette === 'classic' ? 'classic' : 'docs';
     const d = document.documentElement.dataset.dark;
     this.darkStyle = DARK_STYLES.some((s) => s.id === d) ? (d as DarkStyle) : 'midnight';
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-      if (!stored()) this.apply(system(), false);
-    });
   }
 
   toggle() {
-    this.apply(this.current === 'dark' ? 'light' : 'dark', true);
+    this.set(this.current === 'dark' ? 'light' : 'dark');
   }
 
   set(t: Theme) {
-    this.apply(t, true);
+    this.current = t;
+    document.documentElement.dataset.theme = t;
+    write(KEY, t);
   }
 
   setPalette(p: Palette) {
@@ -86,13 +84,7 @@ class ThemeState {
     else document.documentElement.dataset.dark = s;
     write(DARK_KEY, s === 'midnight' ? null : s);
     // Picking a dark style shows it: switch to dark mode.
-    if (this.current !== 'dark') this.apply('dark', true);
-  }
-
-  private apply(t: Theme, persist: boolean) {
-    this.current = t;
-    document.documentElement.dataset.theme = t;
-    if (persist) write(KEY, t);
+    if (this.current !== 'dark') this.set('dark');
   }
 }
 

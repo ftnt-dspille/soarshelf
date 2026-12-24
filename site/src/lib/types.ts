@@ -367,6 +367,8 @@ export interface Featured {
   items: FeaturedItem[];
   connectorLabels: Record<string, string>;
   connectorIcons?: Record<string, string>;
+  /** A picture of one widget, for its tile on the home page. */
+  widget?: { slug: string; title: string; path: string; width: number; height: number } | null;
 }
 
 export interface FeaturedItem {

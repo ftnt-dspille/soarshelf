@@ -257,6 +257,7 @@ types, real branching, 4-18 steps; `featured: true` in `meta.yaml` pins one).
 interface Featured {
   items: FeaturedItem[];
   connectorLabels: Record<string, string>;
+  widget: { slug: string; title: string; path: string; width: number; height: number } | null; // picture on the home page's Widgets tile
 }
 
 interface FeaturedItem {

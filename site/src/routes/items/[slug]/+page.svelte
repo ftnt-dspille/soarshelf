@@ -6,6 +6,11 @@
   import { connectorIcons, connectorLabels } from '#lib/data';
   import { CODE_TYPES, TYPE_LABEL, formatBytes, formatDate, lastChange, plural, testedHint } from '#lib/format';
   import type { ChangelogEntry, ItemDetail, SetupStep } from '#lib/types';
+  import { shortSetup, words } from '#lib/glance';
+  import ActionMap from '#lib/components/ActionMap.svelte';
+  import FlowStrip from '#lib/components/FlowStrip.svelte';
+  import GlanceTiles from '#lib/components/GlanceTiles.svelte';
+  import PlaybookGrid from '#lib/components/PlaybookGrid.svelte';
   import ParamList from '#lib/components/ParamList.svelte';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import TypePill from '#lib/components/TypePill.svelte';
@@ -134,7 +139,6 @@
     openOp = (h === 'action' && item.operations?.find((o) => encodeURIComponent(o.operation) === key)?.operation) || null;
     if (openOp) {
       tab = 'overview';
-      opFilter = '';
       const id = `action-${openOp}`;
       void tick().then(() => document.getElementById(id)?.scrollIntoView({ block: 'center' }));
     }
@@ -180,6 +184,11 @@
   // Of those, the ones published here (the page links to them) and the ones a visitor has to find elsewhere.
   const onShelf = $derived(missing.flatMap((c) => item.page.onShelf[c.name] ?? []));
   const elsewhere = $derived(missing.filter((c) => !item.page.onShelf[c.name]));
+  const single = $derived(playbookTotal === 1 ? item.collections.find((c) => c.playbooks.length)?.playbooks[0] : undefined);
+  // Short notes are shown as they are; longer ones start folded.
+  const NOTES_OPEN = 60;
+  const noteWords = $derived(words(item.description));
+  const quick = $derived(shortSetup(item.setup));
   const ext = $derived(item.download?.filename.split('.').pop()?.toUpperCase() ?? '');
   // Connectors and widgets: the site lists their manifest; the code lives at the source.
   const isCode = $derived(CODE_TYPES.has(item.type));
@@ -207,30 +216,16 @@
     missing: { label: 'Not on Content Hub', tone: 'text-warn bg-warn-soft' }
   };
 
-  let opFilter = $state('');
   let openOp = $state<string | null>(null);
   // An enhanced fork can add dozens of operations: show a handful as chips, the rest on request.
   const FORK_CHIPS = 10;
   let showAllAdded = $state(false);
   $effect(() => {
     void item.slug;
-    opFilter = '';
-    showAllOps = false;
     showAllAdded = false;
   });
-  // A long operation list starts collapsed to its first few rows; a filter or the toggle opens it all.
-  const OPS_COLLAPSED = 12;
-  let showAllOps = $state(false);
-  const shownOps = $derived.by(() => {
-    const q = opFilter.trim().toLowerCase();
-    const ops = item.operations ?? [];
-    if (!q) return showAllOps || openOp ? ops : ops.slice(0, OPS_COLLAPSED);
-    return ops.filter((o) =>
-      [o.title, o.operation, o.description, ...(o.parameters ?? []).map((p) => p.title)].some((s) => s?.toLowerCase().includes(q))
-    );
-  });
   // Marking every row "fork addition" is noise when most of the list is new; the fork box above lists them.
-  const markForkRows = $derived(forkAdded.size * 2 <= (item.operations?.length ?? 0));
+  const markAdded = $derived(forkAdded.size * 2 <= (item.operations?.length ?? 0));
 </script>
 
 <svelte:head>
@@ -248,20 +243,20 @@
 
 
 <div class="border-b border-line">
-  <div class="mx-auto max-w-7xl px-4 pt-8 pb-8 sm:px-6">
+  <div class="mx-auto max-w-7xl px-4 pt-6 pb-5 sm:px-6">
     <nav class="flex items-center gap-1.5 text-sm text-faint" aria-label="Breadcrumb">
       <a href="/browse" class="hover:text-fg">Browse</a><span aria-hidden="true">/</span>
       <a href="/browse?type={item.type}" class="hover:text-fg">{TYPE_LABEL[item.type]}s</a>
     </nav>
 
-    <div class="mt-5 grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+    <div class="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_260px] lg:items-center">
       <div class="min-w-0">
         <div class="flex flex-wrap items-center gap-2">
           <TypePill type={item.type} />
           {#if item.tested?.result === 'ran'}
             <a href="#tested" class="inline-flex items-center gap-1 rounded-md bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent-text hover:underline" title={testedHint(item.tested)}><BadgeCheck size={13} aria-hidden="true" />Verified on {item.tested.platform}</a>
           {/if}
-          <HubBadge status={item.hubStatus} />
+          {#if elsewhere.length || !onShelf.length}<HubBadge status={item.hubStatus} />{/if}
           {#if item.hasCode}
             <span class="inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-0.5 text-xs font-medium text-muted"><Code size={13} aria-hidden="true" />Contains code</span>
           {/if}
@@ -270,10 +265,10 @@
           <p class="mt-4 flex items-center gap-2.5 text-lg font-semibold tracking-tight text-accent-text">{#if (item.type === 'widget' || item.type === 'connector') && item.icon}<img style:view-transition-name="item-logo" src={item.icon} alt="" width="32" height="32" class="size-8 shrink-0 rounded-[7px] object-contain" />{/if}{item.displayName}</p>
           <h1 style:view-transition-name="item-title" class="mt-1 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{item.title}</h1>
         {:else}
-          <h1 style:view-transition-name="item-title" class="mt-4 flex items-center gap-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{#if (item.type === 'widget' || item.type === 'connector') && item.icon}<img style:view-transition-name="item-logo" src={item.icon} alt="" width="40" height="40" class="size-10 shrink-0 rounded-[9px] object-contain" />{/if}{item.title}</h1>
+          <h1 style:view-transition-name="item-title" class="mt-3 flex items-center gap-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{#if (item.type === 'widget' || item.type === 'connector') && item.icon}<img style:view-transition-name="item-logo" src={item.icon} alt="" width="40" height="40" class="size-10 shrink-0 rounded-[9px] object-contain" />{/if}{item.title}</h1>
         {/if}
-        <p class="mt-3 max-w-2xl text-base text-muted sm:text-lg">{item.summary}</p>
-        <div class="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
+        <p class="mt-2 max-w-3xl text-base text-muted sm:text-lg">{item.summary}</p>
+        <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
           <span class="inline-flex items-center gap-2">{#if githubUrl}<a href={githubUrl} target="_blank" rel="noopener noreferrer nofollow" class="font-medium text-fg hover:text-accent-text hover:underline" title="{item.author.github} on GitHub">@{item.author.github}</a>{:else}<span class="font-medium text-fg">@{item.author.github}</span>{/if}<TrustBadge trust={item.author.trust} /></span>
           {#if item.maintainers?.length}
             <span class="inline-flex flex-wrap items-center gap-x-3 gap-y-1">Maintained by {#each item.maintainers as m, i}{#if i}<span aria-hidden="true">,</span>{/if}<span class="inline-flex items-center gap-1.5">{#if loginUrl(m.github)}<a href={loginUrl(m.github)} target="_blank" rel="noopener noreferrer nofollow" class="font-medium text-fg hover:text-accent-text hover:underline">@{m.github}</a>{:else}<span class="font-medium text-fg">@{m.github}</span>{/if}<TrustBadge trust={m.trust} /></span>{/each}</span>
@@ -285,71 +280,29 @@
         </div>
       </div>
 
-      <div class="rounded-xl border border-line bg-surface p-5 shadow-card">
-        {#if isCode && item.download}
+      <div class="lg:text-right">
+        {#if item.download}
           <a
             href={item.download.path}
             download={item.download.filename}
             onclick={download}
             aria-busy={checking}
-            class="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent text-sm font-medium text-accent-fg transition hover:bg-accent-hover"
+            class="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 font-medium text-accent-fg transition hover:bg-accent-hover"
           >
-            <Download size={17} aria-hidden="true" />Download .tgz · {formatBytes(item.download.bytes)}
+            <Download size={18} aria-hidden="true" />Download {ext} · {formatBytes(item.download.bytes)}
           </a>
-          <p class="mt-3 truncate font-mono text-xs text-faint" title={item.download.filename}>{item.download.filename}</p>
-          <div class="mt-1 flex items-center gap-1">
-            <span class="min-w-0 flex-1 truncate font-mono text-xs text-faint" title="SHA-256 {item.download.sha256}">sha256:{item.download.sha256}</span>
-            <CopyButton value={item.download.sha256} label="Copy SHA-256" />
-          </div>
-          {#if source}
-            <a href={source} target="_blank" rel="noopener noreferrer nofollow" class="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-accent-text hover:underline">
-              <ExternalLink size={13} aria-hidden="true" />Source repository
-            </a>
-          {/if}
-          <p class="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-muted">
-            Community code that runs on your platform. A maintainer reviewed this exact source; the download is rebuilt from it.
-            Follow the
-            <button type="button" class="font-medium text-accent-text hover:underline" onclick={() => pick('setup')}>setup steps</button> to install it.
-          </p>
-        {:else if isCode}
-          {#if source}
-            <a
-              href={source}
-              target="_blank"
-              rel="noopener noreferrer nofollow"
-              class="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent text-sm font-medium text-accent-fg transition hover:bg-accent-hover"
-            >
-              <ExternalLink size={17} aria-hidden="true" />View source
-            </a>
-            <p class="mt-3 truncate font-mono text-xs text-faint" title={source}>{source.replace(/^https:\/\//, '')}</p>
-          {/if}
-          <p class="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-muted">
-            {TYPE_LABEL[item.type]} code runs on your platform and is <strong class="font-medium text-fg">not hosted here</strong>. Review it at the
-            source, then follow the
-            <button type="button" class="font-medium text-accent-text hover:underline" onclick={() => pick('setup')}>setup steps</button>.
-          </p>
-        {:else if item.download}
+        {:else if source}
           <a
-            href={item.download.path}
-            download={item.download.filename}
-            onclick={download}
-            aria-busy={checking}
-            class="flex h-11 w-full items-center justify-center gap-2 rounded-lg bg-accent text-sm font-medium text-accent-fg transition hover:bg-accent-hover"
+            href={source}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            class="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-accent px-6 font-medium text-accent-fg transition hover:bg-accent-hover"
           >
-            <Download size={17} aria-hidden="true" />Download {ext} · {formatBytes(item.download.bytes)}
+            <ExternalLink size={18} aria-hidden="true" />View source
           </a>
-          <p class="mt-3 truncate font-mono text-xs text-faint" title={item.download.filename}>{item.download.filename}</p>
-          <div class="mt-1 flex items-center gap-1">
-            <span class="min-w-0 flex-1 truncate font-mono text-xs text-faint" title="SHA-256 {item.download.sha256}">sha256:{item.download.sha256}</span>
-            <CopyButton value={item.download.sha256} label="Copy SHA-256" />
-          </div>
-          <p class="mt-3 border-t border-line pt-3 text-xs leading-relaxed text-muted">
-            Sanitized by the pipeline and shipped <strong class="font-medium text-fg">inactive</strong>. Follow the
-            <button type="button" class="font-medium text-accent-text hover:underline" onclick={() => pick('setup')}>setup steps</button> before turning it on.
-          </p>
         {/if}
         {#if newer}
-          <div role="status" class="mt-3 rounded-lg bg-info-soft p-3 text-xs leading-relaxed text-fg">
+          <div role="status" class="mt-3 rounded-lg bg-info-soft p-3 text-left text-xs leading-relaxed text-fg">
             <p>
               <strong class="font-semibold">v{newer.version}</strong> was published after you opened this page{#if newer.lastChange?.notes}:
                 <span class="text-muted">{newer.lastChange.notes}</span>{:else}.{/if}
@@ -401,20 +354,20 @@
 
 <div id="panel" role="tabpanel" aria-labelledby="tab-{tab}" class="mx-auto max-w-7xl scroll-mt-16 px-4 pt-8 sm:px-6">
   {#if tab === 'overview'}
-    <div class="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div class="min-w-0 space-y-6">
-        {#if onShelf.length}
-          <div class="flex gap-3 rounded-xl border border-info/30 bg-info-soft p-4">
-            <Plug size={18} class="mt-0.5 shrink-0 text-info" aria-hidden="true" />
-            <div class="text-sm">
-              <p class="font-semibold text-info">Needs {onShelf.length === 1 ? 'a connector' : `${onShelf.length} connectors`} from {SITE.name}</p>
-              <p class="mt-1 text-muted">
-                Not on the Content Hub, but published here. Install first:
-                {#each onShelf as s, i (s.slug)}<a href="/items/{s.slug}" class="font-medium text-accent-text hover:underline">{s.title}</a>{i < onShelf.length - 1 ? ', ' : '.'}{/each}
-              </p>
-            </div>
-          </div>
-        {/if}
+    <!-- The thing itself first: the actions, the flow, the pictures or the contents. -->
+    {#if item.type === 'connector' && item.operations?.length}
+      <div class="overflow-hidden rounded-2xl border border-line bg-surface-2"><ActionMap operations={item.operations} bind:picked={openOp} added={markAdded ? forkAdded : undefined} /></div>
+    {:else if item.type === 'widget' && item.screenshots?.length}
+      <ScreenshotCarousel shots={item.screenshots} />
+    {:else if single}
+      <div class="overflow-hidden rounded-2xl border border-line bg-surface-2"><FlowStrip nodes={single.nodes} edges={single.edges} {labels} /></div>
+    {:else if playbookTotal}
+      <div class="overflow-hidden rounded-2xl border border-line bg-surface-2"><PlaybookGrid {item} title="What's inside" /></div>
+    {/if}
+    <div class="mt-4"><GlanceTiles {item} {labels} {icons} {best} {older} /></div>
+
+    <div class="mt-8 grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div class="min-w-0 space-y-4">
         {#if elsewhere.length}
           <div class="flex gap-3 rounded-xl border border-warn/30 bg-warn-soft p-4">
             <TriangleAlert size={18} class="mt-0.5 shrink-0 text-warn" aria-hidden="true" />
@@ -426,6 +379,57 @@
               </p>
             </div>
           </div>
+        {/if}
+        <div class="rounded-xl border border-line p-5">
+          <div class="flex items-baseline justify-between gap-3">
+            <h2 class="font-semibold">Set it up</h2>
+            <button type="button" class="text-sm font-medium text-accent-text hover:underline" onclick={() => { pick('setup'); document.getElementById('panel')?.scrollIntoView(); }}>Show the details</button>
+          </div>
+          <ol class="mt-3">
+            {#each quick as s, i (i)}
+              <li class="relative flex gap-3 pb-3 text-sm last:pb-0 not-last:before:absolute not-last:before:top-6 not-last:before:bottom-0 not-last:before:left-3 not-last:before:w-px not-last:before:bg-line">
+                <span class="grid size-6 shrink-0 place-items-center rounded-full bg-accent-soft text-xs font-semibold text-accent-text tabular-nums">{i + 1}</span><span class="pt-0.5">{s}</span>
+              </li>
+            {/each}
+          </ol>
+        </div>
+        {#if item.type === 'connector' && playbookTotal}
+          <div class="overflow-hidden rounded-2xl border border-line bg-surface-2"><PlaybookGrid {item} title="Start from a playbook" max={5} /></div>
+        {/if}
+        {#if item.type !== 'widget' && item.screenshots?.length}
+          <ScreenshotCarousel shots={item.screenshots} />
+        {/if}
+        {#if item.description.trim()}
+          {#key item.slug}
+            <details class="fold" open={noteWords <= NOTES_OPEN}>
+              <summary><ChevronRight size={16} class="chev" aria-hidden="true" /><h2>Author's notes</h2><span>{noteWords} words</span></summary>
+              <div class="px-5 pb-5"><Markdown source={item.description} /></div>
+            </details>
+          {/key}
+        {/if}
+        {#if best?.notes || older}
+          <details class="fold">
+            <summary><ChevronRight size={16} class="chev" aria-hidden="true" /><h2>How it was tested</h2><span>FortiSOAR {(best ?? older)?.platform}</span></summary>
+            <div class="px-5 pb-5 text-sm text-muted">
+              {#if best}
+                {#if best.notes}<p>{best.notes}</p>{/if}
+                {#if best.playbooks.length > 1}<ul class="mt-3 list-disc space-y-0.5 pl-4">{#each best.playbooks as n (n)}<li>{n}</li>{/each}</ul>{/if}
+                {#if best.result === 'imported'}<p class="mt-3 text-faint">Not run there: it needs integrations or records we don't test against.</p>{/if}
+              {:else if older}
+                <p>v{older.version} {older.result === 'ran' ? 'ran end to end' : 'imported cleanly'} on FortiSOAR {older.platform}. The current file hasn't been verified yet.</p>
+              {/if}
+            </div>
+          </details>
+        {/if}
+        {#if item.type === 'connector' && item.configuration?.length}
+          <details class="group overflow-hidden rounded-xl border border-line">
+            <summary class="flex cursor-pointer list-none items-center gap-2 px-5 py-3 hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
+              <ChevronRight size={14} class="shrink-0 text-faint transition group-open:rotate-90" aria-hidden="true" />
+              <h2 class="text-sm font-semibold">Configuration <span class="font-normal text-faint">· {item.configuration.length} field{item.configuration.length === 1 ? '' : 's'}</span></h2>
+              <span class="ml-auto hidden truncate text-xs text-faint sm:block">{item.configuration.map((f) => f.title).join(', ')}</span>
+            </summary>
+            <div class="border-t border-line px-5 py-4 text-sm"><ParamList params={item.configuration} /></div>
+          </details>
         {/if}
         {#if item.enhanced}
           {@const en = item.enhanced}
@@ -479,135 +483,57 @@
             </p>
           </div>
         {/if}
-        {#if item.screenshots?.length}
-          <ScreenshotCarousel shots={item.screenshots} />
-        {/if}
-        <Markdown source={item.description} />
-        {#if item.widget}
-          <div class="rounded-xl border border-line p-5">
-            <h2 class="text-sm font-semibold">{item.widget.title}</h2>
-            {#if item.widget.subTitle}<p class="mt-1 text-sm text-muted">{item.widget.subTitle}</p>{/if}
-            <dl class="mt-4 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
-              {#if item.widget.pages.length}
-                <div>
-                  <dt class="text-xs text-faint">Works on</dt>
-                  <dd class="mt-1.5 flex flex-wrap gap-1.5">{#each item.widget.pages as pg (pg)}<span class="rounded-md bg-surface-2 px-2 py-0.5 text-xs text-muted">{pg}</span>{/each}</dd>
-                </div>
-              {/if}
-              {#if item.widget.compatibility.length}
-                <div>
-                  <dt class="text-xs text-faint">Tested on platform</dt>
-                  <dd class="mt-1.5 flex flex-wrap gap-1.5">{#each item.widget.compatibility as v (v)}<span class="rounded-md bg-surface-2 px-2 py-0.5 font-mono text-xs text-muted">{v}</span>{/each}</dd>
-                </div>
-              {/if}
-              <div><dt class="text-xs text-faint">Widget name</dt><dd class="mt-1 font-mono text-xs">{item.widget.name}</dd></div>
-              <div><dt class="text-xs text-faint">Version</dt><dd class="mt-1 font-mono text-xs">{item.widget.version}</dd></div>
-            </dl>
-          </div>
-        {/if}
-        {#if item.type === 'connector' && item.configuration?.length}
-          <details class="group overflow-hidden rounded-xl border border-line">
-            <summary class="flex cursor-pointer list-none items-center gap-2 px-5 py-3 hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
-              <ChevronRight size={14} class="shrink-0 text-faint transition group-open:rotate-90" aria-hidden="true" />
-              <h2 class="text-sm font-semibold">Configuration <span class="font-normal text-faint">· {item.configuration.length} field{item.configuration.length === 1 ? '' : 's'}</span></h2>
-              <span class="ml-auto hidden truncate text-xs text-faint sm:block">{item.configuration.map((f) => f.title).join(', ')}</span>
-            </summary>
-            <div class="border-t border-line px-5 py-4 text-sm"><ParamList params={item.configuration} /></div>
-          </details>
-        {/if}
-        {#if item.type === 'connector' && item.operations?.length}
-          <div class="overflow-hidden rounded-xl border border-line">
-            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-3">
-              <h2 class="text-sm font-semibold">Operations <span class="font-normal text-faint">· {item.operations.length}</span></h2>
-              {#if item.operations.length > 6}
-                <input
-                  type="search"
-                  bind:value={opFilter}
-                  placeholder="Filter operations"
-                  aria-label="Filter operations"
-                  class="h-8 w-full rounded-lg border border-line bg-surface px-2.5 text-sm placeholder:text-faint sm:w-56"
-                />
-              {/if}
-            </div>
-            <ul class="divide-y divide-line">
-              {#each shownOps as op (op.operation)}
-                <li id="action-{op.operation}">
-                  <details class="group" open={openOp === op.operation}>
-                    <summary class="flex cursor-pointer list-none items-baseline gap-3 px-5 py-2.5 text-sm hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
-                      <ChevronRight size={14} class="shrink-0 translate-y-0.5 text-faint transition group-open:rotate-90" aria-hidden="true" />
-                      <span class="min-w-0 flex-1 truncate">{op.title ?? op.operation}</span>
-                      {#if markForkRows && forkAdded.has(op.operation)}<span class="shrink-0 rounded-md bg-accent-soft px-1.5 py-0.5 text-[11px] font-medium text-accent-text">fork addition</span>{/if}
-                      {#if op.parameters?.length}<span class="shrink-0 text-xs text-faint">{op.parameters.length} param{op.parameters.length === 1 ? '' : 's'}</span>{/if}
-                      <code class="hidden shrink-0 font-mono text-xs text-faint sm:inline">{op.operation}</code>
-                    </summary>
-                    <div class="space-y-4 border-t border-line bg-surface-2/40 px-5 py-4 text-sm">
-                      <code class="font-mono text-xs text-faint sm:hidden">{op.operation}</code>
-                      {#if op.description}<p class="text-muted">{op.description}</p>{/if}
-                      {#if op.parameters?.length}
-                        <ParamList params={op.parameters} />
-                      {:else}
-                        <p class="text-faint">No parameters.</p>
-                      {/if}
-                      {#if op.output?.length}
-                        <div class="flex flex-wrap items-center gap-1 text-xs">
-                          <span class="text-faint">Returns</span>
-                          {#each op.output as k (k)}<code class="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-muted">{k}</code>{/each}
-                        </div>
-                      {/if}
-                    </div>
-                  </details>
-                </li>
-              {:else}
-                <li class="px-5 py-4 text-sm text-faint">No operation matches “{opFilter}”.</li>
-              {/each}
-            </ul>
-            {#if !opFilter.trim() && item.operations.length > OPS_COLLAPSED}
-              <button
-                type="button"
-                class="w-full border-t border-line px-5 py-2.5 text-sm font-medium text-accent-text hover:bg-surface-2"
-                aria-expanded={showAllOps || !!openOp}
-                onclick={() => {
-                  showAllOps = !(showAllOps || openOp);
-                  openOp = null;
-                }}
-              >
-                {showAllOps || openOp ? 'Show fewer operations' : `Show all ${item.operations.length} operations`}
-              </button>
+        {#if item.changelog?.length}
+          <details class="fold">
+            <summary><ChevronRight size={16} class="chev" aria-hidden="true" /><h2>What changed</h2><span>v{item.changelog[0].version}{#if item.changelog[0].date}, {formatDate(item.changelog[0].date)}{/if}</span></summary>
+            <div class="px-5 pb-5">
+            {#snippet entry(e: ChangelogEntry)}
+              <li>
+                <p class="flex items-baseline justify-between gap-2"><span class="font-mono text-xs font-semibold">v{e.version}</span>{#if e.date}<span class="text-xs text-faint">{formatDate(e.date)}</span>{/if}</p>
+                <p class="mt-0.5 whitespace-pre-line text-muted">{e.notes}</p>
+              </li>
+            {/snippet}
+            <ol class="mt-2.5 space-y-2.5 text-sm">
+              {#each item.changelog.slice(0, 5) as e (e.version)}{@render entry(e)}{/each}
+            </ol>
+            {#if item.changelog.length > 5}
+              <details class="mt-2.5 text-sm">
+                <summary class="cursor-pointer text-xs text-accent-text">Older versions ({item.changelog.length - 5})</summary>
+                <ol class="mt-2.5 space-y-2.5">
+                  {#each item.changelog.slice(5) as e (e.version)}{@render entry(e)}{/each}
+                </ol>
+              </details>
             {/if}
-          </div>
+            {#if releasesUrl}
+              <a class="mt-2.5 inline-block text-xs text-accent-text hover:underline" href={releasesUrl} target="_blank" rel="noopener">Full release notes on GitHub</a>
+            {/if}
+            </div>
+          </details>
         {/if}
       </div>
       <aside class="space-y-6 text-sm">
-        {#if item.type === 'playbook' || item.type === 'solution-pack' || item.type === 'connector'}
-          <div id="tested" class="scroll-mt-20 rounded-xl border p-4 {best?.result === 'ran' ? 'border-accent/40 bg-accent-soft/40' : 'border-line'}">
-            <h2 class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-faint">
-              <FlaskConical size={13} aria-hidden="true" />Verification
-            </h2>
-            {#if best}
-              <p class="mt-2 flex items-start gap-1.5 font-medium {best.result === 'ran' ? 'text-accent-text' : 'text-fg'}">
-                {#if best.result === 'ran'}<BadgeCheck size={16} class="mt-px shrink-0" aria-hidden="true" />{/if}
-                {best.result === 'ran' ? 'Verified: ran end to end' : 'Imports cleanly'} on FortiSOAR {best.platform}
-              </p>
-              {#if best.notes}<p class="mt-1.5 text-muted">{best.notes}</p>{/if}
-              {#if best.playbooks.length}
-                <details class="mt-2">
-                  <summary class="cursor-pointer text-xs text-accent-text">{best.playbooks.length === 1 ? 'Playbook run' : `${best.playbooks.length} playbooks run`}</summary>
-                  <ul class="mt-1.5 list-disc space-y-0.5 pl-4 text-xs text-muted">
-                    {#each best.playbooks as n (n)}<li>{n}</li>{/each}
-                  </ul>
-                </details>
-              {/if}
-              {#if best.result === 'imported'}
-                <p class="mt-1.5 text-xs text-faint">Not run there: it needs integrations or records we don't test against.</p>
-              {/if}
-            {:else if older}
-              <p class="mt-2 text-muted">v{older.version} {older.result === 'ran' ? 'ran end to end' : 'imported cleanly'} on FortiSOAR {older.platform}. The current file hasn't been verified yet.</p>
+        <div class="rounded-2xl border border-line bg-surface p-5 shadow-card">
+          <h2 class="text-base font-semibold">The file</h2>
+          <div class="mt-2 text-xs leading-relaxed text-muted">
+            {#if isCode && item.download}
+              <p>Community code that runs on your platform. A maintainer reviewed this exact source; the download is rebuilt from it.</p>
+            {:else if isCode}
+              <p>{TYPE_LABEL[item.type]} code runs on your platform and is <strong class="font-medium text-fg">not hosted here</strong>. Review it at the source.</p>
             {:else}
-              <p class="mt-2 text-muted">Not verified yet.</p>
+              <p>Sanitized by the pipeline and shipped <strong class="font-medium text-fg">inactive</strong>.</p>
             {/if}
-            <a href="/guide#tested" class="mt-2 inline-block text-xs text-accent-text hover:underline">How we verify</a>
+            {#if item.download}
+              <p class="mt-2 truncate font-mono text-faint" title={item.download.filename}>{item.download.filename}</p>
+              <div class="flex items-center gap-1">
+                <span class="min-w-0 flex-1 truncate font-mono text-faint" title="SHA-256 {item.download.sha256}">sha256:{item.download.sha256}</span>
+                <CopyButton value={item.download.sha256} label="Copy SHA-256" />
+              </div>
+            {/if}
+            {#if source}
+              <a href={source} target="_blank" rel="noopener noreferrer nofollow" class="mt-2 inline-flex items-center gap-1.5 font-medium text-accent-text hover:underline"><ExternalLink size={13} aria-hidden="true" />Source repository</a>
+            {/if}
           </div>
-        {/if}
+        </div>
         {#if item.type === 'connector' && item.quality?.needsUseCasePlaybooks}
           {@const q = item.quality}
           <div class="rounded-xl border border-line p-4">
@@ -641,15 +567,7 @@
             </div>
           </div>
         {/if}
-        {#if item.triggers.length}
-          <div>
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-faint">Triggers</h2>
-            <div class="mt-2.5 flex flex-wrap gap-1.5">
-              {#each item.triggers as t (t)}<span class="inline-flex items-center gap-1 rounded-md bg-surface-2 px-2 py-1 text-xs text-muted"><Zap size={12} style="color: var(--fam-trigger)" aria-hidden="true" />{t}</span>{/each}
-            </div>
-          </div>
-        {/if}
-        {#if useCases.length}
+        {#if useCases.length && item.type !== 'connector'}
           <div>
             <h2 class="text-xs font-semibold uppercase tracking-wider text-faint">Use cases</h2>
             <ul class="mt-2.5 space-y-1.5">
@@ -663,45 +581,6 @@
             <div class="mt-2.5 flex flex-wrap gap-1.5">
               {#each item.tags as t (t)}<a href="/browse?q={encodeURIComponent(t)}" class="rounded-md bg-surface-2 px-2 py-1 font-mono text-xs text-muted hover:text-fg">#{t}</a>{/each}
             </div>
-          </div>
-        {/if}
-        <dl class="grid grid-cols-2 gap-3 rounded-xl border border-line p-4">
-          {#if item.type === 'connector'}
-            <div><dt class="text-xs text-faint">Operations</dt><dd class="mt-0.5 font-semibold tabular-nums">{item.operations?.length ?? 0}</dd></div>
-            <div><dt class="text-xs text-faint">Version</dt><dd class="mt-0.5 font-semibold tabular-nums">{item.version}</dd></div>
-          {:else if item.type === 'widget'}
-            <div><dt class="text-xs text-faint">Pages</dt><dd class="mt-0.5 font-semibold tabular-nums">{item.widget?.pages.length ?? 0}</dd></div>
-            <div><dt class="text-xs text-faint">Version</dt><dd class="mt-0.5 font-semibold tabular-nums">{item.version}</dd></div>
-          {:else}
-            <div><dt class="text-xs text-faint">Playbooks</dt><dd class="mt-0.5 font-semibold tabular-nums">{item.playbookCount}</dd></div>
-            <div><dt class="text-xs text-faint">Steps</dt><dd class="mt-0.5 font-semibold tabular-nums">{item.stepCount}</dd></div>
-          {/if}
-          <div><dt class="text-xs text-faint">Checks</dt><dd class="mt-0.5 font-semibold tabular-nums">{item.checks.length}</dd></div>
-          <div><dt class="text-xs text-faint">To review</dt><dd class="mt-0.5 font-semibold tabular-nums">{issues}</dd></div>
-        </dl>
-        {#if item.changelog?.length}
-          <div>
-            <h2 class="text-xs font-semibold uppercase tracking-wider text-faint">Changelog</h2>
-            {#snippet entry(e: ChangelogEntry)}
-              <li>
-                <p class="flex items-baseline justify-between gap-2"><span class="font-mono text-xs font-semibold">v{e.version}</span>{#if e.date}<span class="text-xs text-faint">{formatDate(e.date)}</span>{/if}</p>
-                <p class="mt-0.5 whitespace-pre-line text-muted">{e.notes}</p>
-              </li>
-            {/snippet}
-            <ol class="mt-2.5 space-y-2.5 text-sm">
-              {#each item.changelog.slice(0, 5) as e (e.version)}{@render entry(e)}{/each}
-            </ol>
-            {#if item.changelog.length > 5}
-              <details class="mt-2.5 text-sm">
-                <summary class="cursor-pointer text-xs text-accent-text">Older versions ({item.changelog.length - 5})</summary>
-                <ol class="mt-2.5 space-y-2.5">
-                  {#each item.changelog.slice(5) as e (e.version)}{@render entry(e)}{/each}
-                </ol>
-              </details>
-            {/if}
-            {#if releasesUrl}
-              <a class="mt-2.5 inline-block text-xs text-accent-text hover:underline" href={releasesUrl} target="_blank" rel="noopener">Full release notes on GitHub</a>
-            {/if}
           </div>
         {/if}
       </aside>
@@ -824,3 +703,23 @@
   {/if}
   <div class="mt-12"><ReportDialog slug={item.slug} /></div>
 </div>
+
+<style>
+  .fold {
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+  }
+  .fold > summary {
+    display: flex;
+    cursor: pointer;
+    list-style: none;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.85rem 1.25rem;
+  }
+  .fold > summary::-webkit-details-marker { display: none; }
+  .fold > summary h2 { font-weight: 600; }
+  .fold > summary span { font-size: 0.8125rem; color: var(--faint); }
+  .fold > summary :global(.chev) { color: var(--faint); transition: rotate 0.15s; }
+  .fold[open] > summary :global(.chev) { rotate: 90deg; }
+</style>

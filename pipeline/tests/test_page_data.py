@@ -113,3 +113,12 @@ def test_preview_pictures_and_sitemap(tmp_path):
     text = (tmp_path / "a" / "sitemap.xml").read_text()
     assert f"<loc>https://soarshelf.pages.dev/items/{PLAYBOOK}</loc><lastmod>" in text
     assert "<loc>https://soarshelf.pages.dev/collections/one</loc>" in text
+
+
+def test_the_home_page_gets_a_widget_picture(tmp_path):
+    out = tmp_path / "out"
+    assert build(_content(tmp_path), out) == 0
+    widget = json.loads((out / "data" / "featured.json").read_text())["widget"]
+    assert widget["slug"] in WIDGETS and widget["title"]
+    assert 1.3 <= widget["width"] / widget["height"] <= 2.4
+    assert (out / widget["path"].lstrip("/")).is_file()

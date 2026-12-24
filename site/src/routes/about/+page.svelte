@@ -8,7 +8,7 @@
   <p class="font-mono text-sm text-accent-text" style="margin:0">About</p>
   <h1 class="text-4xl font-semibold tracking-tight" style="margin-top:0.4rem">An independent shelf for community SOAR content</h1>
   <p class="text-lg text-muted">
-    {SITE.name} is a community project for sharing playbooks, solution packs and connectors that people built for their own SOAR deployments.
+    {SITE.name} is a community project for sharing connectors, playbooks, widgets and solution packs that people built for their own SOAR deployments.
   </p>
 
   <h2>Not affiliated with Fortinet</h2>

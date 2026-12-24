@@ -9,6 +9,7 @@
   import { searchBox } from '#lib/searchBox.svelte';
   import ItemCard from '#lib/components/ItemCard.svelte';
   import CollectionCard from '#lib/components/CollectionCard.svelte';
+  import KindTiles from '#lib/components/KindTiles.svelte';
   import FeaturedGraphs from '#lib/components/FeaturedGraphs.svelte';
   import Search from '@lucide/svelte/icons/search';
   import ArrowRight from '@lucide/svelte/icons/arrow-right';
@@ -53,14 +54,14 @@
   }
 
   const steps = [
-    { icon: ScanSearch, title: 'Find', body: 'Search by use case, connector or trigger, and open any playbook as an interactive graph.' },
-    { icon: Layers, title: 'Check dependencies', body: 'Every item lists the connectors it needs and whether they are on the Content Hub.' },
-    { icon: Download, title: 'Import', body: 'Download a sanitized, inactive export and bring it in with the Import Wizard.' }
+    { icon: ScanSearch, title: 'Find', body: 'Search by what you want to do, or start from a kind, a use case or a product.' },
+    { icon: Layers, title: 'Look inside', body: 'See the actions of a connector, the steps of a playbook, pictures of a widget and the contents of a pack, and what each one needs.' },
+    { icon: Download, title: 'Install', body: 'Download the file and follow its setup steps. Playbooks arrive turned off, so nothing runs before you have read it.' }
   ];
 </script>
 
 <svelte:head>
-  <title>{SITE.name} · Community SOAR playbooks</title>
+  <title>{SITE.name} · Connectors, playbooks and widgets for FortiSOAR</title>
 </svelte:head>
 
 <section class="relative overflow-hidden border-b border-line">
@@ -73,7 +74,7 @@
     aria-hidden="true"
   ></div>
 
-  <div class="relative mx-auto max-w-4xl px-4 pt-20 pb-16 text-center sm:px-6 sm:pt-28 sm:pb-20">
+  <div class="relative mx-auto max-w-4xl px-4 pt-16 pb-12 text-center sm:px-6 sm:pt-24 sm:pb-16">
     <a
       href="/guide#checks"
       class="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 px-3 py-1 text-xs text-muted backdrop-blur transition hover:border-line-strong hover:text-fg"
@@ -82,14 +83,14 @@
       <ArrowRight size={12} aria-hidden="true" />
     </a>
     <h1 class="mt-6 text-4xl font-semibold tracking-[-0.035em] text-balance sm:text-6xl">
-      Playbooks the community <span class="text-accent-text">already built</span>
+      Ready-made parts for <span class="text-accent-text">FortiSOAR</span>
     </h1>
-    <p class="mx-auto mt-5 max-w-2xl text-base text-pretty text-muted sm:text-lg">{SITE.tagline} Explore them visually, check what they need, import in minutes.</p>
+    <p class="mx-auto mt-5 max-w-2xl text-base text-pretty text-muted sm:text-lg">Connectors, playbooks, widgets and solution packs from the community. Look inside, check what they need, install in minutes.</p>
 
     <form onsubmit={submit} class="mx-auto mt-9 max-w-2xl" role="search">
       <label class="group flex h-14 items-center gap-3 rounded-2xl border border-line-strong bg-surface px-4 shadow-pop transition focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15">
         <Search size={20} class="shrink-0 text-faint" aria-hidden="true" />
-        <span class="sr-only">Search playbooks, packs and connectors</span>
+        <span class="sr-only">Search actions, connectors, playbooks, widgets and packs</span>
         <input
           bind:value={q}
           oninput={() => { searchBox.show(q); q = ''; }}
@@ -111,20 +112,9 @@
       </div>
     {/if}
   </div>
-
-  <div class="relative border-t border-line bg-surface/50">
-    <dl class="mx-auto grid max-w-5xl grid-cols-2 divide-line px-4 sm:grid-cols-4 sm:divide-x sm:px-6">
-      {#each [{ k: 'Playbooks', v: index.counts.playbook }, { k: 'Solution packs', v: index.counts['solution-pack'] }, { k: 'Connectors & widgets', v: index.counts.connector + (index.counts.widget ?? 0) }, { k: 'Connector actions', v: index.actions.toLocaleString('en-US') }] as s (s.k)}
-        <div class="px-2 py-5 text-center">
-          <dt class="text-xs text-faint">{s.k}</dt>
-          <dd class="mt-1 text-2xl font-semibold tracking-tight tabular-nums">{s.v}</dd>
-        </div>
-      {/each}
-    </dl>
-  </div>
 </section>
 
-<FeaturedGraphs featured={data.featured} useCases={index.useCases} />
+<KindTiles {index} featured={data.featured} />
 
 <section class="mx-auto max-w-7xl px-4 pt-20 sm:px-6">
   <div class="flex items-end justify-between gap-4">
@@ -151,6 +141,8 @@
     {/each}
   </div>
 </section>
+
+<FeaturedGraphs featured={data.featured} useCases={index.useCases} />
 
 {#if featuredCollections.length}
   <section class="mx-auto max-w-7xl px-4 pt-20 sm:px-6">
@@ -211,7 +203,7 @@
     <div class="pointer-events-none absolute -bottom-24 left-1/2 h-48 w-[36rem] max-w-[120vw] -translate-x-1/2 rounded-full bg-accent/15 blur-3xl" aria-hidden="true"></div>
     <h2 class="relative text-2xl font-semibold tracking-tight sm:text-3xl">Built something useful? Share it.</h2>
     <p class="relative mx-auto mt-3 max-w-xl text-muted">
-      Submit a playbook, solution pack or connector. Automated checks strip owners and secrets, then it goes live once it passes review.
+      Submit a connector, playbook, widget or solution pack. Automated checks strip owners and secrets, then it goes live once it passes review.
     </p>
     <div class="relative mt-7 flex flex-wrap justify-center gap-3">
       <a href="/guide#contributing" class="rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-fg transition hover:bg-accent-hover">How to contribute</a>

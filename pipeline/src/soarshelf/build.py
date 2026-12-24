@@ -169,7 +169,12 @@ def featured(details: list[tuple[dict[str, Any], dict[str, Any]]], hub: HubIndex
     chosen = [p for _, p in picks[:FEATURED_MAX]]
     names = {n["connector"] for f in chosen for n in f["playbook"]["nodes"] if n.get("connector")}
     names |= {c for f in chosen for c in f["connectors"]}
+    # One widget picture for the home page: wide enough for its tile, the most recently changed first.
+    shots = [(bool(meta.get("featured")), detail["updated"], detail["slug"], detail["title"], s) for detail, meta in details
+             if detail["type"] == "widget" for s in (detail.get("screenshots") or [])[:1] if 1.3 <= s["width"] / s["height"] <= 2.4]
+    widget = max(shots, key=lambda s: s[:3], default=None)
     return {"items": chosen,
+            "widget": {"slug": widget[2], "title": widget[3], **{k: widget[4][k] for k in ("path", "width", "height")}} if widget else None,
             "connectorLabels": {c: (hub.connectors.get(c) or {}).get("label") or (labels or {}).get(c) or c for c in sorted(names)},
             "connectorIcons": {c: (icons or {})[c] for c in sorted(names) if c in (icons or {})}}
 
