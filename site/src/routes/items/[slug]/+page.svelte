@@ -12,7 +12,6 @@
   import CopyButton from '#lib/components/CopyButton.svelte';
   import Markdown from '#lib/components/Markdown.svelte';
   import ScreenshotCarousel from '#lib/components/ScreenshotCarousel.svelte';
-  import PlaybookViewer from '#lib/components/PlaybookViewer.svelte';
   import CheckList from '#lib/components/CheckList.svelte';
   import PackContents from '#lib/components/PackContents.svelte';
   import ReportDialog from '#lib/components/ReportDialog.svelte';
@@ -114,6 +113,9 @@
       { id: 'checks' as Tab, label: 'Checks', badge: issues ? String(issues) : null }
     ].filter((t) => t !== null)
   );
+
+  // The viewer is about half of this page's code, so it loads with the Playbooks tab (or when a pointer nears it).
+  const loadViewer = () => import('#lib/components/PlaybookViewer.svelte');
 
   let tab = $state<Tab>('overview');
   // Which playbook the viewer opens on; set by links like #playbooks/0:2 (collection:playbook).
@@ -356,6 +358,7 @@
           aria-controls="panel"
           tabindex={tab === t.id ? 0 : -1}
           onclick={() => pick(t.id)}
+          onpointerenter={t.id === 'playbooks' ? () => void loadViewer().catch(() => {}) : undefined}
           class="inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-sm font-medium transition {tab === t.id
             ? 'border-accent text-fg'
             : 'border-transparent text-muted hover:text-fg'}"
@@ -369,6 +372,10 @@
     </div>
   </div>
 </div>
+
+{#snippet viewerNote(text: string)}
+  <div class="grid h-[540px] place-items-center rounded-xl border border-line bg-surface text-sm text-faint">{text}</div>
+{/snippet}
 
 <div id="panel" role="tabpanel" aria-labelledby="tab-{tab}" class="mx-auto max-w-7xl scroll-mt-16 px-4 pt-8 sm:px-6">
   {#if tab === 'overview'}
@@ -666,9 +673,15 @@
     <PackContents {item} connectorLabels={labels} />
   {:else if tab === 'playbooks'}
     {#if browser}
-      <PlaybookViewer collections={item.collections} {labels} {icons} initialKey={pbKey} initialStep={stepId} download={item.download} onview={viewing} />
+      {#await loadViewer()}
+        {@render viewerNote('Loading viewer…')}
+      {:then { default: PlaybookViewer }}
+        <PlaybookViewer collections={item.collections} {labels} {icons} initialKey={pbKey} initialStep={stepId} download={item.download} onview={viewing} />
+      {:catch}
+        {@render viewerNote('The viewer could not be loaded. Reload the page to try again.')}
+      {/await}
     {:else}
-      <div class="grid h-[540px] place-items-center rounded-xl border border-line bg-surface text-sm text-faint">Loading viewer…</div>
+      {@render viewerNote('Loading viewer…')}
     {/if}
   {:else if tab === 'setup'}
     <div class="max-w-3xl">
