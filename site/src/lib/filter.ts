@@ -104,19 +104,21 @@ export interface Search {
   scores(q: string): Map<string, number> | null;
 }
 
+// Product names are one word with a vendor prefix ("FortiAIGate"), and matching only works
+// from the start of a word: index the name without the prefix too, so "aigate" finds it.
+export function indexTerm(term: string): string | string[] {
+  const t = term.toLowerCase();
+  const m = /^forti(\w{2,})$/.exec(t);
+  return m ? [t, m[1]] : t;
+}
+
 export function createSearch(items: ItemSummary[], connectors: ConnectorFacet[], useCases: UseCase[]): Search {
   const connLabel = new Map(connectors.map((c) => [c.name, c.label]));
   const ucLabel = new Map(useCases.map((u) => [u.id, u.label]));
   const ms = new MiniSearch<Record<string, string>>({
     idField: 'slug',
     fields: ['title', 'displayName', 'summary', 'tags', 'connectors', 'triggers', 'useCases', 'playbooks', 'forkOf'],
-    // Product names are one word with a vendor prefix ("FortiAIGate"), and matching only works
-    // from the start of a word: index the name without the prefix too, so "aigate" finds it.
-    processTerm: (term: string) => {
-      const t = term.toLowerCase();
-      const m = /^forti(\w{2,})$/.exec(t);
-      return m ? [t, m[1]] : t;
-    },
+    processTerm: indexTerm,
     searchOptions: {
       processTerm: (term: string) => term.toLowerCase(),
       boost: { title: 3, displayName: 3, connectors: 2, tags: 1.5, playbooks: 1.5 },

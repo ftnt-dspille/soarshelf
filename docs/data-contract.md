@@ -292,6 +292,19 @@ One collection with what its page shows: the entry above plus `members: ItemSumm
 
 The `useCases` list of the index, for the upload page.
 
+## `data/search.json`
+
+What the search on every page looks through. The browser downloads it the first time someone searches; no page embeds it.
+Rows are arrays that name their item by its position in `items`. Operations that only fill a dropdown (`*_options`) are left out.
+
+```ts
+interface SearchData {
+  items: [slug, type, name, summary, icon | null][];
+  actions: [item, operation, title, description][];   // opens /items/<slug>#action/<operation>
+  playbooks: [item, key, name][];                     // opens /items/<slug>#playbooks/<key>
+}
+```
+
 ## What a page loads
 
 A prerendered page embeds every file its load function fetches. Only pages that list the whole catalogue (home,

@@ -1,5 +1,7 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { browser } from '$app/env';
+  import { afterNavigate } from '$app/navigation';
   import { SITE } from '#lib/config';
   import { connectorIcons, connectorLabels } from '#lib/data';
   import { CODE_TYPES, TYPE_LABEL, formatBytes, formatDate, lastChange, plural, testedHint } from '#lib/format';
@@ -125,20 +127,28 @@
   let done = $state<Record<number, boolean>>({});
 
   // Tab ↔ #hash so a tab can be linked directly.
+  function fromHash() {
+    const [h, key, step] = location.hash.slice(1).split('/') as [Tab | 'action', string | undefined, string | undefined];
+    if (tabs.some((t) => t.id === h)) tab = h as Tab;
+    // #action/<operation>: one operation of a connector, opened in its list (the site search links here).
+    openOp = (h === 'action' && item.operations?.find((o) => encodeURIComponent(o.operation) === key)?.operation) || null;
+    if (openOp) {
+      tab = 'overview';
+      opFilter = '';
+      const id = `action-${openOp}`;
+      void tick().then(() => document.getElementById(id)?.scrollIntoView({ block: 'center' }));
+    }
+    if (h === 'playbooks' && key && /^\d+:\d+$/.test(key)) {
+      pbKey = key;
+      const id = step ? decodeURIComponent(step) : '';
+      stepId = /^[\w-]{1,80}$/.test(id) ? id : null;
+      // A link to one step should land on the graph, not the page header.
+      if (stepId) requestAnimationFrame(() => document.getElementById('panel')?.scrollIntoView({ block: 'start' }));
+    }
+  }
+  // The search moves here without a hashchange event; a hash typed by hand comes without a navigation.
+  afterNavigate(fromHash);
   $effect(() => {
-    if (!browser) return;
-    const fromHash = () => {
-      const [h, key, step] = location.hash.slice(1).split('/') as [Tab, string | undefined, string | undefined];
-      if (tabs.some((t) => t.id === h)) tab = h;
-      if (h === 'playbooks' && key && /^\d+:\d+$/.test(key)) {
-        pbKey = key;
-        const id = step ? decodeURIComponent(step) : '';
-        stepId = /^[\w-]{1,80}$/.test(id) ? id : null;
-        // A link to one step should land on the graph, not the page header.
-        if (stepId) requestAnimationFrame(() => document.getElementById('panel')?.scrollIntoView({ block: 'start' }));
-      }
-    };
-    fromHash();
     addEventListener('hashchange', fromHash);
     return () => removeEventListener('hashchange', fromHash);
   });
@@ -193,6 +203,7 @@
   };
 
   let opFilter = $state('');
+  let openOp = $state<string | null>(null);
   // An enhanced fork can add dozens of operations: show a handful as chips, the rest on request.
   const FORK_CHIPS = 10;
   let showAllAdded = $state(false);
@@ -208,7 +219,7 @@
   const shownOps = $derived.by(() => {
     const q = opFilter.trim().toLowerCase();
     const ops = item.operations ?? [];
-    if (!q) return showAllOps ? ops : ops.slice(0, OPS_COLLAPSED);
+    if (!q) return showAllOps || openOp ? ops : ops.slice(0, OPS_COLLAPSED);
     return ops.filter((o) =>
       [o.title, o.operation, o.description, ...(o.parameters ?? []).map((p) => p.title)].some((s) => s?.toLowerCase().includes(q))
     );
@@ -497,8 +508,8 @@
             </div>
             <ul class="divide-y divide-line">
               {#each shownOps as op (op.operation)}
-                <li>
-                  <details class="group">
+                <li id="action-{op.operation}">
+                  <details class="group" open={openOp === op.operation}>
                     <summary class="flex cursor-pointer list-none items-baseline gap-3 px-5 py-2.5 text-sm hover:bg-surface-2 [&::-webkit-details-marker]:hidden">
                       <ChevronRight size={14} class="shrink-0 translate-y-0.5 text-faint transition group-open:rotate-90" aria-hidden="true" />
                       <span class="min-w-0 flex-1 truncate">{op.title ?? op.operation}</span>
@@ -531,10 +542,13 @@
               <button
                 type="button"
                 class="w-full border-t border-line px-5 py-2.5 text-sm font-medium text-accent-text hover:bg-surface-2"
-                aria-expanded={showAllOps}
-                onclick={() => (showAllOps = !showAllOps)}
+                aria-expanded={showAllOps || !!openOp}
+                onclick={() => {
+                  showAllOps = !(showAllOps || openOp);
+                  openOp = null;
+                }}
               >
-                {showAllOps ? 'Show fewer operations' : `Show all ${item.operations.length} operations`}
+                {showAllOps || openOp ? 'Show fewer operations' : `Show all ${item.operations.length} operations`}
               </button>
             {/if}
           </div>

@@ -116,6 +116,13 @@ export interface ActivityEvent extends LastChange {
   title: string;
 }
 
+/** data/search.json. Rows name their item by its position in `items`. */
+export interface SearchData {
+  items: [slug: string, type: ItemType, name: string, summary: string, icon: string | null][];
+  actions: [item: number, operation: string, title: string, description: string][];
+  playbooks: [item: number, key: string, name: string][];
+}
+
 export interface Activity {
   generated: string;
   events: ActivityEvent[];

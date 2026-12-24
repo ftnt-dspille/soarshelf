@@ -222,6 +222,30 @@ def _dump(path: Path, data: Any) -> None:
     path.write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False))
 
 
+# Operations that only fill another operation's dropdown: nobody looks for them, and they'd crowd the search.
+_DROPDOWN_HELPER = re.compile(r"_options$")
+SEARCH_TEXT_MAX = 140
+
+
+def search_data(details: list[dict[str, Any]], connectors: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """What the search on every page looks through: each connector's actions, the playbooks and the items.
+
+    Rows are arrays that name their item by position, because the browser downloads this file when someone searches."""
+    def short(text: str | None) -> str:
+        text = " ".join((text or "").split())
+        return text if len(text) <= SEARCH_TEXT_MAX else text[:SEARCH_TEXT_MAX - 1].rstrip() + "…"
+
+    items, actions, playbooks = [], [], []
+    for n, d in enumerate(sorted(details, key=lambda d: d["slug"])):
+        own = connectors.get(d["connectors"][0], {}).get("icon") if d["type"] == "connector" and d["connectors"] else d.get("icon")
+        items.append([d["slug"], d["type"], d.get("displayName") or d["title"], short(d["summary"]), own])
+        actions += [[n, o["operation"], o.get("title") or o["operation"], short(o.get("description"))]
+                    for o in d.get("operations") or [] if not _DROPDOWN_HELPER.search(o["operation"])]
+        playbooks += [[n, f"{ci}:{pi}", pb["name"]] for ci, c in enumerate(d.get("collections") or [])
+                      for pi, pb in enumerate(c["playbooks"])]
+    return {"items": items, "actions": actions, "playbooks": playbooks}
+
+
 def item_page(detail: dict[str, Any], connectors: dict[str, dict[str, Any]],
               collections: list[dict[str, Any]]) -> dict[str, Any]:
     """What an item's page shows from the rest of the catalogue, so it needn't load (and embed) the whole index.
@@ -482,6 +506,7 @@ def build(content: Path, out: Path) -> int:
         print(f"✗ {msg}")
     _dump(data_dir / "collections.json", {"collections": lists})
     facets = {c["name"]: c for c in index["connectors"]}
+    _dump(data_dir / "search.json", search_data([d for d, _ in published], facets))
     for detail, _ in published:
         _dump(data_dir / "items" / f"{detail['slug']}.json", {**detail, "page": item_page(detail, facets, lists)})
     (data_dir / "collections").mkdir()

@@ -4,6 +4,7 @@
   import { connectorIcons, connectorLabels } from '#lib/data';
   import { byLastChange } from '#lib/format';
   import { useCaseIcon } from '#lib/icons';
+  import { searchBox } from '#lib/searchBox.svelte';
   import ItemCard from '#lib/components/ItemCard.svelte';
   import CollectionCard from '#lib/components/CollectionCard.svelte';
   import FeaturedGraphs from '#lib/components/FeaturedGraphs.svelte';
@@ -77,10 +78,10 @@
         <Search size={20} class="shrink-0 text-faint" aria-hidden="true" />
         <span class="sr-only">Search playbooks, packs and connectors</span>
         <input
-          data-search
           bind:value={q}
+          oninput={() => { searchBox.show(q); q = ''; }}
           type="search"
-          placeholder="Search “phishing”, “VirusTotal”, “block IP”…"
+          placeholder="Try “block IP”, “create ticket” or “VirusTotal”"
           class="h-full min-w-0 flex-1 bg-transparent text-[15px] text-fg outline-none placeholder:text-faint sm:text-base"
           autocomplete="off"
         />

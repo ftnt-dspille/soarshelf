@@ -54,5 +54,23 @@ def test_a_change_to_one_item_leaves_other_pages_alone(tmp_path):
     meta.write_text(yaml.safe_dump(raw))
     assert build(content, tmp_path / "b") == 0
     a, b = _data(tmp_path / "a"), _data(tmp_path / "b")
-    changed = {k for k in a if a[k] != b[k]} - {"activity.json", "index.json"}   # both name the build time
+    changed = {k for k in a if a[k] != b[k]} - {"activity.json", "index.json", "search.json"}   # the whole catalogue; no item page embeds them
     assert changed == {f"items/{WIDGETS[1]}.json", "collections/two.json"}
+
+
+def test_the_search_data_lists_what_connectors_do(tmp_path):
+    connector = "manage-microsoft-sentinel-incidents-and-watchlists"
+    content = _content(tmp_path)
+    shutil.copytree(REPO / "content" / "connectors" / connector, content / "connectors" / connector)
+    out = tmp_path / "out"
+    assert build(content, out) == 0
+    data = {k: json.loads(v) for k, v in _data(out).items()}
+    search = data["search.json"]
+    slugs = [i[0] for i in search["items"]]
+    assert set(slugs) == {PLAYBOOK, connector, *WIDGETS}
+    listed = {op for n, op, _, _ in search["actions"] if slugs[n] == connector}
+    assert "get_incident" in listed
+    assert listed == {o["operation"] for o in data[f"items/{connector}.json"]["operations"] if not o["operation"].endswith("_options")}
+    assert all(len(text) <= 140 for *_, text in search["actions"])
+    names = [pb["name"] for c in data[f"items/{PLAYBOOK}.json"]["collections"] for pb in c["playbooks"]]
+    assert [name for n, _, name in search["playbooks"] if slugs[n] == PLAYBOOK] == names

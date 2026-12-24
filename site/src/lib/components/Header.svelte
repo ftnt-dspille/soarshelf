@@ -10,6 +10,7 @@
   import LogOut from '@lucide/svelte/icons/log-out';
   import { goto } from '$app/navigation';
   import { loginUrl } from '#lib/api';
+  import { searchBox } from '#lib/searchBox.svelte';
   import { session } from '#lib/session.svelte';
   import Logo from './Logo.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
@@ -34,6 +35,12 @@
   $effect(() => {
     session.load();
   });
+
+  function openSearch(e: MouseEvent) {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; // a new tab still gets the browse page
+    e.preventDefault();
+    searchBox.show();
+  }
 
   let menuOpen = $state(false);
   let menuEl = $state<HTMLElement>();
@@ -67,13 +74,16 @@
     </nav>
 
     <div class="ml-auto flex items-center gap-1.5">
+      <!-- A link without JavaScript, the search dialog with it. -->
       <a
         href="/browse"
-        class="hidden h-9 items-center gap-2 rounded-lg border border-line bg-surface px-3 text-sm text-faint shadow-card transition hover:border-line-strong hover:text-muted sm:flex"
+        onclick={openSearch}
+        aria-label="Search"
+        class="flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm text-muted transition hover:text-fg sm:border sm:border-line sm:bg-surface sm:px-3 sm:text-faint sm:shadow-card sm:hover:border-line-strong sm:hover:text-muted"
       >
-        <Search size={15} />
-        <span class="pr-6">Search</span>
-        <kbd class="rounded border border-line bg-surface-2 px-1.5 font-mono text-[11px] text-muted">/</kbd>
+        <Search size={17} aria-hidden="true" />
+        <span class="hidden pr-6 sm:inline">Search</span>
+        <kbd class="hidden rounded border border-line bg-surface-2 px-1.5 font-mono text-[11px] text-muted sm:inline">/</kbd>
       </a>
       <ThemeToggle />
       <a
