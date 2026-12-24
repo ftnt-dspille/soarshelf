@@ -10,9 +10,9 @@
 
   let { data } = $props();
   const c = $derived(data.collection);
-  const labels = $derived(connectorLabels(data.index));
-  const icons = $derived(connectorIcons(data.index));
-  const bySlug = $derived(new Map(data.index.items.map((i) => [i.slug, i])));
+  const labels = $derived(connectorLabels(c));
+  const icons = $derived(connectorIcons(c));
+  const bySlug = $derived(new Map(c.members.map((i) => [i.slug, i])));
   type Entry = { slug: string; note: string; item: ItemSummary };
   const entries = $derived(
     c.items.flatMap((e): Entry[] => {

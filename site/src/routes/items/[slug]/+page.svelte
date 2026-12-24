@@ -97,9 +97,9 @@
     }
     save(item.download);
   }
-  const labels = $derived(connectorLabels(data.index));
-  const icons = $derived(connectorIcons(data.index));
-  const useCases = $derived(data.index.useCases.filter((u) => item.useCases.includes(u.id)));
+  const labels = $derived(connectorLabels(item.page));
+  const icons = $derived(connectorIcons(item.page));
+  const useCases = $derived(item.page.useCases);
 
   type Tab = 'overview' | 'contents' | 'playbooks' | 'setup' | 'dependencies' | 'checks';
   const issues = $derived(item.checks.filter((c) => c.severity === 'warn' || c.severity === 'block').length);
@@ -577,11 +577,11 @@
             <a href="/guide#contributing" class="mt-2 inline-block text-xs text-accent-text hover:underline">Add one</a>
           </div>
         {/if}
-        {#if data.inCollections.length}
+        {#if item.page.inCollections.length}
           <div>
             <h2 class="text-xs font-semibold uppercase tracking-wider text-faint">In collections</h2>
             <ul class="mt-2.5 space-y-1.5">
-              {#each data.inCollections as c (c.slug)}
+              {#each item.page.inCollections as c (c.slug)}
                 <li><a href="/collections/{c.slug}" class="inline-flex items-center gap-1.5 text-accent-text hover:underline"><Library size={13} aria-hidden="true" />{c.title}</a></li>
               {/each}
             </ul>

@@ -20,9 +20,13 @@ export interface UseCase {
   icon: string;
 }
 
-export interface ConnectorFacet {
+export interface ConnectorRef {
   name: string;
   label: string;
+  icon?: string | null;
+}
+
+export interface ConnectorFacet extends ConnectorRef {
   category: string | null;
   onHub: boolean;
   count: number;
@@ -92,6 +96,12 @@ export interface CuratedCollection {
   items: { slug: string; note: string }[];
 }
 
+/** data/collections/<slug>.json: a collection with its items' cards and the connectors they name. */
+export interface CollectionPage extends CuratedCollection {
+  members: ItemSummary[];
+  connectors: ConnectorRef[];
+}
+
 export interface LastChange {
   kind: 'added' | 'updated';
   version: string;
@@ -112,6 +122,12 @@ export interface Activity {
 }
 
 export interface ItemDetail extends ItemSummary {
+  /** What the page shows from the rest of the catalogue: names and icons of its connectors, and where it is listed. */
+  page: {
+    connectors: ConnectorRef[];
+    useCases: Pick<UseCase, 'id' | 'label'>[];
+    inCollections: Pick<CuratedCollection, 'slug' | 'title'>[];
+  };
   description: string;
   /** Other GitHub accounts that may update this item (meta.yaml maintainers), with their trust tier. */
   maintainers?: { github: string; trust: Trust }[];

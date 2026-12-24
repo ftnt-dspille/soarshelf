@@ -29,7 +29,7 @@
   import Check from '@lucide/svelte/icons/check';
 
   let { data } = $props();
-  const useCases = $derived(data.index.useCases);
+  const useCases = $derived(data.useCases);
 
   // Cloudflare's documented always-pass test key, for local development.
   const TEST_SITE_KEY = '1x00000000000000000000AA';
