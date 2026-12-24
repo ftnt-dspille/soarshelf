@@ -497,14 +497,17 @@ def _kept_on_update(item: Path, new_files: dict[str, bytes] | None) -> dict[str,
         top = tops[0] if len(tops) == 1 else ""
         for p in old_pics:
             kept[str(Path("package") / top / "images" / p.name)] = p.read_bytes()
-    # Recorded vendor answers inside the package: release packages leave tests out, and the grade reads these.
-    if new_files is not None and not any("/tests/mockpack/" in f"/{rel}" for rel in new_files):
+    # Recorded vendor answers and docs inside the package: release packages leave both out. The grade reads the
+    # recordings and the README links to docs/permissions.md.
+    for sub in ("tests/mockpack", "docs"):
+        if new_files is None or any(rel.partition("/")[2].startswith(f"{sub}/") for rel in new_files):
+            continue
         tops = sorted({rel.split("/", 1)[0] for rel in new_files if "/" in rel})
         if len(tops) == 1:
-            for pack in (item / "package").glob("*/tests/mockpack"):
-                for p in sorted(pack.rglob("*")):
+            for folder in (item / "package").glob(f"*/{sub}"):
+                for p in sorted(folder.rglob("*")):
                     if p.is_file() and not p.is_symlink():
-                        kept[(Path("package") / tops[0] / "tests" / "mockpack" / p.relative_to(pack)).as_posix()] = p.read_bytes()
+                        kept[(Path("package") / tops[0] / sub / p.relative_to(folder)).as_posix()] = p.read_bytes()
     return kept
 
 def _updated_meta(old: dict[str, Any], new: dict[str, Any], upload_version: str, form: dict[str, Any],
