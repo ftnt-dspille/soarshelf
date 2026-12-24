@@ -262,10 +262,10 @@
           {/if}
         </div>
         {#if item.displayName && item.displayName !== item.title}
-          <p class="mt-4 flex items-center gap-2.5 text-lg font-semibold tracking-tight text-accent-text">{#if (item.type === 'widget' || item.type === 'connector') && item.icon}<img style:view-transition-name="item-logo" src={item.icon} alt="" width="32" height="32" class="size-8 shrink-0 rounded-[7px] object-contain" />{/if}{item.displayName}</p>
+          <p class="mt-4 flex items-center gap-2.5 text-lg font-semibold tracking-tight text-accent-text">{#if (item.type === 'widget' || item.type === 'connector') && item.icon}<img style:view-transition-name="item-logo" src={item.icon} alt="" width="32" height="32" class="size-8 shrink-0 rounded-[7px] object-contain {item.type === 'connector' ? 'logo' : ''}" />{/if}{item.displayName}</p>
           <h1 style:view-transition-name="item-title" class="mt-1 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{item.title}</h1>
         {:else}
-          <h1 style:view-transition-name="item-title" class="mt-3 flex items-center gap-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{#if (item.type === 'widget' || item.type === 'connector') && item.icon}<img style:view-transition-name="item-logo" src={item.icon} alt="" width="40" height="40" class="size-10 shrink-0 rounded-[9px] object-contain" />{/if}{item.title}</h1>
+          <h1 style:view-transition-name="item-title" class="mt-3 flex items-center gap-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{#if (item.type === 'widget' || item.type === 'connector') && item.icon}<img style:view-transition-name="item-logo" src={item.icon} alt="" width="40" height="40" class="size-10 shrink-0 rounded-[9px] object-contain {item.type === 'connector' ? 'logo' : ''}" />{/if}{item.title}</h1>
         {/if}
         <p class="mt-2 max-w-3xl text-base text-muted sm:text-lg">{item.summary}</p>
         <div class="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">

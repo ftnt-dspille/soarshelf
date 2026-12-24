@@ -38,7 +38,7 @@
           <span class="mt-4 grid h-48 place-items-center overflow-hidden rounded-xl bg-surface-2" aria-hidden="true">
             {#if k.type === 'connector'}
               <span class="grid w-full grid-cols-6 place-items-center gap-3 px-4">
-                {#each logos as l (l.src)}<img src={l.src} alt="" width="40" height="40" loading="lazy" class="size-9 rounded-lg bg-white object-contain p-0.5 sm:size-10" />{/each}
+                {#each logos as l (l.src)}<img src={l.src} alt="" width="40" height="40" loading="lazy" class="size-9 logo rounded-lg object-contain sm:size-10" />{/each}
               </span>
             {:else if k.type === 'playbook' && flow}
               <span class="block h-full w-full p-4"><FlowStrip nodes={flow.nodes} edges={flow.edges} mini /></span>

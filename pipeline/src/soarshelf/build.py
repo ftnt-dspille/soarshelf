@@ -56,6 +56,19 @@ def _hand_icon(name: str, icon_dir: Path, icons: dict[str, str]) -> bool:
     return True
 
 
+def _blank_icon(path: Path) -> bool:
+    """A package logo that is (almost) one flat colour says nothing: the site shows none instead of a dark square."""
+    from PIL import Image, ImageStat
+
+    if not path.is_file():
+        return False
+    with Image.open(path) as im:
+        logo = im.convert("RGBA")
+    paper = Image.new("RGBA", logo.size, "white")
+    paper.alpha_composite(logo)
+    return ImageStat.Stat(paper.convert("L")).stddev[0] < 18
+
+
 def load_trust(content: Path) -> dict[str, tuple[str, int | None]]:
     """login -> (tier, numeric GitHub id) from contributors.yaml."""
     f = content / "contributors.yaml"
@@ -510,7 +523,11 @@ def build(content: Path, out: Path) -> int:
             name = res.detail["_name"]
             # Hand-sourced icon first: a community package icon can be a
             # placeholder (a solid square), which reads as "missing" on the site.
-            if not _hand_icon(name, icon_dir, icons) and detail.get("icon"):
+            if _hand_icon(name, icon_dir, icons):
+                detail["icon"] = icons[name]
+            elif detail.get("icon") and _blank_icon(out / detail["icon"].lstrip("/")):
+                detail["icon"] = None
+            elif detail.get("icon"):
                 icons[name] = detail["icon"]
         if detail["type"] == "connector" and detail.get("displayName") and res.detail.get("_name"):
             labels[res.detail["_name"]] = detail["displayName"]

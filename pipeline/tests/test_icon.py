@@ -82,3 +82,17 @@ def test_hand_icon_absent_falls_through(tmp_path, monkeypatch):
     icons: dict[str, str] = {}
     assert build._hand_icon("virustotal", tmp_path, icons) is False
     assert icons == {}
+
+
+def test_a_flat_logo_counts_as_blank_and_a_drawn_one_does_not(tmp_path):
+    from PIL import ImageDraw
+
+    from soarshelf import build
+
+    flat, drawn = tmp_path / "flat.png", tmp_path / "drawn.png"
+    im = Image.new("RGBA", (96, 96), (16, 16, 42, 255))
+    im.save(flat)
+    ImageDraw.Draw(im).ellipse((20, 20, 76, 76), fill="white")
+    im.save(drawn)
+    assert build._blank_icon(flat) and not build._blank_icon(drawn)
+    assert not build._blank_icon(tmp_path / "missing.png")

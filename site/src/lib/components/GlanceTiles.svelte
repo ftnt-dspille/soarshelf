@@ -38,7 +38,7 @@
           {#each needs.slice(0, needs.length > MAX + 1 ? MAX : needs.length) as c (c.name)}
             {@const shelf = item.page.onShelf[c.name]}
             <li class="flex items-center gap-2">
-              {#if icons[c.name]}<img src={icons[c.name]} alt="" width="20" height="20" class="size-5 shrink-0 rounded bg-white object-contain" />{/if}
+              {#if icons[c.name]}<img src={icons[c.name]} alt="" width="20" height="20" class="size-5 shrink-0 logo rounded object-contain" />{/if}
               <span class="min-w-0 flex-1 truncate" title={labels.get(c.name) ?? c.label}>{#if shelf}<a href="/items/{shelf.slug}" class="font-medium text-accent-text hover:underline">{labels.get(c.name) ?? c.label}</a>{:else}{labels.get(c.name) ?? c.label}{/if}</span>
               <span class="shrink-0 text-xs {c.hub === 'missing' && !shelf ? 'font-medium text-warn' : 'text-faint'}">{shelf ? 'On this site' : c.hub === 'missing' ? 'Custom' : 'Content Hub'}</span>
             </li>

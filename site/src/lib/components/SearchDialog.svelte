@@ -69,7 +69,7 @@
 
 {#snippet icon(g: GroupId, h: Hit)}
   {#if g !== 'playbooks' && h.item.icon}
-    <img src={h.item.icon} alt="" width="28" height="28" class="size-7 shrink-0 rounded-md object-contain" />
+    <img src={h.item.icon} alt="" width="28" height="28" class="size-7 shrink-0 rounded-md object-contain {h.item.type === 'connector' ? 'logo' : ''}" />
   {:else}
     <span class="grid size-7 shrink-0 place-items-center rounded-md bg-surface-2 text-muted">
       {#if g === 'actions'}<Zap size={15} aria-hidden="true" />{:else if h.item.type === 'playbook' || g === 'playbooks'}<Workflow size={15} aria-hidden="true" />{:else}<Package size={15} aria-hidden="true" />{/if}
