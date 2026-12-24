@@ -54,6 +54,8 @@ const sveltekit_config: KitConfig = {
 };
 
 export default defineConfig({
+  // Small fonts would be inlined as data: URLs, which the page's font-src 'self' blocks.
+  build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
   plugins: [tailwindcss(), ...(mock ? [mockApi()] : []), sveltekit(sveltekit_config)],
   server: mock ? {} : { proxy: { '/api': { target: 'http://127.0.0.1:8787', changeOrigin: false } } },
   test: { include: ['src/**/*.test.ts'], environment: 'node' }

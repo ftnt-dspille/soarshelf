@@ -122,6 +122,8 @@ jobs:
           pnpm run check
           pnpm test
           pnpm run build
+          # The page's font-src 'self' blocks fonts inlined as data: URLs.
+          ! grep -l 'url(data:font' build/_app/immutable/assets/*.css
 
       # Deploys exactly what was just checked and built. Skipped until the
       # Cloudflare account is configured (docs/deploy.md).
