@@ -367,9 +367,21 @@ export interface Featured {
   items: FeaturedItem[];
   connectorLabels: Record<string, string>;
   connectorIcons?: Record<string, string>;
+  /** Widgets and a connector shown between the graphs. */
+  showcase?: Showcase[];
   /** A picture of one widget, for its tile on the home page. */
   widget?: { slug: string; title: string; path: string; width: number; height: number } | null;
 }
+
+interface ShowcaseCard {
+  slug: string;
+  title: string;
+  summary: string;
+  icon: string | null;
+}
+export type Showcase =
+  | (ShowcaseCard & { type: 'widget'; shots: { path: string; width: number; height: number }[] })
+  | (ShowcaseCard & { type: 'connector'; actions: ConnectorOperation[] });
 
 export interface FeaturedItem {
   slug: string;
