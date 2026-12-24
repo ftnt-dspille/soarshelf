@@ -64,6 +64,51 @@ describe('catalogue storage', () => {
     expect((await put('twelve bytes', { CATALOG_MAX_BYTES: String(n + 12) })).status).toBe(201);
   });
 
+  it('keeps the stored total right through uploads, repeats, failures and deletes', async () => {
+    const totals = () =>
+      E.DB.prepare('SELECT (SELECT bytes FROM catalog_usage) AS kept, (SELECT COALESCE(SUM(bytes), 0) FROM catalog_blobs) AS real').first<{ kept: number; real: number }>();
+    const before = (await totals())!;
+    expect(before.kept).toBe(before.real);
+    const a = await put('counted once');
+    await put('counted once');
+    await put('never stored', {}, '9'.repeat(64));
+    expect(await totals()).toEqual({ kept: before.real + 12, real: before.real + 12 });
+    await E.DB.prepare('UPDATE catalog_blobs SET bytes = 20 WHERE sha = ?').bind(a.sha).run();
+    expect(await totals()).toEqual({ kept: before.real + 20, real: before.real + 20 });
+    await E.DB.prepare('DELETE FROM catalog_blobs WHERE sha = ?').bind(a.sha).run();
+    expect(await totals()).toEqual(before);
+  });
+
+  it('does not read more rows per upload as the catalogue grows', async () => {
+    await E.DB.prepare(
+      `WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 2000)
+       INSERT INTO catalog_blobs (sha, bytes, created_at) SELECT 'filler-' || i, 1, '2999-01-01' FROM n`
+    ).run();
+    let reads = 0;
+    const DB = {
+      prepare: (sql: string) => {
+        const st = E.DB.prepare(sql);
+        return {
+          bind: (...v: unknown[]) => {
+            const b = st.bind(...v);
+            return {
+              first: () => b.first(),
+              run: async () => {
+                const r = await b.run();
+                reads += r.meta.rows_read;
+                return r;
+              }
+            };
+          }
+        };
+      }
+    } as unknown as D1Database;
+    expect((await put('one more file', { DB })).status).toBe(201);
+    expect(reads).toBeGreaterThan(0);
+    expect(reads).toBeLessThan(20);
+    await E.DB.prepare("DELETE FROM catalog_blobs WHERE sha LIKE 'filler-%'").run();
+  });
+
   it('publishes, lists versions and serves only published sources', async () => {
     const held = await put('a held upload');
     const one = await publish('source one', '<p>one</p>');

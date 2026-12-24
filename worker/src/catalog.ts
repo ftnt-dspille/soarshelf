@@ -145,10 +145,12 @@ export async function putBlob(req: Request, env: Env, sha: string): Promise<Resp
   if (bytes > MAX_BLOB) throw new HttpError(413, 'File is too large');
 
   // The hard cap: room is reserved in one statement before anything is written.
+  // catalog_usage is the stored total, kept by triggers (migration 0006): summing catalog_blobs here cost one
+  // row read per stored file, for every file of a publish.
   const cap = catalogMaxBytes(env);
   const ins = await env.DB.prepare(
     `INSERT INTO catalog_blobs (sha, bytes, created_at)
-     SELECT ?1, ?2, ?3 WHERE (SELECT COALESCE(SUM(bytes), 0) FROM catalog_blobs) + ?2 <= ?4
+     SELECT ?1, ?2, ?3 WHERE (SELECT bytes FROM catalog_usage) + ?2 <= ?4
      ON CONFLICT (sha) DO NOTHING`
   )
     .bind(sha, bytes, nowIso(), cap)
