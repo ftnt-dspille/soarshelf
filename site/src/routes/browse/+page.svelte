@@ -157,7 +157,7 @@
 
 <div class="mx-auto max-w-7xl px-4 pt-10 sm:px-6">
   <h1 class="text-3xl font-semibold tracking-tight">Browse</h1>
-  <p class="mt-1 text-muted">Playbooks, solution packs and connectors shared by the community.</p>
+  <p class="mt-1 text-muted">Connectors, playbooks, widgets and solution packs shared by the community.</p>
 
   <div class="mt-6 flex gap-2">
     <label class="flex h-12 min-w-0 flex-1 items-center gap-3 rounded-xl border border-line-strong bg-surface px-4 shadow-card transition focus-within:border-accent focus-within:ring-4 focus-within:ring-accent/15">

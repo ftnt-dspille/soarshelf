@@ -31,6 +31,9 @@
     return words ? words[0].toUpperCase() + words.slice(1) : base;
   }
 
+  // The frame fits the first picture, so a wide one isn't lost between bars. Very flat ones get some height.
+  const frame = $derived(Math.min(shots[0].width / shots[0].height, 2.4));
+
   function go(i: number) {
     index = (i + shots.length) % shots.length;
   }
@@ -68,7 +71,7 @@
   onfocusout={() => (paused = false)}
   onkeydown={onKey}
 >
-  <div class="relative flex h-[min(70vh,620px)] items-center justify-center bg-black/40">
+  <div class="relative flex max-h-[min(70vh,620px)] min-h-56 w-full items-center justify-center bg-surface-2" style="aspect-ratio: {frame}">
     {#each shots as shot, i (shot.path)}
       <a
         href={shot.path}

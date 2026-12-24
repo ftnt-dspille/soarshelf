@@ -110,3 +110,11 @@ export const FAMILY_KEY: Record<NodeFamily, string> = {
 export const CODE_TYPES: ReadonlySet<ItemType> = new Set(['connector', 'widget']);
 
 export const BUILTIN_CONNECTORS = new Set(['code-snippet', 'cyops_utilities']);
+
+/** The kinds of item, in the order menus and the home page list them. */
+export const KINDS: { type: ItemType; label: string; does: string }[] = [
+  { type: 'connector', label: 'Connectors', does: 'Talk to another product' },
+  { type: 'playbook', label: 'Playbooks', does: 'Automate a task' },
+  { type: 'widget', label: 'Widgets', does: 'See more on a dashboard or record' },
+  { type: 'solution-pack', label: 'Solution packs', does: 'A whole use case in one import' }
+];

@@ -109,7 +109,7 @@
   >
     <div class="flex items-end justify-between gap-4">
       <div>
-        <h2 class="text-2xl font-semibold tracking-tight">Look inside</h2>
+        <h2 class="text-2xl font-semibold tracking-tight">Look inside a playbook</h2>
         <p class="mt-1 text-muted">Every playbook opens as a graph. Click one to explore it step by step.</p>
       </div>
       {#if items.length > 1}

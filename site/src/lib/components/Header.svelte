@@ -11,22 +11,36 @@
   import { goto } from '$app/navigation';
   import { loginUrl } from '#lib/api';
   import { searchBox } from '#lib/searchBox.svelte';
+  import { KINDS } from '#lib/format';
   import { session } from '#lib/session.svelte';
   import Logo from './Logo.svelte';
   import ThemeToggle from './ThemeToggle.svelte';
 
   const links = [
-    { href: '/browse', label: 'Browse' },
+    ...KINDS.map((k) => ({ href: `/browse?type=${k.type}`, label: k.label })),
     { href: '/collections', label: 'Collections' },
+    { href: '/guide', label: 'Guide' }
+  ];
+  // The rest of the footer's links that people look for; there is room for them in the phone menu.
+  const more = [
+    { href: '/browse', label: 'Everything' },
     { href: '/changes', label: 'Changes' },
-    { href: '/guide', label: 'Guide' },
     { href: '/about', label: 'About' }
   ];
   let open = $state(false);
-  const isActive = (href: string) => page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
+  // A prerendered page doesn't know its query, so a kind is marked once the page runs in a browser.
+  let query = $state('');
+  $effect(() => {
+    query = page.url.search;
+  });
+  const isActive = (href: string) => {
+    const [path, qs] = href.split('?');
+    if (qs) return page.url.pathname === path && query === `?${qs}`;
+    return page.url.pathname === path || page.url.pathname.startsWith(`${path}/`);
+  };
 
   $effect(() => {
-    void page.url.pathname;
+    void page.url.href;
     open = false;
     menuOpen = false;
   });
@@ -63,7 +77,7 @@
   <div class="mx-auto flex h-14 max-w-7xl items-center gap-6 px-4 sm:px-6">
     <a href="/" class="flex rounded-lg" aria-label="Home"><Logo /></a>
 
-    <nav class="hidden items-center gap-1 lg:flex" aria-label="Main">
+    <nav class="hidden items-center gap-1 xl:flex" aria-label="Main">
       {#each links as l (l.href)}
         <a
           href={l.href}
@@ -88,7 +102,7 @@
       <ThemeToggle />
       <a
         href="/submit"
-        class="hidden h-9 items-center rounded-lg bg-fg px-3.5 text-sm font-medium text-bg transition hover:opacity-85 lg:flex"
+        class="hidden h-9 items-center rounded-lg bg-fg px-3.5 text-sm font-medium text-bg transition hover:opacity-85 xl:flex"
         >Contribute</a
       >
       {#if session.me}
@@ -119,13 +133,13 @@
         <a
           href={loginUrl(page.url.pathname)}
           data-sveltekit-reload
-          class="hidden h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted transition hover:bg-surface-2 hover:text-fg lg:flex"
+          class="hidden h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm text-muted transition hover:bg-surface-2 hover:text-fg xl:flex"
           ><LogIn size={15} aria-hidden="true" />Sign in</a
         >
       {/if}
       <button
         type="button"
-        class="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg lg:hidden"
+        class="grid size-9 place-items-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg xl:hidden"
         aria-label={open ? 'Close menu' : 'Open menu'}
         aria-expanded={open}
         aria-controls="mobile-nav"
@@ -137,8 +151,8 @@
   </div>
 
   {#if open}
-    <nav id="mobile-nav" class="border-t border-line bg-bg px-4 py-3 lg:hidden" aria-label="Mobile">
-      {#each [...links, { href: '/submit', label: 'Contribute' }] as l (l.href)}
+    <nav id="mobile-nav" class="border-t border-line bg-bg px-4 py-3 xl:hidden" aria-label="Mobile">
+      {#each [...links, ...more, { href: '/submit', label: 'Contribute' }] as l (l.href)}
         <a href={l.href} class="block rounded-md px-3 py-2.5 text-[15px] text-fg hover:bg-surface-2">{l.label}</a>
       {/each}
       <div class="mt-2 border-t border-line pt-2">

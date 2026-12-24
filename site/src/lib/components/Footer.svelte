@@ -1,5 +1,6 @@
 <script lang="ts">
   import { SITE } from '#lib/config';
+  import { KINDS } from '#lib/format';
   import Logo from './Logo.svelte';
 </script>
 
@@ -12,9 +13,7 @@
     <div>
       <h2 class="mb-3 text-xs font-semibold uppercase tracking-wider text-faint">Explore</h2>
       <ul class="space-y-2 text-sm">
-        <li><a class="text-muted hover:text-fg" href="/browse?type=playbook">Playbooks</a></li>
-        <li><a class="text-muted hover:text-fg" href="/browse?type=solution-pack">Solution packs</a></li>
-        <li><a class="text-muted hover:text-fg" href="/browse?type=connector">Connectors</a></li>
+        {#each KINDS as k (k.type)}<li><a class="text-muted hover:text-fg" href="/browse?type={k.type}">{k.label}</a></li>{/each}
         <li><a class="text-muted hover:text-fg" href="/collections">Collections</a></li>
         <li><a class="text-muted hover:text-fg" href="/changes">Changes</a></li>
         <li><a class="text-muted hover:text-fg" href="/feed.xml">Atom feed</a></li>

@@ -3,9 +3,9 @@ export const SITE = {
   name: 'soarshelf',
   /** The address people use; shared-link previews need it in full. */
   url: 'https://soarshelf.pages.dev',
-  tagline: 'Community playbooks, solution packs and connectors for your SOAR platform.',
+  tagline: 'Connectors, playbooks, widgets and solution packs for FortiSOAR, shared by the community.',
   description:
-    'Browse, inspect and download community-built SOAR playbooks, solution packs and connectors. Every upload is scanned, sanitized and checked against the Content Hub.',
+    'Find, inspect and download community-built connectors, playbooks, widgets and solution packs for FortiSOAR. Every upload is scanned, sanitized and checked against the Content Hub.',
   repo: 'https://github.com/ftnt-dspille/soarshelf',
   get issues() {
     return `${this.repo}/issues`;
