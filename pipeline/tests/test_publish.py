@@ -170,3 +170,14 @@ def test_a_checkout_that_is_not_the_deployed_code_is_refused(live, repo, monkeyp
     live.snapshots[-1]["code"] = "b" * 40
     with pytest.raises(catalog.CatalogError, match="check that commit out"):
         go(live, repo, lambda c: ("edit", "connectors/one", "1"))
+
+
+def test_a_build_is_named_after_the_sites_own_code(repo):
+    (repo / "site").mkdir()
+    names = []
+    for path, text in (("site/a.ts", "1"), ("worker.ts", "2"), ("site/a.ts", "3")):
+        (repo / path).write_text(text)
+        git(repo, "add", "-A")
+        commit(repo)
+        names.append(publish.site_version(repo, git(repo, "rev-parse", "HEAD")))
+    assert names[0] == names[1] != names[2]

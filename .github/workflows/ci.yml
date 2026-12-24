@@ -115,13 +115,12 @@ jobs:
         working-directory: site
         env:
           PUBLIC_TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
-          SITE_COMMIT: ${{ github.sha }}
         run: |
           pnpm install --frozen-lockfile
           pnpm audit --prod --audit-level high
           pnpm run check
           pnpm test
-          pnpm run build
+          SITE_VERSION=$(git rev-parse HEAD:site) pnpm run build
           # The page's font-src 'self' blocks fonts inlined as data: URLs.
           if grep -l 'url(data:font' build/_app/immutable/assets/*.css; then echo '::error::a font is inlined in the CSS'; exit 1; fi
 

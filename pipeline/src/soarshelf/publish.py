@@ -154,12 +154,18 @@ def follow_packs(content: Path) -> list[dict[str, Any]]:
     return waiting + [{"pack": "", "item": "", "version": "", "decision": "review", "reasons": [p]} for p in problems]
 
 
+def site_version(repo: Path, code: str) -> str:
+    """Names a build after the site's own code. The name is written into every page, so with the commit in it
+    a change anywhere in the repository would change (and upload) all of them."""
+    return _git(repo, "rev-parse", f"{code}:site")
+
+
 def build_site(repo: Path, content: Path, code: str) -> Path:
     """The whole site from ``content``, built with the checked-out code."""
     from .build import build
     if build(content, repo / "site" / "static"):
         raise CatalogError("the site data did not build; see the findings above")
-    env = {**os.environ, "SITE_COMMIT": code}
+    env = {**os.environ, "SITE_VERSION": site_version(repo, code)}
     env.pop("INTERNAL_TOKEN", None)          # the build needs no secrets
     subprocess.run(["pnpm", "run", "build"], cwd=repo / "site", check=True, env=env, stdout=sys.stderr)
     return repo / "site" / "build"
