@@ -211,7 +211,7 @@
                     </div>
                   {:else}
                     <div class="flex h-full flex-col">
-                      <p class="flex items-center gap-3 pb-4">{#if current.icon}<img src={current.icon} alt="" width="48" height="48" loading="lazy" class="size-10 rounded-lg bg-white object-contain p-0.5 sm:size-12" />{/if}<span class="text-lg font-semibold sm:text-xl">What it can do</span></p>
+                      <p class="flex items-center gap-3 pb-4">{#if current.icon}<img src={current.icon} alt="" width="48" height="48" loading="lazy" class="size-10 logo rounded-lg object-contain sm:size-12" />{/if}<span class="text-lg font-semibold sm:text-xl">What it can do</span></p>
                       <div class="grid min-h-0 grid-cols-2 gap-x-4 gap-y-5 overflow-hidden sm:grid-cols-3 sm:gap-x-6">
                         {#each actionGroups(current.actions) as g, gi (g.name)}
                           <div class="min-w-0 {gi > 3 ? 'hidden sm:block' : ''}">
