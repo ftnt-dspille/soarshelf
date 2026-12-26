@@ -259,6 +259,23 @@ def test_update_with_its_own_pictures_replaces_the_old_ones(tmp_path):
     assert kept == {}
 
 
+def test_update_keeps_recordings_and_docs_a_release_package_leaves_out(tmp_path):
+    from soarshelf.submission import _kept_on_update
+    item = tmp_path / "exo"
+    files = {"package/exo/tests/mockpack/mappings/get--ok-normal--00.json": b"recorded",
+             "package/exo/tests/mockpack/pack.json": b"{}",
+             "package/exo/docs/permissions.md": b"# Permissions",
+             "tests/mockpack/pwsh/cases/get--ok-normal.json": b"recorded",
+             "evidence/01-run.png": b"png"}
+    for rel, raw in {**files, "package/exo/operations.py": b"old"}.items():
+        (item / rel).parent.mkdir(parents=True, exist_ok=True)
+        (item / rel).write_bytes(raw)
+    assert _kept_on_update(item, {"exo/info.json": b"{}", "exo/operations.py": b"new"}) == files
+    # An upload that brings its own recordings or docs replaces the old ones.
+    own = {"exo/info.json": b"{}", "exo/tests/mockpack/pack.json": b"{}", "exo/docs/permissions.md": b"new"}
+    assert not any(rel.startswith("package/") for rel in _kept_on_update(item, own))
+
+
 def test_form_from_meta_round_trips_the_form_fields():
     from soarshelf.submission import form_from_meta
     meta = {"title": "A pack", "summary": "Does a thing well.", "description": "d", "version": 1.0,
