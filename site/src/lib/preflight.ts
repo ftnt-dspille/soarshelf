@@ -39,7 +39,7 @@ export function withoutEnvironmentOnly(node: unknown): unknown {
   return out;
 }
 
-const TEXT_SUFFIXES = ['.py', '.json', '.md', '.txt', '.rst', '.html', '.htm', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.css', '.scss', '.less', '.yaml', '.yml', '.cfg', '.ini', '.toml', '.csv', '.xml', '.svg', '.j2', '.jinja', '.sh', '.map'];
+const TEXT_SUFFIXES = ['.py', '.json', '.md', '.txt', '.rst', '.html', '.htm', '.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.css', '.scss', '.less', '.yaml', '.yml', '.cfg', '.ini', '.toml', '.csv', '.xml', '.svg', '.j2', '.jinja', '.sh', '.ps1', '.map'];
 const TEXT_NAMES = ['license', 'licence', 'readme', 'notice', 'changelog', 'requirements', 'makefile'];
 const JUNK_DIRS = ['__pycache__', '.git', '.idea', '.vscode', 'node_modules', '.pytest_cache'];
 

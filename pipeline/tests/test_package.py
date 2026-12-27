@@ -208,6 +208,7 @@ def test_readd_takes_a_field_the_shelf_never_set(tmp_path):
     ({"a/info.json": json.dumps(CONNECTOR).encode(), "b/x.py": b"x"}, (), "package.layout"),
     ({"my-conn/connector.py": b"x"}, (), "package.manifest"),
     ({"my-conn/info.json": json.dumps(CONNECTOR).encode(), "my-conn/x.py": b"a\x00b"}, (), "package.binary"),
+    ({"my-conn/info.json": json.dumps(CONNECTOR).encode(), "my-conn/x.ps1": b"a\x00b"}, (), "package.binary"),
 ])
 def test_unsafe_packages_rejected(tmp_path, files, links, why):
     res = process(dict(META), _write(tmp_path, files, links=links), "maintainer", HUB)
@@ -385,3 +386,11 @@ def test_published_packages_are_left_untouched(tmp_path):
     files = _conn_files()
     out, changes = package.release_form("connector", "my-conn", files)
     assert out == files and changes == []
+
+
+def test_a_powershell_script_is_read_like_any_text(tmp_path):
+    ok = process(dict(META), _write(tmp_path, _conn_files(**{"my-conn/look.ps1": b"Get-Service Spooler\n"})), "maintainer", HUB)
+    assert ok.decision != "reject"
+    key = f"$k = '{'ghp_' + 'a1B2' * 9}'\n".encode()   # a made-up token, as in test_secrets.py
+    leaking = process(dict(META), _write(tmp_path, _conn_files(**{"my-conn/look.ps1": key})), "maintainer", HUB)
+    assert leaking.decision == "reject"

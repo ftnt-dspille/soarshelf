@@ -331,8 +331,9 @@ def test_an_update_starts_from_the_listing_on_the_site(monkeypatch, tmp_path):
 
     seen = []
 
-    def fake(url, timeout=0):
-        seen.append(url)
+    def fake(req, timeout=0):
+        assert req.get_header("User-agent") == upload_client.USER_AGENT   # the site answers 403 without it
+        seen.append(req.full_url)
         return io.BytesIO(b"title: Demo\nsummary: S\nversion: 1.2.3\nuse_cases: [a, b, c, d]\n")
 
     monkeypatch.setattr("urllib.request.urlopen", fake)
