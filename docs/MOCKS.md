@@ -22,8 +22,9 @@ A connector that has its own repository keeps the pack there, in the package's `
 The release packager skips every folder named `tests`, and an update then keeps the recordings the published item
 already has. A new connector's first upload must contain `tests/mockpack/`, or the grade sees no responses.
 
-**v2 connectors must have real responses.** A connector whose name ends in `v2` cannot pass the quality gate as a new
-item with none, and needs them for at least half of its operations to reach an A ([RUBRIC.md](RUBRIC.md)).
+**A v2 connector must work fully offline.** A connector whose name ends in `v2` cannot pass the quality gate as a new
+item unless every operation has a saved response, at least one of them real. For an A, every operation needs a real
+response and a refusal of its own ([RUBRIC.md](RUBRIC.md)).
 
 ## Commands
 

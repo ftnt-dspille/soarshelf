@@ -333,6 +333,9 @@ def grade_connector(conn_dir: Path) -> Grade | None:
     # Response mocks (tests/mockpack/, mockpack stubs): saved vendor responses per operation.
     mocks = mock_signals(pkgdir, [o.get("operation") for o in ops if o.get("operation")])
 
+    # A real response for every operation proves what a live suite would, without a live system.
+    all_real = bool(ops) and mocks["success_recorded"] == mocks["ops"] == len(ops)
+
     enrich = bool(_ENRICH.search(opnames))
     action = bool(_ACTION.search(opnames) or _CRUD.search(opnames))
     ingest = bool(_INGEST.search(opnames))
@@ -345,10 +348,10 @@ def grade_connector(conn_dir: Path) -> Grade | None:
         + (5 * p_doc + (5 if pickers else 0))           # usability (10)
         + (3 if cfg else 0) + (2 if pw_ok else 0)       # config hygiene (5)
         + (2 if reqs else 0) + (2 if icons else 0) + (2 if latin else 0) + (2 if source else 0)  # packaging (8)
-        + (3 * has_offline + 3 * has_e2e + 7 * min(coverage / _COVERAGE_TARGET, 1))  # testing (13)
+        + (3 * has_offline + 3 * (has_e2e or all_real) + 7 * min(coverage / _COVERAGE_TARGET, 1))  # testing (13)
         + mocks["points"]                               # response mocks (10): see docs/RUBRIC.md
     )
-    cap, cap_gap = v2_quality_cap(info.get("name", ""), mocks["ops"], mocks["success_recorded"])
+    cap, cap_gaps = v2_quality_cap(info.get("name", ""), mocks, has_offline)
     quality = min(quality, cap)
     use_case = (
         25 * (1 if enrich else 0)
@@ -375,8 +378,7 @@ def grade_connector(conn_dir: Path) -> Grade | None:
                             missing_success=mocks["missing_success"], missing_error=mocks["missing_error"]),
     )
     signals["gaps"] = quality_gaps(shape, signals, len(ops)) + spec_gaps(signals, len(ops)) + mocks["gaps"]
-    if cap_gap:
-        signals["gaps"].insert(0, cap_gap)
+    signals["gaps"] = cap_gaps + signals["gaps"]
     return Grade(
         slug=conn_dir.name,
         n_ops=len(ops),
@@ -463,24 +465,39 @@ def base_grades(content: Path, base: str, slugs: set[str]) -> dict:
 
 _MOCK_CREDIT = {"recorded": 1.0, "derived": 0.5}  # docs/RUBRIC.md: recorded full credit, derived half, synthetic none
 _W_SUCCESS, _W_ERROR = 6.0, 4.0
-# A v2 connector needs real vendor answers (docs/RUBRIC.md, "v2 connectors"): the highest quality score it can
-# reach with none, and with fewer than half of its operations recorded. The first is just under the gate's floor.
+# Everything a v2 connector needs or proves must work offline, with local mocks (docs/RUBRIC.md, "v2 connectors").
+# The highest quality score it can reach while part of it cannot run offline (just under the gate's floor), and while
+# an operation lacks a real response or a refusal of its own.
 _V2_NAME = re.compile(r"v2$", re.I)
-_V2_CAP_NONE, _V2_CAP_FEW = 69, 84
+_V2_CAP_OFFLINE, _V2_CAP_REAL = 69, 84
 
 
 def is_v2(name: str) -> bool:
     return bool(_V2_NAME.search(name or ""))
 
 
-def v2_quality_cap(name: str, n_ops: int, recorded: int) -> tuple[int, str]:
-    """(highest quality score, gap line) for a connector; (100, "") when the rule does not hold it back."""
-    if not is_v2(name) or not n_ops or 2 * recorded >= n_ops:
-        return 100, ""
-    have = f"{recorded} of {n_ops} operations have a real recorded response"
-    if not recorded:
-        return _V2_CAP_NONE, f"v2 requirement: {have}; quality is held at {_V2_CAP_NONE}"
-    return _V2_CAP_FEW, f"v2 requirement: {have}, at least half are needed for an A; quality is held at {_V2_CAP_FEW}"
+def v2_quality_cap(name: str, mocks: dict, offline_tests: bool) -> tuple[int, list[str]]:
+    """(highest quality score, gap lines) for a connector; (100, []) when the rule does not hold it back."""
+    n = mocks["ops"]
+    if not is_v2(name) or not n:
+        return 100, []
+    offline, real = [], []
+    if mocks["success"] < n:
+        offline.append(f"{n - mocks['success']} of {n} operations have no saved response")
+    if not mocks["success_recorded"]:
+        offline.append("no operation has a real response")
+    if not offline_tests:
+        offline.append("no offline tests")
+    if mocks["success_recorded"] < n:
+        real.append(f"{n - mocks['success_recorded']} of {n} operations have no real response")
+    if mocks["error"] < n:
+        real.append(f"{n - mocks['error']} of {n} operations have no saved refusal")
+    if offline:
+        return _V2_CAP_OFFLINE, [f"v2 requirement: cannot run fully offline ({'; '.join(offline)}); "
+                                 f"quality is held at {_V2_CAP_OFFLINE}"]
+    if real:
+        return _V2_CAP_REAL, [f"v2 requirement: {'; '.join(real)}; quality is held at {_V2_CAP_REAL}"]
+    return 100, []
 
 
 def mock_signals(pkgdir: Path, ops: list[str]) -> dict:
