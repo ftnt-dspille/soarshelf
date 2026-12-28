@@ -23,7 +23,7 @@ from .model import CheckResult, RejectedUpload, Severity
 # Reviewable text, plus images and fonts. Anything else is refused.
 TEXT_SUFFIXES = (".py", ".json", ".md", ".txt", ".rst", ".html", ".htm", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx",
                  ".css", ".scss", ".less", ".yaml", ".yml",
-                 ".cfg", ".ini", ".toml", ".csv", ".xml", ".svg", ".j2", ".jinja", ".sh", ".map")
+                 ".cfg", ".ini", ".toml", ".csv", ".xml", ".svg", ".j2", ".jinja", ".sh", ".ps1", ".map")
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif")
 OTHER_SUFFIXES = (".ico", ".woff", ".woff2", ".ttf", ".eot")
 TEXT_NAMES = ("license", "licence", "readme", "notice", "changelog", "requirements", "makefile")

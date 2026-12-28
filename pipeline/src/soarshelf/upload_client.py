@@ -384,7 +384,9 @@ def meta_from_item(item: str, file: Path, version: str | None, changes: str | No
     import yaml
 
     try:
-        with urllib.request.urlopen(f"{site}/data/meta/{item}.yaml", timeout=20) as r:
+        # The site refuses Python's own user agent with a 403.
+        req = urllib.request.Request(f"{site}/data/meta/{item}.yaml", headers={"User-Agent": USER_AGENT})
+        with urllib.request.urlopen(req, timeout=20) as r:
             current = yaml.safe_load(r.read().decode()) or {}
     except urllib.error.HTTPError as exc:
         if exc.code == 404:
