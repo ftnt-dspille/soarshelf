@@ -17,7 +17,14 @@ content/connectors/<slug>/package/<package>/tests/mockpack/
     mappings/<operation>--<case>--<NN>.json  one WireMock stub per file; scenarios chain the steps of a case
 ```
 
-Packs are not shipped in the connector upload: the release packager skips every folder named `tests`.
+A connector that has its own repository keeps the pack there, in the package's `tests/mockpack/`.
+
+The release packager skips every folder named `tests`, and an update then keeps the recordings the published item
+already has. A new connector's first upload must contain `tests/mockpack/`, or the grade sees no responses.
+
+**A v2 connector must work fully offline.** A connector whose name ends in `v2` cannot pass the quality gate as a new
+item unless every operation has a saved response, at least one of them real. For an A, every operation needs a real
+response and a refusal of its own ([RUBRIC.md](RUBRIC.md)).
 
 ## Commands
 
