@@ -36,6 +36,12 @@ high on one and low on the other  -  a thin read-only connector can be beautiful
 | Curated use cases | 10 | `min(len(meta.use_cases) / 2, 1)` | Two or more curated use-case tags on the listing means the value is articulated, not just implied. |
 | Use cases run live | 10 | `min(n / 2, 1)`, where n is the use-case playbooks a `tested` entry with result `ran` or `passed` names: the connector's own entries, plus every playbook item and solution pack whose playbooks call this connector (one per item when its entry names no playbooks) | A use case that has never run on a box is a claim. The gap list names each linked playbook item with no live run. |
 
+**Missing undo (penalty).** Each containment action with no release, in the connector or in its own playbooks,
+takes 5 points off use-case fitness, 10 at most, and is listed first among the gaps. Containment is blocking,
+isolating, quarantining, disabling, restricting or blocklisting. Ending sessions and revoking credentials are
+not counted. An action that cannot be undone by design can be listed with its reason in `meta.yaml` under
+`undo_exempt`. `soarshelf check` gives the same warning for playbook items.
+
 ## How to read a grade
 
 - **High Q, high U**  -  flagship. Feature it, verify it, lead with it.

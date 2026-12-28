@@ -28,6 +28,7 @@ from pathlib import Path
 
 import yaml
 
+from . import undo
 from .mockcov import merge_reports, op_level_errors, pwsh_op_errors, pwsh_report, report as mock_report
 
 _ENRICH = re.compile(r"\b(get|list|query|lookup|search|fetch|retrieve|enrich|scan|check|detail|download|read)\b")
@@ -257,6 +258,37 @@ def spec_gaps(signals: dict, n_ops: int) -> list[str]:
     return gaps
 
 
+def undo_gaps(no_undo: list[str], pb_no_undo: list[str]) -> list[str]:
+    gaps = []
+    if no_undo:
+        gaps.append(f"no undo action for: {', '.join(no_undo)}")
+    if pb_no_undo:
+        gaps.append(f"no playbook undoes: {', '.join(o.split('.', 1)[1] for o in pb_no_undo)}")
+    return gaps
+
+
+def playbook_operations(pkgdir: Path, connector: str) -> dict[str, set[str]]:
+    """The operations of ``connector`` that its own packaged playbooks call."""
+    found: set[str] = set()
+
+    def walk(node):
+        if isinstance(node, dict):
+            if node.get("connector") == connector and isinstance(node.get("operation"), str):
+                found.add(node["operation"])
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+
+    for f in pkgdir.rglob("playbooks/playbooks.json"):
+        try:
+            walk(json.loads(f.read_text(encoding="utf-8", errors="replace")))
+        except (ValueError, OSError):
+            continue
+    return {connector: found}
+
+
 def needs_use_case_note(signals: dict, n_ops: int) -> bool:
     """True when one of the three playbook gaps applies: only ingestion playbooks, no
     use-case playbooks (wrappers/ingestion only), or too few use-case playbooks for the
@@ -356,7 +388,13 @@ def grade_connector(conn_dir: Path) -> Grade | None:
         + 10 * min(len(live_names) / 2, 1)              # use-case playbooks run live
     )
     shape = playbook_shape(pkgdir, ops)
+    no_undo = undo.missing_in_connector(ops, meta.get("undo_exempt"))
+    pb_no_undo = undo.missing_in_playbooks(
+        playbook_operations(pkgdir, info.get("name", "")),
+        {info.get("name", ""): {str(o.get("operation") or "").lower() for o in ops}})
+    use_case = max(0, use_case - min(5 * (len(no_undo) + len(pb_no_undo)), 10))
     signals = dict(
+        containment_without_undo=no_undo, playbooks_without_undo=pb_no_undo,
         out_schema_frac=round(out_frac, 2), typed_models_frac=round(typed_frac, 2),
         ops_without_typed_model=no_model, live_use_case_playbooks=len(live_names),
         linked_playbook_items={k: {"ran": v["ran"], "live": sorted(v["live"])} for k, v in sorted(linked.items())},
@@ -372,7 +410,7 @@ def grade_connector(conn_dir: Path) -> Grade | None:
                             error=mocks["error"], error_recorded=mocks["error_recorded"], points=mocks["points"],
                             missing_success=mocks["missing_success"], missing_error=mocks["missing_error"]),
     )
-    signals["gaps"] = quality_gaps(shape, signals, len(ops)) + spec_gaps(signals, len(ops)) + mocks["gaps"]
+    signals["gaps"] = undo_gaps(no_undo, pb_no_undo) + quality_gaps(shape, signals, len(ops)) + spec_gaps(signals, len(ops)) + mocks["gaps"]
     return Grade(
         slug=conn_dir.name,
         n_ops=len(ops),

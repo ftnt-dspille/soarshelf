@@ -1,7 +1,7 @@
 """Shape limits, code execution and graph integrity."""
 from __future__ import annotations
 
-from .. import config
+from .. import config, undo
 from ..model import CheckResult, ParsedCollection, Severity
 from ..parse import route_ends
 
@@ -50,6 +50,17 @@ def run(collections: list[ParsedCollection]) -> list[CheckResult]:
         out.append(CheckResult("structure.code", Severity.WARN, "Runs code on the platform",
                                "Code steps are always reviewed by a maintainer: " + "; ".join(code[:10])
                                + (f" and {len(code) - 10} more" if len(code) > 10 else "")))
+    used: dict[str, set[str]] = {}
+    for _, pb in playbooks:
+        for s in pb.steps:
+            a = s.arguments
+            if isinstance(a.get("connector"), str) and isinstance(a.get("operation"), str):
+                used.setdefault(a["connector"], set()).add(a["operation"])
+    one_way = undo.missing_in_playbooks(used)
+    if one_way:
+        out.append(CheckResult("structure.no-undo", Severity.WARN, "Contains something with no way back",
+                               "No playbook here releases what these do: " + ", ".join(one_way)))
+
     if not out:
         out.append(CheckResult("structure.ok", Severity.PASS, "Playbook structure is valid"))
     return out
