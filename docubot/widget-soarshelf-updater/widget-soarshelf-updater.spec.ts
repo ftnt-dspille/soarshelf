@@ -43,7 +43,7 @@ const DASHBOARD = 'docubot widget capture soarshelf-updater';
 const ROOT = process.env.WIDGET_ROOT || process.cwd();
 const HELPER = path.join(ROOT, 'docubot', 'widget-soarshelf-updater', 'pyfsr_widget.py');
 // The toolkit's venv carries pyfsr; DOCUBOT_PYFSR_PYTHON overrides it.
-const DEFAULT_PYFSR = path.join(homedir(), 'PycharmProjects', 'fsr-agentic-toolkit', '.venv', 'bin', 'python');
+const DEFAULT_PYFSR = path.join(homedir(), 'PycharmProjects', 'agents/fsr-agentic-toolkit', '.venv', 'bin', 'python');
 
 // The catalogue's Send email connector is installed on the box as smtp_ng. Its 1.0.0 package is in this repo's history.
 const SMTP = { box: 'smtp_ng', commit: '9d7eb0f', path: 'content/connectors/smtp-ng/package/smtp_ng', version: '1.0.0' };

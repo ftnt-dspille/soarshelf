@@ -21,7 +21,7 @@ def search_roots():
     the lab's labclone set, this repo's scratch/ (card worktrees clone repos
     there), and any extra roots from TEST_SIGNAL_REPOS (os.pathsep-separated)."""
     home = Path.home()
-    roots = [home / "PycharmProjects", home / "PycharmProjects" / "ConnectorsV2",
+    roots = [home / "PycharmProjects", home / "PycharmProjects" / "connectors",
              home / "agent-workspace" / "repos", REPO_ROOT / "scratch"]
     roots += [Path(p) for p in os.environ.get("TEST_SIGNAL_REPOS", "").split(os.pathsep) if p]
     return [r for r in roots if r.is_dir()]
@@ -73,7 +73,7 @@ def pick_python(repo):
     own .venv first, then the lab/Mac pyfsr venvs, then this python."""
     home = Path.home()
     cands = [repo / ".venv/bin/python", home / "agent-workspace" / "repos" / "pyfsr/.venv/bin/python",
-             home / "PycharmProjects" / "pyfsr/.venv/bin/python", Path(sys.executable)]
+             home / "PycharmProjects" / "libs/pyfsr/.venv/bin/python", Path(sys.executable)]
     for py in cands:
         if py.exists() and subprocess.run(
                 [str(py), "-c", "import pytest, pytest_cov"], capture_output=True).returncode == 0:
