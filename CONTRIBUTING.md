@@ -65,6 +65,8 @@ Items are not added to this repository. They are published through the site and 
   A maintainer reviews the source, and the download is rebuilt from it. No
   compiled code or bundled archives: list Python dependencies in
   `requirements.txt`. Images in the package (e.g. `images/`) become screenshots.
+  A connector whose name ends in `v2` must also contain responses recorded from the real vendor API, in
+  `tests/mockpack/` ([docs/MOCKS.md](docs/MOCKS.md)).
 
 ## A2. Check and clean
 

@@ -116,3 +116,48 @@ def test_merge_reports_unions_cases_per_operation():
     m = merge_reports([a, b], ["op", "other"])
     assert m["operations"]["op"]["success"] and m["operations"]["op"]["error_classes"] == ["err-x"]
     assert "other: no success mock" in m["gaps"] and not any(g.startswith("op:") and "no" in g for g in m["gaps"])
+
+
+def test_v2_cap_by_share_of_recorded_operations():
+    assert G.v2_quality_cap("acme", 10, 0) == (100, "")                    # only v2 connectors are held to it
+    assert G.v2_quality_cap("acme-v2", 10, 0)[0] == 69                     # under the gate's floor of 70
+    assert G.v2_quality_cap("acmev2", 10, 4)[0] == 84                      # no A
+    assert G.v2_quality_cap("acme-v2", 10, 5) == (100, "")
+    assert G.v2_quality_cap("acme-v2", 0, 0) == (100, "")
+    assert "4 of 10 operations" in G.v2_quality_cap("acmev2", 10, 4)[1]
+
+
+def test_a_v2_connector_without_real_responses_is_held_down(tmp_path, monkeypatch):
+    """Hand-written responses do not lift the limit; one real one does (here to the next limit)."""
+    monkeypatch.setattr(G, "_V2_CAP_NONE", 5)
+    monkeypatch.setattr(G, "_V2_CAP_FEW", 20)
+    conn = _connector(tmp_path, ["get_a", "get_b", "get_c"])
+    info = conn / "package" / "acme" / "info.json"
+    doc = json.loads(info.read_text())
+    pack = conn / "package" / "acme" / "tests" / "mockpack"
+    pack.mkdir(parents=True)
+    (pack / "pack.json").write_text("{}")
+    _stub(pack, "get_a", "ok-normal", 0, "success", 200, True, prov="derived")
+    assert G.grade_connector(conn).quality > 20                             # named acme: no limit
+    info.write_text(json.dumps({**doc, "name": "acme-v2"}))
+    g = G.grade_connector(conn)
+    assert g.quality == 5 and g.signals["gaps"][0].startswith("v2 requirement: 0 of 3 operations")
+    _stub(pack, "get_a", "ok-real", 0, "success", 200, True)
+    g = G.grade_connector(conn)
+    assert g.quality == 20 and g.signals["gaps"][0].startswith("v2 requirement: 1 of 3 operations")
+    _stub(pack, "get_b", "ok-real", 0, "success", 200, True)
+    g = G.grade_connector(conn)
+    assert g.quality > 20 and not any(x.startswith("v2 requirement") for x in g.signals["gaps"])
+
+
+def test_the_gate_refuses_a_new_v2_connector_without_real_responses(tmp_path, monkeypatch, capsys):
+    def grade(name, recorded):
+        cap, gap = G.v2_quality_cap(name, 4, recorded)
+        return G.Grade(slug=name, n_ops=4, quality=min(90, cap), quality_grade="", use_case=90, use_case_grade="A",
+                       signals={"gaps": [gap] if gap else [], "response_mocks": {
+                           "ops": 4, "success": 4, "success_recorded": recorded, "error": 4}})
+    monkeypatch.setattr(G, "grade_all", lambda content: [grade("acme-v2", 0)])
+    assert G.run(tmp_path, gate=True, min_quality=70, min_use_case=70) == 1
+    assert "v2 requirement: 0 of 4 operations" in capsys.readouterr().out
+    monkeypatch.setattr(G, "grade_all", lambda content: [grade("acme-v2", 1)])
+    assert G.run(tmp_path, gate=True, min_quality=70, min_use_case=70) == 0

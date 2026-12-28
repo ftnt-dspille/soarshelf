@@ -348,6 +348,8 @@ def grade_connector(conn_dir: Path) -> Grade | None:
         + (3 * has_offline + 3 * has_e2e + 7 * min(coverage / _COVERAGE_TARGET, 1))  # testing (13)
         + mocks["points"]                               # response mocks (10): see docs/RUBRIC.md
     )
+    cap, cap_gap = v2_quality_cap(info.get("name", ""), mocks["ops"], mocks["success_recorded"])
+    quality = min(quality, cap)
     use_case = (
         25 * (1 if enrich else 0)
         + 30 * (1 if action else 0)
@@ -373,6 +375,8 @@ def grade_connector(conn_dir: Path) -> Grade | None:
                             missing_success=mocks["missing_success"], missing_error=mocks["missing_error"]),
     )
     signals["gaps"] = quality_gaps(shape, signals, len(ops)) + spec_gaps(signals, len(ops)) + mocks["gaps"]
+    if cap_gap:
+        signals["gaps"].insert(0, cap_gap)
     return Grade(
         slug=conn_dir.name,
         n_ops=len(ops),
@@ -407,7 +411,7 @@ def report_markdown(grades: list[Grade]) -> str:
         sg = g.signals
         pb = f"{sg['playbooks_use_case']} / {sg['playbooks_wrappers']} / {sg['playbooks_ingestion']}"
         rm = sg["response_mocks"]
-        mocks = f"{rm['success']} / {rm['error']} of {rm['ops']}"
+        mocks = f"{rm['success']} ({rm['success_recorded']} real) / {rm['error']} of {rm['ops']}"
         lines.append(f"| {g.slug} | {g.n_ops} | {g.quality} ({g.quality_grade}) | {g.use_case} ({g.use_case_grade}) "
                      f"| {pb} | {mocks} | {'; '.join(sg['gaps']) or '-'} |")
     return "\n".join(lines) + "\n"
@@ -459,6 +463,24 @@ def base_grades(content: Path, base: str, slugs: set[str]) -> dict:
 
 _MOCK_CREDIT = {"recorded": 1.0, "derived": 0.5}  # docs/RUBRIC.md: recorded full credit, derived half, synthetic none
 _W_SUCCESS, _W_ERROR = 6.0, 4.0
+# A v2 connector needs real vendor answers (docs/RUBRIC.md, "v2 connectors"): the highest quality score it can
+# reach with none, and with fewer than half of its operations recorded. The first is just under the gate's floor.
+_V2_NAME = re.compile(r"v2$", re.I)
+_V2_CAP_NONE, _V2_CAP_FEW = 69, 84
+
+
+def is_v2(name: str) -> bool:
+    return bool(_V2_NAME.search(name or ""))
+
+
+def v2_quality_cap(name: str, n_ops: int, recorded: int) -> tuple[int, str]:
+    """(highest quality score, gap line) for a connector; (100, "") when the rule does not hold it back."""
+    if not is_v2(name) or not n_ops or 2 * recorded >= n_ops:
+        return 100, ""
+    have = f"{recorded} of {n_ops} operations have a real recorded response"
+    if not recorded:
+        return _V2_CAP_NONE, f"v2 requirement: {have}; quality is held at {_V2_CAP_NONE}"
+    return _V2_CAP_FEW, f"v2 requirement: {have}, at least half are needed for an A; quality is held at {_V2_CAP_FEW}"
 
 
 def mock_signals(pkgdir: Path, ops: list[str]) -> dict:
@@ -576,6 +598,9 @@ def run(content: Path, out: Path | None = None, as_json: bool = False,
             was = f" [was {old.quality}/{old.use_case}]" if old else " [new]" if base else ""
             print(f"  [{mark}] {g.slug}: quality {g.quality} ({g.quality_grade}), "
                   f"use-case {g.use_case} ({g.use_case_grade}){was}; {mock_summary(g)}")
+            for gap in g.signals["gaps"]:
+                if gap.startswith("v2 requirement:"):
+                    print(f"         {gap}")
         if failures:
             print(f"\n{len(failures)} connector(s) below the bar. See docs/RUBRIC.md for how each "
                   f"dimension is scored and the fastest ways to raise a grade.")

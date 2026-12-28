@@ -26,6 +26,21 @@ high on one and low on the other  -  a thin read-only connector can be beautiful
 | Testing | 13 | offline suite present (3) + live/e2e suite present (3) + line coverage `7 * min(coverage / 80, 1)` (7) | Measured from the source repo into `meta.tests` by `scripts/populate_test_signals.py`. A connector with a real offline suite, a live suite, and high coverage is far more trustworthy than one that only parses. Replaces the old self-declared "live-verified" flag with measured evidence. |
 | Response mocks | 10 | per operation: success mock (6) and error-class mock (4); a recorded mock earns full credit, a hand-derived mock half (`mockpack` stubs, see `docs/MOCKS.md`). An error class counts only when the operation's own call answers with the error: a case whose only error is the sign-in (the token request refused) is the same stub for every operation and earns nothing | An operation with no saved response cannot be built, tested or demoed without a live tenant, and one with no saved refusal cannot be tested for how it fails. |
 
+### v2 connectors need real responses
+
+A connector whose name ends in `v2` must ship responses recorded from the real vendor API (`provenance: recorded`),
+not only hand-written ones. Its quality score is held down until it does:
+
+| Operations with a real success response | Highest quality |
+|---|---|
+| none | 69 (C), which is under the CI gate's floor of 70 |
+| fewer than half | 84 (B) |
+| half or more | no limit |
+
+So a new v2 connector with no real response cannot be published through the gate. One that is already published may
+still be updated, as long as its score does not drop. The gap list starts with a `v2 requirement:` line that gives
+the count. How to record: [MOCKS.md](MOCKS.md).
+
 ## Axis 2  -  Use-case fitness (how much it enables), 100 pts
 
 | Dimension | Pts | Signal | Why it matters |
