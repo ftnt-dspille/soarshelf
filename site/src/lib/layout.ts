@@ -247,7 +247,7 @@ export function fitZoom(l: Pick<Layout, 'width' | 'height'>, frameW: number, fra
 
 /** The detail viewer's frame grows with the playbook, up to this height. */
 export const FRAME_MAX = 1300;
-export const FRAME_MIN = 460;
+export const FRAME_MIN = 300;
 /** Steps are drawn full size unless the playbook would be cut off at the sides. */
 const COMFORT = 1;
 const SMALLEST = 0.6;
