@@ -4,7 +4,7 @@
   import { untrack } from 'svelte';
   import type { Collection, PlaybookNode } from '#lib/types';
   import { theme } from '#lib/theme.svelte';
-  import { NODE_H, NODE_W, autoLayout, branchSources, fitZoom, isRouted, jumpPoints, placeGroups, type Annotations, type Layout } from '#lib/layout';
+  import { NODE_H, NODE_W, autoLayout, branchSources, isRouted, openView, FRAME_MAX, jumpPoints, placeGroups, type Annotations, type Layout } from '#lib/layout';
   import { GLOW_MODES, GLOW_SPEEDS, startEdgeGlow, type GlowSpeed } from '#lib/edgeGlow';
   import { FAMILY_ICON } from '#lib/icons';
   import { FAMILY_KEY } from '#lib/format';
@@ -76,8 +76,11 @@ import MinimapNav from './MinimapNav.svelte';
   // Read from the element: bind:clientHeight lags behind a height change.
   const frameW = () => canvasEl?.clientWidth || boxW || 960;
   const frameH = () => canvasEl?.clientHeight || boxH || 600;
-  // Long playbooks get a taller canvas (decided before layout, so the layout fits it).
-  const tall = $derived((playbook?.nodes.length ?? 0) > 12);
+  // The canvas is as tall as the playbook needs, decided when it is laid out. A phone gets less.
+  let canvasH = $state(600);
+  const maxH = () => (frameW() < 640 ? 560 : FRAME_MAX);
+  // Room above and below the columns for the lines between them.
+  const framePad = () => (layout?.wrapped.size || layout?.sideX?.size ? 56 : 32);
 
   // Always laid out automatically: export coordinates are often missing or
   // overlapping, and a consistent layout reads better across playbooks.
@@ -105,10 +108,14 @@ import MinimapNav from './MinimapNav.svelte';
 
   function buildNodes(): Node[] {
     if (!playbook) return [];
-    layout = autoLayout(playbook.nodes, playbook.edges, frameW(), frameH(), { ...branchStyle.layout, spread: branchStyle.spread });
+    const { edges, groups } = playbook;
+    const extent = groups?.length ? (x: Layout) => placeGroups(x, groups, edges) : undefined;
+    layout = autoLayout(playbook.nodes, edges, frameW(), maxH(), { ...branchStyle.layout, spread: branchStyle.spread, extent });
     extras = null;
     const l = layout;
-    return [...groupNodes(), ...playbook.nodes.map((n) => ({
+    const notes = groupNodes();
+    canvasH = openView(extras ?? l, frameW(), framePad(), maxH()).height;
+    return [...notes, ...playbook.nodes.map((n) => ({
       id: n.id,
       type: 'step',
       position: l.positions.get(n.id) ?? { x: 0, y: 0 },
@@ -175,7 +182,7 @@ import MinimapNav from './MinimapNav.svelte';
   // canvas is first measured, not on selection changes.
   let nodes = $state.raw<Node[]>([]);
   let edges = $state.raw<Edge[]>([]);
-  const viewKey = $derived(`${selectedKey}|${boxW > 0}|${tall}|${branchStyle.variant}|${branchStyle.spread}|${branchStyle.color}|${branchStyle.preset}`);
+  const viewKey = $derived(`${selectedKey}|${boxW > 0}|${branchStyle.variant}|${branchStyle.spread}|${branchStyle.color}|${branchStyle.preset}`);
   // The canvas is re-created via renderKey only after nodes are rebuilt, so its
   // initial viewport is computed from the new playbook rather than the previous one.
   let renderKey = $state(0);
@@ -214,17 +221,13 @@ import MinimapNav from './MinimapNav.svelte';
     };
   });
 
-  // Open on the whole playbook, centred, at the largest zoom that fits it
-  // (capped so small playbooks don't look oversized). A playbook too big to fit
-  // at a readable size opens at its top instead, and the rest is a pan away.
-  const READABLE = 0.6;
+  // Open on the whole playbook, centred, at a size that reads (see openView). One too big for
+  // that opens at its top instead, and the rest is a pan away.
   function initialViewport() {
     if (!layout || !boxW) return { x: 0, y: 0, zoom: 1 };
-    const W = frameW(), H = frameH();
+    const W = frameW(), H = canvasH;
     const box = extras ?? { left: 0, top: 0, width: layout.width, height: layout.height };
-    // Wrapped layouts need room above and below the columns for the lines between them.
-    const fit = Math.min(fitZoom(box, W, H, layout.wrapped.size || layout.sideX?.size ? 56 : 32), 1);
-    const zoom = Math.max(fit, READABLE);
+    const { zoom } = openView(box, W, framePad(), maxH());
     const x = box.width * zoom <= W ? (W - box.width * zoom) / 2 : 24;
     const y = box.height * zoom <= H ? (H - box.height * zoom) / 2 : 16;
     return { x: x - box.left * zoom, y: y - box.top * zoom, zoom };
@@ -411,7 +414,8 @@ import MinimapNav from './MinimapNav.svelte';
     <div class="flex flex-col lg:flex-row">
       <div
         bind:this={canvasEl}
-        class="playbook-canvas relative min-w-0 lg:flex-1 {tall ? 'h-[560px] sm:h-[min(85vh,860px)]' : 'h-[460px] sm:h-[600px]'}"
+        class="playbook-canvas relative min-w-0 lg:flex-1"
+        style="height: {canvasH}px"
         bind:clientWidth={boxW}
         bind:clientHeight={boxH}
       >
