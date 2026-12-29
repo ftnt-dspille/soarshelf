@@ -245,6 +245,23 @@ export function fitZoom(l: Pick<Layout, 'width' | 'height'>, frameW: number, fra
   return Math.min((frameW - pad * 2) / Math.max(l.width, 1), (frameH - pad * 2) / Math.max(l.height, 1));
 }
 
+/** The detail viewer's frame grows with the playbook, up to this height. */
+export const FRAME_MAX = 1100;
+export const FRAME_MIN = 460;
+/** Steps are not drawn smaller than this unless the playbook would be cut off at the sides. */
+const COMFORT = 0.85;
+const SMALLEST = 0.6;
+
+/**
+ * The zoom a playbook opens at and the frame height that holds it there. A long one keeps its
+ * size and grows the frame (the rest is a pan away past the maximum) rather than shrinking.
+ */
+export function openView(box: Pick<Layout, 'width' | 'height'>, frameW: number, pad = 32, max = FRAME_MAX): { zoom: number; height: number } {
+  const wide = (frameW - pad * 2) / Math.max(box.width, 1);
+  const zoom = Math.max(Math.min(fitZoom(box, frameW, max, pad), 1), Math.min(wide, COMFORT), SMALLEST);
+  return { zoom, height: Math.round(Math.min(max, Math.max(FRAME_MIN, box.height * zoom + pad * 2))) };
+}
+
 /**
  * How tangled a layout reads, as a score (lower is better): an arrow drawn through a step
  * costs the most, then arrows crossing each other. Uses the lines the viewer draws.
@@ -299,6 +316,9 @@ export interface LayoutOpts {
   loose?: boolean;
   /** Allow a left-to-right layout. */
   sideways?: boolean;
+  /** The extent to fit when more than the steps is drawn (designer notes and blocks). Without
+   *  it a split can look roomy and then shrink to make space for the notes beside its columns. */
+  extent?: (l: Layout) => Pick<Layout, 'width' | 'height'>;
 }
 
 export function autoLayout(
@@ -306,11 +326,17 @@ export function autoLayout(
   edges: PlaybookEdge[],
   frameW = 960,
   frameH = 600,
-  { spread = true, wrap: wrapMode = 'auto', maxCols = 6, wrapBar = 1.25, loose: allowLoose = true, sideways = true }: LayoutOpts = {}
+  { spread = true, wrap: wrapMode = 'auto', maxCols = 6, wrapBar = 1.25, loose: allowLoose = true, sideways = true, extent }: LayoutOpts = {}
 ): Layout {
   const tb = run(nodes, edges, 'TB');
   if (nodes.length < 3) return routeSkips(tb, edges);
-  const zoom = (l: Layout) => fitZoom(l, frameW, frameH);
+  const sizes = new Map<Layout, Pick<Layout, 'width' | 'height'>>();
+  const size = (l: Layout) => {
+    let s = sizes.get(l);
+    if (!s) sizes.set(l, (s = extent ? extent(routeSkips(l, edges)) : l));
+    return s;
+  };
+  const zoom = (l: Layout) => fitZoom(size(l), frameW, frameH);
   let best = tb;
   const lr = run(nodes, edges, 'LR');
   if (sideways && zoom(lr) > zoom(best) * 1.1) best = lr;
