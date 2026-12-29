@@ -547,6 +547,18 @@
             <a href="/guide#contributing" class="mt-2 inline-block text-xs text-accent-text hover:underline">Add one</a>
           </div>
         {/if}
+        {#if item.type === 'connector' && item.quality?.playbookScore}
+          {@const s = item.quality.playbookScore}
+          <div class="rounded-xl border border-line p-4">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-faint">Use-case playbooks</h2>
+            <p class="mt-2 text-muted"><span class="font-semibold tabular-nums">{s.score} ({s.grade})</span> for {plural(s.graded, 'use-case playbook')}</p>
+            {#if s.gaps.length}
+              <ul class="mt-1.5 list-disc space-y-1 pl-4 text-xs text-faint">
+                {#each s.gaps as gap}<li>{gap}</li>{/each}
+              </ul>
+            {/if}
+          </div>
+        {/if}
         {#if item.page.inCollections.length}
           <div>
             <h2 class="text-xs font-semibold uppercase tracking-wider text-faint">In collections</h2>

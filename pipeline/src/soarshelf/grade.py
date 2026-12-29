@@ -28,6 +28,7 @@ from pathlib import Path
 
 import yaml
 
+from .playbookgrade import score_playbooks
 from .mockcov import merge_reports, op_level_errors, pwsh_op_errors, pwsh_report, report as mock_report
 
 _ENRICH = re.compile(r"\b(get|list|query|lookup|search|fetch|retrieve|enrich|scan|check|detail|download|read)\b")
@@ -110,6 +111,21 @@ def _norm(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
 
 
+def _is_wrapper(name: str, op_titles: set[str]) -> bool:
+    parts = re.split(r"\s*(?::|\s-\s)\s*", name)
+    return _norm(name) in op_titles or _norm(parts[-1]) in op_titles
+
+
+def playbook_quality(pkgdir: Path, info: dict) -> dict | None:
+    """The score of the use-case playbooks: the ones ``playbook_shape`` counts as use cases."""
+    ops = info.get("operations", []) or []
+    titles = {_norm(o.get(k) or "") for o in ops for k in ("title", "operation")} - {""}
+    found = score_playbooks(pkgdir, info, lambda n: not _INGEST_PB.search(n) and not _is_wrapper(n, titles))
+    if found:
+        found["grade"] = _letter(found["score"])
+    return found
+
+
 def playbook_shape(pkgdir: Path, ops: list) -> dict:
     """Classify the packaged playbooks: ingestion chain, one-operation wrappers, real use cases.
 
@@ -134,12 +150,7 @@ def playbook_shape(pkgdir: Path, ops: list) -> dict:
                 names.append(name if isinstance(name, str) else "")
     ingestion = [n for n in names if _INGEST_PB.search(n)]
     rest = [n for n in names if n not in ingestion]
-
-    def is_wrapper(name: str) -> bool:
-        parts = re.split(r"\s*(?::|\s-\s)\s*", name)
-        return _norm(name) in op_titles or _norm(parts[-1]) in op_titles
-
-    wrappers = [n for n in rest if is_wrapper(n)]
+    wrappers = [n for n in rest if _is_wrapper(n, op_titles)]
     return dict(total=len(names), ingestion=len(ingestion), wrappers=len(wrappers),
                 use_case=len(rest) - len(wrappers))
 
@@ -276,8 +287,10 @@ def quality_for_item(conn_dir: Path) -> dict | None:
     if g is None:
         return None
     sg = g.signals
+    scored = sg["playbook_quality"]
     return dict(
         gaps=list(sg["gaps"]),
+        playbookScore={k: scored[k] for k in ("score", "grade", "graded", "gaps")} if scored else None,
         playbooks={"useCase": sg["playbooks_use_case"], "wrappers": sg["playbooks_wrappers"],
                    "ingestion": sg["playbooks_ingestion"]},
         needsUseCasePlaybooks=needs_use_case_note(sg, g.n_ops),
@@ -361,7 +374,9 @@ def grade_connector(conn_dir: Path) -> Grade | None:
         + 10 * min(len(live_names) / 2, 1)              # use-case playbooks run live
     )
     shape = playbook_shape(pkgdir, ops)
+    scored = playbook_quality(pkgdir, info)
     signals = dict(
+        playbook_quality=scored,
         out_schema_frac=round(out_frac, 2), typed_models_frac=round(typed_frac, 2),
         ops_without_typed_model=no_model, live_use_case_playbooks=len(live_names),
         linked_playbook_items={k: {"ran": v["ran"], "live": sorted(v["live"])} for k, v in sorted(linked.items())},
@@ -405,17 +420,19 @@ def report_markdown(grades: list[Grade]) -> str:
         "The **Gaps** column flags thin connectors (heuristic, not scored): only ingestion playbooks, no "
         "use-case playbooks, few for the operation count, missing output schemas, stub health check, "
         "unverified, no tests.", "",
-        "| Connector | Ops | Quality | Use-case | Playbooks (use case / wrapper / ingestion) | "
+        "| Connector | Ops | Quality | Use-case | Playbook score | Playbooks (use case / wrapper / ingestion) | "
         "Response mocks (success / error-class, of ops) | Gaps |",
-        "|---|--:|:--:|:--:|:--:|:--:|---|",
+        "|---|--:|:--:|:--:|:--:|:--:|:--:|---|",
     ]
     for g in grades:
         sg = g.signals
         pb = f"{sg['playbooks_use_case']} / {sg['playbooks_wrappers']} / {sg['playbooks_ingestion']}"
         rm = sg["response_mocks"]
+        scored = sg["playbook_quality"]
+        score = f"{scored['score']} ({scored['grade']})" if scored else "-"
         mocks = f"{rm['success']} ({rm['success_recorded']} real) / {rm['error']} of {rm['ops']}"
         lines.append(f"| {g.slug} | {g.n_ops} | {g.quality} ({g.quality_grade}) | {g.use_case} ({g.use_case_grade}) "
-                     f"| {pb} | {mocks} | {'; '.join(sg['gaps']) or '-'} |")
+                     f"| {score} | {pb} | {mocks} | {'; '.join(sg['gaps']) or '-'} |")
     return "\n".join(lines) + "\n"
 
 

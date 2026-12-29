@@ -58,6 +58,23 @@ against the vendor. For every connector, a real response for every operation ear
 | Curated use cases | 10 | `min(len(meta.use_cases) / 2, 1)` | Two or more curated use-case tags on the listing means the value is articulated, not just implied. |
 | Use cases run live | 10 | `min(n / 2, 1)`, where n is the use-case playbooks a `tested` entry with result `ran` or `passed` names: the connector's own entries, plus every playbook item and solution pack whose playbooks call this connector (one per item when its entry names no playbooks) | A use case that has never run on a box is a claim. The gap list names each linked playbook item with no live run. |
 
+## Playbook score (use-case playbooks), 100 pts
+
+A third number, separate from the two axes: how well the connector's own use-case playbooks are
+built. Ingestion playbooks and one-operation wrappers (named after the operation, or one operation
+with no decision and no summary) are not scored, and a connector with no
+use-case playbook has no score. A playbook called by another one is read as part of its caller.
+It is read statically, and it does not move the quality or use-case score or block a publish.
+
+| Dimension | Pts | Signal |
+|---|--:|---|
+| Chains operations | 20 | share of use cases that use 2+ of the connector's operations |
+| Handles the other outcome | 15 | share with a decision step |
+| Reports | 10 | share that set a `summary` |
+| Approval before destructive steps | 20 | of those that block, isolate, disable, delete and so on, the share with an approval or input step before it. Deleting what the same playbook made is cleanup, and a playbook that gives something back (unblock, restore, release) is not destructive |
+| Reads a change back | 15 | of those that change something, the share that read afterwards |
+| Operation coverage | 20 | share of the connector's operations used by some use case |
+
 ## How to read a grade
 
 - **High Q, high U**  -  flagship. Feature it, verify it, lead with it.
