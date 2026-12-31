@@ -2,6 +2,23 @@
 # Local copy of the fast CI gates that a PR trips most often: the readable YAML views must match their
 # JSON, and a new or changed connector must meet the grade floor (ci.yml runs the same commands).
 # The full gate is `make ci`. Install with `make hooks`.
+#
+# The grade gate's --base follows the push destination instead of a hardcoded origin/main: connector
+# content lands on the git.lab main first, and grading a lab-lineage branch against github main makes
+# every lab-only connector look new - a pre-existing below-floor one then blocks unrelated pushes.
+# git passes lines "<local-ref> <local-sha> <remote-ref> <remote-sha>" on stdin (shas all-zero on
+# delete/create). The first pushed branch decides the base; resolution, first match wins:
+#   1. a remote-tracking ref (<remote>/<branch>) whose tip equals the destination's current sha -
+#     that is the destination's own remote
+#   2. among the remote-tracking refs that are ancestors of the pushed sha, a single deepest one -
+#     the branch's own lineage
+#   3. origin/<branch>, the ref CI grades against - also the fallback when the destination is
+#     ambiguous (several unrelated lineage candidates) or unresolvable
+#   4. nothing (a topic branch no remote tracks): skip the gate - CI runs it against origin/main on
+#     the PR
+# The base is always a ref that already exists locally (candidates come from for-each-ref), so the
+# hook never fetches and stays offline-fast; when nothing qualifies it skips with a message rather
+# than blocking the push. Only the first pushed branch on stdin is gated (the normal one-ref push).
 set -euo pipefail
 root="$(git rev-parse --show-toplevel)"
 cd "$root"
@@ -9,6 +26,58 @@ sh="pipeline/.venv/bin/soarshelf"
 [ -x "$sh" ] || { echo "pre-push: no $sh; run 'make pipeline-venv'" >&2; exit 1; }
 echo "pre-push: YAML views current" >&2
 "$sh" yaml --check || { echo "pre-push: a YAML view is stale (CI's 'YAML views are current' would fail)" >&2; exit 1; }
-echo "pre-push: connector grade gate (origin/main)" >&2
-"$sh" grade --content content --gate --min-quality 70 --min-use-case 70 --base origin/main \
-  || { echo "pre-push: a connector is below the grade floor (CI's grade gate would fail). See docs/RUBRIC.md" >&2; exit 1; }
+
+is_zero() { [ -z "$(printf %s "$1" | tr -d 0)" ]; }   # true for an all-zero sha (delete/create marker)
+
+base_for_push() {  # <local-sha> <remote-ref> <remote-sha> -> base ref on stdout, or non-zero if none
+  local lsha="$1" rref="$2" rsha="$3" branch cands cand csha a b dominated ancs max
+  case "$rref" in refs/heads/*) ;; *) return 1 ;; esac
+  branch="${rref#refs/heads/}"
+  cands="$(git for-each-ref --format='%(refname)' "refs/remotes/*/${branch}")"
+  # 1. the destination's own current tip, if a remote-tracking ref already knows it
+  if ! is_zero "$rsha"; then
+    for cand in $cands; do
+      if [ "$(git rev-parse --verify "$cand^{commit}" 2>/dev/null)" = "$rsha" ]; then
+        echo "$cand"; return 0
+      fi
+    done
+  fi
+  # 2. the pushed sha's own lineage: remote-tracking refs that are ancestors of it
+  ancs=""
+  for cand in $cands; do
+    csha="$(git rev-parse --verify "$cand^{commit}" 2>/dev/null)" || continue
+    git merge-base --is-ancestor "$csha" "$lsha" 2>/dev/null && ancs="$ancs $cand"
+  done
+  max=""
+  for a in $ancs; do
+    dominated=""
+    for b in $ancs; do
+      [ "$a" = "$b" ] && continue
+      git merge-base --is-ancestor "$a" "$b" 2>/dev/null && { dominated=1; break; }
+    done
+    [ -z "$dominated" ] && max="$max $a"
+  done
+  set -- $max
+  if [ $# -eq 1 ]; then echo "$1"; return 0; fi
+  # 3. fall back to what CI grades against (also covers an ambiguous lineage)
+  if git rev-parse --verify -q "refs/remotes/origin/${branch}^{commit}" >/dev/null; then
+    echo "refs/remotes/origin/${branch}"; return 0
+  fi
+  return 1
+}
+
+lsha=""; rref=""; rsha=""
+while read -r lref lsha2 rref2 rsha2; do  # first line pushing a branch (skips deletions, tags, empty stdin)
+  is_zero "$lsha2" && continue
+  case "$rref2" in refs/heads/*) lsha="$lsha2"; rref="$rref2"; rsha="$rsha2"; break ;; esac
+done
+
+if [ -z "$rref" ]; then
+  echo "pre-push: grade gate skipped: no pushed branch on stdin to derive a base from" >&2
+elif base="$(base_for_push "$lsha" "$rref" "$rsha")"; then
+  echo "pre-push: connector grade gate (base $base)" >&2
+  "$sh" grade --content content --gate --min-quality 70 --min-use-case 70 --base "$base" \
+    || { echo "pre-push: a connector is below the grade floor (CI's grade gate would fail). See docs/RUBRIC.md" >&2; exit 1; }
+else
+  echo "pre-push: grade gate skipped: no remote tracks ${rref#refs/heads/} (CI runs the gate against origin/main on the PR)" >&2
+fi

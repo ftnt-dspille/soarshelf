@@ -1,0 +1,38 @@
+{
+  "name": "list_users ok-with-missing step 1",
+  "request": {
+    "method": "POST",
+    "urlPath": "/",
+    "bodyPatterns": [
+      {
+        "contains": "Action=GetUser"
+      }
+    ]
+  },
+  "response": {
+    "status": 404,
+    "headers": {
+      "Content-Type": "text/xml"
+    },
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ErrorResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><Error><Type>Sender</Type><Code>NoSuchEntity</Code><Message>The user with name ghost cannot be found.</Message></Error><RequestId>00000000-0000-5000-8000-000000000000</RequestId></ErrorResponse>"
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "list_users",
+      "case": "ok-with-missing",
+      "step": 1,
+      "kind": "success",
+      "provenance": "derived",
+      "auth": true,
+      "note": "Hand-derived from the botocore IAM service model (2010-05-08); no AWS credentials exist in this lab, so nothing was recorded live.",
+      "case_meta": {
+        "params": {
+          "UserName": "ghost"
+        },
+        "data_class": "synthetic"
+      }
+    }
+  },
+  "scenarioName": "list_users--ok-with-missing",
+  "requiredScenarioState": "step-1"
+}

@@ -1,0 +1,37 @@
+{
+  "name": "deactivate_mfa_device err-noentity step 0",
+  "request": {
+    "method": "POST",
+    "urlPath": "/",
+    "bodyPatterns": [
+      {
+        "contains": "Action=DeactivateMFADevice"
+      }
+    ]
+  },
+  "response": {
+    "status": 404,
+    "headers": {
+      "Content-Type": "text/xml"
+    },
+    "body": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<ErrorResponse xmlns=\"https://iam.amazonaws.com/doc/2010-05-08/\"><Error><Type>Sender</Type><Code>NoSuchEntity</Code><Message>The MFA device with serial arn:aws:iam::123456789012:mfa/alice cannot be found.</Message></Error><RequestId>00000000-0000-5000-8000-000000000000</RequestId></ErrorResponse>"
+  },
+  "metadata": {
+    "mockpack": {
+      "operation": "deactivate_mfa_device",
+      "case": "err-noentity",
+      "step": 0,
+      "kind": "error",
+      "provenance": "derived",
+      "auth": true,
+      "note": "Hand-derived from the botocore IAM service model (2010-05-08); no AWS credentials exist in this lab, so nothing was recorded live.",
+      "case_meta": {
+        "params": {
+          "UserName": "alice",
+          "SerialNumber": "arn:aws:iam::123456789012:mfa/alice"
+        },
+        "data_class": "synthetic"
+      }
+    }
+  }
+}
