@@ -116,3 +116,68 @@ def test_merge_reports_unions_cases_per_operation():
     m = merge_reports([a, b], ["op", "other"])
     assert m["operations"]["op"]["success"] and m["operations"]["op"]["error_classes"] == ["err-x"]
     assert "other: no success mock" in m["gaps"] and not any(g.startswith("op:") and "no" in g for g in m["gaps"])
+
+
+def _mocks(ops=4, success=4, real=4, error=4):
+    return {"ops": ops, "success": success, "success_recorded": real, "error": error}
+
+
+def test_v2_cap_needs_everything_offline_and_real_for_an_a():
+    def cap(offline_tests=True, name="acme-v2", **k):
+        return G.v2_quality_cap(name, _mocks(**k), offline_tests)
+    assert cap() == (100, [])
+    assert cap(name="acme", success=0, real=0, error=0, offline_tests=False) == (100, [])   # only v2 is held to it
+    assert cap(ops=0, success=0, real=0, error=0) == (100, [])
+    assert cap(name="acmev2", success=3, real=3)[0] == 69                  # one operation cannot run offline
+    assert cap(real=0)[0] == 69                                            # all hand-written
+    assert cap(offline_tests=False)[0] == 69
+    assert cap(real=3)[0] == 84 and "1 of 4 operations have no real response" in cap(real=3)[1][0]
+    assert cap(error=3)[0] == 84 and "1 of 4 operations have no saved refusal" in cap(error=3)[1][0]
+
+
+def test_a_v2_connector_is_held_down_until_it_works_offline(tmp_path, monkeypatch):
+    monkeypatch.setattr(G, "_V2_CAP_OFFLINE", 5)
+    monkeypatch.setattr(G, "_V2_CAP_REAL", 20)
+    conn = _connector(tmp_path, ["get_a", "get_b"], meta={"tests": {"offline": True}})
+    info = conn / "package" / "acme" / "info.json"
+    doc = json.loads(info.read_text())
+    pack = conn / "package" / "acme" / "tests" / "mockpack"
+    pack.mkdir(parents=True)
+    (pack / "pack.json").write_text("{}")
+    _stub(pack, "get_a", "ok-normal", 0, "success", 200, True)
+    assert G.grade_connector(conn).quality > 20                             # named acme: no limit
+    info.write_text(json.dumps({**doc, "name": "acme-v2"}))
+    g = G.grade_connector(conn)
+    assert g.quality == 5 and "1 of 2 operations have no saved response" in g.signals["gaps"][0]
+    _stub(pack, "get_b", "ok-normal", 0, "success", 200, True, prov="derived")
+    g = G.grade_connector(conn)                                             # runs offline, not all real
+    assert g.quality == 20 and "1 of 2 operations have no real response" in g.signals["gaps"][0]
+    _stub(pack, "get_b", "ok-real", 0, "success", 200, True)
+    assert G.grade_connector(conn).quality == 20                            # no refusals yet
+    for op in ("get_a", "get_b"):
+        _stub(pack, op, "err-404", 0, "error", 404, True, prov="derived")
+    g = G.grade_connector(conn)
+    assert g.quality > 20 and not any(x.startswith("v2 requirement") for x in g.signals["gaps"])
+
+
+def test_a_real_response_for_every_operation_stands_in_for_a_live_suite(tmp_path):
+    def quality(root, prov):
+        conn = _connector(root, ["get_a"])
+        pack = conn / "package" / "acme" / "tests" / "mockpack"
+        pack.mkdir(parents=True)
+        (pack / "pack.json").write_text("{}")
+        _stub(pack, "get_a", "ok-normal", 0, "success", 200, True, prov=prov)
+        return G.grade_connector(conn).quality
+    assert quality(tmp_path / "a", "recorded") - quality(tmp_path / "b", "derived") == 6     # 3 mocks + 3 testing
+
+
+def test_the_gate_refuses_a_new_v2_connector_that_cannot_run_offline(tmp_path, monkeypatch, capsys):
+    def grade(**k):
+        cap, gaps = G.v2_quality_cap("acme-v2", _mocks(**k), True)
+        return G.Grade(slug="acme-v2", n_ops=4, quality=min(90, cap), quality_grade="", use_case=90,
+                       use_case_grade="A", signals={"gaps": gaps, "response_mocks": _mocks(**k)})
+    monkeypatch.setattr(G, "grade_all", lambda content: [grade(success=3, real=3)])
+    assert G.run(tmp_path, gate=True, min_quality=70, min_use_case=70) == 1
+    assert "v2 requirement: cannot run fully offline" in capsys.readouterr().out
+    monkeypatch.setattr(G, "grade_all", lambda content: [grade(real=1)])
+    assert G.run(tmp_path, gate=True, min_quality=70, min_use_case=70) == 0

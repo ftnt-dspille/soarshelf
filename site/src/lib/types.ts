@@ -183,6 +183,8 @@ export interface QualityGaps {
   playbooks: { useCase: number; wrappers: number; ingestion: number };
   /** One of the three playbook gaps applies: ingestion only, no use-case playbooks, or few for the operation count. */
   needsUseCasePlaybooks: boolean;
+  /** How well the use-case playbooks are built; null when the connector ships none. */
+  playbookScore?: { score: number; grade: string; graded: number; gaps: string[] } | null;
 }
 
 export interface ChangelogEntry {

@@ -26,6 +26,28 @@ high on one and low on the other  -  a thin read-only connector can be beautiful
 | Testing | 13 | offline suite present (3) + live/e2e suite present (3) + line coverage `7 * min(coverage / 80, 1)` (7) | Measured from the source repo into `meta.tests` by `scripts/populate_test_signals.py`. A connector with a real offline suite, a live suite, and high coverage is far more trustworthy than one that only parses. Replaces the old self-declared "live-verified" flag with measured evidence. |
 | Response mocks | 10 | per operation: success mock (6) and error-class mock (4); a recorded mock earns full credit, a hand-derived mock half (`mockpack` stubs, see `docs/MOCKS.md`). An error class counts only when the operation's own call answers with the error: a case whose only error is the sign-in (the token request refused) is the same stub for every operation and earns nothing | An operation with no saved response cannot be built, tested or demoed without a live tenant, and one with no saved refusal cannot be tested for how it fails. |
 
+### v2 connectors: everything works offline
+
+Everything a connector whose name ends in `v2` needs or proves must be possible offline, with local mocks and no
+vendor account: building it, testing it, running its playbooks and grading it. Its quality score is held down until
+that is true:
+
+| Missing | Highest quality |
+|---|---|
+| a saved success response for any operation, or any real response at all, or an offline test suite | 69 (C), which is under the CI gate's floor of 70 |
+| a real (recorded) success response for any operation, or a saved refusal of the operation's own call | 84 (B) |
+| nothing | no limit |
+
+A hand-written response lets an operation run offline, so it lifts the first limit, not the second. A refusal may be
+hand-written, because many cannot be provoked on demand.
+
+A new v2 connector that cannot run fully offline is refused by the gate. One that is already published may still be
+updated, as long as its score does not drop. The gap list starts with a `v2 requirement:` line that says what is
+missing. How to record: [MOCKS.md](MOCKS.md).
+
+A use-case playbook run on FortiSOAR with the connector pointed at its mock counts as a run (`tested`), the same as one
+against the vendor. For every connector, a real response for every operation earns the points of a live suite.
+
 ## Axis 2  -  Use-case fitness (how much it enables), 100 pts
 
 | Dimension | Pts | Signal | Why it matters |
@@ -41,6 +63,23 @@ takes 5 points off use-case fitness, 10 at most, and is listed first among the g
 isolating, quarantining, disabling, restricting or blocklisting. Ending sessions and revoking credentials are
 not counted. An action that cannot be undone by design can be listed with its reason in `meta.yaml` under
 `undo_exempt`. `soarshelf check` gives the same warning for playbook items.
+
+## Playbook score (use-case playbooks), 100 pts
+
+A third number, separate from the two axes: how well the connector's own use-case playbooks are
+built. Ingestion playbooks and one-operation wrappers (named after the operation, or one operation
+with no decision and no summary) are not scored, and a connector with no
+use-case playbook has no score. A playbook called by another one is read as part of its caller.
+It is read statically, and it does not move the quality or use-case score or block a publish.
+
+| Dimension | Pts | Signal |
+|---|--:|---|
+| Chains operations | 20 | share of use cases that use 2+ of the connector's operations |
+| Handles the other outcome | 15 | share with a decision step |
+| Reports | 10 | share that set a `summary` |
+| Approval before destructive steps | 20 | of those that block, isolate, disable, delete and so on, the share with an approval or input step before it. Deleting what the same playbook made is cleanup, and a playbook that gives something back (unblock, restore, release) is not destructive |
+| Reads a change back | 15 | of those that change something, the share that read afterwards |
+| Operation coverage | 20 | share of the connector's operations used by some use case |
 
 ## How to read a grade
 

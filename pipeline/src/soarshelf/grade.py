@@ -29,6 +29,7 @@ from pathlib import Path
 import yaml
 
 from . import undo
+from .playbookgrade import score_playbooks
 from .mockcov import merge_reports, op_level_errors, pwsh_op_errors, pwsh_report, report as mock_report
 
 _ENRICH = re.compile(r"\b(get|list|query|lookup|search|fetch|retrieve|enrich|scan|check|detail|download|read)\b")
@@ -111,6 +112,21 @@ def _norm(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
 
 
+def _is_wrapper(name: str, op_titles: set[str]) -> bool:
+    parts = re.split(r"\s*(?::|\s-\s)\s*", name)
+    return _norm(name) in op_titles or _norm(parts[-1]) in op_titles
+
+
+def playbook_quality(pkgdir: Path, info: dict) -> dict | None:
+    """The score of the use-case playbooks: the ones ``playbook_shape`` counts as use cases."""
+    ops = info.get("operations", []) or []
+    titles = {_norm(o.get(k) or "") for o in ops for k in ("title", "operation")} - {""}
+    found = score_playbooks(pkgdir, info, lambda n: not _INGEST_PB.search(n) and not _is_wrapper(n, titles))
+    if found:
+        found["grade"] = _letter(found["score"])
+    return found
+
+
 def playbook_shape(pkgdir: Path, ops: list) -> dict:
     """Classify the packaged playbooks: ingestion chain, one-operation wrappers, real use cases.
 
@@ -135,12 +151,7 @@ def playbook_shape(pkgdir: Path, ops: list) -> dict:
                 names.append(name if isinstance(name, str) else "")
     ingestion = [n for n in names if _INGEST_PB.search(n)]
     rest = [n for n in names if n not in ingestion]
-
-    def is_wrapper(name: str) -> bool:
-        parts = re.split(r"\s*(?::|\s-\s)\s*", name)
-        return _norm(name) in op_titles or _norm(parts[-1]) in op_titles
-
-    wrappers = [n for n in rest if is_wrapper(n)]
+    wrappers = [n for n in rest if _is_wrapper(n, op_titles)]
     return dict(total=len(names), ingestion=len(ingestion), wrappers=len(wrappers),
                 use_case=len(rest) - len(wrappers))
 
@@ -308,8 +319,10 @@ def quality_for_item(conn_dir: Path) -> dict | None:
     if g is None:
         return None
     sg = g.signals
+    scored = sg["playbook_quality"]
     return dict(
         gaps=list(sg["gaps"]),
+        playbookScore={k: scored[k] for k in ("score", "grade", "graded", "gaps")} if scored else None,
         playbooks={"useCase": sg["playbooks_use_case"], "wrappers": sg["playbooks_wrappers"],
                    "ingestion": sg["playbooks_ingestion"]},
         needsUseCasePlaybooks=needs_use_case_note(sg, g.n_ops),
@@ -365,6 +378,9 @@ def grade_connector(conn_dir: Path) -> Grade | None:
     # Response mocks (tests/mockpack/, mockpack stubs): saved vendor responses per operation.
     mocks = mock_signals(pkgdir, [o.get("operation") for o in ops if o.get("operation")])
 
+    # A real response for every operation proves what a live suite would, without a live system.
+    all_real = bool(ops) and mocks["success_recorded"] == mocks["ops"] == len(ops)
+
     enrich = bool(_ENRICH.search(opnames))
     action = bool(_ACTION.search(opnames) or _CRUD.search(opnames))
     ingest = bool(_INGEST.search(opnames))
@@ -377,9 +393,11 @@ def grade_connector(conn_dir: Path) -> Grade | None:
         + (5 * p_doc + (5 if pickers else 0))           # usability (10)
         + (3 if cfg else 0) + (2 if pw_ok else 0)       # config hygiene (5)
         + (2 if reqs else 0) + (2 if icons else 0) + (2 if latin else 0) + (2 if source else 0)  # packaging (8)
-        + (3 * has_offline + 3 * has_e2e + 7 * min(coverage / _COVERAGE_TARGET, 1))  # testing (13)
+        + (3 * has_offline + 3 * (has_e2e or all_real) + 7 * min(coverage / _COVERAGE_TARGET, 1))  # testing (13)
         + mocks["points"]                               # response mocks (10): see docs/RUBRIC.md
     )
+    cap, cap_gaps = v2_quality_cap(info.get("name", ""), mocks, has_offline)
+    quality = min(quality, cap)
     use_case = (
         25 * (1 if enrich else 0)
         + 30 * (1 if action else 0)
@@ -393,8 +411,10 @@ def grade_connector(conn_dir: Path) -> Grade | None:
         playbook_operations(pkgdir, info.get("name", "")),
         {info.get("name", ""): {str(o.get("operation") or "").lower() for o in ops}})
     use_case = max(0, use_case - min(5 * (len(no_undo) + len(pb_no_undo)), 10))
+    scored = playbook_quality(pkgdir, info)
     signals = dict(
         containment_without_undo=no_undo, playbooks_without_undo=pb_no_undo,
+        playbook_quality=scored,
         out_schema_frac=round(out_frac, 2), typed_models_frac=round(typed_frac, 2),
         ops_without_typed_model=no_model, live_use_case_playbooks=len(live_names),
         linked_playbook_items={k: {"ran": v["ran"], "live": sorted(v["live"])} for k, v in sorted(linked.items())},
@@ -411,6 +431,7 @@ def grade_connector(conn_dir: Path) -> Grade | None:
                             missing_success=mocks["missing_success"], missing_error=mocks["missing_error"]),
     )
     signals["gaps"] = undo_gaps(no_undo, pb_no_undo) + quality_gaps(shape, signals, len(ops)) + spec_gaps(signals, len(ops)) + mocks["gaps"]
+    signals["gaps"] = cap_gaps + signals["gaps"]
     return Grade(
         slug=conn_dir.name,
         n_ops=len(ops),
@@ -437,17 +458,19 @@ def report_markdown(grades: list[Grade]) -> str:
         "The **Gaps** column flags thin connectors (heuristic, not scored): only ingestion playbooks, no "
         "use-case playbooks, few for the operation count, missing output schemas, stub health check, "
         "unverified, no tests.", "",
-        "| Connector | Ops | Quality | Use-case | Playbooks (use case / wrapper / ingestion) | "
+        "| Connector | Ops | Quality | Use-case | Playbook score | Playbooks (use case / wrapper / ingestion) | "
         "Response mocks (success / error-class, of ops) | Gaps |",
-        "|---|--:|:--:|:--:|:--:|:--:|---|",
+        "|---|--:|:--:|:--:|:--:|:--:|:--:|---|",
     ]
     for g in grades:
         sg = g.signals
         pb = f"{sg['playbooks_use_case']} / {sg['playbooks_wrappers']} / {sg['playbooks_ingestion']}"
         rm = sg["response_mocks"]
-        mocks = f"{rm['success']} / {rm['error']} of {rm['ops']}"
+        scored = sg["playbook_quality"]
+        score = f"{scored['score']} ({scored['grade']})" if scored else "-"
+        mocks = f"{rm['success']} ({rm['success_recorded']} real) / {rm['error']} of {rm['ops']}"
         lines.append(f"| {g.slug} | {g.n_ops} | {g.quality} ({g.quality_grade}) | {g.use_case} ({g.use_case_grade}) "
-                     f"| {pb} | {mocks} | {'; '.join(sg['gaps']) or '-'} |")
+                     f"| {score} | {pb} | {mocks} | {'; '.join(sg['gaps']) or '-'} |")
     return "\n".join(lines) + "\n"
 
 
@@ -497,6 +520,39 @@ def base_grades(content: Path, base: str, slugs: set[str]) -> dict:
 
 _MOCK_CREDIT = {"recorded": 1.0, "derived": 0.5}  # docs/RUBRIC.md: recorded full credit, derived half, synthetic none
 _W_SUCCESS, _W_ERROR = 6.0, 4.0
+# Everything a v2 connector needs or proves must work offline, with local mocks (docs/RUBRIC.md, "v2 connectors").
+# The highest quality score it can reach while part of it cannot run offline (just under the gate's floor), and while
+# an operation lacks a real response or a refusal of its own.
+_V2_NAME = re.compile(r"v2$", re.I)
+_V2_CAP_OFFLINE, _V2_CAP_REAL = 69, 84
+
+
+def is_v2(name: str) -> bool:
+    return bool(_V2_NAME.search(name or ""))
+
+
+def v2_quality_cap(name: str, mocks: dict, offline_tests: bool) -> tuple[int, list[str]]:
+    """(highest quality score, gap lines) for a connector; (100, []) when the rule does not hold it back."""
+    n = mocks["ops"]
+    if not is_v2(name) or not n:
+        return 100, []
+    offline, real = [], []
+    if mocks["success"] < n:
+        offline.append(f"{n - mocks['success']} of {n} operations have no saved response")
+    if not mocks["success_recorded"]:
+        offline.append("no operation has a real response")
+    if not offline_tests:
+        offline.append("no offline tests")
+    if mocks["success_recorded"] < n:
+        real.append(f"{n - mocks['success_recorded']} of {n} operations have no real response")
+    if mocks["error"] < n:
+        real.append(f"{n - mocks['error']} of {n} operations have no saved refusal")
+    if offline:
+        return _V2_CAP_OFFLINE, [f"v2 requirement: cannot run fully offline ({'; '.join(offline)}); "
+                                 f"quality is held at {_V2_CAP_OFFLINE}"]
+    if real:
+        return _V2_CAP_REAL, [f"v2 requirement: {'; '.join(real)}; quality is held at {_V2_CAP_REAL}"]
+    return 100, []
 
 
 def mock_signals(pkgdir: Path, ops: list[str]) -> dict:
@@ -614,6 +670,9 @@ def run(content: Path, out: Path | None = None, as_json: bool = False,
             was = f" [was {old.quality}/{old.use_case}]" if old else " [new]" if base else ""
             print(f"  [{mark}] {g.slug}: quality {g.quality} ({g.quality_grade}), "
                   f"use-case {g.use_case} ({g.use_case_grade}){was}; {mock_summary(g)}")
+            for gap in g.signals["gaps"]:
+                if gap.startswith("v2 requirement:"):
+                    print(f"         {gap}")
         if failures:
             print(f"\n{len(failures)} connector(s) below the bar. See docs/RUBRIC.md for how each "
                   f"dimension is scored and the fastest ways to raise a grade.")
