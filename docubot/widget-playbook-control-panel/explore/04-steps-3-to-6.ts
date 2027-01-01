@@ -1,15 +1,15 @@
 // Explore: drive steps 03 (records + bulk), 04 (runs), 05 (inputs) and 06 (configuration) once with the driver's own calls
 // on the seeded state, one at a time, logging what each reached. Answers the pending input at the end (as step 05 does).
-import { fortisoar } from '../../../../TEC/docubot/src/products/fortisoar/product';
+// The kit through its tsconfig aliases. The script is .ts on purpose: it loads as CommonJS, which sees
+// every name the kit's barrels re-export with `export *` (an .mts script would not).
+import { fortisoar, type FsrList, type pyfsr } from 'docubot/products/fortisoar';
 import { DASHBOARD, COLLECTION } from '../seed';
 import * as w from '../driver';
-import type { FsrList } from '../../../../TEC/docubot/src/products/fortisoar/record-types';
-import type { BaseRecord } from '../../../../TEC/docubot/src/products/fortisoar/pyfsr-types.generated';
-import type { ExploreContext } from '../../../../TEC/docubot/src/core/explore-script';
+import type { ExploreContext } from 'docubot';
 
 export default async ({ open, log }: ExploreContext) => {
   const soar = await open(fortisoar, 'soar');
-  const one = async (module: string, name: string) => String((await soar.api<FsrList<BaseRecord>>('GET', `/api/3/${module}?name=${encodeURIComponent(name)}`))['hydra:member'][0]?.uuid);
+  const one = async (module: string, name: string) => String((await soar.api<FsrList<pyfsr.BaseRecord>>('GET', `/api/3/${module}?name=${encodeURIComponent(name)}`))['hydra:member'][0]?.uuid);
   const triage = await one('alerts', 'Suspicious PowerShell spawned by Office macro (FIN-WS-0142)');
   const beacon = await one('alerts', 'Periodic beacon to a newly registered domain from the Accounting VLAN');
   const inc = await one('incidents', 'Credential phishing campaign against finance approvers');

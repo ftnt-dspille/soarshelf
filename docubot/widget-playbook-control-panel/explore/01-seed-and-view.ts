@@ -1,9 +1,10 @@
 // Explore: seed the demo data once (tracked on the explore ledger), open the scratch dashboard, report what the widget drew.
 //   make widget-explore W=playbook-control-panel ENV=<env> SCRIPT=docubot/widget-playbook-control-panel/explore/01-seed-and-view.mts
-// The kit's driver by path: explore scripts load outside the spec's module mapping.
-import { fortisoar } from '../../../../TEC/docubot/src/products/fortisoar/product';
+// The kit through its tsconfig aliases. The script is .ts on purpose: it loads as CommonJS, which sees
+// every name the kit's barrels re-export with `export *` (an .mts script would not).
+import { fortisoar } from 'docubot/products/fortisoar';
 import { seed, DASHBOARD } from '../seed';
-import type { ExploreContext } from '../../../../TEC/docubot/src/core/explore-script';
+import type { ExploreContext } from 'docubot';
 
 export default async ({ open, track, log }: ExploreContext) => {
   const soar = await open(fortisoar, 'soar');
