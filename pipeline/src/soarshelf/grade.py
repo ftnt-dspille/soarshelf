@@ -35,7 +35,7 @@ from .mockcov import merge_reports, op_level_errors, pwsh_op_errors, pwsh_report
 _ENRICH = re.compile(r"\b(get|list|query|lookup|search|fetch|retrieve|enrich|scan|check|detail|download|read)\b")
 _ACTION = re.compile(r"\b(block|unblock|isolat|quarantin|remediat|contain|disable|revoke|suspend|reset|terminate|ban|mute|resolve)\b")
 _CRUD = re.compile(r"\b(create|update|delete|add|set|move|assign|post|patch|send|approve|share)\b")
-_INGEST = re.compile(r"(fetch|ingest|pull|poll).*?(incident|alert|event|detection|case|ticket|feed|log|message|article)|get_.*(incidents|alerts|events|detections)")
+_INGEST = re.compile(r"(fetch|ingest|pull|poll).*?(incident|alert|event|detection|case|ticket|feed|log|message|article|record|indicator|observable|asset|vulnerabilit)|get_.*(incidents|alerts|events|detections)")
 # a check_health body that actually touches the network (vs. a stub that returns True)
 _HEALTH_REAL = re.compile(
     r"make_rest_call|make_api_call|make_request|make_call|requests?\b|httpx|urlopen|session|"

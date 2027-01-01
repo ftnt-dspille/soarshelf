@@ -35,6 +35,13 @@ def test_signals_present():
     }
 
 
+def test_generic_http_ingestion_signal_sees_fetch_records():
+    # #192: fetch_records names no incident/alert/... noun, so the connector-level
+    # ingestion signal stayed False for a connector whose ingestion story is fetch_records.
+    g = grade_connector(CONTENT / "connectors" / "generic-http")
+    assert g is not None and g.signals["ingestion"] is True
+
+
 def test_gate_flags_weak_connectors(capsys):
     from soarshelf.grade import run
     # Full-catalog gate at the B floor: the catalog has sub-B connectors, so it fails.
